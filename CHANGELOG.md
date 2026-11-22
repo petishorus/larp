@@ -9,6 +9,10 @@ Rices become easy to make, share and install.
 - **Big files** declared as `[[download]]` with a sha256: fetched at apply time, verified, cached — never committed.
 - **Window colors** set by the rice (`[window]`).
 - **Gallery** of rices in the README, generated from `rices/*/rice.toml`.
+- **Live mode** `rice dev <name>`: every saved change (rice.toml, eww widgets, wallpaper, CSS, picom) shows at once, without restarting the desktop.
+- **Components** a rice can require: `eww` (widgets, built automatically), `bspwm`, `i3`, `polybar`, `rofi`, `dunst`, `conky`, `feh`.
+- **New rice `command-center`**: red tactical dashboard made with eww (top bar, giant clock, telemetry, launch cards, system panel).
+- **AI-friendly**: `CLAUDE.md` / `AGENTS.md`, a `CLAUDE.md` in every new rice, Claude Code `/new-rice` command, `rice edit`.
 - **Contributing**: guide `docs/RICES.md`, `CONTRIBUTING.md`, pull request and issue templates, CI checks every rice and the gallery.
 
 ## 1.1.0 — 2026-11-22

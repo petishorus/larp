@@ -41,7 +41,7 @@ ALLOWED_EXT = {".jpg", ".jpeg", ".png", ".webp", ".svg", ".gif", ".toml", ".md",
                ".css", ".conf", ".ini", ".json", ".jsonc", ".xml", ".rc", ".theme", ".rasi", ".yuck",
                ".scss", ".lua", ".desktop", ".ttf", ".otf", ""}
 KNOWN_TOP = {"schema", "id", "name", "version", "author", "description", "license", "tags", "homepage",
-             "look", "wallpaper", "window", "terminal", "packages", "download", "credits", "requires"}
+             "look", "wallpaper", "window", "terminal", "packages", "download", "credits", "requires", "eww"}
 KNOWN_LOOK = {"gtk_theme", "icon_theme", "cursor_theme", "font", "mono_font", "title_font", "workspaces", "buttons"}
 KNOWN_TERM = {"font", "foreground", "background", "cursor", "palette", "opacity"}
 KNOWN_WIN = {"bar", "text", "accent"}
@@ -171,6 +171,20 @@ def check(rdir, quiet=False):
         if "interval" in wp and not (isinstance(wp["interval"], int) and wp["interval"] >= 0):
             E("[wallpaper] interval: minutes (0 = no rotation)")
 
+    comps_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "components")
+    comps = sorted(f[:-3] for f in os.listdir(comps_dir) if f.endswith(".sh")) if os.path.isdir(comps_dir) else []
+    req = d.get("requires", [])
+    if not isinstance(req, list) or any(r not in comps for r in req):
+        E(f"requires: list of components among {', '.join(comps)} (see linux/components/README.md)")
+    ew = d.get("eww", {})
+    if ew:
+        if "eww" not in req:
+            E("[eww] needs requires = [\"eww\"]")
+        if not os.path.isfile(os.path.join(rdir, "assets", "eww", "eww.yuck")):
+            E("[eww] needs assets/eww/eww.yuck (the eww configuration)")
+        if not (isinstance(ew.get("open"), list) and ew["open"] and all(isinstance(x, str) for x in ew["open"])):
+            E("[eww] open: list of eww window names to open, e.g. [\"bar\", \"dashboard\"]")
+
     apt = d.get("packages", {}).get("apt", [])
     if not isinstance(apt, list) or not all(isinstance(x, str) and re.match(r"^[a-z0-9][a-z0-9+.-]+$", x) for x in apt):
         E("[packages] apt: list of Ubuntu package names")
@@ -274,10 +288,12 @@ def env(rdir):
         "R_WORKSPACES": " ".join(look.get("workspaces", [])), "R_BUTTONS": look.get("buttons", ""),
         "R_WALLPAPER": wp.get("path", ""), "R_WP_INTERVAL": str(wp.get("interval", 0)),
         "R_HAS_DOWNLOADS": "1" if d.get("download") else "",
+        "R_EWW_OPEN": " ".join(d.get("eww", {}).get("open", [])),
     }
     for k, v in out.items():
         print(f"{k}={shlex.quote(str(v))}")
     print("R_APT=(" + " ".join(shlex.quote(x) for x in d.get("packages", {}).get("apt", [])) + ")")
+    print("R_REQUIRES=(" + " ".join(shlex.quote(x) for x in d.get("requires", [])) + ")")
 
 
 def write(rdir, state, xfdir):
@@ -402,8 +418,24 @@ def info(rdir, out=sys.stdout):
     if d.get("tags"):
         p(f"  tags: {', '.join(d['tags'])}")
     p(f"  license: {d.get('license', '?')}" + (f"  ·  {d['homepage']}" if d.get("homepage") else ""))
+    comps_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "components")
+    comps = sorted(f[:-3] for f in os.listdir(comps_dir) if f.endswith(".sh")) if os.path.isdir(comps_dir) else []
+    req = d.get("requires", [])
+    if not isinstance(req, list) or any(r not in comps for r in req):
+        E(f"requires: list of components among {', '.join(comps)} (see linux/components/README.md)")
+    ew = d.get("eww", {})
+    if ew:
+        if "eww" not in req:
+            E("[eww] needs requires = [\"eww\"]")
+        if not os.path.isfile(os.path.join(rdir, "assets", "eww", "eww.yuck")):
+            E("[eww] needs assets/eww/eww.yuck (the eww configuration)")
+        if not (isinstance(ew.get("open"), list) and ew["open"] and all(isinstance(x, str) for x in ew["open"])):
+            E("[eww] open: list of eww window names to open, e.g. [\"bar\", \"dashboard\"]")
+
     apt = d.get("packages", {}).get("apt", [])
     p(f"  installs packages: {' '.join(apt) if apt else 'none'}")
+    if d.get("requires"):
+        p(f"  components: {' '.join(d['requires'])}" + (" (eww is built from source the first time, ~5 min)" if "eww" in d["requires"] else ""))
     for dl in d.get("download", []):
         p(f"  downloads: {dl['url']}  ({dl.get('license', '?')})")
     sh = os.path.join(rdir, "apply.sh")

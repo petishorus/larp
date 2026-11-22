@@ -7,6 +7,8 @@ repository is needed.
 - [Quick start](#quick-start)
 - [Folder layout](#folder-layout)
 - [rice.toml reference](#ricetoml-reference)
+- [Live mode: rice dev](#live-mode-rice-dev)
+- [Widgets, tiling and components](#widgets-tiling-and-components)
 - [apply.sh: going further](#applysh-going-further)
 - [Images, fonts and big files](#images-fonts-and-big-files)
 - [Sharing your rice](#sharing-your-rice)
@@ -23,7 +25,8 @@ rice new my-rice          # creates ~/.config/wsl-desktop/rices/my-rice from the
 1. Edit `~/.config/wsl-desktop/rices/my-rice/rice.toml` (theme, colors, wallpaper…).
    From Windows, the folder is `\\wsl$\<distro>\home\<you>\.config\wsl-desktop\rices\my-rice`.
 2. Put your wallpaper(s) in `assets/wallpapers/`.
-3. `rice apply my-rice` — the desktop closes and reopens with your rice. Repeat 1–3.
+3. `rice apply my-rice` — the desktop closes and reopens with your rice.
+   Then `rice dev my-rice` (live mode): every file you save shows at once. Repeat 1–3.
 4. `rice shot my-rice` — takes the preview image (`preview.jpg`) of what is on screen.
 5. `rice check my-rice` — tells you if it is ready to share.
 
@@ -91,6 +94,10 @@ palette    = ["#45475a", "#f38ba8", "#a6e3a1", "#f9e2af", "#89b4fa", "#f5c2e7", 
 [packages]
 apt = ["arc-theme"]                # Ubuntu 24.04 packages
 
+requires = ["eww"]                 # components (see below): eww, bspwm, i3, polybar, rofi, dunst, conky, feh
+[eww]
+open = ["bar", "dashboard"]        # eww windows to open, defined in assets/eww/eww.yuck
+
 [[download]]                       # big / third-party files, fetched at install (see below)
 url     = "https://github.com/owner/pack/releases/download/v1.0/walls.tar.xz"
 sha256  = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -105,8 +112,55 @@ license = "CC-BY-4.0"
 source  = "https://unsplash.com/…"
 ```
 
-What `rice apply` does, in order: default look → packages → downloads → theme and fonts →
-wallpaper → window and terminal colors → `apply.sh` (if any).
+What `rice apply` does, in order: default look → packages → components → downloads → theme and
+fonts → wallpaper → window and terminal colors → eww widgets → `apply.sh` (if any).
+
+## Live mode: rice dev
+
+`rice apply` restarts the desktop, which is fine to switch rices but slow to fine-tune one. While
+you work on a rice, run in a terminal inside the desktop:
+
+```bash
+rice apply my-rice      # once, so packages and components are installed
+rice dev my-rice        # then leave it running
+```
+
+Every file you save is shown at once, without restarting:
+
+| You save | You see |
+|---|---|
+| `rice.toml` | theme, icons, fonts, terminal colors, wallpaper, window title bar colors |
+| `assets/eww/*` | eww widgets reloaded |
+| `assets/wallpapers/*` | wallpaper |
+| `*.css` | GTK style reloaded |
+| `picom.conf` | effects restarted |
+| `apply.sh` | not live: run `rice apply my-rice` when you are done |
+
+`Ctrl+C` stops it. Run `rice apply my-rice` at the end so everything is saved the normal way.
+
+## Widgets, tiling and components
+
+The look of famous setups (dashboards, big clocks, gauges, custom bars, like on r/unixporn) comes
+from **widgets**. WSL Desktop runs X11, so the tools are the X11 ones:
+
+| Component (`requires`) | For |
+|---|---|
+| `eww` | widgets: bars, dashboards, clocks, gauges, launch cards, music… — the main tool |
+| `bspwm`, `i3` | tiling window managers (with `set_session` in apply.sh) |
+| `polybar` | status bar |
+| `rofi` | launcher and menus |
+| `dunst` | notifications |
+| `conky` | desktop system monitor |
+| `feh` | wallpaper outside XFCE |
+
+`eww` is built the first time (about 5 minutes). Put its configuration in `assets/eww/`
+(`eww.yuck`, `eww.scss`, `scripts/`): it is linked to `~/.config/eww`, so live edits work, and the
+windows of `[eww] open` start with the desktop. Complete example: **`rices/command-center/`**
+(top bar, giant clock, telemetry gauges, launch cards, system panel). eww documentation:
+<https://elkowar.github.io/eww/>.
+
+Hyprland, Quickshell and other Wayland-only tools do not run inside WSL Desktop. Their configs
+often translate well to eww. Heavy blur and animations cost more here than on a native GPU desktop.
 
 ## apply.sh: going further
 
@@ -129,7 +183,7 @@ Variables: `$HERE` (your rice folder), `$RICE_DATA` (copy of `assets/` and downl
 `$CFG` (`~/.config`), `$XF` (XFCE settings folder), `$BIN` (`~/.local/bin`), `$SCALE` (1 or 2).
 
 Do not call `rice_begin` / `rice_end` (the `rice` command does), and keep it idempotent: it is run
-again every time the rice is applied. See `rices/hacker/apply.sh` for a complete example.
+again every time the rice is applied. Examples: `rices/hacker/apply.sh`, `rices/command-center/apply.sh`.
 
 ## Images, fonts and big files
 

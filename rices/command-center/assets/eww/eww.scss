@@ -1,0 +1,54 @@
+// command-center — colors and shapes of the widgets
+$bg:     rgba(18, 5, 7, 0.80);
+$panel:  rgba(26, 8, 10, 0.78);
+$line:   rgba(255, 90, 70, 0.18);
+$text:   #f3e7e5;
+$dim:    #b89a96;
+$red:    #ff4b3e;
+$orange: #ff7a45;
+$purple: #c77dff;
+$green:  #8bd17c;
+
+* { all: unset; font-family: "Inter", sans-serif; color: $text; }
+
+// ---- top bar
+.bar { background: $bg; border-bottom: 2px solid $orange; padding: 0 14px; font-size: 12px; }
+.bar-clock { font-weight: 800; letter-spacing: 1px; }
+.menu { color: $orange; font-size: 15px; padding: 0 4px; }
+.menu:hover { color: $red; }
+.ws .w { font-family: "JetBrains Mono"; color: $dim; padding: 0 6px; border-bottom: 2px solid transparent; }
+.ws .w.active { color: $text; border-bottom: 2px solid $orange; }
+.ws .w:hover { color: $orange; }
+.m { font-family: "JetBrains Mono"; font-weight: 700; font-size: 11px; }
+.red { color: $red; } .purple { color: $purple; } .green { color: $green; }
+.pwr { color: $dim; font-size: 14px; } .pwr:hover { color: $red; }
+
+// ---- dashboard
+.panel { background: $panel; border-left: 3px solid $orange; padding: 18px 22px; }
+.hero { border-left-color: $red; }
+.kicker { color: $orange; font-weight: 900; font-size: 15px; letter-spacing: 2px; }
+.big { font-size: 112px; font-weight: 900; letter-spacing: -4px; color: #f6e0ff; }
+.secs { font-family: "JetBrains Mono"; font-size: 26px; color: $orange; margin-bottom: 22px; }
+.date { color: $dim; font-weight: 700; letter-spacing: 3px; font-size: 13px; }
+.title { font-weight: 900; font-size: 14px; letter-spacing: 2px; color: $text; }
+.small, .gname, .ginfo { font-family: "JetBrains Mono"; font-size: 11px; color: $dim; }
+
+.pg { min-height: 6px; }
+.pg trough { background: rgba(255, 255, 255, 0.07); min-height: 6px; }
+.pg progress { min-height: 6px; }
+.pg.red progress { background: $red; }
+.pg.purple progress { background: $purple; }
+.pg.green progress { background: $green; }
+
+.card { background: $panel; border-left: 3px solid $red; border-top: 1px solid $line; padding: 16px 18px; min-height: 120px; }
+.card:hover { background: rgba(70, 14, 14, 0.85); border-left-color: $orange; }
+.code { font-family: "JetBrains Mono"; font-weight: 700; color: $red; font-size: 13px; }
+.icon { font-size: 22px; color: $text; }
+.cname { font-weight: 900; font-size: 22px; letter-spacing: 1px; margin-top: 18px; }
+.csub { font-family: "JetBrains Mono"; font-size: 11px; color: $dim; }
+
+.term { border-left-color: $purple; }
+.unit { color: $purple; font-family: "JetBrains Mono"; font-weight: 700; }
+.ik { font-family: "JetBrains Mono"; color: $orange; font-size: 12px; }
+.iv { font-family: "JetBrains Mono"; color: $text; font-size: 12px; }
+.prompt { font-family: "JetBrains Mono"; color: $green; font-size: 12px; margin-top: 12px; }
