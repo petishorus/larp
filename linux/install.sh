@@ -50,8 +50,10 @@ NEW="$(tr -d '\r\n' < "$SRC/VERSION" 2>/dev/null)$(git -C "$SRC" rev-parse --sho
 # --- 1. Paquets (sauté en --quick) ------------------------------------------------------
 if [ "$QUICK" -eq 0 ]; then
 say "Mise à jour du système"
-sudo apt-get update
-sudo DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y
+# Répare une installation de paquets interrompue (coupure, Ctrl+C…)
+sudo DEBIAN_FRONTEND=noninteractive dpkg --configure -a
+sudo apt-get update || die "apt-get update a échoué (connexion ?)."
+sudo DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y || die "La mise à jour d'Ubuntu a échoué (voir ci-dessus)."
 
 say "Installation du bureau XFCE et du serveur Bureau à distance"
 apt_install \
@@ -61,7 +63,7 @@ apt_install \
   plank picom greybird-gtk-theme papirus-icon-theme gtk2-engines-murrine gnome-themes-extra \
   fonts-inter fonts-jetbrains-mono fonts-dejavu-core \
   curl git xz-utils fontconfig wslu \
-  lightdm-
+  lightdm- || die "L'installation des paquets a échoué (voir ci-dessus)."
 
 if ! ls "$HOME/.themes" 2>/dev/null | grep -qi '^WhiteSur'; then
   say "Thème WhiteSur (façon macOS)"
