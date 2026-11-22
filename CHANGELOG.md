@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 — unreleased
+## 1.1.0 — 2026-11-22
 
 The desktop now opens through **WSLg** by default: smooth, sharp, in a clean window.
 
@@ -13,7 +13,7 @@ The desktop now opens through **WSLg** by default: smooth, sharp, in a clean win
 - **Dock** follows window size changes.
 - **Optional Firefox** inside the desktop (`-Firefox`, or `wsld-firefox`), from Mozilla's packages (Ubuntu's snap works badly in WSL).
 
-## 1.0.0 — unreleased
+## 1.0.0
 
 First version.
 
