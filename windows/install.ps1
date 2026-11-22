@@ -181,6 +181,10 @@ if ($Windowed)   { $full = $false }
 [ordered]@{ Distro = $Distro; Port = $Port; Width = $Width; Height = $Height; Fullscreen = $full; Version = $Version; Source = $Root } |
   ConvertTo-Json | Set-Content $CfgFile -Encoding UTF8
 
+# Linux needs the launcher folder for Ctrl+Alt+F (window <-> full screen)
+$appWsl = To-WslPath $AppDir
+WslRun $Distro @("/bin/sh", "-c", "mkdir -p `$HOME/.config/wsl-desktop && printf '%s\n' '$appWsl' > `$HOME/.config/wsl-desktop/winapp")
+
 $wsh = New-Object -ComObject WScript.Shell
 function New-Shortcut([string]$path, [string]$extra, [string]$desc) {
   $lnk = $wsh.CreateShortcut($path)
