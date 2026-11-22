@@ -198,6 +198,7 @@ function New-Shortcut([string]$path, [string]$extra, [string]$desc) {
 foreach ($d in @($desk, $start)) { New-Shortcut (Join-Path $d "WSL Desktop.lnk") "" "Linux desktop (WSL)" }
 New-Shortcut (Join-Path $start "WSL Desktop (Full screen).lnk") "-Fullscreen" "Linux desktop (WSL), full screen"
 New-Shortcut (Join-Path $start "WSL Desktop (Window).lnk")      "-Windowed"   "Linux desktop (WSL), in a window"
+New-Shortcut (Join-Path $start "WSL Desktop (WSLg, experimental).lnk") "-Transport wslg" "Linux desktop (WSL) through WSLg instead of Remote Desktop"
 & "$env:windir\System32\ie4uinit.exe" -show 2>$null   # refresh Windows' icon cache
 
 # --- 8. Connexion automatique (seulement si absente) -----------------------------------------------
