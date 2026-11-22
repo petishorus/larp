@@ -82,7 +82,9 @@ if [ -x "$EWW" ] && [ -d "$D/assets/eww" ]; then
   if [ "$(readlink -f "$HOME/.config/eww")" != "$(readlink -f "$D/assets/eww")" ]; then
     c "eww shows another config: run 'rice apply $ID' once, then 'rice dev $ID' again"
   else
-    "$EWW" ping >/dev/null 2>&1 || { "$EWW" daemon; sleep 1; }
+    # Running daemon: reload, it may still show the config of the last "rice apply"
+    if "$EWW" ping >/dev/null 2>&1; then "$EWW" reload >/dev/null 2>&1 || c "eww: error, see: eww logs"
+    else "$EWW" daemon; sleep 1; fi
     # shellcheck disable=SC2086
     [ -n "$EWW_OPEN" ] && "$EWW" open-many $EWW_OPEN >/dev/null 2>&1 && c "eww windows open: $EWW_OPEN"
   fi

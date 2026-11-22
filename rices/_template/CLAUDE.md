@@ -21,6 +21,8 @@ the model for "unixporn"-style rices) and `rices/hacker/` (XFCE panel, GTK CSS, 
 
 Widgets (bars, dashboards, gauges): `requires = ["eww"]`, `[eww] open = ["bar", …]`, config in
 `assets/eww/` (eww 0.6, X11) — model: `~/.local/share/wsl-desktop/rices/command-center/`. Other
+eww.scss is GTK3 CSS: an unsupported property (line-height, display, gap…) disables the whole file;
+labels with CSS letter-spacing need `:show-truncated false` (else eww cuts them with "…"). Other
 components: eww, bspwm, i3, polybar, rofi, dunst, conky, feh. No Wayland tools (Hyprland, Quickshell).
 
 **You cannot see the desktop, and you must not drive it.** `rice apply`, `rice dev`, `rice shot`
