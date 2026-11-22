@@ -1,140 +1,137 @@
-# WSL Cyber Desktop
+# WSL Desktop
 
-Un bureau Linux **XFCE au look hacker / cyber**, qui tourne dans **WSL (Ubuntu 24.04)** et s'ouvre depuis Windows en un clic, dans une fenêtre, sans écran de connexion.
+**Un vrai bureau Linux dans Windows, en un clic — puis rice-le comme tu veux.**
 
-- Windows reste le système principal ; Linux est disponible à la demande.
-- Bureau classique et simple (fenêtres à la souris, barre, dock, menu), mais entièrement personnalisé.
-- Installation reproductible : **une seule commande** depuis Windows.
+WSL Desktop installe un bureau **XFCE** dans **WSL (Ubuntu 24.04)** et l'ouvre depuis Windows dans une simple fenêtre : pas de double boot, pas de machine virtuelle, pas d'écran de connexion. Windows reste ton système principal ; Linux est là quand tu en as besoin.
 
-## Aperçu
+Ensuite, l'apparence se change avec des **rices** : des thèmes complets (couleurs, barre, dock, terminal, fonds d'écran…) qu'on applique, retire et partage en une commande.
 
-| Élément | Détail |
+```
+rice list            # voir les rices
+rice apply hacker    # en appliquer un
+rice reset           # revenir à la base
+rice new mon-rice    # créer le sien
+```
+
+## Ce que ça donne
+
+| | |
 |---|---|
-| Bureau | XFCE 4.18, échelle 200 % (écrans haute résolution) |
-| Thème | Tokyonight *Green / Black*, icônes Papirus (dossiers verts), police JetBrainsMono Nerd Font |
-| Barre du haut | Menu « root », espaces de travail *recon / exploit / dev / misc*, horloge, CPU · RAM · IP |
-| Dock | Plank (terminal, fichiers, éditeur, images, gestionnaire des tâches, paramètres) |
-| Effets | picom : coins arrondis, halo vert néon sur la fenêtre active, fondus |
-| Terminal | Vert néon semi-transparent, prompt façon Kali (starship), fastfetch à l'ouverture |
-| Fonds d'écran | 3 fonds générés (matrix, grille néon, « ACCESS GRANTED »), rotation toutes les 20 min |
-| Accès | Icône **Cyber Desktop** (Bureau + menu Démarrer), connexion automatique |
-
-## Prérequis
-
-- Windows 11 (ou Windows 10 22H2) à jour, virtualisation activée dans le BIOS.
-- Droits administrateur (uniquement si WSL n'est pas encore installé).
-- Connexion Internet. Compter ~2 Go d'espace disque.
+| **Base** | Bureau XFCE sombre et neutre : barre en haut (menu, fenêtres ouvertes, horloge), thème Greybird-dark, icônes Papirus. Simple, propre, prêt à rice. |
+| **Rice `hacker`** (exemple) | Noir + vert néon, barre façon Kali (`root`, espaces *recon / exploit / dev / misc*, CPU · RAM · IP), dock, halo néon, prompt façon Kali, fastfetch, fonds matrix en rotation, `cmatrix` / `hollywood`. |
 
 ## Installation
 
-1. Télécharger le projet :
-   - **ZIP** : bouton vert **Code › Download ZIP** sur GitHub, puis extraire ;
-   - ou **git** : `git clone https://github.com/petishorus/wsl-desktop-larp.git`
-2. Ouvrir **PowerShell** dans ce dossier, puis lancer :
+**Prérequis :** Windows 11 (ou 10 22H2) à jour, virtualisation activée (c'est le cas sur la plupart des PC), ~2 Go libres.
+
+1. Télécharger le projet : bouton vert **Code › Download ZIP**, puis extraire (ou `git clone https://github.com/petishorus/wsl-desktop-larp.git`).
+2. Dans le dossier extrait, ouvrir **PowerShell** (clic droit › *Ouvrir dans le Terminal*) et lancer :
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\windows\install.ps1
    ```
 
-3. Suivre les instructions :
-   - si WSL n'était pas installé : **redémarrer Windows**, puis relancer la même commande ;
-   - à l'installation d'Ubuntu : choisir un **nom d'utilisateur et un mot de passe Linux**, puis taper `exit` ;
-   - pendant la configuration (10 à 20 min) : le mot de passe Linux est demandé pour `sudo` ;
-   - à la fin : saisir à nouveau le mot de passe Linux (stocké dans le Gestionnaire d'identification Windows pour la connexion automatique).
-4. Ouvrir **Cyber Desktop** depuis le Bureau ou le menu Démarrer.
-   À la 1re ouverture, si Windows signale un certificat inconnu : cocher **« Ne plus me demander »** puis **Oui**.
+3. Suivre les messages :
+   - **WSL absent ?** Il est installé (accepter la demande d'administrateur), puis **redémarrer** et relancer la même commande.
+   - **Création d'Ubuntu :** choisir un nom d'utilisateur et un mot de passe Linux.
+   - **Installation (10-20 min) :** le mot de passe Linux est demandé (`sudo`), puis une dernière fois à la fin pour la connexion automatique.
+4. Ouvrir **WSL Desktop** depuis le Bureau ou le menu Démarrer.
+   À la 1re ouverture, si Windows parle d'un certificat inconnu : cocher **« Ne plus me demander »** puis **Oui**.
 
-### Options
+**Installer directement avec un rice :** `... install.ps1 -Rice hacker`
+**Utiliser une distribution existante :** `... install.ps1 -Distro Ubuntu` (doit être en 24.04)
 
-```powershell
-# Utiliser une distribution existante (ex. "Ubuntu" en 24.04) et une autre taille de fenêtre
-powershell -ExecutionPolicy Bypass -File .\windows\install.ps1 -Distro Ubuntu -Width 1920 -Height 1080
-```
-
-La taille de fenêtre se change aussi après coup dans `%LOCALAPPDATA%\CyberDesktop\config.json`.
+La mise à l'échelle (100 %, 150 %, 200 %…) et la taille de la fenêtre sont détectées automatiquement depuis Windows. Pour forcer une taille : `-Width 1920 -Height 1080`, ou modifier `%LOCALAPPDATA%\WSLDesktop\config.json`.
 
 ## Utilisation
 
 | Raccourci | Action |
 |---|---|
-| `Alt` + `Espace` | Menu des applications (ou clic sur **root**) |
+| `Alt` + `Espace` | Menu des applications |
 | `Alt` + `Entrée` | Terminal |
 | `Alt` + `E` | Fichiers |
-| `Alt` + `M` | Pluie matrix plein écran (`q` pour quitter) |
-| `Ctrl` + `M` (dans Fichiers) | Afficher / masquer la barre de menus |
 
-Commandes du terminal : `hack` (cmatrix), `hollywood` (écran de hacker de film), `fastfetch`, `btop`.
+> En mode fenêtre, Windows garde la touche ⊞ pour lui : les raccourcis du bureau utilisent donc `Alt`.
 
-> Les raccourcis utilisent `Alt` et non la touche Windows : en mode fenêtre, Windows garde la touche ⊞ pour lui.
+Fermer la fenêtre suffit : WSL est relâché automatiquement. Ta session Linux est la même que dans le terminal WSL et VS Code (mêmes fichiers, mêmes outils). Les fichiers Windows sont dans `/mnt/c`.
 
-Fermer la fenêtre du bureau suffit : la session Linux s'arrête proprement côté Windows (WSL est relâché).
+## Les rices
 
-## Structure du projet
+Dans un terminal Linux (celui du bureau, ou Ubuntu dans Windows Terminal) :
+
+| Commande | Effet |
+|---|---|
+| `rice list` | liste les rices (`*` = actif) |
+| `rice apply <nom>` | applique un rice |
+| `rice reset` | revient à la base neutre |
+| `rice new <nom>` | crée ton rice à partir du modèle, dans `~/.config/wsl-desktop/rices/<nom>` |
+
+Le bureau se ferme pendant l'application : rouvre-le avec l'icône. Appliquer un rice repart toujours de la base, donc on peut passer de l'un à l'autre sans accumuler de réglages.
+
+### Créer son rice
+
+1. `rice new mon-rice`
+2. Éditer `~/.config/wsl-desktop/rices/mon-rice/apply.sh` : le modèle est commenté pas à pas (thème, icônes, polices, fond d'écran, effets, dock, CSS, prompt). Ajouter ses fichiers (images, CSS…) dans le même dossier.
+3. `rice apply mon-rice`, ajuster, recommencer.
+
+Les briques disponibles (`write_xsettings`, `write_xfwm`, `autostart`, `on_first_session`, `shell_rc`, `managed`…) sont décrites en tête du modèle et dans `linux/lib.sh`. Le rice `hacker` est un exemple complet.
+
+### Partager son rice
+
+Copier son dossier dans `rices/<nom>/` du dépôt et proposer une *pull request*. Un bon rice :
+- démarre par `rice_begin <nom>` et finit par `rice_end` ;
+- déclare avec `managed` tout fichier créé hors des réglages XFCE (pour que `rice reset` le retire) ;
+- indique une ligne `# description:` (affichée dans `rice list`) ;
+- n'utilise que des sources fiables (dépôts Ubuntu, GitHub officiel des projets).
+
+## Structure
 
 ```
-wsl-cyber-desktop/
-├── README.md
-├── CHANGELOG.md
-├── assets/
-│   └── cyber-desktop.ico      icône du lanceur
+wsl-desktop-larp/
 ├── windows/
-│   ├── install.ps1            installation complète côté Windows (point d'entrée)
-│   └── launch.ps1             lanceur : démarre WSL, attend xrdp, ouvre le bureau
-└── linux/
-    ├── setup.sh               installation et configuration complètes côté Ubuntu
-    ├── firstrun.sh            réglages appliqués à la 1re session (fond, dock, raccourcis)
-    ├── wallpapers.py          générateur des fonds d'écran
-    ├── gtk.css                style des menus, du menu Whisker et de la barre
-    ├── picom.conf             effets (arrondis, halo, fondus)
-    ├── starship.toml          prompt façon Kali
-    └── fastfetch.jsonc        infos système à l'ouverture du terminal
+│   ├── install.ps1      installation complète (point d'entrée)
+│   ├── launch.ps1       lanceur de l'icône : démarre WSL, ouvre le bureau
+│   └── uninstall.ps1    retire l'intégration Windows
+├── linux/
+│   ├── install.sh       base : XFCE, xrdp, session, commande rice
+│   ├── lib.sh           fonctions communes + apparence de base
+│   └── rice             la commande « rice »
+├── rices/
+│   ├── _template/       modèle commenté pour créer un rice
+│   └── hacker/          rice d'exemple
+└── assets/wsl-desktop.ico
 ```
 
 ## Comment ça marche
 
 ```
-Icône Cyber Desktop ─► launch.ps1 ─► démarre Ubuntu (WSL) + le garde allumé
-                                   └► mstsc localhost:3390 ─► xrdp (connexion auto)
-                                                                └► ~/.xsession ─► XFCE (X11)
+Icône WSL Desktop ─► launch.ps1 ─► démarre Ubuntu (WSL) et le garde allumé
+                                 └► Bureau à distance (mstsc) ─► localhost:3390
+                                                                └► xrdp (connexion auto) ─► XFCE (X11)
 ```
 
-- **xrdp** écoute sur le port **3390** (le 3389 reste au Bureau à distance de Windows).
-- `~/.xsession` force XFCE en **X11** et neutralise l'affichage Wayland de WSLg (sinon écran noir).
-- Les applis Linux lancées hors bureau (via WSLg) héritent du même thème.
-
-## Personnaliser
-
-| Quoi | Où |
-|---|---|
-| Fonds d'écran | ajouter / remplacer des images dans `~/.config/wallpapers/hacker/` |
-| Couleurs des menus | `~/.config/gtk-3.0/gtk.css` (source : `linux/gtk.css`) |
-| Effets | `~/.config/picom/picom.conf` |
-| Prompt | `~/.config/starship.toml` |
-| Barre, thème, dock… | à la souris dans le bureau (clic droit sur la barre / `Ctrl` + clic droit sur le dock) |
-
-Pour rendre une personnalisation **reproductible**, la reporter dans les fichiers de `linux/` puis relancer `install.ps1` (ou `bash linux/setup.sh` depuis Ubuntu).
+- **xrdp** écoute sur le port **3390** (le 3389 reste à Windows).
+- `~/.xsession` force XFCE en **X11** : sans ça, XFCE tente l'affichage Wayland de WSLg et l'écran reste noir.
+- Le mot de passe Linux est gardé dans le **Gestionnaire d'identification Windows** (connexion sans écran de login).
 
 ## Dépannage
 
-| Symptôme | Cause / solution |
+| Symptôme | Solution |
 |---|---|
-| « Impossible de se connecter » | WSL n'a pas démarré à temps : relancer l'icône. Sinon, dans Ubuntu : `sudo systemctl restart xrdp`. |
-| Écran noir ou fenêtre qui se ferme aussitôt | Session cassée : `cat ~/.xsession` (3 lignes, la 1re commence par `unset`) et `tail -40 ~/.xsession-errors`. Relancer `bash linux/setup.sh` répare. |
+| « Impossible de se connecter » | Relancer l'icône (WSL démarrait). Sinon, dans Ubuntu : `sudo systemctl restart xrdp`. |
+| Écran noir / fenêtre qui se ferme aussitôt | `cat ~/.xsession` (3 lignes, la 1re commence par `unset`) et `tail -40 ~/.xsession-errors`. Relancer `install.ps1` répare. |
 | Écran de connexion xrdp au lieu du bureau | Identifiants absents : `cmdkey /generic:TERMSRV/localhost /user:<utilisateur_linux> /pass` dans PowerShell. |
-| Tout est minuscule ou énorme | Conçu pour un écran à 200 % : changer `WindowScalingFactor` (1 ou 2) dans Paramètres › Apparence › Paramètres. |
-| Icônes manquantes (carrés) dans Windows Terminal | Installer une Nerd Font côté Windows et la choisir dans Windows Terminal. |
+| Tout est trop petit / trop gros | Relancer `install.ps1` après avoir changé l'échelle Windows, ou éditer `~/.config/wsl-desktop/display.conf` (`SCALE=1` ou `2`) puis `rice apply <rice actif>`. |
+| Un rice s'est mal appliqué | `rice reset`, puis réessayer. |
 
 ## Désinstaller
 
 ```powershell
-Remove-Item "$([Environment]::GetFolderPath('Desktop'))\Cyber Desktop.lnk", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Cyber Desktop.lnk" -ErrorAction SilentlyContinue
-Remove-Item "$env:LOCALAPPDATA\CyberDesktop" -Recurse -Force
-cmdkey /delete:TERMSRV/localhost
-[Environment]::SetEnvironmentVariable("ADW_DEBUG_COLOR_SCHEME", $null, "User")
+powershell -ExecutionPolicy Bypass -File .\windows\uninstall.ps1
 ```
 
-Pour supprimer aussi Ubuntu et **toutes ses données** (irréversible) : `wsl --unregister Ubuntu-24.04`.
+Retire l'icône, le lanceur et les identifiants. Ubuntu n'est pas touché ; pour le supprimer avec **toutes ses données** (irréversible) : `wsl --unregister Ubuntu-24.04`.
 
-## Crédits
+## Licence
 
-XFCE, xrdp, Plank, picom, [Tokyonight GTK Theme](https://github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme), [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme), [Nerd Fonts](https://www.nerdfonts.com/), [starship](https://starship.rs/), [fastfetch](https://github.com/fastfetch-cli/fastfetch).
+MIT. Projets utilisés : XFCE, xrdp, Plank, picom, Greybird, Papirus, [Tokyonight GTK Theme](https://github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme), [Nerd Fonts](https://www.nerdfonts.com/), [starship](https://starship.rs/), [fastfetch](https://github.com/fastfetch-cli/fastfetch).

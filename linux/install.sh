@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  WSL Desktop — linux/install.sh
+#  Installe la base : bureau XFCE + serveur Bureau à distance (xrdp, port 3390),
+#  la commande « rice », puis applique la base (ou le rice demandé).
+#
+#  Normalement lancé par windows/install.ps1. Manuellement :
+#     bash linux/install.sh [--scale 1|2] [--dpi 96] [--rice <nom>]
+#  Idempotent : relançable sans risque.
+# =============================================================================
+set -uo pipefail
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export WSLD_ROOT="$HOME/.local/share/wsl-desktop"
+RDP_PORT=3390
+OPT_SCALE=""; OPT_DPI=""; OPT_RICE="base"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --scale) OPT_SCALE="$2"; shift 2 ;;
+    --dpi)   OPT_DPI="$2";   shift 2 ;;
+    --rice)  OPT_RICE="$2";  shift 2 ;;
+    *) echo "Option inconnue : $1" >&2; exit 1 ;;
+  esac
+done
+
+# --- 0. Copie du projet dans ~/.local/share/wsl-desktop -------------------------
+mkdir -p "$WSLD_ROOT"
+if [ "$SRC" != "$WSLD_ROOT" ]; then
+  rm -rf "$WSLD_ROOT/linux" "$WSLD_ROOT/rices"
+  cp -r "$SRC/linux" "$SRC/rices" "$WSLD_ROOT/"
+fi
+. "$WSLD_ROOT/linux/lib.sh"
+
+[ "$(id -u)" -ne 0 ] || die "Lance ce script avec ton utilisateur normal (pas root)."
+grep -q 'VERSION_ID="24.04"' /etc/os-release || warn "Conçu pour Ubuntu 24.04 : autre version détectée."
+[ -d /run/systemd/system ] || die "systemd inactif : ajoute [boot] systemd=true dans /etc/wsl.conf, puis 'wsl --shutdown' et relance."
+sudo -v || die "sudo est nécessaire."
+stop_session
+
+# Affichage
+[ -n "$OPT_SCALE" ] && printf 'SCALE=%s\nDPI=%s\n' "$OPT_SCALE" "${OPT_DPI:-96}" > "$STATE/display.conf"
+. "$STATE/display.conf" 2>/dev/null || true
+
+# --- 1. Paquets --------------------------------------------------------------------
+say "Mise à jour du système"
+sudo apt-get update
+sudo DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y
+
+say "Installation du bureau XFCE et du serveur Bureau à distance"
+apt_install \
+  xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-taskmanager xfce4-screenshooter \
+  thunar thunar-archive-plugin mousepad ristretto file-roller \
+  xrdp xorgxrdp dbus-x11 x11-xserver-utils \
+  greybird-gtk-theme papirus-icon-theme fonts-inter fonts-jetbrains-mono fonts-dejavu-core \
+  curl git xz-utils fontconfig \
+  lightdm-
+
+say "Retrait des applis et services GNOME inutiles"
+for p in gnome-terminal nautilus nautilus-extension-gnome-terminal; do
+  dpkg -s "$p" >/dev/null 2>&1 && sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y "$p" >/dev/null
+done
+mkdir -p "$HOME/.local/share/dbus-1/services"
+for f in /usr/share/dbus-1/services/*.service; do
+  case "$(basename "$f")" in
+    org.gnome.evolution.dataserver.*|org.gnome.OnlineAccounts*|org.gnome.Identity*)
+      printf '[D-BUS Service]\nName=%s\nExec=/bin/false\n' "$(awk -F= '/^Name=/{print $2}' "$f")" \
+        > "$HOME/.local/share/dbus-1/services/$(basename "$f")" ;;
+  esac
+done
+[ -f /etc/xdg/autostart/org.gnome.Evolution-alarm-notify.desktop ] && \
+  { cat /etc/xdg/autostart/org.gnome.Evolution-alarm-notify.desktop; echo 'Hidden=true'; } \
+  > "$CFG/autostart/org.gnome.Evolution-alarm-notify.desktop"
+
+sudo update-alternatives --set x-terminal-emulator /usr/bin/xfce4-terminal.wrapper >/dev/null 2>&1 || true
+mkdir -p "$CFG/xfce4"; printf 'TerminalEmulator=xfce4-terminal\n' > "$CFG/xfce4/helpers.rc"
+
+# --- 2. Commande « rice » et shell ------------------------------------------------------
+say "Commande rice"
+chmod +x "$WSLD_ROOT/linux/rice" "$WSLD_ROOT"/rices/*/apply.sh 2>/dev/null
+ln -sf "$WSLD_ROOT/linux/rice" "$BIN/rice"
+# Nettoie d'anciens blocs (versions précédentes) puis ajoute le bloc WSL Desktop
+sed -i '/# --- ajouts setup-omarchy-wsl ---/,+4d; /# --- rice-hacker ---/,/# --- fin rice-hacker ---/d; /# --- wsl-cyber-desktop ---/,/# --- fin wsl-cyber-desktop ---/d; /# --- wsl-desktop ---/,/# --- fin wsl-desktop ---/d' "$HOME/.bashrc"
+cat >> "$HOME/.bashrc" <<'EOF'
+# --- wsl-desktop ---
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
+[ -f "$HOME/.config/wsl-desktop/shell.sh" ] && . "$HOME/.config/wsl-desktop/shell.sh"
+# --- fin wsl-desktop ---
+EOF
+# Restes d'anciennes versions
+rm -f "$CFG/autostart/"{picom,plank,cyber-firstrun,rice-apply,xfce-firstrun}.desktop \
+      "$BIN/"{cyber-firstrun.sh,rice-apply.sh,xfce-firstrun.sh} "$CFG/gtk-3.0/gtk.css" "$CFG/starship.toml"
+
+# --- 3. Session Bureau à distance (xrdp) ---------------------------------------------------
+say "Session Bureau à distance"
+# X11 forcé : sans ça, XFCE tente l'affichage Wayland de WSLg et l'écran reste noir
+printf '%s\n' \
+  'unset WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS' \
+  'export GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=XFCE ADW_DEBUG_COLOR_SCHEME=prefer-dark' \
+  'exec dbus-run-session -- env -u WAYLAND_DISPLAY startxfce4' > "$HOME/.xsession"
+chmod +x "$HOME/.xsession"; rm -f "$HOME/.Xresources"
+
+X=/etc/xrdp/xrdp.ini
+sudo sed -i "s/^port=3389$/port=$RDP_PORT/" "$X"
+if grep -q '^autorun=' "$X"; then sudo sed -i 's/^autorun=.*/autorun=Xorg/' "$X"; else sudo sed -i '/^\[Globals\]/a autorun=Xorg' "$X"; fi
+sudo sed -i 's/^ls_title=.*/ls_title=WSL Desktop/; s/^ls_top_window_bg_color=.*/ls_top_window_bg_color=1e1e2e/; s/^ls_bg_color=.*/ls_bg_color=2a2a3a/' "$X"
+sudo mkdir -p /etc/polkit-1/rules.d
+printf '%s\n' 'polkit.addRule(function(action, subject) {' \
+  '  if (action.id.indexOf("org.freedesktop.color-manager.") == 0) { return polkit.Result.YES; }' '});' \
+  | sudo tee /etc/polkit-1/rules.d/45-allow-colord.rules >/dev/null
+sudo systemctl enable xrdp >/dev/null 2>&1
+sudo systemctl restart xrdp
+
+# --- 4. Apparence -------------------------------------------------------------------------
+if [ "$OPT_RICE" = "base" ]; then
+  "$BIN/rice" reset
+else
+  "$BIN/rice" apply "$OPT_RICE"
+fi
+
+sudo DEBIAN_FRONTEND=noninteractive apt-get autoremove --purge -y >/dev/null
+sudo apt-get clean
+say "Base WSL Desktop installée. Changer d'apparence : rice list / rice apply <nom> / rice reset"

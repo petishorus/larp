@@ -6,3 +6,4 @@
 *.jsonc text eol=lf
 *.ps1 text eol=crlf
 *.ico binary
+linux/rice text eol=lf
