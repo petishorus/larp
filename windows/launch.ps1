@@ -61,25 +61,6 @@ function Set-Branding($h) {
   if ($iconSmall -ne [IntPtr]::Zero) { [void][WsldWin]::SendMessage($h, 0x80, [IntPtr]0, $iconSmall) }
 }
 
-# Borderless full screen for the WSLg window (Xephyr follows the new size)
-$script:saved = $null
-function Set-WslgFullscreen($h, [bool]$on) {
-  $GWL_STYLE = -16; $CAPTION = 0x00C00000; $FRAME = 0x00040000
-  if ($on) {
-    $r = New-Object WsldWin+RECT; [void][WsldWin]::GetWindowRect($h, [ref]$r)
-    $script:saved = @{ Style = [WsldWin]::GetWindowLong($h, $GWL_STYLE); Rect = $r }
-    [void][WsldWin]::SetWindowLong($h, $GWL_STYLE, ($script:saved.Style -band (-bnot ($CAPTION -bor $FRAME))))
-    $mi = New-Object WsldWin+MONITORINFO; $mi.cbSize = [System.Runtime.InteropServices.Marshal]::SizeOf($mi)
-    [void][WsldWin]::GetMonitorInfo([WsldWin]::MonitorFromWindow($h, 2), [ref]$mi)
-    $m = $mi.rcMonitor
-    [void][WsldWin]::SetWindowPos($h, [IntPtr]::Zero, $m.L, $m.T, $m.R - $m.L, $m.B - $m.T, 0x0020 -bor 0x0040)
-  } elseif ($script:saved) {
-    [void][WsldWin]::SetWindowLong($h, $GWL_STYLE, $script:saved.Style)
-    $r = $script:saved.Rect
-    [void][WsldWin]::SetWindowPos($h, [IntPtr]::Zero, $r.L, $r.T, $r.R - $r.L, $r.B - $r.T, 0x0020 -bor 0x0040)
-  }
-}
-
 function Test-Reopen {
   $r = ((& wsl.exe -d $cfg.Distro -e /bin/sh -c 'f=$HOME/.config/wsl-desktop/reopen; test -f $f && rm -f $f && echo yes') -join "").Trim()
   return ($r -eq "yes")
@@ -96,25 +77,19 @@ do {
     # WSLg scales the window by the Windows scale: give Xephyr the logical size
     $sc = if ($cfg.Scale -gt 1) { [int]$cfg.Scale } else { 1 }
     $lw = [int]($cfg.Width / $sc); $lh = [int]($cfg.Height / $sc)
-    $proc = Start-Process wsl.exe -ArgumentList "-d $($cfg.Distro) -e /bin/bash -lc `"~/.local/bin/wsld-xephyr-session ${lw}x${lh}`"" -WindowStyle Hidden -PassThru
-    $h = [IntPtr]::Zero; $isFull = $false
+    $mode = if ($full) { "full" } else { "" }
+    $proc = Start-Process wsl.exe -ArgumentList "-d $($cfg.Distro) -e /bin/bash -lc `"~/.local/bin/wsld-xephyr-session ${lw}x${lh} $mode`"" -WindowStyle Hidden -PassThru
+    $h = [IntPtr]::Zero
     while (-not $proc.HasExited) {
       Start-Sleep -Milliseconds 300
       if ($h -eq [IntPtr]::Zero) {
         $h = [WsldWin]::FindByTitle($title)
         if ($h -ne [IntPtr]::Zero) {
           Set-Branding $h
-          if ($full) { Set-WslgFullscreen $h $true; $isFull = $true }
         }
         continue
       }
-      if (Test-Path $toggleFile) {
-        Remove-Item $toggleFile -Force -ErrorAction SilentlyContinue
-        $isFull = -not $isFull
-        Set-WslgFullscreen $h $isFull
-      }
     }
-    $script:saved = $null
     if (Test-Reopen) { $reopen = $true; Start-Sleep -Seconds 2 }
 
   } else {

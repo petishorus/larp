@@ -2,12 +2,12 @@
 # =============================================================================
 #  WSL Desktop — WSLg transport: the desktop runs inside a Xephyr window shown by
 #  WSLg (Windows' built-in Linux GUI support). Smoother than Remote Desktop.
-#  Usage: wsld-xephyr-session WIDTHxHEIGHT
-#  The Windows launcher handles window / full screen (it resizes the window;
-#  Xephyr is resizeable, so the desktop follows without restarting).
+#  Usage: wsld-xephyr-session WIDTHxHEIGHT [full]
+#  Full screen is a WSLg window state (wmctrl on WSLg's display); Xephyr is
+#  resizeable, so the desktop follows without restarting. Ctrl+Alt+F toggles it.
 # =============================================================================
 set -u
-SIZE="${1:-2400x1440}"
+SIZE="${1:-2400x1440}"; MODE="${2:-}"; HOST="${DISPLAY:-}"
 [ -n "${DISPLAY:-}" ] || { echo "WSLg is not available (no DISPLAY)."; exit 1; }
 command -v Xephyr >/dev/null || { echo "Xephyr missing: sudo apt install xserver-xephyr"; exit 1; }
 
@@ -27,10 +27,14 @@ Xephyr ":$D" -title "WSL Desktop" -screen "$SIZE" -resizeable -no-host-grab -dpi
   >/tmp/wsld-xephyr.log 2>&1 &
 XPID=$!
 for _ in $(seq 50); do [ -e "/tmp/.X11-unix/X$D" ] && break; sleep 0.1; done
+if [ "$MODE" = "full" ]; then
+  for _ in $(seq 50); do wmctrl -l 2>/dev/null | grep -q "WSL Desktop" && break; sleep 0.1; done
+  wmctrl -r "WSL Desktop" -b add,fullscreen
+fi
 
 # Same session as Remote Desktop (~/.xsession). XRDP_SESSION marks "inside the desktop"
 # so that "rice apply" run from a desktop terminal closes the desktop only at the end.
-env -u WAYLAND_DISPLAY DISPLAY=":$D" XRDP_SESSION=1 WSLD_TRANSPORT=wslg WSLD_WSLG_NATIVE=$NATIVE bash "$HOME/.xsession" \
+env -u WAYLAND_DISPLAY DISPLAY=":$D" XRDP_SESSION=1 WSLD_TRANSPORT=wslg WSLD_WSLG_NATIVE=$NATIVE WSLD_HOST_DISPLAY="$HOST" bash "$HOME/.xsession" \
   >/tmp/wsld-xephyr-session.log 2>&1 &
 SPID=$!
 
