@@ -4,7 +4,7 @@
 # Usage: clipboard-sync.sh <desktop display> <wslg display>
 IN="$1"; OUT="$2"
 get() { timeout 1 xclip -display "$1" -selection clipboard -o -t UTF8_STRING 2>/dev/null; }
-put() { printf '%s' "$2" | xclip -display "$1" -selection clipboard -i >/dev/null 2>&1 }
+put() { printf '%s' "$2" | xclip -display "$1" -selection clipboard -i >/dev/null 2>&1; }
 last=""
 while xset -display "$IN" q >/dev/null 2>&1; do
   a=$(get "$IN"); b=$(get "$OUT")
