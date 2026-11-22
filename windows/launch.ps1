@@ -1,4 +1,4 @@
-﻿﻿<#
+﻿<#
   WSL Desktop — launcher (used by the WSL Desktop icon)
   - starts the WSL instance and keeps it running while the desktop is open;
   - opens the desktop in a window (or full screen with -Fullscreen / "Fullscreen": true);
