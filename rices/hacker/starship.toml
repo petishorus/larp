@@ -1,3 +1,4 @@
+# Rice hacker — prompt façon Kali (starship)
 add_newline = true
 format = """[┌──\\(](bold green)$username[@](bold green)$hostname[\\)-\\[](bold green)$directory[\\]](bold green)$git_branch$git_status$cmd_duration
 [└─](bold green)$character"""
