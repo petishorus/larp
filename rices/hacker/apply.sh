@@ -15,8 +15,9 @@ rice_begin hacker
 
 # --- Paquets -----------------------------------------------------------------
 say "Paquets du rice"
-apt_install xfce4-genmon-plugin \
-            cmatrix hollywood btop eza bat fzf sassc python3-pil
+# --no-install-recommends : évite plocate, qui indexerait tout le disque Windows (/mnt/c) pendant de longues minutes
+apt_install xfce4-genmon-plugin cmatrix btop eza bat fzf sassc python3-pil
+apt_install --no-install-recommends hollywood
 # Services de fond installés par hollywood : inutiles
 sudo systemctl disable --now atop atopacct plocate-updatedb.timer >/dev/null 2>&1 || true
 [ -f /etc/updatedb.conf ] && ! grep -q 'PRUNEPATHS="/mnt' /etc/updatedb.conf && \
