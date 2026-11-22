@@ -62,7 +62,7 @@ apt_install \
   xrdp xorgxrdp dbus-x11 x11-xserver-utils \
   plank picom greybird-gtk-theme papirus-icon-theme gtk2-engines-murrine gnome-themes-extra \
   fonts-inter fonts-jetbrains-mono fonts-dejavu-core \
-  curl git xz-utils fontconfig wslu \
+  curl git xz-utils fontconfig wslu xinput \
   lightdm- || die "L'installation des paquets a échoué (voir ci-dessus)."
 
 if ! ls "$HOME/.themes" 2>/dev/null | grep -qi '^WhiteSur'; then
@@ -119,6 +119,21 @@ EOF
 # Restes d'anciennes versions
 rm -f "$CFG/autostart/"{picom,plank,cyber-firstrun,rice-apply,xfce-firstrun}.desktop \
       "$BIN/"{cyber-firstrun.sh,rice-apply.sh,xfce-firstrun.sh} "$CFG/gtk-3.0/gtk.css" "$CFG/starship.toml"
+
+# Ctrl+Alt+F (fenêtre <-> plein écran) : attend que Ctrl/Alt/F soient relâchées avant de
+# demander la bascule, sinon la reconnexion laisse ces touches « enfoncées » côté Linux.
+cat > "$BIN/wsld-toggle-fullscreen" <<'EOF'
+#!/usr/bin/env bash
+d=$(cat "$HOME/.config/wsl-desktop/winapp" 2>/dev/null) || exit 0
+if ! xinput query-state "Virtual core keyboard" >/dev/null 2>&1; then sleep 1.2; touch "$d/toggle"; exit 0; fi
+for _ in $(seq 30); do
+  xinput query-state "Virtual core keyboard" 2>/dev/null | grep -Eq 'key\[(37|64|105|108|41)\]=down' || break
+  sleep 0.1
+done
+sleep 0.2
+touch "$d/toggle"
+EOF
+chmod +x "$BIN/wsld-toggle-fullscreen"
 
 # --- 3. Session Bureau à distance (xrdp) ---------------------------------------------------
 say "Session Bureau à distance"
