@@ -31,7 +31,8 @@
     (box :halign "start" :space-evenly false :spacing 10
       (button :class "menu" :onclick "setsid -f xfce4-popup-whiskermenu" :tooltip "Applications (Alt+Space)" "◆")
       (workspaces))
-    (label :class "bar-clock" :text "${day}  ·  ${clock}")
+    (box :halign "center" :space-evenly false
+      (label :class "bar-clock" :width 360 :text "${day}  ·  ${clock}"))
     (box :halign "end" :space-evenly false :spacing 16
       (label :class "m red" :text "CPU ${stats.cpu}%")
       (label :class "m purple" :text "MEM ${stats.mem}%")
