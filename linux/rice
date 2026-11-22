@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  rice — gère l'apparence du bureau WSL Desktop
-#    rice list            rices disponibles (* = actif)
-#    rice apply <nom>     applique un rice
-#    rice reset           revient à la base neutre
-#    rice current         affiche le rice actif
-#    rice new <nom>       crée ton rice à partir du modèle (~/.config/wsl-desktop/rices/<nom>)
-#  Le bureau est fermé pendant l'application : rouvre-le ensuite.
+#  rice — manage the look of WSL Desktop
+#    rice list            available rices (* = active)
+#    rice apply <name>    apply a rice
+#    rice reset           back to the default look
+#    rice current         show the active rice
+#    rice new <name>      create your own rice from the template (~/.config/wsl-desktop/rices/<name>)
+#  The desktop session is closed while applying: reopen it afterwards.
 # =============================================================================
 set -uo pipefail
 export WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
@@ -21,7 +21,7 @@ find_rice() {
 
 list() {
   local cur; cur=$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base)
-  printf '%s base         (bureau épuré façon macOS)\n' "$([ "$cur" = base ] && echo '*' || echo ' ')"
+  printf '%s base         (clean macOS-like default)\n' "$([ "$cur" = base ] && echo '*' || echo ' ')"
   for d in "$WSLD_ROOT"/rices/*/ "$USER_RICES"/*/; do
     [ -f "$d/apply.sh" ] || continue
     local n; n=$(basename "$d"); [ "$n" = "_template" ] && continue
@@ -34,20 +34,20 @@ case "${1:-help}" in
   list|ls) list ;;
   current) cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base ;;
   apply)
-    [ -n "${2:-}" ] || { echo "Usage : rice apply <nom>  (voir : rice list)"; exit 1; }
+    [ -n "${2:-}" ] || { echo "Usage: rice apply <name>  (see: rice list)"; exit 1; }
     [ "$2" = base ] && exec "$0" reset
-    d=$(find_rice "$2") || { echo "Rice introuvable : $2  (voir : rice list)"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2  (see: rice list)"; exit 1; }
     WSLD_RICE_DIR="$d" bash "$d/apply.sh" ;;
   reset)
     . "$WSLD_ROOT/linux/lib.sh"
     rice_begin base
     rice_end ;;
   new)
-    [ -n "${2:-}" ] || { echo "Usage : rice new <nom>"; exit 1; }
-    dst="$USER_RICES/$2"; [ -e "$dst" ] && { echo "Existe déjà : $dst"; exit 1; }
+    [ -n "${2:-}" ] || { echo "Usage: rice new <name>"; exit 1; }
+    dst="$USER_RICES/$2"; [ -e "$dst" ] && { echo "Already exists: $dst"; exit 1; }
     mkdir -p "$USER_RICES"; cp -r "$WSLD_ROOT/rices/_template" "$dst"
     sed -i "s/rice_begin template/rice_begin $2/" "$dst/apply.sh"
-    echo "Rice créé : $dst"
-    echo "Modifie $dst/apply.sh, puis : rice apply $2" ;;
+    echo "Rice created: $dst"
+    echo "Edit $dst/apply.sh, then run: rice apply $2" ;;
   *) sed -n '3,9p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

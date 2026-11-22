@@ -1,14 +1,14 @@
 # Changelog
 
-## 1.0.0 — 2026-11-22
+## 1.0.0 — unreleased
 
-Première version.
+First version.
 
-- **Base épurée façon macOS** : thème WhiteSur sombre, barre fine en haut, dock Plank centré avec zoom, boutons de fenêtre à gauche, arrondis et ombres (picom), fond d'écran dédié.
-- **Socle** : bureau XFCE dans WSL (Ubuntu 24.04), ouvert depuis Windows via xrdp (port 3390) dans une fenêtre, sans écran de connexion.
-- **Installation en une commande** (`windows/install.ps1`) : WSL, Ubuntu, systemd, bureau, icône « WSL Desktop », connexion automatique ; échelle et taille de fenêtre détectées depuis Windows.
-- **Lanceur** qui garde WSL allumé pendant la session et le relâche à la fermeture.
-- **Système de rices** : commande `rice` (`list`, `apply`, `reset`, `new`), modèle commenté, fichiers gérés retirés proprement au changement de rice.
-- **Rice d'exemple `hacker`** : Tokyonight Green/Black, barre façon Kali, dock Plank, halo néon, prompt façon Kali, fastfetch, fonds matrix en rotation.
-- **Relançable / mise à jour** : `install.ps1` détecte l'existant (distribution, installation précédente, rice actif, fenêtre, identifiants) et le conserve ; `update.ps1` fait `git pull` puis réinstalle ; `-Quick` pour tester une modif sans toucher aux paquets ; version installée tracée.
-- Correctifs intégrés : écran noir lié à WSLg (session forcée en X11), services GNOME inutiles neutralisés, raccourcis en `Alt` (utilisables en mode fenêtre).
+- **Default look, macOS-like**: dark WhiteSur theme, slim top bar, centered Plank dock with zoom, window buttons on the left, rounded corners and shadows (picom), custom wallpaper.
+- **Desktop**: XFCE in WSL (Ubuntu 24.04), opened from Windows through xrdp (port 3390) in a window, without a login screen.
+- **One-command install** (`windows/install.ps1`): WSL, Ubuntu, systemd, Linux user, desktop, "WSL Desktop" icon, automatic login. Scaling and window size detected from Windows.
+- **Re-runnable / updates**: the installer detects and keeps what exists (distro, previous install, active rice, window size, saved login). `update.ps1` pulls and reinstalls; `-Quick` skips packages for fast testing; installed version is recorded.
+- **Launcher** that keeps WSL running during the session and releases it on close.
+- **Rice system**: `rice` command (`list`, `apply`, `reset`, `current`, `new`), commented template, managed files cleaned up when switching rices.
+- **Example rice `hacker`**: Tokyonight Green/Black, Kali-style bar, neon glow, Kali-style prompt, fastfetch, rotating matrix wallpapers.
+- **Fixes built in**: black screen caused by WSLg (session forced to X11), unused GNOME services disabled, `Alt` shortcuts (usable in windowed mode).
