@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """WSL Desktop — controls the desktop window shown by WSLg (an X11 window on WSLg's display).
-Usage: wslg-window.py wait | undecorate | fullscreen on|off|toggle
+Usage: wslg-window.py wait | undecorate | fullscreen on|off|toggle | move X Y | size W H
 WSLg's window manager has no _NET_CLIENT_LIST, so the window is found by walking the tree.
 """
 import os, sys, time
@@ -48,4 +48,8 @@ elif cmd == "fullscreen":
     ev = protocol.event.ClientMessage(window=w, client_type=A("_NET_WM_STATE"),
                                       data=(32, [action, A("_NET_WM_STATE_FULLSCREEN"), 0, 1, 0]))
     root.send_event(ev, event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
+elif cmd == "move":
+    w.configure(x=int(sys.argv[2]), y=int(sys.argv[3]))
+elif cmd == "size":
+    w.configure(width=int(sys.argv[2]), height=int(sys.argv[3]))
 d.flush()
