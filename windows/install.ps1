@@ -9,7 +9,7 @@
      powershell -ExecutionPolicy Bypass -File .\windows\install.ps1
   Options :
      -Quick                 rapide : ne touche pas aux paquets (pour tester une modif)
-     -Distro <nom>          distribution WSL (sinon : détectée, ou Ubuntu-24.04 installée)
+     -Distro <nom>          distribution WSL à utiliser (sinon : instance dédiée « WSL-Desktop »)
      -Rice <nom>            appliquer ce rice (sinon : le rice actif est conservé)
      -Width / -Height       taille de la fenêtre (sinon : conservée, ou ~85 % de l'écran)
 =============================================================================
@@ -57,23 +57,25 @@ if ($LASTEXITCODE -ne 0) {
 if (-not $Quick) { & wsl.exe --update *> $null }
 Info "WSL présent."
 
-# --- 2. Distribution : paramètre > installation précédente > existante > nouvelle --
+# --- 2. Distribution : paramètre > installation précédente > instance dédiée « WSL-Desktop »
+#        Une distribution existante (perso) n'est JAMAIS réutilisée sans -Distro explicite.
 $all = Get-Distros
 if (-not $Distro -and $prev) { $Distro = $prev.Distro }
-if (-not $Distro) {
-  if ($all -contains "Ubuntu-24.04") { $Distro = "Ubuntu-24.04" }
-  elseif ($all -contains "Ubuntu") {
-    $ver = (WslRun "Ubuntu" @("/bin/bash", "-c", '. /etc/os-release; echo $VERSION_ID')) -join "" -replace "\s", ""
-    if ($ver -eq "24.04") { $Distro = "Ubuntu" }
-  }
-}
-if (-not $Distro) { $Distro = "Ubuntu-24.04" }
+if (-not $Distro) { $Distro = "WSL-Desktop" }
 if ($all -notcontains $Distro) {
   if ($Quick) { Fail "La distribution $Distro n'existe pas : lance d'abord l'installation complète (sans -Quick)." }
-  Say "Installation de $Distro"
-  Warn "Choisis un nom d'utilisateur et un mot de passe Linux. Si un terminal Ubuntu reste ouvert ensuite, tape 'exit'."
-  & wsl.exe --install -d $Distro
-  if ((Get-Distros) -notcontains $Distro) { Fail "$Distro n'a pas été installée." }
+  Say "Création de l'instance dédiée $Distro (Ubuntu 24.04)"
+  Info "Tes autres distributions WSL ne sont pas modifiées."
+  & wsl.exe --install Ubuntu-24.04 --name $Distro --no-launch
+  if ((Get-Distros) -notcontains $Distro) {
+    # Anciennes versions de WSL sans --name : installation sous le nom standard
+    if ($Distro -eq "WSL-Desktop" -and $all -notcontains "Ubuntu-24.04") {
+      Warn "Ta version de WSL ne permet pas de nommer l'instance : installation sous le nom Ubuntu-24.04."
+      $Distro = "Ubuntu-24.04"
+      & wsl.exe --install -d $Distro --no-launch
+    }
+    if ((Get-Distros) -notcontains $Distro) { Fail "Impossible de créer l'instance $Distro. Mets WSL à jour (wsl --update) ou choisis une distribution avec -Distro." }
+  }
 } else { Info "Distribution utilisée : $Distro" }
 
 # Utilisateur Linux : certaines installations finissent sans utilisateur (root par défaut)
@@ -107,16 +109,21 @@ if ($hasSystemd -ne "yes") {
   Start-Sleep -Seconds 2
 }
 
-# --- 3b. Un seul serveur Bureau à distance : WSL partage le réseau entre distributions,
-#          un xrdp actif dans une autre distribution occuperait le port 3390 ---------------
+# --- 3b. Un seul serveur Bureau à distance à la fois : toutes les distributions WSL partagent
+#          le réseau (port 3390) et l'écran X de WSLg. On ne touche à rien sans accord.
 $running = (& wsl.exe -l --running -q) -replace "`0", "" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne $Distro }
 foreach ($other in $running) {
-  $active = ((WslRun $other @("/usr/bin/systemctl", "is-enabled", "xrdp") "root") -join "").Trim()
-  if ($active -eq "enabled") {
-    Warn "Le Bureau à distance de la distribution « $other » occupe le port $Port : il est désactivé (rien d'autre n'est modifié)."
-    WslRun $other @("/usr/bin/systemctl", "disable", "--now", "xrdp") "root" *> $null
-    # Sa session graphique occupe aussi l'écran X partagé par WSLg : on arrête la distribution
-    & wsl.exe --terminate $other *> $null
+  $enabled = ((WslRun $other @("/bin/sh", "-c", "systemctl is-enabled xrdp 2>/dev/null") "root") -join "").Trim()
+  if ($enabled -eq "enabled") {
+    Warn "La distribution « $other » fait aussi tourner un Bureau à distance (xrdp) : il bloquera WSL Desktop."
+    $ans = Read-Host "Désactiver xrdp dans « $other » et arrêter cette distribution maintenant ? Rien d'autre n'est modifié (o/N)"
+    if ($ans -match '^(o|oui|y|yes)$') {
+      WslRun $other @("/usr/bin/systemctl", "disable", "--now", "xrdp") "root" *> $null
+      & wsl.exe --terminate $other *> $null
+      Info "xrdp désactivé dans « $other »."
+    } else {
+      Warn "Conservé. Si le bureau ne s'ouvre pas : wsl -d $other -u root -e /usr/bin/systemctl disable --now xrdp"
+    }
   }
 }
 

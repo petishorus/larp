@@ -6,7 +6,7 @@
 #>
 $Root = Split-Path -Parent $PSScriptRoot
 $cfg  = Join-Path $env:LOCALAPPDATA "WSLDesktop\config.json"
-$distro = if (Test-Path $cfg) { (Get-Content $cfg -Raw | ConvertFrom-Json).Distro } else { "Ubuntu-24.04" }
+$distro = if (Test-Path $cfg) { (Get-Content $cfg -Raw | ConvertFrom-Json).Distro } else { "WSL-Desktop" }
 
 if (Test-Path (Join-Path $Root ".git")) {
   Write-Host "[+] Récupération des mises à jour du dépôt" -ForegroundColor Green
