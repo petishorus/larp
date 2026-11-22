@@ -126,12 +126,9 @@ rm -f "$CFG/autostart/"{picom,plank,cyber-firstrun,rice-apply,xfce-firstrun}.des
 cat > "$BIN/wsld-toggle-fullscreen" <<'EOF'
 #!/usr/bin/env bash
 # Ctrl+Alt+F: window <-> full screen.
-#   WSLg: asks WSLg itself (the desktop window is an X11 window on WSLg's display).
+#   WSLg: handled by the Windows launcher (it watches the keys).
 #   Remote Desktop: tells the Windows launcher, which reconnects in the other mode.
-if [ "${WSLD_TRANSPORT:-}" = "wslg" ]; then
-  python3 "$HOME/.local/share/wsl-desktop/linux/wslg-window.py" fullscreen toggle
-  exit 0
-fi
+[ "${WSLD_TRANSPORT:-}" = "wslg" ] && exit 0   # WSLg: the Windows launcher handles it
 d=$(cat "$HOME/.config/wsl-desktop/winapp" 2>/dev/null) || exit 0
 if ! xinput query-state "Virtual core keyboard" >/dev/null 2>&1; then sleep 1.2; touch "$d/toggle"; exit 0; fi
 for _ in $(seq 30); do
@@ -142,6 +139,10 @@ sleep 0.2
 touch "$d/toggle"
 EOF
 chmod +x "$BIN/wsld-toggle-fullscreen"
+
+# Terminal: Ctrl+V pastes like everywhere else (Ctrl+C keeps stopping programs; copy = Ctrl+Shift+C)
+ACC="$HOME/.config/xfce4/terminal/accels.scm"; mkdir -p "${ACC%/*}"; touch "$ACC"
+grep -q 'terminal-window/paste"' "$ACC" || echo '(gtk_accel_path "<Actions>/terminal-window/paste" "<Primary>v")' >> "$ACC"
 
 # --- 3. Remote Desktop session (xrdp) ---------------------------------------------------
 say "Remote Desktop session"
