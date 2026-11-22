@@ -19,6 +19,8 @@ ap.add_argument("--size", default="2400x1440")
 ap.add_argument("--full", action="store_true")
 args = ap.parse_args()
 sys.argv = sys.argv[:1]
+os.environ["GDK_BACKEND"] = "x11"     # Xephyr embeds into an X11 window (WSLg also offers Wayland)
+os.environ.pop("WAYLAND_DISPLAY", None)
 
 import gi
 gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0"); gi.require_version("GdkX11", "3.0")
