@@ -28,7 +28,7 @@ D=20; while [ -e "/tmp/.X11-unix/X$D" ] || [ -e "/tmp/.X$D-lock" ]; do D=$((D+1)
 GS=1; [ "$NATIVE" = 1 ] && GS=$SCALE
 FULL=""; [ "$MODE" = "full" ] && FULL="--full"
 GDK_SCALE=$GS GDK_BACKEND=x11 python3 "$HOME/.local/share/wsl-desktop/linux/wsld-frame.py" \
-  --display ":$D" --size "$SIZE" $FULL >/tmp/wsld-frame.log 2>&1 &
+  --xephyr-display ":$D" --size "$SIZE" $FULL >/tmp/wsld-frame.log 2>&1 &
 XPID=$!
 for _ in $(seq 100); do [ -e "/tmp/.X11-unix/X$D" ] && break; sleep 0.1; done
 # Clipboard shared with Windows (through WSLg's display)

@@ -5,22 +5,25 @@ One WSLg window, drawn by us with GTK: a slim dark title bar (icon, title, minim
 full screen, close) above the desktop, which is a Xephyr server embedded with -parent.
 Moving, resizing and full screen are asked from Linux (WSLg follows and stays in sync).
 
-  wsld-frame.py --display :20 --size 2400x1440 [--full]
+  wsld-frame.py --xephyr-display :20 --size 2400x1440 [--full]
 
 Full screen: double-click the bar, its button, or Ctrl+Alt+F (wslg-window.py).
 Exits when Xephyr exits; closing the window stops Xephyr (and so the session).
 """
 import argparse, os, signal, subprocess, sys
+
+# Parsed before GTK loads: GTK takes its own options (such as --display) out of the command line
+ap = argparse.ArgumentParser()
+ap.add_argument("--xephyr-display", required=True)
+ap.add_argument("--size", default="2400x1440")
+ap.add_argument("--full", action="store_true")
+args = ap.parse_args()
+sys.argv = sys.argv[:1]
+
 import gi
 gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0"); gi.require_version("GdkX11", "3.0")
 from gi.repository import Gtk, Gdk, GdkX11, GLib  # noqa: F401  (GdkX11 needed for get_xid)
 from Xlib import display as xdisplay, X
-
-ap = argparse.ArgumentParser()
-ap.add_argument("--display", required=True)
-ap.add_argument("--size", default="2400x1440")
-ap.add_argument("--full", action="store_true")
-args = ap.parse_args()
 
 TITLE = "WSL Desktop"
 ICON = os.path.expanduser("~/.local/share/icons/hicolor/256x256/apps/wsl-desktop.png")
@@ -115,7 +118,7 @@ class Frame(Gtk.Window):
         a = area.get_allocation()
         size = "%dx%d" % (max(a.width, 64) * self.scale, max(a.height, 64) * self.scale)
         self.xephyr = subprocess.Popen(
-            ["Xephyr", args.display, "-parent", str(xid), "-screen", size, "-resizeable",
+            ["Xephyr", args.xephyr_display, "-parent", str(xid), "-screen", size, "-resizeable",
              "-no-host-grab", "-dpi", "96", "-ac", "-br", "-noreset"],
             stdout=open("/tmp/wsld-xephyr.log", "w"), stderr=subprocess.STDOUT)
         self.parent_xid = xid
