@@ -38,10 +38,22 @@ rice new mon-rice    # créer le sien
 4. Ouvrir **WSL Desktop** depuis le Bureau ou le menu Démarrer.
    À la 1re ouverture, si Windows parle d'un certificat inconnu : cocher **« Ne plus me demander »** puis **Oui**.
 
+Le script **détecte ce qui existe déjà** : WSL, une Ubuntu 24.04 présente (`Ubuntu-24.04` ou `Ubuntu`), une installation précédente. Il la réutilise au lieu de tout refaire.
+
 **Installer directement avec un rice :** `... install.ps1 -Rice hacker`
-**Utiliser une distribution existante :** `... install.ps1 -Distro Ubuntu` (doit être en 24.04)
+**Choisir la distribution :** `... install.ps1 -Distro <nom>` (Ubuntu 24.04)
 
 La mise à l'échelle (100 %, 150 %, 200 %…) et la taille de la fenêtre sont détectées automatiquement depuis Windows. Pour forcer une taille : `-Width 1920 -Height 1080`, ou modifier `%LOCALAPPDATA%\WSLDesktop\config.json`.
+
+## Mettre à jour
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\windows\update.ps1
+```
+
+Récupère la dernière version du dépôt (`git pull`) puis relance l'installation. **Rien n'est perdu** : distribution, rice actif, taille de fenêtre et identifiants sont conservés ; seuls les fichiers du projet et les réglages sont réappliqués. Relancer `install.ps1` a le même effet, sans le `git pull`.
+
+Si le projet a été téléchargé en ZIP (pas de git) : télécharger le nouveau ZIP et lancer `install.ps1` depuis celui-ci.
 
 ## Utilisation
 
@@ -84,12 +96,35 @@ Copier son dossier dans `rices/<nom>/` du dépôt et proposer une *pull request*
 - indique une ligne `# description:` (affichée dans `rice list`) ;
 - n'utilise que des sources fiables (dépôts Ubuntu, GitHub officiel des projets).
 
+## Développer et tester
+
+Le dépôt est fait pour être modifié et testé directement sur son PC.
+
+1. **Cloner** le dépôt dans un dossier Windows (avec [Git pour Windows](https://git-scm.com/download/win) ou `winget install Git.Git`) :
+   ```powershell
+   git clone https://github.com/petishorus/wsl-desktop-larp.git C:\Users\<toi>\Projets\wsl-desktop-larp
+   ```
+2. **Modifier** les fichiers (VS Code : `code C:\Users\<toi>\Projets\wsl-desktop-larp`).
+3. **Tester** la modification :
+
+   | Modif | Commande de test |
+   |---|---|
+   | Un rice (`rices/…`) ou `linux/lib.sh` | `install.ps1 -Quick` (≈ 1 min, sans toucher aux paquets) |
+   | Les paquets / `linux/install.sh` | `install.ps1` (complet) |
+   | Le lanceur / `windows/…` | `install.ps1 -Quick` |
+
+   Puis rouvrir **WSL Desktop**. Depuis Ubuntu, l'équivalent est `bash linux/install.sh --quick` (dans le dossier du dépôt, via `/mnt/c/...`).
+4. **Enregistrer** : `git add -A`, `git commit -m "…"`, `git push`. Les autres récupèrent la modif avec `update.ps1`.
+
+`install.ps1` recopie le dépôt dans Ubuntu (`~/.local/share/wsl-desktop`) à chaque lancement : c'est toujours la version de ton dossier qui est testée. La version installée est visible avec `cat ~/.config/wsl-desktop/installed`.
+
 ## Structure
 
 ```
 wsl-desktop-larp/
 ├── windows/
 │   ├── install.ps1      installation complète (point d'entrée)
+│   ├── update.ps1       git pull + réinstallation (conserve l'existant)
 │   ├── launch.ps1       lanceur de l'icône : démarre WSL, ouvre le bureau
 │   └── uninstall.ps1    retire l'intégration Windows
 ├── linux/
@@ -99,7 +134,8 @@ wsl-desktop-larp/
 ├── rices/
 │   ├── _template/       modèle commenté pour créer un rice
 │   └── hacker/          rice d'exemple
-└── assets/wsl-desktop.ico
+├── assets/wsl-desktop.ico
+└── VERSION
 ```
 
 ## Comment ça marche

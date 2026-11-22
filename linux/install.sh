@@ -5,19 +5,21 @@
 #  la commande « rice », puis applique la base (ou le rice demandé).
 #
 #  Normalement lancé par windows/install.ps1. Manuellement :
-#     bash linux/install.sh [--scale 1|2] [--dpi 96] [--rice <nom>]
-#  Idempotent : relançable sans risque.
+#     bash linux/install.sh [--scale 1|2] [--dpi 96] [--rice <nom>] [--quick]
+#  Relançable à volonté (= mise à jour) : le rice actif est réappliqué tel quel,
+#  sauf si --rice est donné. --quick saute les paquets (test rapide d'une modif).
 # =============================================================================
 set -uo pipefail
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export WSLD_ROOT="$HOME/.local/share/wsl-desktop"
 RDP_PORT=3390
-OPT_SCALE=""; OPT_DPI=""; OPT_RICE="base"
+OPT_SCALE=""; OPT_DPI=""; OPT_RICE=""; QUICK=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --scale) OPT_SCALE="$2"; shift 2 ;;
     --dpi)   OPT_DPI="$2";   shift 2 ;;
     --rice)  OPT_RICE="$2";  shift 2 ;;
+    --quick) QUICK=1; shift ;;
     *) echo "Option inconnue : $1" >&2; exit 1 ;;
   esac
 done
@@ -40,7 +42,12 @@ stop_session
 [ -n "$OPT_SCALE" ] && printf 'SCALE=%s\nDPI=%s\n' "$OPT_SCALE" "${OPT_DPI:-96}" > "$STATE/display.conf"
 . "$STATE/display.conf" 2>/dev/null || true
 
-# --- 1. Paquets --------------------------------------------------------------------
+PREV=$(cat "$STATE/installed" 2>/dev/null | head -1)
+NEW="$(cat "$SRC/VERSION" 2>/dev/null)$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null | sed 's/^/+/')"
+[ -n "$PREV" ] && say "Mise à jour : ${PREV} -> ${NEW}" || say "Nouvelle installation : ${NEW}"
+
+# --- 1. Paquets (sauté en --quick) ------------------------------------------------------
+if [ "$QUICK" -eq 0 ]; then
 say "Mise à jour du système"
 sudo apt-get update
 sudo DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y
@@ -69,6 +76,8 @@ done
 [ -f /etc/xdg/autostart/org.gnome.Evolution-alarm-notify.desktop ] && \
   { cat /etc/xdg/autostart/org.gnome.Evolution-alarm-notify.desktop; echo 'Hidden=true'; } \
   > "$CFG/autostart/org.gnome.Evolution-alarm-notify.desktop"
+
+fi  # fin des paquets
 
 sudo update-alternatives --set x-terminal-emulator /usr/bin/xfce4-terminal.wrapper >/dev/null 2>&1 || true
 mkdir -p "$CFG/xfce4"; printf 'TerminalEmulator=xfce4-terminal\n' > "$CFG/xfce4/helpers.rc"
@@ -109,13 +118,13 @@ printf '%s\n' 'polkit.addRule(function(action, subject) {' \
 sudo systemctl enable xrdp >/dev/null 2>&1
 sudo systemctl restart xrdp
 
-# --- 4. Apparence -------------------------------------------------------------------------
-if [ "$OPT_RICE" = "base" ]; then
-  "$BIN/rice" reset
-else
-  "$BIN/rice" apply "$OPT_RICE"
-fi
+# --- 4. Apparence : rice demandé, sinon rice actif conservé ---------------------------------
+[ -n "$OPT_RICE" ] || OPT_RICE=$(cat "$STATE/current" 2>/dev/null || echo base)
+if [ "$OPT_RICE" = "base" ]; then "$BIN/rice" reset; else "$BIN/rice" apply "$OPT_RICE"; fi
 
-sudo DEBIAN_FRONTEND=noninteractive apt-get autoremove --purge -y >/dev/null
-sudo apt-get clean
-say "Base WSL Desktop installée. Changer d'apparence : rice list / rice apply <nom> / rice reset"
+if [ "$QUICK" -eq 0 ]; then
+  sudo DEBIAN_FRONTEND=noninteractive apt-get autoremove --purge -y >/dev/null
+  sudo apt-get clean
+fi
+printf '%s\n%s\n' "$NEW" "$(date -Iseconds)" > "$STATE/installed"
+say "WSL Desktop $NEW prêt (rice : $(cat "$STATE/current")). Apparence : rice list / rice apply <nom> / rice reset"
