@@ -14,6 +14,7 @@
      -Width / -Height       window size (default: kept, or ~85% of the screen)
      -Fullscreen / -Windowed  open full screen or in a window by default (remembered)
      -Transport wslg|rdp    how the desktop is shown: WSLg (default, smooth) or Remote Desktop
+     -Sharp / -NoSharp      WSLg on a scaled screen (150 %, 200 %...): sharp text (asked once)
 =============================================================================
 #>
 param(
@@ -24,7 +25,9 @@ param(
   [switch]$Quick,
   [switch]$Fullscreen,
   [switch]$Windowed,
-  [ValidateSet("", "wslg", "rdp")][string]$Transport = ""
+  [ValidateSet("", "wslg", "rdp")][string]$Transport = "",
+  [switch]$Sharp,
+  [switch]$NoSharp
 )
 $ErrorActionPreference = "Continue"
 $Root    = Split-Path -Parent $PSScriptRoot
@@ -180,13 +183,46 @@ Copy-Item (Join-Path $Root "windows\launch.ps1")     $AppDir -Force
 # --- 6b. Transport: WSLg (default) or Remote Desktop ------------------------------------------
 if (-not $Transport) { $Transport = if ($prev -and $prev.Transport) { $prev.Transport } else { "wslg" } }
 
+# --- 6c. Sharp text with WSLg on a scaled screen ---------------------------------------------
+# WSLg enlarges Linux windows itself on a 150 %/200 % screen, which blurs the desktop.
+# Turning that off (in %USERPROFILE%\.wslgconfig) makes it sharp, but it applies to ALL
+# Linux GUI apps of all distros (those opened outside the desktop look small). Asked once.
+$wslgCfg = Join-Path $env:USERPROFILE ".wslgconfig"
+$sharpOn = (Test-Path $wslgCfg) -and ((Get-Content $wslgCfg -Raw) -match '(?mi)^\s*WESTON_RDP_HI_DPI_SCALING\s*=\s*false')
+$wantSharp = $null
+if ($Sharp) { $wantSharp = $true } elseif ($NoSharp) { $wantSharp = $false }
+elseif ($Transport -eq "wslg" -and $scale -gt 1 -and -not $sharpOn -and -not ($prev -and $prev.PSObject.Properties["SharpAsked"])) {
+  Write-Host ""
+  Write-Host "    Your screen is scaled ($([int]($dpi/96*100)) %): with WSLg the desktop is slightly blurry." -ForegroundColor Cyan
+  Write-Host "    It can be made sharp. Side effect: Linux apps opened OUTSIDE the desktop (any distro)" -ForegroundColor Cyan
+  Write-Host "    will look small. Undo any time: .\windows\install.ps1 -NoSharp" -ForegroundColor Cyan
+  $wantSharp = ((Read-Host "    Make the desktop sharp? (Y/n)").Trim().ToLower() -ne "n")
+}
+if ($wantSharp -ne $null -and $wantSharp -ne $sharpOn) {
+  $c = if (Test-Path $wslgCfg) { Get-Content $wslgCfg -Raw } else { "" }
+  # remove our block and any loose copy of the same settings
+  $c = [regex]::Replace($c, '(?s)# WSL Desktop \(begin\).*?# WSL Desktop \(end\)\r?\n?', '')
+  $c = [regex]::Replace($c, '(?mi)^\s*WESTON_RDP_(HI_DPI_SCALING|FRACTIONAL_HI_DPI_SCALING|DEBUG_DESKTOP_SCALING_FACTOR)\s*=.*\r?\n?', '')
+  if ($wantSharp) {
+    $block = "# WSL Desktop (begin)`r`nWESTON_RDP_HI_DPI_SCALING=false`r`nWESTON_RDP_FRACTIONAL_HI_DPI_SCALING=false`r`nWESTON_RDP_DEBUG_DESKTOP_SCALING_FACTOR=100`r`n# WSL Desktop (end)`r`n"
+    if ($c -match '(?m)^\[system-distro-env\]') { $c = $c -replace '(?m)^\[system-distro-env\]\r?\n', "[system-distro-env]`r`n$block" }
+    else { $c = $c.TrimEnd() + "`r`n[system-distro-env]`r`n$block" }
+  }
+  $c = $c.Trim()
+  if (-not $c -or $c -eq "[system-distro-env]") { Remove-Item $wslgCfg -ErrorAction SilentlyContinue }
+  else { Set-Content $wslgCfg ($c + "`r`n") -Encoding ASCII }
+  Warn "WSLg setting changed. It applies after a full WSL restart, which stops ALL running distros."
+  if ((Read-Host "    Restart WSL now? (y/N)").Trim().ToLower() -eq "y") { & wsl.exe --shutdown; Info "WSL restarted." }
+  else { Info "Later: run 'wsl --shutdown' (or reboot)." }
+}
+
 $full = ($prev -and $prev.Fullscreen -eq $true)
 if ($Fullscreen) { $full = $true }
 if ($Windowed)   { $full = $false }
-[ordered]@{ Distro = $Distro; Port = $Port; Width = $Width; Height = $Height; Fullscreen = $full; Transport = $Transport; Scale = $scale; Version = $Version; Source = $Root } |
+[ordered]@{ Distro = $Distro; Port = $Port; Width = $Width; Height = $Height; Fullscreen = $full; Transport = $Transport; Scale = $scale; SharpAsked = $true; Version = $Version; Source = $Root } |
   ConvertTo-Json | Set-Content $CfgFile -Encoding UTF8
 
-# Linux needs the launcher folder for Ctrl+Alt+F (window <-> full screen)
+# Linux needs the launcher folder for Ctrl+Alt+F with Remote Desktop (reconnects in the other mode)
 $appWsl = To-WslPath $AppDir
 WslRun $Distro @("/bin/sh", "-c", "mkdir -p `$HOME/.config/wsl-desktop && printf '%s\n' '$appWsl' > `$HOME/.config/wsl-desktop/winapp")
 

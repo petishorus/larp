@@ -126,7 +126,7 @@ rm -f "$CFG/autostart/"{picom,plank,cyber-firstrun,rice-apply,xfce-firstrun}.des
 cat > "$BIN/wsld-toggle-fullscreen" <<'EOF'
 #!/usr/bin/env bash
 # Ctrl+Alt+F: window <-> full screen.
-#   WSLg: handled by the Windows launcher (it watches the keys).
+#   WSLg: tells the window (wsld-frame.py), which switches itself.
 #   Remote Desktop: tells the Windows launcher, which reconnects in the other mode.
 if [ "${WSLD_TRANSPORT:-}" = "wslg" ]; then pkill -USR1 -u "$USER" -f wsld-frame.py; exit 0; fi
 d=$(cat "$HOME/.config/wsl-desktop/winapp" 2>/dev/null) || exit 0
