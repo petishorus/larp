@@ -117,10 +117,11 @@ Downloaded the ZIP instead of cloning? Download the new ZIP and run `.\windows\i
 | `Alt` + `Space` | App menu |
 | `Alt` + `Enter` | Terminal |
 | `Alt` + `E` | File manager |
+| `Ctrl` + `Alt` + `F` | Window ⇄ full screen |
 
 > The desktop runs in a window, so Windows keeps the ⊞ key for itself. That's why shortcuts use `Alt`.
 
-**Window or full screen:** press `Ctrl` + `Alt` + `F` at any time to switch (`Ctrl` + `Alt` + `Break` also works, if your keyboard has that key). The Start menu also has **WSL Desktop (Full screen)** and **WSL Desktop (Window)**; the default is set with `install.ps1 -Fullscreen` or `-Windowed`.
+**Window or full screen:** press `Ctrl` + `Alt` + `F` inside the desktop to switch. The connection is reopened in the other mode at the right size; your session and windows stay open. The Start menu also has **WSL Desktop (Full screen)** and **WSL Desktop (Window)**; the default is set with `install.ps1 -Fullscreen` or `-Windowed`.
 
 The window is titled **WSL Desktop** with its own icon. Closing it is enough — WSL is released automatically. When you apply a rice from inside the desktop, it closes and **reopens by itself** with the new look.
 
