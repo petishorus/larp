@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  WSL Desktop — linux/lib.sh
-#  Fonctions partagées par l'installation, la base et les rices.
-#  Un rice fait :  source "$WSLD_ROOT/linux/lib.sh"; rice_begin <nom>; ...; rice_end
+#  Helpers shared by the installer, the default look and the rices.
+#  A rice does:  source "$WSLD_ROOT/linux/lib.sh"; rice_begin <nom>; ...; rice_end
 # =============================================================================
 
 WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
@@ -14,7 +14,7 @@ MANIFEST="$STATE/managed.list"
 mkdir -p "$XF" "$BIN" "$STATE" "$CFG/autostart" "$CFG/gtk-3.0" "$CFG/gtk-4.0"
 touch "$MANIFEST"
 
-# Affichage (écrit par l'installation à partir de la mise à l'échelle Windows)
+# Display (written by the installer from the Windows scaling)
 SCALE=1; DPI=96
 [ -f "$STATE/display.conf" ] && . "$STATE/display.conf"
 
@@ -24,24 +24,24 @@ die()  { printf '\033[1;31m[x] %s\033[0m\n' "$*" >&2; exit 1; }
 
 apt_install() { sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"; }
 
-# Ferme la session bureau ouverte (XFCE réécrit ses réglages sinon)
+# Close the open desktop session (otherwise XFCE writes its settings back)
 stop_session() {
   pkill -u "$USER" -x xfce4-session 2>/dev/null; sleep 2
   pkill -u "$USER" -x xfconfd 2>/dev/null
   pkill -u "$USER" Xorg 2>/dev/null; sleep 1
 }
 
-# --- Fichiers gérés par un rice (supprimés par « rice reset ») ----------------
+# --- Files managed by a rice (removed by "rice reset") ----------------
 managed() { for p in "$@"; do grep -qxF "$p" "$MANIFEST" || echo "$p" >> "$MANIFEST"; done; }
 clean_managed() {
   while IFS= read -r p; do [ -n "$p" ] && rm -rf -- "$p"; done < "$MANIFEST"
   : > "$MANIFEST"
 }
 
-# --- Briques de configuration -------------------------------------------------
+# --- Configuration helpers -------------------------------------------------
 theme_exists() { [ -d "$HOME/.themes/$1" ] || [ -d "/usr/share/themes/$1" ]; }
 
-# Thème de bordures de fenêtres adapté à l'échelle (variantes -xhdpi pour 200 %)
+# Window border theme matching the scale (-xhdpi variants for 200%)
 xfwm_theme_for() {
   local t="$1"
   if [ "$SCALE" -ge 2 ]; then
@@ -53,7 +53,7 @@ xfwm_theme_for() {
   fi
 }
 
-# write_xsettings <thème GTK> <icônes> <police> <police mono>
+# write_xsettings <GTK theme> <icons> <font> <mono font>
 write_xsettings() {
   cat > "$XF/xsettings.xml" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -78,14 +78,14 @@ write_xsettings() {
   </property>
 </channel>
 EOF
-  # Même thème pour les applis Linux ouvertes hors bureau (WSLg)
+  # Same theme for Linux apps opened outside the desktop (WSLg)
   for v in 3.0 4.0; do
     printf '[Settings]\ngtk-theme-name=%s\ngtk-icon-theme-name=%s\ngtk-font-name=%s\ngtk-application-prefer-dark-theme=1\n' \
       "$1" "$2" "$3" > "$CFG/gtk-$v/settings.ini"
   done
 }
 
-# write_xfwm <thème GTK> <police des titres> [noms des 4 espaces] [boutons, ex. "CHM|" façon macOS]
+# write_xfwm <GTK theme> <title font> [4 workspace names] [buttons, e.g. "CHM|" macOS-style]
 write_xfwm() {
   local names="${3:-1 2 3 4}" buttons="${4:-O|HMC}" vals=""
   for n in $names; do vals="$vals      <value type=\"string\" value=\"$n\"/>"$'\n'; done
@@ -108,7 +108,7 @@ $vals    </property>
 EOF
 }
 
-# Favoris (menu) : liste de motifs .desktop -> XML, uniquement ceux installés
+# Favorites (menu): .desktop patterns -> XML, installed ones only
 favorites_xml() {
   local out="" f
   for pat in "$@"; do
@@ -118,7 +118,7 @@ favorites_xml() {
   printf '%s' "$out"
 }
 
-# on_first_session <id> <script> : exécute le script une fois, à la prochaine ouverture du bureau
+# on_first_session <id> <script>: run the script once, the next time the desktop opens
 on_first_session() {
   local id="$1" src="$2" dst="$BIN/wsld-firstrun-$1.sh" desk="$CFG/autostart/wsld-firstrun-$1.desktop"
   cp "$src" "$dst"; chmod +x "$dst"
@@ -126,25 +126,25 @@ on_first_session() {
   managed "$dst" "$desk"
 }
 
-# autostart <nom> <commande> : lancé à chaque ouverture du bureau
+# autostart <name> <command>: run every time the desktop opens
 autostart() {
   printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\n' "$1" "$2" > "$CFG/autostart/wsld-$1.desktop"
   managed "$CFG/autostart/wsld-$1.desktop"
 }
 
-# set_wallpaper <image | dossier> [minutes] : fond d'écran (dossier = rotation aléatoire)
+# set_wallpaper <image | folder> [minutes]: wallpaper (folder = random rotation)
 set_wallpaper() { printf 'WP="%s"\nCYCLE=%s\n' "$1" "${2:-0}" > "$STATE/wallpaper.conf"; }
 
-# set_session <commande> : gestionnaire de fenêtres / bureau lancé par le rice (défaut : startxfce4).
-# Ex. : set_session i3   ou   set_session bspwm. Retiré par « rice reset ».
+# set_session <command>: window manager / desktop started by the rice (default: startxfce4).
+# E.g. set_session i3  or  set_session bspwm. Removed by "rice reset".
 set_session() { echo "$1" > "$STATE/session"; managed "$STATE/session"; }
 
-# Fichier sourcé par ~/.bashrc (prompt, alias…) — propre à chaque rice
+# File sourced by ~/.bashrc (prompt, aliases…), specific to each rice
 shell_rc() { cat > "$STATE/shell.sh"; managed "$STATE/shell.sh"; }
 
-# --- Base : bureau épuré façon macOS ------------------------------------------------
-# Barre fine en haut (menu, horloge), dock centré en bas, boutons de fenêtre à gauche,
-# coins arrondis et ombres douces, thème WhiteSur sombre, fond d'écran WSL Desktop.
+# --- Default look: clean macOS-like desktop ------------------------------------------------
+# Slim top bar (menu, clock), centered dock, window buttons on the left,
+# rounded corners and soft shadows, dark WhiteSur theme, WSL Desktop wallpaper.
 base_gtk_theme() {
   local t
   t=$(ls "$HOME/.themes" 2>/dev/null | grep -E '^WhiteSur-Dark$' | head -1)
@@ -161,7 +161,7 @@ apply_base() {
   write_xsettings "$gtk" "Papirus-Dark" "Inter 10" "JetBrains Mono 10"
   write_xfwm "$gtk" "Inter Semi-Bold 9" "1 2 3 4" "CHM|"
 
-  # Barre du haut : menu à gauche, zone de notification, horloge et déconnexion à droite
+  # Top bar: menu on the left, tray, clock and log out on the right
   cat > "$XF/xfce4-panel.xml" <<PANEL
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="xfce4-panel" version="1.0">
@@ -258,14 +258,14 @@ TERM
 </channel>
 DESK
 
-  # Menus arrondis et discrets
+  # Rounded, discreet menus
   cp "$WSLD_ROOT/linux/base/gtk.css" "$CFG/gtk-3.0/gtk.css"; managed "$CFG/gtk-3.0/gtk.css"
 
-  # Effets : coins arrondis, ombres douces
+  # Effects: rounded corners, soft shadows
   mkdir -p "$CFG/picom"; cp "$WSLD_ROOT/linux/base/picom.conf" "$CFG/picom/picom.conf"; managed "$CFG/picom"
   autostart picom "picom --config $CFG/picom/picom.conf"
 
-  # Dock centré en bas
+  # Centered dock at the bottom
   mkdir -p "$CFG/plank/dock1/launchers"; rm -f "$CFG/plank/dock1/launchers/"*.dockitem; managed "$CFG/plank"
   local f pat
   for pat in thunar.desktop xfce4-terminal.desktop '*mousepad.desktop' '*ristretto.desktop' '*taskmanager.desktop' xfce-settings-manager.desktop; do
@@ -274,25 +274,25 @@ DESK
   done
   autostart plank 'sh -c "sleep 2; plank"'
 
-  # Fond d'écran
+  # Wallpaper
   mkdir -p "$CFG/wallpapers/wsl-desktop"; cp "$WSLD_ROOT/assets/wallpapers/"* "$CFG/wallpapers/wsl-desktop/"; managed "$CFG/wallpapers/wsl-desktop"
   set_wallpaper "$CFG/wallpapers/wsl-desktop/wsl-dark.jpg"
 
-  # À la 1re ouverture du bureau : fond d'écran, dock, raccourcis en Alt
+  # First time the desktop opens: wallpaper, dock, Alt shortcuts
   on_first_session desktop "$WSLD_ROOT/linux/base/firstrun.sh"
 }
 
-# --- Cycle de vie d'un rice ---------------------------------------------------------
-# Lancé depuis un terminal DU bureau ? (XRDP_SESSION est défini dans la session)
-# Dans ce cas on ne ferme le bureau qu'à la fin, sinon le terminal — et le script — mourraient.
+# --- Rice lifecycle ---------------------------------------------------------
+# Run from a terminal INSIDE the desktop? (XRDP_SESSION is set in the session)
+# Then the desktop is only closed at the end, otherwise the terminal (and the script) would die.
 in_session() { [ -n "${XRDP_SESSION:-}" ]; }
 
 rice_begin() {
-  [ "$(id -u)" -ne 0 ] || die "Lance-le avec ton utilisateur normal (pas root)."
-  say "Application du rice « $1 »"
-  sudo -v || die "sudo est nécessaire."
+  [ "$(id -u)" -ne 0 ] || die "Run it as your normal user (not root)."
+  say "Applying rice '$1'"
+  sudo -v || die "sudo is required."
   if in_session; then
-    warn "Lancé depuis le bureau : il se fermera à la fin, rouvre-le ensuite avec l'icône WSL Desktop."
+    warn "Run from inside the desktop: it will close at the end and reopen by itself."
   else
     stop_session
   fi
@@ -302,12 +302,12 @@ rice_begin() {
 }
 
 rice_end() {
-  say "Rice « $(cat "$STATE/current") » appliqué. Rouvre le bureau avec l'icône WSL Desktop."
+  say "Rice '$(cat "$STATE/current")' applied. Reopen the desktop with the WSL Desktop icon."
   if in_session; then
-    echo "Fermeture du bureau dans 5 secondes… il se rouvrira tout seul."
-    touch "$STATE/reopen"   # lu par le lanceur Windows, qui rouvre le bureau
+    echo "Closing the desktop in 5 seconds… it will reopen by itself."
+    touch "$STATE/reopen"   # read by the Windows launcher, which reopens the desktop
     sleep 5
-    # xfconfd tué net : il ne doit pas réécrire les anciens réglages par-dessus les nouveaux
+    # Kill xfconfd hard: it must not write the old settings over the new ones
     pkill -KILL -u "$USER" -x xfconfd 2>/dev/null
     pkill -u "$USER" -x xfce4-session 2>/dev/null
     pkill -u "$USER" Xorg 2>/dev/null

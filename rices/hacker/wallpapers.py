@@ -16,7 +16,7 @@ def scanlines(img):
     for y in range(0, H, 4): d.line([(0, y), (W, y)], fill=(0, 0, 0, 40))
     return img
 
-# 1 — pluie matrix
+# 1 — matrix rain
 img = Image.new('RGB', (W, H), (4, 8, 6)); d = ImageDraw.Draw(img); f = font(22)
 chars = '0123456789ABCDEF$#%&*<>/\\|{}[]=+-'
 for x in range(0, W, 26):
@@ -34,7 +34,7 @@ d.rectangle([W/2-tw/2-40, H/2-70, W/2+tw/2+40, H/2+70], fill=(0, 0, 0))
 d.text((W/2-tw/2, H/2-40), t, font=big, fill=(57, 255, 20))
 scanlines(vignette(img)).save(f'{out}/01-matrix.png')
 
-# 2 — grille néon synthwave
+# 2 — neon synthwave grid
 img = Image.new('RGB', (W, H), (3, 5, 10)); d = ImageDraw.Draw(img, 'RGBA')
 hz = int(H * 0.58)
 for r in range(420, 0, -6):
@@ -51,7 +51,7 @@ d.line([(0, hz), (W, hz)], fill=(57, 255, 20, 255), width=3)
 img = img.filter(ImageFilter.GaussianBlur(0.8))
 scanlines(vignette(img)).save(f'{out}/02-grid.png')
 
-# 3 — hexdump terminal
+# 3 — terminal hexdump
 img = Image.new('RGB', (W, H), (2, 6, 4)); d = ImageDraw.Draw(img); f = font(20)
 for row, y in enumerate(range(20, H, 30)):
     line = f'{row*16:08x}  ' + ' '.join(f'{random.randint(0,255):02x}' for _ in range(16)) + '   ' + \
