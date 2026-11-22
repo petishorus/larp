@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1 — 2026-11-22
+
+- **Fixed** copy and paste with Windows could stop working: the clipboard sync sometimes started before the desktop accepted connections and quit at once, and quit on any hiccup. It now waits for the desktop, survives hiccups, runs once per desktop, and is (re)started with every session.
+- `rice dev` reloads eww when it starts (it could show the config of the last apply).
+- AI notes: eww labels with letter-spacing need `:show-truncated false`; `eww.scss` is GTK3 CSS (one unsupported property disables the whole file).
+
 ## 1.3.0 — 2026-11-22
 
 Your rice in its own GitHub repository, public or private.

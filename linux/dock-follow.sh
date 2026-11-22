@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # WSL Desktop — the dock (Plank) and eww widgets do not follow screen size changes (window
 # resized, full screen): restart / reload them when the size changes. Started by ~/.xsession.
+# Also makes sure the clipboard sync runs for this session.
+# Clipboard shared with Windows: (re)start it with each session if it is not running
+if [ "${WSLD_TRANSPORT:-}" = "wslg" ] && [ -n "${WSLD_HOST_DISPLAY:-}" ]; then
+  setsid bash "$HOME/.local/share/wsl-desktop/linux/clipboard-sync.sh" "$DISPLAY" "$WSLD_HOST_DISPLAY" >/dev/null 2>&1 &
+fi
 last=""
 while xset q >/dev/null 2>&1; do
   cur=$(xdpyinfo 2>/dev/null | awk '/dimensions/{print $2; exit}')
