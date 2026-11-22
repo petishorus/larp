@@ -4,7 +4,8 @@
     wslg (default)  the desktop runs in a window shown by WSLg (smooth)
     rdp             the desktop runs through Remote Desktop (fallback)
   - window or full screen: -Fullscreen / -Windowed, or "Fullscreen" in config.json;
-    Ctrl + Alt + F inside the desktop switches at any time (the session stays open);
+    Ctrl + Alt + F inside the desktop switches at any time (the session stays open).
+    With WSLg, the window itself (title bar, moving, resizing) is linux/wsld-frame.py;
   - own title and icon; keeps WSL running while the desktop is open;
   - reopens the desktop automatically after a rice is applied from inside it.
 #>
@@ -22,25 +23,12 @@ using System.Text;
 using System.Runtime.InteropServices;
 public static class WsldWin {
   public delegate bool EnumProc(IntPtr h, IntPtr l);
-  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
-  [StructLayout(LayoutKind.Sequential)] public struct MONITORINFO { public int cbSize; public RECT rcMonitor; public RECT rcWork; public uint dwFlags; }
   [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SetWindowText(IntPtr h, string t);
   [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr LoadImage(IntPtr hi, string name, uint type, int cx, int cy, uint flags);
-  [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
-  [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr h, int i, int v);
-  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
-  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint f);
-  [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
-  [DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO mi);
-  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
-  [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int k);
-  [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
-  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-  [DllImport("user32.dll")] public static extern uint GetDoubleClickTime();
   public static IntPtr FindByTitle(string prefix) {
     IntPtr found = IntPtr.Zero;
     EnumWindows(delegate (IntPtr h, IntPtr l) {
