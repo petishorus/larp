@@ -96,7 +96,10 @@ do {
       $isFull = ($r.L -le $m.L -and $r.T -le $m.T -and $r.R -ge $m.R -and $r.B -ge $m.B)
       if (-not $isFull) {
         $script:saved = $r
-        [void][WsldWin]::SetWindowPos($h, [IntPtr]::Zero, $m.L, $m.T, $m.R - $m.L, $m.B - $m.T, 0x0004 -bor 0x0040)
+        foreach ($i in 1..3) {
+          [void][WsldWin]::SetWindowPos($h, [IntPtr]::Zero, $m.L, $m.T, $m.R - $m.L, $m.B - $m.T, 0x0004 -bor 0x0040)
+          Start-Sleep -Milliseconds 200
+        }
       } else {
         $o = $script:saved
         if (-not $o) { $w = [int](($m.R - $m.L) * 0.85); $hh = [int](($m.B - $m.T) * 0.85)
@@ -131,6 +134,22 @@ do {
           $now = [datetime]::Now
           if (($now - $lastClick).TotalMilliseconds -lt [WsldWin]::GetDoubleClickTime()) { $lastClick = [datetime]::MinValue; Switch-Full $h; $wasDown = $true; continue }
           $lastClick = $now
+        }
+        # Resizing: drag a side or bottom corner (like any Windows window)
+        $e = 8 * $sc
+        $eL = $inside -and ($p.X - $r.L) -lt $e; $eR = $inside -and ($r.R - $p.X) -le $e; $eB = $inside -and ($r.B - $p.Y) -le $e
+        if (-not $isFull -and -not $alt -and ($eL -or $eR -or $eB)) {
+          $x0 = $p.X; $y0 = $p.Y; $minW = 640 * $sc; $minH = 400 * $sc
+          while (([WsldWin]::GetAsyncKeyState(0x01) -band 0x8000) -ne 0) {
+            [void][WsldWin]::GetCursorPos([ref]$p)
+            $L = $r.L; $R = $r.R; $B = $r.B
+            if ($eL) { $L = [math]::Min($r.L + $p.X - $x0, $r.R - $minW) }
+            if ($eR) { $R = [math]::Max($r.R + $p.X - $x0, $r.L + $minW) }
+            if ($eB) { $B = [math]::Max($r.B + $p.Y - $y0, $r.T + $minH) }
+            [void][WsldWin]::SetWindowPos($h, [IntPtr]::Zero, $L, $r.T, $R - $L, $B - $r.T, 0x0004 -bor 0x0010)
+            Start-Sleep -Milliseconds 30
+          }
+          $script:saved = $null; $down = $false; $wasDown = $false; continue
         }
         if ($inside -and -not $isFull -and ($alt -or $onBar)) {
           $x0 = $p.X; $y0 = $p.Y; $moving = $alt
