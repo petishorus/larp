@@ -11,6 +11,15 @@ SIZE="${1:-2400x1440}"
 [ -n "${DISPLAY:-}" ] || { echo "WSLg is not available (no DISPLAY)."; exit 1; }
 command -v Xephyr >/dev/null || { echo "Xephyr missing: sudo apt install xserver-xephyr"; exit 1; }
 
+# If WSLg's own hi-DPI scaling is off (.wslgconfig), WSLg shows pixels 1:1: draw the
+# desktop at full resolution and let XFCE scale it (sharp). Otherwise WSLg upscales x2.
+SCALE=1; [ -f "$HOME/.config/wsl-desktop/display.conf" ] && . "$HOME/.config/wsl-desktop/display.conf"
+NATIVE=0
+if grep -qsE 'enable_hi_dpi_support *= *0|debug_desktop_scaling_factor *= *100' /mnt/wslg/weston.log; then
+  NATIVE=1
+  if [ "$SCALE" -gt 1 ]; then w=${SIZE%x*}; h=${SIZE#*x}; SIZE="$((w*SCALE))x$((h*SCALE))"; fi
+fi
+
 # Free display number
 D=20; while [ -e "/tmp/.X11-unix/X$D" ] || [ -e "/tmp/.X$D-lock" ]; do D=$((D+1)); done
 
@@ -21,7 +30,7 @@ for _ in $(seq 50); do [ -e "/tmp/.X11-unix/X$D" ] && break; sleep 0.1; done
 
 # Same session as Remote Desktop (~/.xsession). XRDP_SESSION marks "inside the desktop"
 # so that "rice apply" run from a desktop terminal closes the desktop only at the end.
-env -u WAYLAND_DISPLAY DISPLAY=":$D" XRDP_SESSION=1 WSLD_TRANSPORT=wslg bash "$HOME/.xsession" \
+env -u WAYLAND_DISPLAY DISPLAY=":$D" XRDP_SESSION=1 WSLD_TRANSPORT=wslg WSLD_WSLG_NATIVE=$NATIVE bash "$HOME/.xsession" \
   >/tmp/wsld-xephyr-session.log 2>&1 &
 SPID=$!
 
