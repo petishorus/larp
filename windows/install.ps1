@@ -137,7 +137,7 @@ foreach ($other in $running) {
   }
 }
 
-# --- 4. Affichage ------------------------------------------------------------------
+# --- 4. Display ------------------------------------------------------------------
 $dpi = (Get-ItemProperty "HKCU:\Control Panel\Desktop\WindowMetrics" -Name AppliedDPI -ErrorAction SilentlyContinue).AppliedDPI
 if (-not $dpi) { $dpi = 96 }
 if ($dpi -ge 168) { $scale = 2; $xdpi = 96 } else { $scale = 1; $xdpi = $dpi }
@@ -151,7 +151,7 @@ if ($Width -le 0 -or $Height -le 0) {
 }
 Info "Linux scale x$scale (Windows $([int]($dpi/96*100)) %), window ${Width}x${Height}"
 
-# --- 5. Partie Linux (copie du projet, paquets, session, rice) ------------------------------
+# --- 5. Linux side (project copy, packages, session, rice) ------------------------------
 if ($Quick) { Say "Quick update on the Linux side (files + settings)" }
 else        { Say "Installing / updating the Linux side (your Linux password will be asked)" }
 $installSh = To-WslPath (Join-Path $Root "linux\install.sh")
@@ -162,7 +162,7 @@ if ($Firefox) { $shArgs += "--firefox" }
 WslRun $Distro (@("/bin/bash", $installSh) + $shArgs)
 if ($LASTEXITCODE -ne 0) { Fail "The Linux part failed (see the messages above)." }
 
-# --- 6. Mode sombre des applis Linux ouvertes hors bureau -------------------------------------
+# --- 6. Dark mode for Linux apps opened outside the desktop -------------------------------------
 [Environment]::SetEnvironmentVariable("ADW_DEBUG_COLOR_SCHEME", "prefer-dark", "User")
 $wslenv = [Environment]::GetEnvironmentVariable("WSLENV", "User")
 if (-not $wslenv) { $wslenv = "ADW_DEBUG_COLOR_SCHEME" }
@@ -181,6 +181,7 @@ foreach ($dir in @($desk, (Join-Path $env:USERPROFILE "Desktop"), $start)) {
 Remove-Item (Join-Path $env:LOCALAPPDATA "UbuntuDesktop"), (Join-Path $env:LOCALAPPDATA "CyberDesktop") -Recurse -Force -ErrorAction SilentlyContinue
 
 New-Item $AppDir -ItemType Directory -Force | Out-Null
+Remove-Item (Join-Path $AppDir "frame.cs"), (Join-Path $AppDir "toggle") -ErrorAction SilentlyContinue   # leftovers
 Copy-Item (Join-Path $Root "assets\wsl-desktop.ico") $AppDir -Force
 Copy-Item (Join-Path $Root "windows\launch.ps1")     $AppDir -Force
 # --- 6b. Transport: WSLg (default) or Remote Desktop ------------------------------------------
@@ -246,12 +247,12 @@ New-Shortcut (Join-Path $start "WSL Desktop (Remote Desktop).lnk") "-Transport r
 Remove-Item (Join-Path $start "WSL Desktop (WSLg, experimental).lnk") -ErrorAction SilentlyContinue
 & "$env:windir\System32\ie4uinit.exe" -show 2>$null   # refresh Windows' icon cache
 
-# --- 8. Connexion automatique (seulement si absente) -----------------------------------------------
+# --- 8. Saved login for the Remote Desktop fallback (only if missing) -----------------------------------------------
 $cred = (& cmdkey.exe /list:TERMSRV/localhost) -join "`n"
 if ($cred -match [regex]::Escape($LinuxUser)) {
   Info "Sign-in credentials already saved."
 } else {
-  Say "Connexion automatique"
+  Say "Saved login (for the Remote Desktop fallback)"
   Warn "Enter your Linux password ($LinuxUser): it is kept in the Windows Credential Manager."
   & cmdkey.exe /delete:TERMSRV/localhost *> $null
   & cmdkey.exe /generic:TERMSRV/localhost /user:$LinuxUser /pass
