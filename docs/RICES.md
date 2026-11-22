@@ -7,6 +7,7 @@ repository is needed.
 - [Quick start](#quick-start)
 - [Folder layout](#folder-layout)
 - [rice.toml reference](#ricetoml-reference)
+- [Working from a Windows folder](#working-from-a-windows-folder-claude-desktop-windows-editors)
 - [Live mode: rice dev](#live-mode-rice-dev)
 - [Widgets, tiling and components](#widgets-tiling-and-components)
 - [apply.sh: going further](#applysh-going-further)
@@ -119,6 +120,22 @@ source  = "https://unsplash.com/…"
 
 What `rice apply` does, in order: default look → packages → components → downloads → theme and
 fonts → wallpaper → window and terminal colors → eww widgets → `apply.sh` (if any).
+
+## Working from a Windows folder (Claude Desktop, Windows editors)
+
+Some tools cannot open the WSL folders (`\\wsl…` paths), Claude Desktop for example. Then keep the
+rice in a normal Windows folder, e.g. `C:\Users\you\rices\my-rice` (create it with `rice new
+my-rice` then `cp -r ~/.config/wsl-desktop/rices/my-rice /mnt/c/Users/you/rices/`), let the tool
+edit it there, and run in the desktop:
+
+```bash
+rice apply my-rice --from /mnt/c/Users/you/rices/my-rice   # copies it in, then applies (desktop reopens)
+rice dev my-rice --from /mnt/c/Users/you/rices/my-rice     # copies every change within a second, shown live
+```
+
+A Windows path works too, in quotes: `--from 'C:\Users\you\rices\my-rice'`. The copy goes one way
+(Windows → WSL). `rice shot` writes `preview.jpg` in the WSL copy: copy it back to share the rice
+(`cp ~/.config/wsl-desktop/rices/my-rice/preview.jpg /mnt/c/Users/you/rices/my-rice/`).
 
 ## Live mode: rice dev
 

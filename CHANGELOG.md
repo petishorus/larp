@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2 — 2026-11-22
+
+- **Edit a rice from a Windows folder** (Claude Desktop and other Windows tools cannot open WSL folders): `rice apply <name> --from <folder>` copies it in and applies it; `rice dev <name> --from <folder>` copies every change within a second and shows it live. Windows paths (`C:\…`) accepted. Documented in docs/RICES.md, the README and the rice template's CLAUDE.md.
+
 ## 1.2.1 — 2026-11-22
 
 Fixes from a full review, safer for AI assistants, and a new README.
