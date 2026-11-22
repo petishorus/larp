@@ -26,7 +26,7 @@ share a rice from your own repository (`rice install you/your-repo`) — no revi
 5. **Copy your rice** into `rices/my-rice/` and update the gallery:
    ```bash
    cp -r ~/.config/wsl-desktop/rices/my-rice rices/
-   rm -f rices/my-rice/.source
+   rm -f rices/my-rice/.source rices/my-rice/CLAUDE.md
    python3 linux/ricekit.py check rices/my-rice
    python3 linux/ricekit.py gallery          # adds it to the README
    ```
