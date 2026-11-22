@@ -1,0 +1,17 @@
+{
+  "logo": { "source": "ubuntu_small", "color": { "1": "green", "2": "cyan" } },
+  "display": { "separator": "  ", "color": { "keys": "green", "title": "cyan" } },
+  "modules": [
+    "title", "separator",
+    { "type": "os", "key": " os" },
+    { "type": "kernel", "key": " kernel" },
+    { "type": "uptime", "key": "󰅐 uptime" },
+    { "type": "packages", "key": "󰏖 pkgs" },
+    { "type": "shell", "key": " shell" },
+    { "type": "de", "key": "󰧨 de" },
+    { "type": "cpu", "key": " cpu" },
+    { "type": "memory", "key": " ram" },
+    { "type": "localip", "key": "󰩟 ip" },
+    "break", "colors"
+  ]
+}

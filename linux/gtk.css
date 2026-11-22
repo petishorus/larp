@@ -1,0 +1,65 @@
+/* ===== rice hacker : menus ===== */
+@define-color neon #39ff14;
+@define-color cyan #00e5ff;
+@define-color void #05080a;
+
+/* Menus clic droit et déroulants */
+menu, .menu, .context-menu, popover.menu {
+  background-color: alpha(@void, 0.96);
+  border: 1px solid alpha(@neon, 0.35);
+  border-radius: 10px;
+  padding: 6px;
+}
+menu menuitem, .menu menuitem {
+  padding: 7px 14px;
+  border-radius: 6px;
+  color: #c5ffd0;
+}
+menu menuitem:hover, .menu menuitem:hover {
+  background-color: alpha(@neon, 0.14);
+  color: @neon;
+}
+menu separator { background-color: alpha(@neon, 0.15); margin: 4px 8px; }
+menu menuitem accelerator { color: alpha(#c5ffd0, 0.45); }
+tooltip, tooltip.background {
+  background-color: @void; border: 1px solid alpha(@cyan, 0.5); border-radius: 6px; color: @cyan;
+}
+
+/* Menu d'applications (Whisker) */
+#whiskermenu-window {
+  background-color: alpha(@void, 0.96);
+  border: 1px solid alpha(@neon, 0.45);
+  border-radius: 14px;
+}
+#whiskermenu-window entry {
+  background-color: #0a0e14;
+  border: 1px solid alpha(@neon, 0.55);
+  border-radius: 8px;
+  color: @neon;
+  caret-color: @neon;
+  padding: 6px 10px;
+}
+#whiskermenu-window entry:focus { border-color: @neon; box-shadow: 0 0 6px alpha(@neon, 0.5); }
+#whiskermenu-window scrolledwindow, #whiskermenu-window treeview, #whiskermenu-window iconview {
+  background-color: transparent; border: none;
+}
+#whiskermenu-window frame > border { border: none; }
+#whiskermenu-window treeview:selected, #whiskermenu-window iconview:selected,
+#whiskermenu-window treeview:hover {
+  background-color: alpha(@neon, 0.14); color: @neon; border-radius: 6px;
+}
+#whiskermenu-window button {
+  background: transparent; border: none; box-shadow: none; border-radius: 8px; color: #c5ffd0;
+}
+#whiskermenu-window button:hover, #whiskermenu-window button:checked {
+  background-color: alpha(@neon, 0.14); color: @neon;
+}
+
+/* Barre du haut : boutons sans fond */
+.xfce4-panel button { border-radius: 6px; }
+.xfce4-panel button:hover { background-color: alpha(@neon, 0.12); }
+.xfce4-panel button:checked { background-color: alpha(@neon, 0.20); color: @neon; }
+
+/* Barres de défilement fines */
+scrollbar slider { min-width: 4px; min-height: 4px; border-radius: 4px; background-color: alpha(@neon, 0.35); }
+scrollbar { background: transparent; border: none; }
