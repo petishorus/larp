@@ -14,7 +14,10 @@ WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
 KIT="$WSLD_ROOT/linux/ricekit.py"
 STATE="$HOME/.config/wsl-desktop"
 EWW="$HOME/.local/bin/eww"
-[ -n "${DISPLAY:-}" ] || { echo "Run it from a terminal inside the desktop."; exit 1; }
+# Inside the desktop only: WSLg sets DISPLAY=:0 in every terminal (VS Code too), the desktop is elsewhere
+if [ -z "${XRDP_SESSION:-}${WSLD_TRANSPORT:-}" ] || [ -z "${DISPLAY:-}" ] || [ "${DISPLAY:-}" = "${WSLD_HOST_DISPLAY:-none}" ]; then
+  echo "rice dev must run in a terminal INSIDE the WSL Desktop window (not VS Code, not Windows Terminal)."; exit 1
+fi
 command -v inotifywait >/dev/null || { echo "Missing inotify-tools: sudo apt install inotify-tools"; exit 1; }
 [ -f "$D/rice.toml" ] || { echo "Live mode needs a rice.toml (format v2)."; exit 1; }
 ID=$(basename "$D")
@@ -27,8 +30,9 @@ xq() { xfconf-query -c "$1" -p "$2" -n -t "$3" -s "$4" 2>/dev/null; }
 
 apply_toml() {
   local out; out=$(python3 "$KIT" env "$D" 2>&1) || { c "rice.toml has an error:"; echo "$out" | tail -3; return; }
-  local R_GTK R_ICONS R_CURSOR R_FONT R_MONO R_TITLE_FONT R_WALLPAPER R_WP_INTERVAL
+  local R_GTK R_ICONS R_CURSOR R_FONT R_MONO R_TITLE_FONT R_WALLPAPER R_WP_INTERVAL R_EWW_OPEN
   eval "$out"
+  EWW_OPEN=$R_EWW_OPEN
   [ -n "$R_GTK" ] && xq xsettings /Net/ThemeName string "$R_GTK" && xq xfwm4 /general/theme string "$R_GTK"
   [ -n "$R_ICONS" ] && xq xsettings /Net/IconThemeName string "$R_ICONS"
   [ -n "$R_CURSOR" ] && xq xsettings /Gtk/CursorThemeName string "$R_CURSOR"
@@ -47,7 +51,11 @@ PY
   fi
   rm -rf "$tmpx"
   if [ -n "$R_WALLPAPER" ]; then
-    printf 'WP="%s"\nCYCLE=%s\n' "$D/$R_WALLPAPER" "$R_WP_INTERVAL" > "$STATE/wallpaper.conf"
+    # A wallpaper fetched by [[download]] lives in rice-data (where "rice apply" put it)
+    local wp="$D/$R_WALLPAPER"
+    [ -e "$wp" ] || wp="$STATE/rice-data/$ID/$R_WALLPAPER"
+    [ -e "$wp" ] || c "wallpaper not found: $R_WALLPAPER (downloads are fetched by 'rice apply $ID')"
+    printf 'WP="%s"\nCYCLE=%s\n' "$wp" "$R_WP_INTERVAL" > "$STATE/wallpaper.conf"
     bash "$WSLD_ROOT/linux/base/wallpaper.sh" >/dev/null 2>&1
   fi
   c "rice.toml applied (theme, fonts, terminal, wallpaper, window colors)"
@@ -59,8 +67,18 @@ reload_gtk() {   # GTK reads CSS on theme change: switch away and back
 }
 
 c "Live mode on $D — save files to see the result. Ctrl+C to stop."
-[ -x "$EWW" ] && [ -d "$D/assets/eww" ] && { "$EWW" ping >/dev/null 2>&1 || "$EWW" daemon; }
+EWW_OPEN=""
 apply_toml
+if [ -x "$EWW" ] && [ -d "$D/assets/eww" ]; then
+  # Live edits need the eww config to be this rice's folder (rice apply links it)
+  if [ "$(readlink -f "$HOME/.config/eww")" != "$(readlink -f "$D/assets/eww")" ]; then
+    c "eww shows another config: run 'rice apply $ID' once, then 'rice dev $ID' again"
+  else
+    "$EWW" ping >/dev/null 2>&1 || { "$EWW" daemon; sleep 1; }
+    # shellcheck disable=SC2086
+    [ -n "$EWW_OPEN" ] && "$EWW" open-many $EWW_OPEN >/dev/null 2>&1 && c "eww windows open: $EWW_OPEN"
+  fi
+fi
 # Editors save through hidden temporary files (.goutputstream-*, .swp…) then rename: ignore
 # hidden files, and debounce per file (the same file saved twice within 300 ms counts once)
 declare -A seen
@@ -72,7 +90,10 @@ while read -r f; do
   case "$rel" in
     rice.toml) apply_toml ;;
     assets/eww/*)
-      if [ -x "$EWW" ]; then "$EWW" reload >/dev/null 2>&1 && c "eww reloaded ($rel)" || c "eww: error, see: eww logs"
+      if [ -x "$EWW" ]; then
+        # shellcheck disable=SC2086
+        if "$EWW" reload >/dev/null 2>&1; then [ -n "$EWW_OPEN" ] && "$EWW" open-many $EWW_OPEN >/dev/null 2>&1; c "eww reloaded ($rel)"
+        else c "eww: error, see: eww logs"; fi
       else c "eww is not installed yet: rice apply $ID"; fi ;;
     assets/wallpapers/*|assets/*.jpg|assets/*.png) apply_toml ;;
     *.css)

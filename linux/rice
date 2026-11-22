@@ -32,6 +32,15 @@ find_rice() {
   return 1
 }
 
+# True in a terminal of the WSL Desktop session. WSLg sets DISPLAY=:0 in every terminal
+# (VS Code, Windows Terminal…), so DISPLAY alone does not tell.
+in_desktop() {
+  [ -n "${XRDP_SESSION:-}${WSLD_TRANSPORT:-}" ] && [ -n "${DISPLAY:-}" ] && [ "$DISPLAY" != "${WSLD_HOST_DISPLAY:-none}" ]
+}
+need_desktop() {
+  in_desktop || { echo "'rice $1' must run in a terminal INSIDE the WSL Desktop window (not VS Code, not Windows Terminal)."; exit 1; }
+}
+
 field() { # field <rice dir> <key>  (top-level string from rice.toml)
   python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1]+"/rice.toml","rb")).get(sys.argv[2],""))' "$1" "$2" 2>/dev/null
 }
@@ -136,12 +145,16 @@ case "${1:-help}" in
     [[ "$2" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || { echo "Name: lowercase letters, digits and '-' (2-31 characters)"; exit 1; }
     dst="$USER_RICES/$2"; [ -e "$dst" ] && { echo "Already exists: $dst"; exit 1; }
     mkdir -p "$USER_RICES"; cp -r "$WSLD_ROOT/rices/_template" "$dst"
-    sed -i "s/__ID__/$2/g; s/__AUTHOR__/${USER:-$(id -un)}/" "$dst/rice.toml"
+    author=$(git config --global user.name 2>/dev/null); author=${author:-${USER:-$(id -un)}}
+    author=${author//[\/&\"]/}
+    sed -i "s/__ID__/$2/g; s/__AUTHOR__/$author/" "$dst/rice.toml"
     echo "Rice created: $dst"
-    echo "  1. Edit $dst/rice.toml (and add images in $dst/assets/)   ->  rice edit $2"
+    echo "  author = \"$author\" (change it in rice.toml, e.g. to your GitHub name)"
+    echo "  1. rice apply $2          (once, in the desktop: installs what it needs)"
+    echo "  2. rice dev $2            (in the desktop: every saved file is shown at once)"
+    echo "     Edit $dst  ->  rice edit $2"
     echo "     With an AI assistant (Claude Code…): open it in that folder, it reads CLAUDE.md"
-    echo "  2. rice apply $2          (try it; repeat 1-2 until you like it)"
-    echo "  3. rice shot $2           (in the desktop: takes its preview)"
+    echo "  3. rice shot $2           (in the desktop: takes its preview; until then 'rice check' says it is missing)"
     echo "  4. rice check $2          (ready to share: see docs/RICES.md)" ;;
   edit)
     [ -n "${2:-}" ] || { echo "Usage: rice edit <name>"; exit 1; }
@@ -154,10 +167,12 @@ case "${1:-help}" in
   dev)
     [ -n "${2:-}" ] || { echo "Usage: rice dev <name>"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    need_desktop dev
     exec bash "$WSLD_ROOT/linux/rice-dev.sh" "$d" ;;
   shot)
     [ -n "${2:-}" ] || { echo "Usage: rice shot <name>"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    need_desktop shot
     python3 "$KIT" shot "$d" ;;
   check)
     [ -n "${2:-}" ] || { echo "Usage: rice check <name|folder>"; exit 1; }

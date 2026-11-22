@@ -1,7 +1,6 @@
 # Contributing to WSL Desktop
 
-Thanks for helping! You never need write access to this repository: everything goes through a
-**fork** and a **pull request** (PR), which the maintainer reviews and merges.
+Thanks for helping! You never need write access to this repository.
 
 - [Add your rice to the gallery](#add-your-rice-to-the-gallery)
 - [Improve WSL Desktop itself](#improve-wsl-desktop-itself)
@@ -9,28 +8,45 @@ Thanks for helping! You never need write access to this repository: everything g
 
 ## Add your rice to the gallery
 
-Rices in `rices/` ship with WSL Desktop and appear in the README gallery. You can also simply
-share a rice from your own repository (`rice install you/your-repo`) — no review needed; see
-[docs/RICES.md](docs/RICES.md#sharing-your-rice).
+Rices in `rices/` ship with WSL Desktop and appear in the README gallery.
 
-1. **Make it** in WSL Desktop: `rice new my-rice`, edit, `rice apply my-rice` — guide:
-   [docs/RICES.md](docs/RICES.md).
-2. **Take its preview** inside the desktop, with the rice applied: `rice shot my-rice`.
-3. **Check it**: `rice check my-rice` must say `[ok]`.
-4. **Fork** this repository on GitHub (button *Fork*, top right), then clone your fork:
+**First, make it and check it** (guide: [docs/RICES.md](docs/RICES.md)):
+`rice new my-rice` → `rice apply my-rice` → `rice dev my-rice` (edit live) →
+`rice shot my-rice` (preview, inside the desktop) → `rice check my-rice` must say `[ok]`.
+
+Then choose how to send it:
+
+### Option A — share your repository (simplest, always works)
+
+1. Create a GitHub repository (e.g. `my-rice`), put the **content** of
+   `~/.config/wsl-desktop/rices/my-rice/` in it (without `.source`), and push it:
+   ```bash
+   cd ~/.config/wsl-desktop/rices/my-rice
+   rm -f .source && git init -b main && git add -A && git commit -m "my-rice 1.0.0"
+   git remote add origin https://github.com/<you>/my-rice.git && git push -u origin main
+   ```
+2. Anyone can now install it: `rice install <you>/my-rice`.
+3. To get it into the official gallery, open a *Propose a rice* [issue](../../issues/new/choose)
+   with the link (or just send it to the maintainer). The maintainer checks it, tries it and adds it.
+
+### Option B — pull request from a fork
+
+If forking is possible for you (button *Fork*, top right of the repository page):
+
+1. Fork, then clone your fork:
    ```bash
    git clone https://github.com/<you>/wsl-desktop-larp.git
    cd wsl-desktop-larp
    git checkout -b rice/my-rice
    ```
-5. **Copy your rice** into `rices/my-rice/` and update the gallery:
+2. **Copy your rice** into `rices/my-rice/` and update the gallery:
    ```bash
    cp -r ~/.config/wsl-desktop/rices/my-rice rices/
    rm -f rices/my-rice/.source rices/my-rice/CLAUDE.md
    python3 linux/ricekit.py check rices/my-rice
    python3 linux/ricekit.py gallery          # adds it to the README
    ```
-6. **Commit and push**, then open the pull request on GitHub (*Compare & pull request*):
+3. **Commit and push**, then open the pull request on GitHub (*Compare & pull request*):
    ```bash
    git add rices/my-rice README.md
    git commit -m "Add rice: my-rice"
@@ -50,7 +66,7 @@ then looks at the preview, tries it, and merges. Updates to your rice later: sam
 
 ## Improve WSL Desktop itself
 
-1. Fork, clone, create a branch (`git checkout -b fix/short-name`).
+1. Fork (or ask the maintainer for access), clone, create a branch (`git checkout -b fix/short-name`).
 2. Change and test on your PC: see [Develop and test](README.md#develop-and-test)
    (`.\windows\install.ps1 -Quick`, then reopen WSL Desktop).
 3. `bash tools/check.sh` must pass.
