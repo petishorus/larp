@@ -79,91 +79,21 @@ do {
 
   if ($Transport -eq "wslg") {
     # ---------------- WSLg ----------------
-    # WSLg scales the window by the Windows scale: give Xephyr the logical size
+    # The desktop window (borderless) lives inside our own frame: title bar, move, resize,
+    # full screen (button, double-click, Ctrl+Alt+F). See frame.cs.
+    if (-not ("WsldFrame" -as [type])) {
+      Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition (Get-Content (Join-Path $PSScriptRoot "frame.cs") -Raw)
+      Add-Type -Name Dpi -Namespace Wsld -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);'
+      [void][Wsld.Dpi]::SetProcessDpiAwarenessContext([IntPtr](-4))
+      [System.Windows.Forms.Application]::EnableVisualStyles()
+    }
+    # WSLg draws at the Windows scale itself when its hi-DPI scaling is on: Xephyr gets the logical size
     $sc = if ($cfg.Scale -gt 1) { [int]$cfg.Scale } else { 1 }
     $lw = [int]($cfg.Width / $sc); $lh = [int]($cfg.Height / $sc)
-    $mode = if ($full) { "full" } else { "" }
-    $proc = Start-Process wsl.exe -ArgumentList "-d $($cfg.Distro) -e /bin/bash -lc `"~/.local/bin/wsld-xephyr-session ${lw}x${lh} $mode`"" -WindowStyle Hidden -PassThru
-    $h = [IntPtr]::Zero
-    $bar = 40 * $sc          # top band (physical px, the rice's top bar): drag it to move the window
-    $wasDown = $false; $keysWere = $false; $saved = $null; $lastClick = [datetime]::MinValue
-    function Get-Mon($h) {
-      $mi = New-Object WsldWin+MONITORINFO; $mi.cbSize = [System.Runtime.InteropServices.Marshal]::SizeOf($mi)
-      [void][WsldWin]::GetMonitorInfo([WsldWin]::MonitorFromWindow($h, 2), [ref]$mi); return $mi.rcMonitor
-    }
-    function Switch-Full($h) {
-      $r = New-Object WsldWin+RECT; [void][WsldWin]::GetWindowRect($h, [ref]$r); $m = Get-Mon $h
-      $isFull = ($r.L -le $m.L -and $r.T -le $m.T -and $r.R -ge $m.R -and $r.B -ge $m.B)
-      if (-not $isFull) {
-        $script:saved = $r
-        foreach ($i in 1..3) {
-          [void][WsldWin]::SetWindowPos($h, [IntPtr]::Zero, $m.L, $m.T, $m.R - $m.L, $m.B - $m.T, 0x0004 -bor 0x0040)
-          Start-Sleep -Milliseconds 200
-        }
-      } else {
-        $o = $script:saved
-        if (-not $o) { $w = [int](($m.R - $m.L) * 0.85); $hh = [int](($m.B - $m.T) * 0.85)
-          $o = New-Object WsldWin+RECT; $o.L = $m.L + [int](($m.R - $m.L - $w) / 2); $o.T = $m.T + [int](($m.B - $m.T - $hh) / 2); $o.R = $o.L + $w; $o.B = $o.T + $hh }
-        [void][WsldWin]::SetWindowPos($h, [IntPtr]::Zero, $o.L, $o.T, $o.R - $o.L, $o.B - $o.T, 0x0004 -bor 0x0040)
-      }
-    }
-    while (-not $proc.HasExited) {
-      if ($h -eq [IntPtr]::Zero) {
-        Start-Sleep -Milliseconds 300
-        $h = [WsldWin]::FindByTitle($title)
-        if ($h -ne [IntPtr]::Zero) { Set-Branding $h; if ($full) { Start-Sleep -Milliseconds 500; Switch-Full $h } }
-        continue
-      }
-      Start-Sleep -Milliseconds 15
-      $fg = ([WsldWin]::GetForegroundWindow() -eq $h)
-      # Ctrl+Alt+F: window <-> full screen
-      $keys = $fg -and (([WsldWin]::GetAsyncKeyState(0x11) -band 0x8000) -ne 0) -and (([WsldWin]::GetAsyncKeyState(0x12) -band 0x8000) -ne 0) -and (([WsldWin]::GetAsyncKeyState(0x46) -band 0x8000) -ne 0)
-      if ($keys -and -not $keysWere) { Switch-Full $h }
-      $keysWere = $keys
-      # Moving: drag the top bar (starts after a few pixels, so clicks still work), or Alt + drag anywhere.
-      # Double-click the top bar: full screen.
-      $down = ([WsldWin]::GetAsyncKeyState(0x01) -band 0x8000) -ne 0
-      if ($down -and -not $wasDown -and $fg) {
-        $p = New-Object WsldWin+POINT; [void][WsldWin]::GetCursorPos([ref]$p)
-        $r = New-Object WsldWin+RECT;  [void][WsldWin]::GetWindowRect($h, [ref]$r); $m = Get-Mon $h
-        $isFull = ($r.L -le $m.L -and $r.T -le $m.T -and $r.R -ge $m.R -and $r.B -ge $m.B)
-        $inside = ($p.X -ge $r.L -and $p.X -lt $r.R -and $p.Y -ge $r.T -and $p.Y -lt $r.B)
-        $alt = ([WsldWin]::GetAsyncKeyState(0x12) -band 0x8000) -ne 0
-        $onBar = $inside -and ($p.Y - $r.T) -lt $bar
-        if ($onBar) {
-          $now = [datetime]::Now
-          if (($now - $lastClick).TotalMilliseconds -lt [WsldWin]::GetDoubleClickTime()) { $lastClick = [datetime]::MinValue; Switch-Full $h; $wasDown = $true; continue }
-          $lastClick = $now
-        }
-        # Resizing: drag a side or bottom corner (like any Windows window)
-        $e = 8 * $sc
-        $eL = $inside -and ($p.X - $r.L) -lt $e; $eR = $inside -and ($r.R - $p.X) -le $e; $eB = $inside -and ($r.B - $p.Y) -le $e
-        if (-not $isFull -and -not $alt -and ($eL -or $eR -or $eB)) {
-          $x0 = $p.X; $y0 = $p.Y; $minW = 640 * $sc; $minH = 400 * $sc
-          while (([WsldWin]::GetAsyncKeyState(0x01) -band 0x8000) -ne 0) {
-            [void][WsldWin]::GetCursorPos([ref]$p)
-            $L = $r.L; $R = $r.R; $B = $r.B
-            if ($eL) { $L = [math]::Min($r.L + $p.X - $x0, $r.R - $minW) }
-            if ($eR) { $R = [math]::Max($r.R + $p.X - $x0, $r.L + $minW) }
-            if ($eB) { $B = [math]::Max($r.B + $p.Y - $y0, $r.T + $minH) }
-            [void][WsldWin]::SetWindowPos($h, [IntPtr]::Zero, $L, $r.T, $R - $L, $B - $r.T, 0x0004 -bor 0x0010)
-            Start-Sleep -Milliseconds 30
-          }
-          $script:saved = $null; $down = $false; $wasDown = $false; continue
-        }
-        if ($inside -and -not $isFull -and ($alt -or $onBar)) {
-          $x0 = $p.X; $y0 = $p.Y; $moving = $alt
-          while (([WsldWin]::GetAsyncKeyState(0x01) -band 0x8000) -ne 0) {
-            [void][WsldWin]::GetCursorPos([ref]$p)
-            if (-not $moving -and ([math]::Abs($p.X - $x0) + [math]::Abs($p.Y - $y0)) -gt 6 * $sc) { $moving = $true }
-            if ($moving) { [void][WsldWin]::SetWindowPos($h, [IntPtr]::Zero, $r.L + $p.X - $x0, $r.T + $p.Y - $y0, 0, 0, 0x0001 -bor 0x0004 -bor 0x0010) }
-            Start-Sleep -Milliseconds 8
-          }
-          $down = $false
-        }
-      }
-      $wasDown = $down
-    }
+    $proc = Start-Process wsl.exe -ArgumentList "-d $($cfg.Distro) -e /bin/bash -lc `"~/.local/bin/wsld-xephyr-session ${lw}x${lh}`"" -WindowStyle Hidden -PassThru
+    $frame = New-Object WsldFrame($title, $ico, $sc, [int]$cfg.Width, [int]$cfg.Height, $full, $proc.Id, $cfg.Distro)
+    [System.Windows.Forms.Application]::Run($frame)
+    if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
     if (Test-Reopen) { $reopen = $true; Start-Sleep -Seconds 2 }
 
   } else {
