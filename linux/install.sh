@@ -147,6 +147,21 @@ printf '%s\n' \
   'exec dbus-run-session -- env -u WAYLAND_DISPLAY $SESSION' > "$HOME/.xsession"
 chmod +x "$HOME/.xsession"; rm -f "$HOME/.Xresources"
 
+# WSLg taskbar icon: WSLg picks the icon of the .desktop file matching the window class
+# (Xephyr). NoDisplay keeps it out of the Windows Start menu.
+mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor/256x256/apps"
+cp "$WSLD_ROOT/assets/wsl-desktop.png" "$HOME/.local/share/icons/hicolor/256x256/apps/wsl-desktop.png"
+cat > "$HOME/.local/share/applications/Xephyr.desktop" <<DESK
+[Desktop Entry]
+Type=Application
+Name=WSL Desktop
+Exec=$HOME/.local/bin/wsld-xephyr-session
+Icon=$HOME/.local/share/icons/hicolor/256x256/apps/wsl-desktop.png
+StartupWMClass=Xephyr
+Terminal=false
+NoDisplay=true
+DESK
+
 X=/etc/xrdp/xrdp.ini
 sudo sed -i "s/^port=3389$/port=$RDP_PORT/" "$X"
 if grep -q '^autorun=' "$X"; then sudo sed -i 's/^autorun=.*/autorun=Xorg/' "$X"; else sudo sed -i '/^\[Globals\]/a autorun=Xorg' "$X"; fi
