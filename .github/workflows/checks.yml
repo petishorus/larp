@@ -1,0 +1,46 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux:
+    name: Linux scripts
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Repository checks (syntax, encodings)
+        run: bash tools/check.sh
+      - name: ShellCheck (errors only)
+        run: |
+          sudo apt-get install -y shellcheck >/dev/null
+          shellcheck -S error linux/*.sh linux/rice linux/base/*.sh rices/*/apply.sh rices/*/*.sh
+      - name: Default look generates valid XFCE settings
+        run: |
+          export HOME="$RUNNER_TEMP/home" WSLD_ROOT="$PWD"; mkdir -p "$HOME"
+          bash -c '. linux/lib.sh; printf "SCALE=2\nDPI=96\n" > "$STATE/display.conf"; . "$STATE/display.conf"; apply_base'
+          python3 -c "import glob,xml.dom.minidom as m; fs=glob.glob('$HOME/.config/xfce4/xfconf/xfce-perchannel-xml/*.xml'); [m.parse(f) for f in fs]; print(len(fs),'XML files OK')"
+      - name: rice command
+        run: |
+          export HOME="$RUNNER_TEMP/home2" WSLD_ROOT="$PWD"; mkdir -p "$HOME"
+          bash linux/rice list | grep -q hacker
+          bash linux/rice new demo && test -f "$HOME/.config/wsl-desktop/rices/demo/apply.sh"
+          bash linux/rice list | grep -q demo
+
+  windows:
+    name: PowerShell scripts
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse with Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $bad = 0
+          Get-ChildItem windows\*.ps1 | ForEach-Object {
+            $errs = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errs)
+            if ($errs) { $bad++; Write-Host "::error file=$($_.Name)::$($errs[0].Message) (line $($errs[0].Extent.StartLineNumber))" }
+            else { Write-Host "OK  $($_.Name)" }
+          }
+          if ($bad) { exit 1 }
