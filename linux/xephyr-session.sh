@@ -3,7 +3,7 @@
 #  WSL Desktop — WSLg transport: the desktop runs inside a Xephyr window shown by
 #  WSLg (Windows' built-in Linux GUI support). Smoother than Remote Desktop.
 #  Usage: wsld-xephyr-session WIDTHxHEIGHT [full]
-#  Full screen is a WSLg window state (wmctrl on WSLg's display); Xephyr is
+#  Full screen is a WSLg window state (set from Linux on WSLg's display); Xephyr is
 #  resizeable, so the desktop follows without restarting. Ctrl+Alt+F toggles it.
 # =============================================================================
 set -u
@@ -29,10 +29,10 @@ XPID=$!
 for _ in $(seq 50); do [ -e "/tmp/.X11-unix/X$D" ] && break; sleep 0.1; done
 # Clipboard shared with Windows (through WSLg's display)
 bash "$HOME/.local/share/wsl-desktop/linux/clipboard-sync.sh" ":$D" "$HOST" >/dev/null 2>&1 &
-if [ "$MODE" = "full" ]; then
-  for _ in $(seq 50); do wmctrl -l 2>/dev/null | grep -q "WSL Desktop" && break; sleep 0.1; done
-  wmctrl -r "WSL Desktop" -b add,fullscreen
-fi
+# No Windows title bar (the launcher moves the window: drag the top edge or Alt+drag)
+WIN="$HOME/.local/share/wsl-desktop/linux/wslg-window.py"
+python3 "$WIN" undecorate
+[ "$MODE" = "full" ] && python3 "$WIN" fullscreen on
 
 # Same session as Remote Desktop (~/.xsession). XRDP_SESSION marks "inside the desktop"
 # so that "rice apply" run from a desktop terminal closes the desktop only at the end.

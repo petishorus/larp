@@ -62,7 +62,7 @@ apt_install \
   xrdp xorgxrdp dbus-x11 x11-xserver-utils \
   plank picom greybird-gtk-theme papirus-icon-theme gtk2-engines-murrine gnome-themes-extra \
   fonts-inter fonts-jetbrains-mono fonts-dejavu-core \
-  curl git xz-utils fontconfig wslu xinput xserver-xephyr wmctrl xclip \
+  curl git xz-utils fontconfig wslu xinput xserver-xephyr python3-xlib xclip \
   lightdm- || die "Package installation failed (see above)."
 
 if ! ls "$HOME/.themes" 2>/dev/null | grep -qi '^WhiteSur'; then
@@ -129,7 +129,7 @@ cat > "$BIN/wsld-toggle-fullscreen" <<'EOF'
 #   WSLg: asks WSLg itself (the desktop window is an X11 window on WSLg's display).
 #   Remote Desktop: tells the Windows launcher, which reconnects in the other mode.
 if [ "${WSLD_TRANSPORT:-}" = "wslg" ]; then
-  DISPLAY="${WSLD_HOST_DISPLAY:-:0}" wmctrl -r "WSL Desktop" -b toggle,fullscreen
+  python3 "$HOME/.local/share/wsl-desktop/linux/wslg-window.py" fullscreen toggle
   exit 0
 fi
 d=$(cat "$HOME/.config/wsl-desktop/winapp" 2>/dev/null) || exit 0
