@@ -39,6 +39,8 @@ public static class WsldWin {
   [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
   [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int k);
   [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern uint GetDoubleClickTime();
   public static IntPtr FindByTitle(string prefix) {
     IntPtr found = IntPtr.Zero;
     EnumWindows(delegate (IntPtr h, IntPtr l) {
@@ -83,31 +85,59 @@ do {
     $mode = if ($full) { "full" } else { "" }
     $proc = Start-Process wsl.exe -ArgumentList "-d $($cfg.Distro) -e /bin/bash -lc `"~/.local/bin/wsld-xephyr-session ${lw}x${lh} $mode`"" -WindowStyle Hidden -PassThru
     $h = [IntPtr]::Zero
-    $grip = 10 * $sc   # top edge (physical px) that moves the window
-    $wasDown = $false
+    $bar = 40 * $sc          # top band (physical px, the rice's top bar): drag it to move the window
+    $wasDown = $false; $keysWere = $false; $saved = $null; $lastClick = [datetime]::MinValue
+    function Get-Mon($h) {
+      $mi = New-Object WsldWin+MONITORINFO; $mi.cbSize = [System.Runtime.InteropServices.Marshal]::SizeOf($mi)
+      [void][WsldWin]::GetMonitorInfo([WsldWin]::MonitorFromWindow($h, 2), [ref]$mi); return $mi.rcMonitor
+    }
+    function Switch-Full($h) {
+      $r = New-Object WsldWin+RECT; [void][WsldWin]::GetWindowRect($h, [ref]$r); $m = Get-Mon $h
+      $isFull = ($r.L -le $m.L -and $r.T -le $m.T -and $r.R -ge $m.R -and $r.B -ge $m.B)
+      if (-not $isFull) {
+        $script:saved = $r
+        [void][WsldWin]::SetWindowPos($h, [IntPtr]::Zero, $m.L, $m.T, $m.R - $m.L, $m.B - $m.T, 0x0004 -bor 0x0040)
+      } else {
+        $o = $script:saved
+        if (-not $o) { $w = [int](($m.R - $m.L) * 0.85); $hh = [int](($m.B - $m.T) * 0.85)
+          $o = New-Object WsldWin+RECT; $o.L = $m.L + [int](($m.R - $m.L - $w) / 2); $o.T = $m.T + [int](($m.B - $m.T - $hh) / 2); $o.R = $o.L + $w; $o.B = $o.T + $hh }
+        [void][WsldWin]::SetWindowPos($h, [IntPtr]::Zero, $o.L, $o.T, $o.R - $o.L, $o.B - $o.T, 0x0004 -bor 0x0040)
+      }
+    }
     while (-not $proc.HasExited) {
       if ($h -eq [IntPtr]::Zero) {
         Start-Sleep -Milliseconds 300
         $h = [WsldWin]::FindByTitle($title)
-        if ($h -ne [IntPtr]::Zero) { Set-Branding $h }
+        if ($h -ne [IntPtr]::Zero) { Set-Branding $h; if ($full) { Start-Sleep -Milliseconds 500; Switch-Full $h } }
         continue
       }
-      Start-Sleep -Milliseconds 20
-      # Move the borderless window: drag its top edge, or Alt + drag anywhere
+      Start-Sleep -Milliseconds 15
+      $fg = ([WsldWin]::GetForegroundWindow() -eq $h)
+      # Ctrl+Alt+F: window <-> full screen
+      $keys = $fg -and (([WsldWin]::GetAsyncKeyState(0x11) -band 0x8000) -ne 0) -and (([WsldWin]::GetAsyncKeyState(0x12) -band 0x8000) -ne 0) -and (([WsldWin]::GetAsyncKeyState(0x46) -band 0x8000) -ne 0)
+      if ($keys -and -not $keysWere) { Switch-Full $h }
+      $keysWere = $keys
+      # Moving: drag the top bar (starts after a few pixels, so clicks still work), or Alt + drag anywhere.
+      # Double-click the top bar: full screen.
       $down = ([WsldWin]::GetAsyncKeyState(0x01) -band 0x8000) -ne 0
-      if ($down -and -not $wasDown) {
+      if ($down -and -not $wasDown -and $fg) {
         $p = New-Object WsldWin+POINT; [void][WsldWin]::GetCursorPos([ref]$p)
-        $r = New-Object WsldWin+RECT;  [void][WsldWin]::GetWindowRect($h, [ref]$r)
-        $mi = New-Object WsldWin+MONITORINFO; $mi.cbSize = [System.Runtime.InteropServices.Marshal]::SizeOf($mi)
-        [void][WsldWin]::GetMonitorInfo([WsldWin]::MonitorFromWindow($h, 2), [ref]$mi)
-        $isFullNow = ($r.L -le $mi.rcMonitor.L -and $r.T -le $mi.rcMonitor.T -and $r.R -ge $mi.rcMonitor.R -and $r.B -ge $mi.rcMonitor.B)
+        $r = New-Object WsldWin+RECT;  [void][WsldWin]::GetWindowRect($h, [ref]$r); $m = Get-Mon $h
+        $isFull = ($r.L -le $m.L -and $r.T -le $m.T -and $r.R -ge $m.R -and $r.B -ge $m.B)
         $inside = ($p.X -ge $r.L -and $p.X -lt $r.R -and $p.Y -ge $r.T -and $p.Y -lt $r.B)
         $alt = ([WsldWin]::GetAsyncKeyState(0x12) -band 0x8000) -ne 0
-        if ($inside -and -not $isFullNow -and ($alt -or ($p.Y - $r.T) -lt $grip)) {
-          $dx = $p.X - $r.L; $dy = $p.Y - $r.T
+        $onBar = $inside -and ($p.Y - $r.T) -lt $bar
+        if ($onBar) {
+          $now = [datetime]::Now
+          if (($now - $lastClick).TotalMilliseconds -lt [WsldWin]::GetDoubleClickTime()) { $lastClick = [datetime]::MinValue; Switch-Full $h; $wasDown = $true; continue }
+          $lastClick = $now
+        }
+        if ($inside -and -not $isFull -and ($alt -or $onBar)) {
+          $x0 = $p.X; $y0 = $p.Y; $moving = $alt
           while (([WsldWin]::GetAsyncKeyState(0x01) -band 0x8000) -ne 0) {
             [void][WsldWin]::GetCursorPos([ref]$p)
-            [void][WsldWin]::SetWindowPos($h, [IntPtr]::Zero, $p.X - $dx, $p.Y - $dy, 0, 0, 0x0001 -bor 0x0004 -bor 0x0010)
+            if (-not $moving -and ([math]::Abs($p.X - $x0) + [math]::Abs($p.Y - $y0)) -gt 6 * $sc) { $moving = $true }
+            if ($moving) { [void][WsldWin]::SetWindowPos($h, [IntPtr]::Zero, $r.L + $p.X - $x0, $r.T + $p.Y - $y0, 0, 0, 0x0001 -bor 0x0004 -bor 0x0010) }
             Start-Sleep -Milliseconds 8
           }
           $down = $false
