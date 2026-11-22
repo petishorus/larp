@@ -42,7 +42,10 @@ Rules (enforced by `python3 linux/ricekit.py check rices/<id>` and the CI):
   windows use `:windowtype`, `:stacking`, `:reserve (struts …)`; data via `defpoll` scripts in
   `assets/eww/scripts/`, referenced as `~/.config/eww/scripts/…`). Desktop widgets that must stay
   under the windows: `:windowtype "desktop" :stacking "bg" :wm-ignore false` (wm-ignore true puts
-  them ABOVE everything); transparent background: `window { background-color: transparent; }`. Other components: see
+  them ABOVE everything); transparent background: `window { background-color: transparent; }`. Labels styled with CSS
+  `letter-spacing` get cut with "…" (GTK measures them without it): give them `:show-truncated false`.
+  eww uses GTK3 CSS: one unsupported property (`line-height`, `display`, `gap`, `transform`…) and
+  the whole `eww.scss` is ignored (widgets turn unstyled) — check `eww logs`. Other components: see
   `linux/components/README.md`. Wayland-only tools (Hyprland, Quickshell, waybar) do not work here.
 - Design: dark/light consistency between GTK theme, terminal palette, `[window]` bar colors and
   wallpaper; readable contrast; works at 100 % and 200 % scaling (`$SCALE`).
