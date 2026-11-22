@@ -148,5 +148,5 @@ case "${1:-help}" in
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
     python3 "$KIT" check "$d" ;;
   log) cat "$LOG" 2>/dev/null || echo "No log yet." ;;
-  *) sed -n '3,18p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac
