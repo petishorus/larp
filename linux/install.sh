@@ -66,7 +66,7 @@ apt_install \
   xrdp xorgxrdp dbus-x11 x11-xserver-utils \
   plank picom greybird-gtk-theme papirus-icon-theme gtk2-engines-murrine gnome-themes-extra \
   fonts-inter fonts-jetbrains-mono fonts-dejavu-core \
-  curl git xz-utils fontconfig wslu xinput xserver-xephyr python3-xlib python3-gi python3-gi-cairo gir1.2-gtk-3.0 x11-utils xclip inotify-tools \
+  curl git xz-utils fontconfig wslu xinput xserver-xephyr python3-xlib python3-gi python3-gi-cairo gir1.2-gtk-3.0 x11-utils xclip inotify-tools wmctrl \
   lightdm- || die "Package installation failed (see above)."
 
 if ! ls "$HOME/.themes" 2>/dev/null | grep -qi '^WhiteSur'; then
