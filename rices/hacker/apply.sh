@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# description: noir + vert néon, barre façon Kali, matrix
+# description: black + neon green, Kali-style bar, matrix
 # =============================================================================
 #  Rice « hacker » — exemple complet de rice WSL Desktop
 #  Thème Tokyonight Green/Black, Papirus vert, JetBrainsMono Nerd Font, barre
