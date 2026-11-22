@@ -10,6 +10,7 @@ $purple: #c77dff;
 $green:  #8bd17c;
 
 * { all: unset; font-family: "Inter", sans-serif; color: $text; }
+window, .dash { background-color: transparent; }   // only the panels are drawn
 
 // ---- top bar
 .bar { background: $bg; border-bottom: 2px solid $orange; padding: 0 14px; font-size: 12px; }
