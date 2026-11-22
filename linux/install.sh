@@ -10,6 +10,7 @@
 #  sauf si --rice est donné. --quick saute les paquets (test rapide d'une modif).
 # =============================================================================
 set -uo pipefail
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$HOME/.local/bin:$PATH"
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export WSLD_ROOT="$HOME/.local/share/wsl-desktop"
 RDP_PORT=3390
