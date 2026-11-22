@@ -1,14 +1,64 @@
 #!/usr/bin/env bash
-# Pre-commit checks: shell syntax, PowerShell encoding (exactly one UTF-8 BOM, CRLF), rices, README gallery.
+# Checks to run before committing (the CI runs the same ones):
+#   shell syntax + ShellCheck (errors), Python, PowerShell encoding (one UTF-8 BOM, CRLF),
+#   every rice, README gallery, and a smoke test of the rice command in a temporary HOME.
 set -u; cd "$(dirname "$0")/.."; ok=1
-for f in linux/*.sh linux/rice linux/base/*.sh linux/components/*.sh rices/*/apply.sh rices/*/*.sh; do bash -n "$f" || { echo "syntax: $f"; ok=0; }; done
+fail() { echo "  ✗ $*"; ok=0; }
+
+SH=(linux/*.sh linux/rice linux/base/*.sh linux/components/*.sh rices/*/*.sh rices/*/assets/eww/scripts/*.sh tools/*.sh)
+for f in "${SH[@]}"; do [ -f "$f" ] && { bash -n "$f" || fail "syntax: $f"; }; done
+if command -v shellcheck >/dev/null; then
+  shellcheck -S error -e SC1091 "${SH[@]}" || fail "shellcheck"
+else
+  echo "  (shellcheck not installed: sudo apt install shellcheck — the CI runs it anyway)"
+fi
+
+for f in linux/*.py rices/*/assets/eww/scripts/*.py; do
+  [ -f "$f" ] && { python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" || fail "python: $f"; }
+done
+
 for f in windows/*.ps1; do
   python3 - "$f" <<'PY' || ok=0
 import sys; b=open(sys.argv[1],'rb').read()
-if not b.startswith(b'\xef\xbb\xbf') or b[3:].startswith(b'\xef\xbb\xbf'): print("BOM:", sys.argv[1]); sys.exit(1)
-if b'\n' in b.replace(b'\r\n', b''): print("line endings (need CRLF):", sys.argv[1]); sys.exit(1)
+if not b.startswith(b'\xef\xbb\xbf') or b[3:].startswith(b'\xef\xbb\xbf'): print("  ✗ BOM:", sys.argv[1]); sys.exit(1)
+if b'\n' in b.replace(b'\r\n', b''): print("  ✗ line endings (need CRLF):", sys.argv[1]); sys.exit(1)
 PY
 done
-python3 linux/ricekit.py check $(ls -d rices/*/ | grep -v '/_') >/dev/null || { python3 linux/ricekit.py check $(ls -d rices/*/ | grep -v '/_'); ok=0; }
-python3 linux/ricekit.py gallery --check >/dev/null || { echo "README gallery out of date: python3 linux/ricekit.py gallery"; ok=0; }
+
+mapfile -t RICES < <(ls -d rices/*/ | grep -v '/_')
+python3 linux/ricekit.py check "${RICES[@]}" >/dev/null || { python3 linux/ricekit.py check "${RICES[@]}"; ok=0; }
+python3 linux/ricekit.py gallery --check >/dev/null || fail "README gallery out of date: python3 linux/ricekit.py gallery"
+
+# Smoke test: the path a newcomer follows (new -> check -> info -> install -> update -> remove)
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+(
+  set -e
+  export HOME="$T/home" WSLD_ROOT="$PWD"; mkdir -p "$HOME"; unset XRDP_SESSION WSLD_TRANSPORT
+  R="$HOME/.config/wsl-desktop/rices"
+  bash linux/rice new demo >/dev/null
+  grep -q 'id *= *"demo"' "$R/demo/rice.toml"
+  bash linux/rice list | grep -q demo
+  cp rices/base/preview.jpg "$R/demo/"
+  bash linux/rice check demo >/dev/null
+  # info must work for every bundled rice and for a rice with [eww] but no requires
+  for d in "${RICES[@]}"; do bash linux/rice info "$d" >/dev/null; done
+  cp -r "$R/demo" "$T/demo2"; sed -i 's/^id .*/id = "demo2"/' "$T/demo2/rice.toml"
+  printf '\n[eww]\nopen = ["bar"]\n' >> "$T/demo2/rice.toml"
+  python3 linux/ricekit.py info "$T/demo2" >/dev/null
+  sed -i '/^\[eww\]/,$d' "$T/demo2/rice.toml"
+  # install from a relative path, then update from elsewhere
+  (cd "$T" && bash "$OLDPWD/linux/rice" install ./demo2 --yes >/dev/null)
+  case "$(cat "$R/demo2/.source")" in /*) ;; *) echo "  ✗ .source is not absolute"; exit 1 ;; esac
+  (cd / && bash "$OLDPWD/linux/rice" update demo2 >/dev/null <<< y)
+  test -f "$R/demo2/rice.toml"
+  # installing a rice onto itself must not delete it
+  python3 linux/ricekit.py install "$R/demo2" "$R" --yes >/dev/null 2>&1 || true
+  test -f "$R/demo2/rice.toml"
+  # dev / shot refuse to run outside the desktop
+  for c in shot dev; do
+    if DISPLAY=:0 bash linux/rice "$c" demo >/dev/null 2>&1; then echo "  ✗ rice $c ran outside the desktop"; exit 1; fi
+  done
+  echo y | bash linux/rice remove demo2 >/dev/null; test ! -e "$R/demo2"
+) || fail "rice command smoke test (rerun: bash -x tools/check.sh)"
+
 [ "$ok" = 1 ] && echo "All checks passed." || { echo "Checks FAILED."; exit 1; }

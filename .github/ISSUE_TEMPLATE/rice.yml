@@ -1,0 +1,23 @@
+name: Propose a rice
+description: Share a rice from your own repository for the official gallery
+labels: [rice]
+body:
+  - type: input
+    attributes:
+      label: Rice repository
+      description: Where it can be installed from (owner/repo or a github.com/…/tree/… link)
+      placeholder: you/my-rice
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: Style
+      description: One or two sentences, and a screenshot (paste it here)
+    validations: { required: true }
+  - type: checkboxes
+    attributes:
+      label: Checks
+      options:
+        - label: "`rice check <name>` says `[ok]`"
+          required: true
+        - label: Every image, font or theme I did not make is in `[[credits]]`, with a license that allows sharing
+          required: true

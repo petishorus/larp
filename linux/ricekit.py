@@ -418,20 +418,8 @@ def info(rdir, out=sys.stdout):
     if d.get("tags"):
         p(f"  tags: {', '.join(d['tags'])}")
     p(f"  license: {d.get('license', '?')}" + (f"  ·  {d['homepage']}" if d.get("homepage") else ""))
-    comps_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "components")
-    comps = sorted(f[:-3] for f in os.listdir(comps_dir) if f.endswith(".sh")) if os.path.isdir(comps_dir) else []
-    req = d.get("requires", [])
-    if not isinstance(req, list) or any(r not in comps for r in req):
-        E(f"requires: list of components among {', '.join(comps)} (see linux/components/README.md)")
-    ew = d.get("eww", {})
-    if ew:
-        if "eww" not in req:
-            E("[eww] needs requires = [\"eww\"]")
-        if not os.path.isfile(os.path.join(rdir, "assets", "eww", "eww.yuck")):
-            E("[eww] needs assets/eww/eww.yuck (the eww configuration)")
-        if not (isinstance(ew.get("open"), list) and ew["open"] and all(isinstance(x, str) for x in ew["open"])):
-            E("[eww] open: list of eww window names to open, e.g. [\"bar\", \"dashboard\"]")
-
+    if d.get("eww", {}).get("open"):
+        p(f"  eww windows: {', '.join(d['eww']['open'])}")
     apt = d.get("packages", {}).get("apt", [])
     p(f"  installs packages: {' '.join(apt) if apt else 'none'}")
     if d.get("requires"):
@@ -504,12 +492,20 @@ def install(src, rices_dir, yes=False):
             if input(f"Install rice '{rid}'? Only install rices from people you trust. (y/N) ").strip().lower() != "y":
                 die("Cancelled.", 0)
         dst = os.path.join(rices_dir, rid)
+        if os.path.realpath(rdir) == os.path.realpath(dst):
+            die(f"'{rid}' is already this folder: nothing to install. Apply it with: rice apply {rid}")
         os.makedirs(rices_dir, exist_ok=True)
+        # Copy first, then swap: the old version is only removed once the new one is complete
+        tmp = dst + ".new"
+        shutil.rmtree(tmp, ignore_errors=True)
+        shutil.copytree(rdir, tmp, ignore=shutil.ignore_patterns(".git"))
         if os.path.exists(dst):
             shutil.rmtree(dst)
-        shutil.copytree(rdir, dst)
+        os.rename(tmp, dst)
+        # A local folder is remembered as an absolute path, so "rice update" works from anywhere
+        origin = os.path.abspath(os.path.expanduser(src)) if os.path.isdir(os.path.expanduser(src)) else src
         with open(os.path.join(dst, ".source"), "w") as f:
-            f.write(src + "\n")
+            f.write(origin + "\n")
         print(f"Installed: {dst}\nApply it with: rice apply {rid}")
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -521,8 +517,10 @@ def install(src, rices_dir, yes=False):
 def shot(rdir):
     """Screenshot of the desktop (run inside it) saved as a light preview.jpg (1600 px wide)."""
     disp = os.environ.get("DISPLAY")
-    if not disp:
-        die("Run it from a terminal inside the desktop.")
+    in_desktop = (os.environ.get("XRDP_SESSION") or os.environ.get("WSLD_TRANSPORT")) and disp \
+        and disp != os.environ.get("WSLD_HOST_DISPLAY")
+    if not in_desktop:
+        die("Run it from a terminal INSIDE the WSL Desktop window (not VS Code, not Windows Terminal).")
     tmp = tempfile.mktemp(suffix=".png")
     # Hide the windows (this terminal too) so the preview shows the desktop of the rice
     hidden = bool(shutil.which("wmctrl")) and subprocess.run(["wmctrl", "-k", "on"]).returncode == 0
