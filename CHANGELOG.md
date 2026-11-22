@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 — unreleased
+
+Rices become easy to make, share and install.
+
+- **Rice format v2**: a folder with `rice.toml` (description and settings), `preview.jpg`, optional `assets/` and `apply.sh`. Old rices (apply.sh only) still work.
+- **New commands**: `rice install <owner/repo | link | folder>` (checked, shows what it installs, asks first), `rice update`, `rice remove`, `rice info`, `rice shot` (preview), `rice check`.
+- **Big files** declared as `[[download]]` with a sha256: fetched at apply time, verified, cached — never committed.
+- **Window colors** set by the rice (`[window]`).
+- **Gallery** of rices in the README, generated from `rices/*/rice.toml`.
+- **Contributing**: guide `docs/RICES.md`, `CONTRIBUTING.md`, pull request and issue templates, CI checks every rice and the gallery.
+
 ## 1.1.0 — 2026-11-22
 
 The desktop now opens through **WSLg** by default: smooth, sharp, in a clean window.
