@@ -29,8 +29,11 @@ done
 # --- 0. Copy the project to ~/.local/share/wsl-desktop -------------------------
 mkdir -p "$WSLD_ROOT"
 if [ "$SRC" != "$WSLD_ROOT" ]; then
-  rm -rf "$WSLD_ROOT/linux" "$WSLD_ROOT/rices" "$WSLD_ROOT/assets"
+  rm -rf "$WSLD_ROOT/linux" "$WSLD_ROOT/rices" "$WSLD_ROOT/assets" "$WSLD_ROOT/docs"
   cp -r "$SRC/linux" "$SRC/rices" "$SRC/assets" "$WSLD_ROOT/"
+  # Rice guide + notes for AI assistants, readable offline (~/.local/share/wsl-desktop)
+  mkdir -p "$WSLD_ROOT/docs"; cp "$SRC/docs/RICES.md" "$WSLD_ROOT/docs/" 2>/dev/null
+  cp "$SRC/CLAUDE.md" "$SRC/CONTRIBUTING.md" "$WSLD_ROOT/" 2>/dev/null
 fi
 . "$WSLD_ROOT/linux/lib.sh"
 

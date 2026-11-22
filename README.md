@@ -154,6 +154,7 @@ A *rice* is a complete look for the desktop: theme, icons, fonts, wallpapers, ba
 | `rice install <owner/repo>` | Install a rice shared on GitHub (also a full link or a folder) |
 | `rice update <name>` / `rice remove <name>` | Update / delete an installed rice |
 | `rice new <name>` | Start your own rice |
+| `rice edit <name>` | Open its folder (VS Code, or the file manager) |
 | `rice shot <name>` | Take its preview image (inside the desktop) |
 | `rice check <name>` | Check it before sharing |
 | `rice log` | Output of the last apply / reset |
@@ -163,6 +164,8 @@ Run them in a terminal inside the desktop: the rice is applied, then the desktop
 **Install someone's rice:** `rice install their-name/their-repo`. It is checked, then you see what it installs (packages, downloads, script) and confirm. Only install rices from people you trust.
 
 **Make your own:** `rice new my-rice`, edit its `rice.toml` (colors, theme, wallpaper…), `rice apply my-rice`, repeat. Everything is explained in **[docs/RICES.md](docs/RICES.md)**.
+
+**With an AI assistant:** each new rice folder contains a `CLAUDE.md` that tells Claude (or any coding assistant) the format, the rules and the test loop: open the assistant in that folder (`rice edit my-rice`) and describe the look you want. In a clone of this repository, Claude Code also has a `/new-rice <id> <description>` command.
 
 **Share it:** put it in your own GitHub repository (anyone can then `rice install` it), or propose it for the gallery above with a pull request: see **[CONTRIBUTING.md](CONTRIBUTING.md)**.
 

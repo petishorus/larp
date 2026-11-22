@@ -27,6 +27,10 @@ rice new my-rice          # creates ~/.config/wsl-desktop/rices/my-rice from the
 4. `rice shot my-rice` — takes the preview image (`preview.jpg`) of what is on screen.
 5. `rice check my-rice` — tells you if it is ready to share.
 
+**With an AI assistant** (Claude Code, Copilot…): `rice edit my-rice` opens the folder; it contains
+a `CLAUDE.md` explaining the format, rules and test loop to the assistant. Describe the look you
+want, apply, send it a screenshot, iterate.
+
 `rice reset` brings back the default look at any time. `rice log` shows what the last apply did.
 
 ## Folder layout

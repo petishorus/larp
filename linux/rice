@@ -10,6 +10,7 @@
 #    rice update <name>        re-install an installed rice from where it came from
 #    rice remove <name>        delete an installed rice
 #    rice new <name>           create your own rice (~/.config/wsl-desktop/rices/<name>)
+#    rice edit <name>          open its folder (VS Code if installed, else the file manager)
 #    rice shot <name>          take its preview (run inside the desktop, rice applied)
 #    rice check <name|folder>  check a rice before sharing it
 #    rice log                  output of the last apply/reset
@@ -125,10 +126,19 @@ case "${1:-help}" in
     mkdir -p "$USER_RICES"; cp -r "$WSLD_ROOT/rices/_template" "$dst"
     sed -i "s/__ID__/$2/g; s/__AUTHOR__/${USER:-$(id -un)}/" "$dst/rice.toml"
     echo "Rice created: $dst"
-    echo "  1. Edit $dst/rice.toml (and add images in $dst/assets/)"
+    echo "  1. Edit $dst/rice.toml (and add images in $dst/assets/)   ->  rice edit $2"
+    echo "     With an AI assistant (Claude Code…): open it in that folder, it reads CLAUDE.md"
     echo "  2. rice apply $2          (try it; repeat 1-2 until you like it)"
     echo "  3. rice shot $2           (in the desktop: takes its preview)"
     echo "  4. rice check $2          (ready to share: see docs/RICES.md)" ;;
+  edit)
+    [ -n "${2:-}" ] || { echo "Usage: rice edit <name>"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    echo "Folder: $d"; command -v wslpath >/dev/null && echo "From Windows: $(wslpath -w "$d")"
+    echo "Tip: AI assistants (Claude Code…) opened in this folder read its CLAUDE.md."
+    if command -v code >/dev/null; then code "$d"
+    elif [ -n "${DISPLAY:-}" ]; then xdg-open "$d" >/dev/null 2>&1 &
+    fi ;;
   shot)
     [ -n "${2:-}" ] || { echo "Usage: rice shot <name>"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
@@ -138,5 +148,5 @@ case "${1:-help}" in
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
     python3 "$KIT" check "$d" ;;
   log) cat "$LOG" 2>/dev/null || echo "No log yet." ;;
-  *) sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '3,18p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac
