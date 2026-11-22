@@ -10,16 +10,18 @@ from Xlib import display, X, protocol
 host = os.environ.get("WSLD_HOST_DISPLAY", ":0")
 d = display.Display(host)
 root = d.screen().root
-NET_CLIENT_LIST = d.intern_atom("_NET_CLIENT_LIST")
 NAME = d.intern_atom("_NET_WM_NAME")
 win = None
-for wid in root.get_full_property(NET_CLIENT_LIST, X.AnyPropertyType).value:
-    w = d.create_resource_object("window", wid)
-    n = w.get_full_property(NAME, 0)
-    t = (n.value.decode() if n else (w.get_wm_name() or ""))
-    if "WSL Desktop" in str(t):
-        win = w
-        break
+def walk(w):
+    global win
+    for c in w.query_tree().children:
+        n = c.get_full_property(NAME, 0)
+        t = n.value.decode(errors="ignore") if n else (c.get_wm_name() or "")
+        if "WSL Desktop" in str(t):
+            win = c; return
+        walk(c)
+        if win: return
+walk(root)
 if not win:
     raise SystemExit("WSL Desktop window not found on " + host)
 
