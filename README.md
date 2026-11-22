@@ -84,7 +84,6 @@ The desktop shares everything with your usual WSL: same files, same tools, same 
    - Your Linux password is asked for `sudo` during the install, and once more at the end to enable automatic login.
 
 4. **Open "WSL Desktop"** from your desktop or Start menu.
-   On first launch, Windows may warn about an unknown certificate: tick **"Don't ask me again"** and click **Yes**.
 
 ### Install options
 
@@ -94,11 +93,16 @@ The desktop shares everything with your usual WSL: same files, same tools, same 
 | `-Distro <name>` | Use an existing WSL distribution instead of the dedicated one (must be Ubuntu 24.04) |
 | `-Width 1920 -Height 1080` | Force the window size |
 | `-Fullscreen` / `-Windowed` | Open the desktop full screen or in a window by default (remembered) |
+| `-Sharp` / `-NoSharp` | Scaled screen (150 %, 200 %…): sharp text with WSLg, or WSLg's own (blurrier) scaling. Asked once otherwise |
+| `-Transport rdp` | Use Remote Desktop instead of WSLg (see [How it works](#how-it-works)) |
+| `-Firefox` | Also install Firefox inside the desktop (Mozilla's packages; links still open in your Windows browser). Later: `wsld-firefox`, remove with `wsld-firefox --remove` |
 | `-Quick` | Skip package installation (used for updates and testing) |
 
 **Your existing WSL distros are never modified.** WSL Desktop creates its own dedicated instance, `WSL-Desktop` (Ubuntu 24.04), next to them. Re-running the installer detects that instance and your previous settings and reuses them. If another distro is running its own Remote Desktop server (which would block port 3390), the installer asks before touching it.
 
 Display scaling (100 %, 150 %, 200 %…) and window size are detected from Windows.
+
+**Sharp text on a scaled screen.** WSLg enlarges Linux windows itself, which blurs the desktop. The installer offers to turn that off (it writes `%USERPROFILE%\.wslgconfig` and needs a `wsl --shutdown`). Side effect: Linux apps opened *outside* the desktop, from any distro, then look small. Undo with `install.ps1 -NoSharp`.
 
 ## Update
 
@@ -121,9 +125,14 @@ Downloaded the ZIP instead of cloning? Download the new ZIP and run `.\windows\i
 
 > The desktop runs in a window, so Windows keeps the ⊞ key for itself. That's why shortcuts use `Alt`.
 
-**Window or full screen:** press `Ctrl` + `Alt` + `F` inside the desktop to switch. The connection is reopened in the other mode at the right size; your session and windows stay open. The Start menu also has **WSL Desktop (Full screen)** and **WSL Desktop (Window)**; the default is set with `install.ps1 -Fullscreen` or `-Windowed`.
+**The window.** WSL Desktop opens in its own window, with a slim dark title bar:
+- **move** it by dragging the bar; **resize** it from the left, right and bottom edges;
+- **full screen**: the bar's button, a double-click on the bar, or `Ctrl` + `Alt` + `F`. In full screen, bring the mouse to the top of the screen for an **Exit full screen** button;
+- its size and position are remembered. The Start menu also has **WSL Desktop (Full screen)** and **WSL Desktop (Window)**; the default is set with `install.ps1 -Fullscreen` or `-Windowed`.
 
-The window is titled **WSL Desktop** with its own icon. Closing it is enough — WSL is released automatically. When you apply a rice from inside the desktop, it closes and **reopens by itself** with the new look.
+**Copy and paste** work between Windows and the desktop (text). In the terminal: `Ctrl` + `V` pastes, `Ctrl` + `Shift` + `C` copies (`Ctrl` + `C` stops the running program, as usual on Linux).
+
+Closing the window is enough — WSL is released automatically. When you apply a rice from inside the desktop, it closes and **reopens by itself** with the new look.
 
 ## Rices
 
@@ -220,23 +229,30 @@ wsl-desktop-larp/
 ## How it works
 
 ```
-WSL Desktop icon ─► launch.ps1 ─► starts Ubuntu (WSL) and keeps it running
-                                └► Remote Desktop (mstsc) ─► localhost:3390
-                                                              └► xrdp (auto login) ─► XFCE (X11)
+WSL Desktop icon ─► launch.ps1 ─► starts the WSL-Desktop instance and keeps it running
+                                └► wsld-xephyr-session (Linux)
+                                     ├► wsld-frame.py : the window, shown by WSLg (title bar, move, resize, full screen)
+                                     │     └► Xephyr : an X server drawn inside that window
+                                     └► ~/.xsession ─► XFCE (X11) + your rice
 ```
 
-- **xrdp** listens on port **3390** (3389 stays free for Windows' own Remote Desktop).
-- `~/.xsession` forces XFCE to use **X11**. Without it, XFCE tries WSLg's Wayland display and you get a black screen.
-- Your Linux password is stored in the **Windows Credential Manager**, which is what skips the login screen.
+- **WSLg** (built into Windows 11) shows the window: smooth, no network or login involved.
+- **Xephyr** gives XFCE a full X11 screen of its own inside the window; it follows the window size.
+- **Clipboard**: text is synced between the desktop and WSLg, which syncs it with Windows.
+- `~/.xsession` forces XFCE to use **X11** (otherwise it tries WSLg's Wayland display: black screen).
+
+**Remote Desktop fallback** (`install.ps1 -Transport rdp`, or the Start menu entry *WSL Desktop (Remote Desktop)*): the same session through xrdp on port **3390** (3389 stays free for Windows' own Remote Desktop), opened with `mstsc`; your Linux password is stored in the **Windows Credential Manager** to skip the login screen. Always sharp, a bit less smooth.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| "login failed for user …" or xrdp fails to start | Another WSL distro is already serving port 3390 (all distros share the network). Run `wsl -d <other-distro> -u root -e /usr/bin/systemctl disable --now xrdp` and `wsl --terminate <other-distro>` (its graphical session also holds the shared X display), then re-run `install.ps1` (it does this automatically for running distros). |
-| "Remote Desktop can't connect" | WSL was still starting: click the icon again. Otherwise, in Ubuntu: `sudo systemctl restart xrdp`. |
-| Black screen, or the window closes right away | Check `cat ~/.xsession` (4 lines, the first starts with `unset`) and `tail -40 ~/.xsession-errors`. Re-running `install.ps1` repairs it. |
-| xrdp login screen instead of the desktop | Saved login missing: run `cmdkey /generic:TERMSRV/localhost /user:<linux_user> /pass` in PowerShell. |
+| The window opens and closes right away | In PowerShell: `wsl -d WSL-Desktop -e bash -lc "cat /tmp/wsld-frame.log /tmp/wsld-xephyr-session.log"`. Re-running `install.ps1` (without `-Quick`) installs missing packages. |
+| Desktop blurry on a 150 %/200 % screen | `install.ps1 -Sharp`, then `wsl --shutdown`. |
+| Remote Desktop: "login failed for user …" or xrdp fails to start | Another WSL distro is already serving port 3390 (all distros share the network). Run `wsl -d <other-distro> -u root -e /usr/bin/systemctl disable --now xrdp` and `wsl --terminate <other-distro>` (its graphical session also holds the shared X display), then re-run `install.ps1` (it does this automatically for running distros). |
+| Remote Desktop: "can't connect" | WSL was still starting: click the icon again. Otherwise, in Ubuntu: `sudo systemctl restart xrdp`. |
+| Black screen, or the window closes right away | Check `cat ~/.xsession` (5 lines, the first starts with `unset`) and `tail -40 ~/.xsession-errors`. Re-running `install.ps1` repairs it. |
+| Remote Desktop: xrdp login screen instead of the desktop | Saved login missing: run `cmdkey /generic:TERMSRV/localhost /user:<linux_user> /pass` in PowerShell. |
 | Everything too small or too big | Re-run `install.ps1` after changing Windows scaling, or edit `~/.config/wsl-desktop/display.conf` (`SCALE=1` or `2`) then re-apply your rice. |
 | A rice did not apply / looks broken | Check `rice log`, then `rice reset` and apply it again. |
 | Want to remove everything | Run `uninstall.ps1`, then `wsl --unregister WSL-Desktop` (deletes the dedicated instance only). |
