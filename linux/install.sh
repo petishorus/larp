@@ -62,7 +62,7 @@ apt_install \
   xrdp xorgxrdp dbus-x11 x11-xserver-utils \
   plank picom greybird-gtk-theme papirus-icon-theme gtk2-engines-murrine gnome-themes-extra \
   fonts-inter fonts-jetbrains-mono fonts-dejavu-core \
-  curl git xz-utils fontconfig wslu xinput xserver-xephyr \
+  curl git xz-utils fontconfig wslu xinput xserver-xephyr wmctrl \
   lightdm- || die "Package installation failed (see above)."
 
 if ! ls "$HOME/.themes" 2>/dev/null | grep -qi '^WhiteSur'; then
@@ -125,6 +125,13 @@ rm -f "$CFG/autostart/"{picom,plank,cyber-firstrun,rice-apply,xfce-firstrun}.des
 # asking for the switch, otherwise the reconnection leaves them "pressed" on the Linux side.
 cat > "$BIN/wsld-toggle-fullscreen" <<'EOF'
 #!/usr/bin/env bash
+# Ctrl+Alt+F: window <-> full screen.
+#   WSLg: asks WSLg itself (the desktop window is an X11 window on WSLg's display).
+#   Remote Desktop: tells the Windows launcher, which reconnects in the other mode.
+if [ "${WSLD_TRANSPORT:-}" = "wslg" ]; then
+  DISPLAY="${WSLD_HOST_DISPLAY:-:0}" wmctrl -r "WSL Desktop" -b toggle,fullscreen
+  exit 0
+fi
 d=$(cat "$HOME/.config/wsl-desktop/winapp" 2>/dev/null) || exit 0
 if ! xinput query-state "Virtual core keyboard" >/dev/null 2>&1; then sleep 1.2; touch "$d/toggle"; exit 0; fi
 for _ in $(seq 30); do
