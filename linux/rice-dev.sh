@@ -61,10 +61,13 @@ reload_gtk() {   # GTK reads CSS on theme change: switch away and back
 c "Live mode on $D — save files to see the result. Ctrl+C to stop."
 [ -x "$EWW" ] && [ -d "$D/assets/eww" ] && { "$EWW" ping >/dev/null 2>&1 || "$EWW" daemon; }
 apply_toml
-last=0
-inotifywait -m -r -q -e close_write,moved_to,create --exclude '(\.git/|~$|\.swp$|\.part$)' --format '%w%f' "$D" |
+# Editors save through hidden temporary files (.goutputstream-*, .swp…) then rename: ignore
+# hidden files, and debounce per file (the same file saved twice within 300 ms counts once)
+declare -A seen
+inotifywait -m -r -q -e close_write,moved_to --exclude '(/\.[^/]*$|\.git/|~$|\.part$)' --format '%w%f' "$D" |
 while read -r f; do
-  now=$(date +%s%N); [ $(( (now - last) / 1000000 )) -lt 300 ] && continue; last=$now   # editors save twice
+  now=$(date +%s%N); prev=${seen[$f]:-0}; seen[$f]=$now
+  [ $(( (now - prev) / 1000000 )) -lt 300 ] && continue
   rel=${f#"$D"/}
   case "$rel" in
     rice.toml) apply_toml ;;

@@ -491,7 +491,11 @@ def install(src, rices_dir, yes=False):
             die("\nThis rice does not pass the checks: not installed.")
         print(); info(rdir); print()
         sh = os.path.join(rdir, "apply.sh")
-        if os.path.isfile(sh):
+        code = [l for l in open(sh, encoding="utf-8", errors="replace") if l.strip() and not l.lstrip().startswith("#")] \
+            if os.path.isfile(sh) else []
+        if os.path.isfile(sh) and not code:
+            print("apply.sh contains only comments: it runs nothing.")
+        elif os.path.isfile(sh):
             print("It runs this script (with your rights, sudo may be asked):")
             print("-" * 72)
             print(open(sh, encoding="utf-8", errors="replace").read().rstrip())
@@ -520,10 +524,16 @@ def shot(rdir):
     if not disp:
         die("Run it from a terminal inside the desktop.")
     tmp = tempfile.mktemp(suffix=".png")
+    # Hide the windows (this terminal too) so the preview shows the desktop of the rice
+    hidden = bool(shutil.which("wmctrl")) and subprocess.run(["wmctrl", "-k", "on"]).returncode == 0
+    if hidden:
+        import time; time.sleep(1.5)
     if shutil.which("xfce4-screenshooter"):
         subprocess.run(["xfce4-screenshooter", "-f", "-d", "1", "-s", tmp])
     elif shutil.which("import"):
         subprocess.run(["import", "-window", "root", tmp])
+    if hidden:
+        subprocess.run(["wmctrl", "-k", "off"])
     if not os.path.isfile(tmp):
         die("Screenshot failed (xfce4-screenshooter is part of the desktop).")
     out = os.path.join(rdir, "preview.jpg")
