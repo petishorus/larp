@@ -38,7 +38,7 @@ function WslRun([string]$D, [string[]]$Cmd, [string]$User = "") {
 }
 function To-WslPath([string]$p) {
   if ($p -match '^([A-Za-z]):\\(.*)$') { return "/mnt/" + $matches[1].ToLower() + "/" + ($matches[2] -replace '\\', '/') }
-  return (WslRun $Distro @("wslpath", "-a", ($p -replace '\\', '/'))).Trim()
+  return (WslRun $Distro @("/usr/bin/wslpath", "-a", ($p -replace '\\', '/'))).Trim()
 }
 
 Write-Host "WSL Desktop $Version" -ForegroundColor Cyan
@@ -63,7 +63,7 @@ if (-not $Distro -and $prev) { $Distro = $prev.Distro }
 if (-not $Distro) {
   if ($all -contains "Ubuntu-24.04") { $Distro = "Ubuntu-24.04" }
   elseif ($all -contains "Ubuntu") {
-    $ver = (WslRun "Ubuntu" @("bash", "-c", '. /etc/os-release; echo $VERSION_ID')) -join "" -replace "\s", ""
+    $ver = (WslRun "Ubuntu" @("/bin/bash", "-c", '. /etc/os-release; echo $VERSION_ID')) -join "" -replace "\s", ""
     if ($ver -eq "24.04") { $Distro = "Ubuntu" }
   }
 }
@@ -77,25 +77,32 @@ if ($all -notcontains $Distro) {
 } else { Info "Distribution utilisée : $Distro" }
 
 # Utilisateur Linux : certaines installations finissent sans utilisateur (root par défaut)
-$LinuxUser = ((WslRun $Distro @("whoami")) -join "").Trim()
+$LinuxUser = ((WslRun $Distro @("/usr/bin/whoami")) -join "").Trim()
 if ($LinuxUser -eq "root" -or -not $LinuxUser) {
   Say "Création de ton utilisateur Linux"
   do { $name = (Read-Host "Nom d'utilisateur Linux (minuscules, sans espace)").Trim().ToLower() } until ($name -match '^[a-z_][a-z0-9_-]*$')
-  WslRun $Distro @("useradd", "-m", "-s", "/bin/bash", "-G", "sudo", $name) "root"
+  WslRun $Distro @("/usr/bin/id", "-u", $name) "root" *> $null
+  if ($LASTEXITCODE -ne 0) {
+    WslRun $Distro @("/usr/sbin/useradd", "-m", "-s", "/bin/bash", "-G", "sudo", $name) "root"
+    if ($LASTEXITCODE -ne 0) { Fail "Impossible de créer l'utilisateur $name." }
+  }
   Warn "Choisis le mot de passe Linux de $name (il sera demandé pour sudo et la connexion)."
-  do { WslRun $Distro @("passwd", $name) "root" } until ($LASTEXITCODE -eq 0)
-  WslRun $Distro @("sh", "-c", "grep -q '^\[user\]' /etc/wsl.conf 2>/dev/null || printf '\n[user]\ndefault=$name\n' >> /etc/wsl.conf") "root"
+  $ok = $false
+  for ($i = 0; $i -lt 3 -and -not $ok; $i++) { WslRun $Distro @("/usr/bin/passwd", $name) "root"; $ok = ($LASTEXITCODE -eq 0) }
+  if (-not $ok) { Fail "Mot de passe non défini. Relance le script." }
+  WslRun $Distro @("/bin/sh", "-c", "grep -q '^\[user\]' /etc/wsl.conf 2>/dev/null || printf '\n[user]\ndefault=$name\n' >> /etc/wsl.conf") "root"
   & wsl.exe --terminate $Distro *> $null
   Start-Sleep -Seconds 2
-  $LinuxUser = ((WslRun $Distro @("whoami")) -join "").Trim()
+  $LinuxUser = ((WslRun $Distro @("/usr/bin/whoami")) -join "").Trim()
+  if ($LinuxUser -eq "root") { Fail "L'utilisateur par défaut est encore root : vérifie /etc/wsl.conf ([user] default=$name)." }
 }
 Info "Utilisateur Linux : $LinuxUser"
 
 # --- 3. systemd ------------------------------------------------------------------
-$hasSystemd = ((WslRun $Distro @("sh", "-c", "grep -q '^systemd=true' /etc/wsl.conf 2>/dev/null && echo yes") "root") -join "").Trim()
+$hasSystemd = ((WslRun $Distro @("/bin/sh", "-c", "grep -q '^systemd=true' /etc/wsl.conf 2>/dev/null && echo yes") "root") -join "").Trim()
 if ($hasSystemd -ne "yes") {
   Say "Activation de systemd"
-  WslRun $Distro @("sh", "-c", "printf '\n[boot]\nsystemd=true\n' >> /etc/wsl.conf") "root"
+  WslRun $Distro @("/bin/sh", "-c", "printf '\n[boot]\nsystemd=true\n' >> /etc/wsl.conf") "root"
   & wsl.exe --terminate $Distro *> $null
   Start-Sleep -Seconds 2
 }
@@ -121,7 +128,7 @@ $installSh = To-WslPath (Join-Path $Root "linux\install.sh")
 $shArgs = @("--scale", "$scale", "--dpi", "$xdpi")
 if ($Rice)  { $shArgs += @("--rice", $Rice) }
 if ($Quick) { $shArgs += "--quick" }
-WslRun $Distro (@("bash", $installSh) + $shArgs)
+WslRun $Distro (@("/bin/bash", $installSh) + $shArgs)
 if ($LASTEXITCODE -ne 0) { Fail "La partie Linux a échoué (voir les messages ci-dessus)." }
 
 # --- 6. Mode sombre des applis Linux ouvertes hors bureau -------------------------------------
