@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # description: black + neon green, Kali-style bar, matrix
 # =============================================================================
-#  Rice « hacker » — exemple complet de rice WSL Desktop
-#  Thème Tokyonight Green/Black, Papirus vert, JetBrainsMono Nerd Font, barre
-#  façon Kali (root, espaces recon/exploit/dev/misc, CPU/RAM/IP), dock Plank,
-#  halo néon (picom), menus restylés, terminal néon + prompt Kali + fastfetch,
-#  3 fonds d'écran générés en rotation, cmatrix / hollywood.
+#  "hacker" rice: a complete WSL Desktop rice example
+#  Tokyonight Green/Black theme, green Papirus, JetBrainsMono Nerd Font, Kali-style
+#  bar (root, recon/exploit/dev/misc workspaces, CPU/RAM/IP), Plank dock,
+#  neon glow (picom), restyled menus, neon terminal + Kali prompt + fastfetch,
+#  3 generated rotating wallpapers, cmatrix / hollywood.
 # =============================================================================
 set -uo pipefail
 HERE="${WSLD_RICE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
@@ -13,12 +13,12 @@ HERE="${WSLD_RICE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 
 rice_begin hacker
 
-# --- Paquets -----------------------------------------------------------------
-say "Paquets du rice"
-# --no-install-recommends : évite plocate, qui indexerait tout le disque Windows (/mnt/c) pendant de longues minutes
+# --- Packages -----------------------------------------------------------------
+say "Rice packages"
+# --no-install-recommends: avoids plocate, which would index the whole Windows drive (/mnt/c) for minutes
 apt_install xfce4-genmon-plugin cmatrix btop eza bat fzf sassc python3-pil
 apt_install --no-install-recommends hollywood
-# Services de fond installés par hollywood : inutiles
+# Background services installed by hollywood: not needed
 sudo systemctl disable --now atop atopacct plocate-updatedb.timer >/dev/null 2>&1 || true
 [ -f /etc/updatedb.conf ] && ! grep -q 'PRUNEPATHS="/mnt' /etc/updatedb.conf && \
   sudo sed -i 's|^PRUNEPATHS="|PRUNEPATHS="/mnt |' /etc/updatedb.conf
@@ -35,8 +35,8 @@ if ! command -v fastfetch >/dev/null; then
 fi
 command -v starship >/dev/null || curl -fsSL https://starship.rs/install.sh | sh -s -- -y >/dev/null
 
-# --- Thème -------------------------------------------------------------------------
-say "Thème Tokyonight Green / Black"
+# --- Theme -------------------------------------------------------------------------
+say "Tokyonight Green / Black theme"
 GTK=$(ls "$HOME/.themes" 2>/dev/null | grep -i '^Tokyonight' | grep -i green | grep -i dark | grep -vi hdpi | head -1)
 if [ -z "$GTK" ]; then
   rm -rf /tmp/tn && git clone -q --depth 1 https://github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme.git /tmp/tn
@@ -45,8 +45,8 @@ if [ -z "$GTK" ]; then
   rm -rf /tmp/tn
   GTK=$(ls "$HOME/.themes" 2>/dev/null | grep -i '^Tokyonight' | grep -i green | grep -i dark | grep -vi hdpi | head -1)
 fi
-[ -n "$GTK" ] || { warn "Thème non installé : Adwaita-dark utilisé."; GTK="Adwaita-dark"; }
-# Applis GTK4 (libadwaita) : thème lié dans ~/.config/gtk-4.0, retiré par « rice reset »
+[ -n "$GTK" ] || { warn "Theme not installed: using Adwaita-dark."; GTK="Adwaita-dark"; }
+# GTK4 (libadwaita) apps: theme linked in ~/.config/gtk-4.0, removed by "rice reset"
 if [ -d "$HOME/.themes/$GTK/gtk-4.0" ]; then
   for f in gtk.css gtk-dark.css assets; do
     ln -sfn "$HOME/.themes/$GTK/gtk-4.0/$f" "$CFG/gtk-4.0/$f"; managed "$CFG/gtk-4.0/$f"
@@ -61,14 +61,14 @@ chmod +x "$STATE/bin/papirus-folders" && sudo "$STATE/bin/papirus-folders" -C gr
 write_xsettings "$GTK" "Papirus-Dark" "JetBrainsMono Nerd Font 10" "JetBrainsMono Nerd Font 10"
 write_xfwm "$GTK" "JetBrainsMono Nerd Font Bold 9" "recon exploit dev misc"
 
-# --- Fonds d'écran -------------------------------------------------------------------
-say "Fonds d'écran"
+# --- Wallpapers -------------------------------------------------------------------
+say "Wallpapers"
 WPD="$CFG/wallpapers/hacker"; mkdir -p "$WPD"; managed "$WPD"
-python3 "$HERE/wallpapers.py" "$WPD" || warn "Génération des fonds d'écran en échec."
-set_wallpaper "$WPD" 20   # rotation toutes les 20 min
+python3 "$HERE/wallpapers.py" "$WPD" || warn "Wallpaper generation failed."
+set_wallpaper "$WPD" 20   # rotate every 20 min
 
-# --- Barre du haut façon Kali ------------------------------------------------------------
-say "Barre, dock, terminal"
+# --- Kali-style top bar ------------------------------------------------------------
+say "Bar, dock, terminal"
 cp "$HERE/panel-stats.sh" "$BIN/wsld-panel-stats.sh"; chmod +x "$BIN/wsld-panel-stats.sh"; managed "$BIN/wsld-panel-stats.sh"
 mkdir -p "$CFG/xfce4/panel"
 printf 'Command=%s\nUseLabel=0\nText=\nUpdatePeriod=3000\nFont=JetBrainsMono Nerd Font 9\n' "$BIN/wsld-panel-stats.sh" > "$CFG/xfce4/panel/genmon-6.rc"
@@ -146,7 +146,7 @@ $(favorites_xml xfce4-terminal.desktop thunar.desktop '*mousepad.desktop' '*task
 </channel>
 EOF
 
-# --- Terminal, gestionnaire de fichiers, bureau ----------------------------------------------
+# --- Terminal, file manager, desktop ----------------------------------------------
 cat > "$XF/xfce4-terminal.xml" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="xfce4-terminal" version="1.0">
@@ -182,12 +182,12 @@ cat > "$XF/xfce4-desktop.xml" <<'EOF'
 </channel>
 EOF
 
-# --- Style GTK, effets, dock ------------------------------------------------------------------
+# --- GTK style, effects ------------------------------------------------------------------
 cp "$HERE/gtk.css" "$CFG/gtk-3.0/gtk.css"; managed "$CFG/gtk-3.0/gtk.css"
-cp "$HERE/picom.conf" "$CFG/picom/picom.conf"   # remplace les effets de la base (dock et picom viennent de la base)
+cp "$HERE/picom.conf" "$CFG/picom/picom.conf"   # replaces the default effects (dock and picom come from the default look)
 on_first_session hacker "$HERE/firstrun.sh"
 
-# --- Shell : prompt façon Kali, fastfetch, alias -----------------------------------------------
+# --- Shell: Kali-style prompt, fastfetch, aliases -----------------------------------------------
 cp "$HERE/starship.toml" "$STATE/starship.toml"; managed "$STATE/starship.toml"
 mkdir -p "$CFG/fastfetch"; cp "$HERE/fastfetch.jsonc" "$CFG/fastfetch/config.jsonc"; managed "$CFG/fastfetch"
 shell_rc <<'EOF'
@@ -200,10 +200,10 @@ alias hack='cmatrix -b -C green'
 [ -n "${XRDP_SESSION:-}" ] && [ -z "${FF_SHOWN:-}" ] && command -v fastfetch >/dev/null && { export FF_SHOWN=1; fastfetch; }
 EOF
 
-# --- Ménage des outils temporaires -------------------------------------------------------------
+# --- Remove temporary build tools -------------------------------------------------------------
 sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y sassc python3-pil >/dev/null
 sudo DEBIAN_FRONTEND=noninteractive apt-get autoremove --purge -y >/dev/null
 
 rice_end
-echo "Raccourcis : Alt+Espace menu · Alt+Entrée terminal · Alt+E fichiers · Alt+M matrix"
-echo "Terminal   : hack (cmatrix) · hollywood · fastfetch"
+echo "Shortcuts: Alt+Space menu · Alt+Enter terminal · Alt+E files · Alt+M matrix"
+echo "Terminal:  hack (cmatrix) · hollywood · fastfetch"

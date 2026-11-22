@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  WSL Desktop — linux/install.sh
-#  Installe la base : bureau XFCE + serveur Bureau à distance (xrdp, port 3390),
-#  la commande « rice », puis applique la base (ou le rice demandé).
+#  Installs the base: XFCE desktop + Remote Desktop server (xrdp, port 3390),
+#  the "rice" command, then applies the default look (or the requested rice).
 #
-#  Normalement lancé par windows/install.ps1. Manuellement :
+#  Normally run by windows/install.ps1. Manually:
 #     bash linux/install.sh [--scale 1|2] [--dpi 96] [--rice <nom>] [--quick]
-#  Relançable à volonté (= mise à jour) : le rice actif est réappliqué tel quel,
-#  sauf si --rice est donné. --quick saute les paquets (test rapide d'une modif).
+#  Safe to re-run (= update): the active rice is re-applied as is,
+#  unless --rice is given. --quick skips packages (fast test of a change).
 # =============================================================================
 set -uo pipefail
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$HOME/.local/bin:$PATH"
@@ -21,11 +21,11 @@ while [ $# -gt 0 ]; do
     --dpi)   OPT_DPI="$2";   shift 2 ;;
     --rice)  OPT_RICE="$2";  shift 2 ;;
     --quick) QUICK=1; shift ;;
-    *) echo "Option inconnue : $1" >&2; exit 1 ;;
+    *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
 
-# --- 0. Copie du projet dans ~/.local/share/wsl-desktop -------------------------
+# --- 0. Copy the project to ~/.local/share/wsl-desktop -------------------------
 mkdir -p "$WSLD_ROOT"
 if [ "$SRC" != "$WSLD_ROOT" ]; then
   rm -rf "$WSLD_ROOT/linux" "$WSLD_ROOT/rices" "$WSLD_ROOT/assets"
@@ -33,29 +33,29 @@ if [ "$SRC" != "$WSLD_ROOT" ]; then
 fi
 . "$WSLD_ROOT/linux/lib.sh"
 
-[ "$(id -u)" -ne 0 ] || die "Lance ce script avec ton utilisateur normal (pas root)."
-grep -q 'VERSION_ID="24.04"' /etc/os-release || warn "Conçu pour Ubuntu 24.04 : autre version détectée."
-[ -d /run/systemd/system ] || die "systemd inactif : ajoute [boot] systemd=true dans /etc/wsl.conf, puis 'wsl --shutdown' et relance."
-sudo -v || die "sudo est nécessaire."
-in_session || stop_session   # depuis le bureau : fermé à la fin par la commande rice
+[ "$(id -u)" -ne 0 ] || die "Run this script as your normal user (not root)."
+grep -q 'VERSION_ID="24.04"' /etc/os-release || warn "Made for Ubuntu 24.04: another version was detected."
+[ -d /run/systemd/system ] || die "systemd is not running: add [boot] systemd=true to /etc/wsl.conf, run 'wsl --shutdown', then try again."
+sudo -v || die "sudo is required."
+in_session || stop_session   # from inside the desktop: closed at the end by the rice command
 
-# Affichage
+# Display
 [ -n "$OPT_SCALE" ] && printf 'SCALE=%s\nDPI=%s\n' "$OPT_SCALE" "${OPT_DPI:-96}" > "$STATE/display.conf"
 . "$STATE/display.conf" 2>/dev/null || true
 
 PREV=$(cat "$STATE/installed" 2>/dev/null | head -1)
 NEW="$(tr -d '\r\n' < "$SRC/VERSION" 2>/dev/null)$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null | sed 's/^/+/')"
-[ -n "$PREV" ] && say "Mise à jour : ${PREV} -> ${NEW}" || say "Nouvelle installation : ${NEW}"
+[ -n "$PREV" ] && say "Updating: ${PREV} -> ${NEW}" || say "New installation: ${NEW}"
 
-# --- 1. Paquets (sauté en --quick) ------------------------------------------------------
+# --- 1. Packages (skipped with --quick) ------------------------------------------------------
 if [ "$QUICK" -eq 0 ]; then
-say "Mise à jour du système"
-# Répare une installation de paquets interrompue (coupure, Ctrl+C…)
+say "Updating the system"
+# Repair an interrupted package install (power cut, Ctrl+C…)
 sudo DEBIAN_FRONTEND=noninteractive dpkg --configure -a
-sudo apt-get update || die "apt-get update a échoué (connexion ?)."
-sudo DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y || die "La mise à jour d'Ubuntu a échoué (voir ci-dessus)."
+sudo apt-get update || die "apt-get update failed (network?)."
+sudo DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y || die "Ubuntu update failed (see above)."
 
-say "Installation du bureau XFCE et du serveur Bureau à distance"
+say "Installing the XFCE desktop and the Remote Desktop server"
 apt_install \
   xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-taskmanager xfce4-screenshooter \
   thunar thunar-archive-plugin mousepad ristretto file-roller \
@@ -63,21 +63,21 @@ apt_install \
   plank picom greybird-gtk-theme papirus-icon-theme gtk2-engines-murrine gnome-themes-extra \
   fonts-inter fonts-jetbrains-mono fonts-dejavu-core \
   curl git xz-utils fontconfig wslu xinput \
-  lightdm- || die "L'installation des paquets a échoué (voir ci-dessus)."
+  lightdm- || die "Package installation failed (see above)."
 
 if ! ls "$HOME/.themes" 2>/dev/null | grep -qi '^WhiteSur'; then
-  say "Thème WhiteSur (façon macOS)"
+  say "WhiteSur theme (macOS-like)"
   apt_install sassc libglib2.0-dev-bin libxml2-utils >/dev/null
   rm -rf /tmp/whitesur
   if git clone -q --depth 1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git /tmp/whitesur; then
     (cd /tmp/whitesur && bash ./install.sh -c dark < /dev/null > /tmp/whitesur.log 2>&1) \
-      || warn "Installation de WhiteSur en échec (voir /tmp/whitesur.log) : thème de secours utilisé."
+      || warn "WhiteSur install failed (see /tmp/whitesur.log): using a fallback theme."
   fi
   rm -rf /tmp/whitesur
   sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y sassc libglib2.0-dev-bin libxml2-utils >/dev/null 2>&1
 fi
 
-say "Retrait des applis et services GNOME inutiles"
+say "Removing unused GNOME apps and services"
 for p in gnome-terminal nautilus nautilus-extension-gnome-terminal; do
   dpkg -s "$p" >/dev/null 2>&1 && sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y "$p" >/dev/null
 done
@@ -96,7 +96,7 @@ done
 fi  # fin des paquets
 
 sudo update-alternatives --set x-terminal-emulator /usr/bin/xfce4-terminal.wrapper >/dev/null 2>&1 || true
-# Navigateur : liens ouverts dans le navigateur par défaut de Windows (wslview)
+# Browser: links open in the default Windows browser (wslview)
 mkdir -p "$HOME/.local/share/xfce4/helpers"
 printf '%s\n' '[Desktop Entry]' 'NoDisplay=true' 'Version=1.0' 'Type=X-XFCE-Helper' 'X-XFCE-Category=WebBrowser' \
   'Name=Windows browser' 'Icon=web-browser' 'X-XFCE-Commands=wslview' 'X-XFCE-CommandsWithParameter=wslview "%s"' \
@@ -104,11 +104,11 @@ printf '%s\n' '[Desktop Entry]' 'NoDisplay=true' 'Version=1.0' 'Type=X-XFCE-Help
 mkdir -p "$CFG/xfce4"; printf 'TerminalEmulator=xfce4-terminal\nWebBrowser=wslview\nFileManager=thunar\n' > "$CFG/xfce4/helpers.rc"
 command -v wslview >/dev/null && sudo update-alternatives --install /usr/bin/x-www-browser x-www-browser "$(command -v wslview)" 60 >/dev/null 2>&1
 
-# --- 2. Commande « rice » et shell ------------------------------------------------------
-say "Commande rice"
+# --- 2. "rice" command and shell ------------------------------------------------------
+say "rice command"
 chmod +x "$WSLD_ROOT/linux/rice" "$WSLD_ROOT"/rices/*/apply.sh 2>/dev/null
 ln -sf "$WSLD_ROOT/linux/rice" "$BIN/rice"
-# Nettoie d'anciens blocs (versions précédentes) puis ajoute le bloc WSL Desktop
+# Remove blocks from older versions, then add the WSL Desktop block
 sed -i '/# --- ajouts setup-omarchy-wsl ---/,+4d; /# --- rice-hacker ---/,/# --- fin rice-hacker ---/d; /# --- wsl-cyber-desktop ---/,/# --- fin wsl-cyber-desktop ---/d; /# --- wsl-desktop ---/,/# --- fin wsl-desktop ---/d' "$HOME/.bashrc"
 cat >> "$HOME/.bashrc" <<'EOF'
 # --- wsl-desktop ---
@@ -116,12 +116,12 @@ case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$P
 [ -f "$HOME/.config/wsl-desktop/shell.sh" ] && . "$HOME/.config/wsl-desktop/shell.sh"
 # --- fin wsl-desktop ---
 EOF
-# Restes d'anciennes versions
+# Leftovers from older versions
 rm -f "$CFG/autostart/"{picom,plank,cyber-firstrun,rice-apply,xfce-firstrun}.desktop \
       "$BIN/"{cyber-firstrun.sh,rice-apply.sh,xfce-firstrun.sh} "$CFG/gtk-3.0/gtk.css" "$CFG/starship.toml"
 
-# Ctrl+Alt+F (fenêtre <-> plein écran) : attend que Ctrl/Alt/F soient relâchées avant de
-# demander la bascule, sinon la reconnexion laisse ces touches « enfoncées » côté Linux.
+# Ctrl+Alt+F (window <-> full screen): wait until Ctrl/Alt/F are released before
+# asking for the switch, otherwise the reconnection leaves them "pressed" on the Linux side.
 cat > "$BIN/wsld-toggle-fullscreen" <<'EOF'
 #!/usr/bin/env bash
 d=$(cat "$HOME/.config/wsl-desktop/winapp" 2>/dev/null) || exit 0
@@ -135,9 +135,9 @@ touch "$d/toggle"
 EOF
 chmod +x "$BIN/wsld-toggle-fullscreen"
 
-# --- 3. Session Bureau à distance (xrdp) ---------------------------------------------------
-say "Session Bureau à distance"
-# X11 forcé : sans ça, XFCE tente l'affichage Wayland de WSLg et l'écran reste noir
+# --- 3. Remote Desktop session (xrdp) ---------------------------------------------------
+say "Remote Desktop session"
+# X11 forced: otherwise XFCE tries WSLg's Wayland display and the screen stays black
 printf '%s\n' \
   'unset WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS' \
   'export GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=XFCE ADW_DEBUG_COLOR_SCHEME=prefer-dark' \
@@ -156,7 +156,7 @@ printf '%s\n' 'polkit.addRule(function(action, subject) {' \
 sudo systemctl enable xrdp >/dev/null 2>&1
 sudo systemctl restart xrdp
 
-# --- 4. Apparence : rice demandé, sinon rice actif conservé ---------------------------------
+# --- 4. Look: requested rice, otherwise keep the active one ---------------------------------
 [ -n "$OPT_RICE" ] || OPT_RICE=$(cat "$STATE/current" 2>/dev/null || echo base)
 if [ "$OPT_RICE" = "base" ]; then "$BIN/rice" reset; else "$BIN/rice" apply "$OPT_RICE"; fi
 
@@ -165,4 +165,4 @@ if [ "$QUICK" -eq 0 ]; then
   sudo apt-get clean
 fi
 printf '%s\n%s\n' "$NEW" "$(date -Iseconds)" > "$STATE/installed"
-say "WSL Desktop $NEW prêt (rice : $(cat "$STATE/current")). Apparence : rice list / rice apply <nom> / rice reset"
+say "WSL Desktop $NEW ready (rice: $(cat "$STATE/current")). Look: rice list / rice apply <name> / rice reset"

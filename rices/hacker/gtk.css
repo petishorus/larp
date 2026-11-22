@@ -1,9 +1,9 @@
-/* ===== rice hacker : menus ===== */
+/* ===== hacker rice: menus ===== */
 @define-color neon #39ff14;
 @define-color cyan #00e5ff;
 @define-color void #05080a;
 
-/* Menus clic droit et déroulants */
+/* Context and drop-down menus */
 menu, .menu, .context-menu, popover.menu {
   background-color: alpha(@void, 0.96);
   border: 1px solid alpha(@neon, 0.35);
@@ -25,7 +25,7 @@ tooltip, tooltip.background {
   background-color: @void; border: 1px solid alpha(@cyan, 0.5); border-radius: 6px; color: @cyan;
 }
 
-/* Menu d'applications (Whisker) */
+/* App menu (Whisker) */
 #whiskermenu-window {
   background-color: alpha(@void, 0.96);
   border: 1px solid alpha(@neon, 0.45);
@@ -55,11 +55,11 @@ tooltip, tooltip.background {
   background-color: alpha(@neon, 0.14); color: @neon;
 }
 
-/* Barre du haut : boutons sans fond */
+/* Top bar: flat buttons */
 .xfce4-panel button { border-radius: 6px; }
 .xfce4-panel button:hover { background-color: alpha(@neon, 0.12); }
 .xfce4-panel button:checked { background-color: alpha(@neon, 0.20); color: @neon; }
 
-/* Barres de défilement fines */
+/* Thin scrollbars */
 scrollbar slider { min-width: 4px; min-height: 4px; border-radius: 4px; background-color: alpha(@neon, 0.35); }
 scrollbar { background: transparent; border: none; }

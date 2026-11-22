@@ -1,18 +1,18 @@
 ﻿<#
 =============================================================================
   WSL Desktop — windows/install.ps1
-  Installe OU met à jour WSL Desktop. Relançable à volonté : ce qui existe
-  déjà est détecté et conservé (distribution, rice actif, taille de fenêtre,
-  identifiants), seuls les fichiers du projet et les réglages sont réappliqués.
+  Installs OR updates WSL Desktop. Safe to re-run: what already exists
+  is detected and kept (distro, active rice, window size, saved login);
+  only the project files and settings are re-applied.
 
-  Usage (PowerShell, depuis le dossier du projet) :
+  Usage (PowerShell, from the project folder):
      powershell -ExecutionPolicy Bypass -File .\windows\install.ps1
   Options :
-     -Quick                 rapide : ne touche pas aux paquets (pour tester une modif)
-     -Distro <nom>          distribution WSL à utiliser (sinon : instance dédiée « WSL-Desktop »)
-     -Rice <nom>            appliquer ce rice (sinon : le rice actif est conservé)
-     -Width / -Height       taille de la fenêtre (sinon : conservée, ou ~85 % de l'écran)
-     -Fullscreen / -Windowed  ouvrir le bureau en plein écran ou en fenêtre (conservé ensuite)
+     -Quick                 fast: skip packages (to test a change)
+     -Distro <name>         WSL distro to use (default: dedicated "WSL-Desktop" instance)
+     -Rice <name>           apply this rice (default: keep the active rice)
+     -Width / -Height       window size (default: kept, or ~85% of the screen)
+     -Fullscreen / -Windowed  open full screen or in a window by default (remembered)
 =============================================================================
 #>
 param(
@@ -35,7 +35,7 @@ function Info($m) { Write-Host "    $m" -ForegroundColor DarkGray }
 function Warn($m) { Write-Host "[!] $m" -ForegroundColor Yellow }
 function Fail($m) { Write-Host "[x] $m" -ForegroundColor Red; exit 1 }
 function Get-Distros { (& wsl.exe -l -q) -replace "`0", "" | ForEach-Object { $_.Trim() } | Where-Object { $_ } }
-# -e : exécute directement (sans shell intermédiaire, qui casserait guillemets et antislashs)
+# -e: run directly (no intermediate shell, which would break quotes and backslashes)
 function WslRun([string]$D, [string[]]$Cmd, [string]$User = "") {
   if ($User) { & wsl.exe -d $D -u $User -e @Cmd } else { & wsl.exe -d $D -e @Cmd }
 }
@@ -46,86 +46,86 @@ function To-WslPath([string]$p) {
 
 Write-Host "WSL Desktop $Version" -ForegroundColor Cyan
 $prev = $null
-if (Test-Path $CfgFile) { $prev = Get-Content $CfgFile -Raw | ConvertFrom-Json; Info "Installation existante détectée : mise à jour." }
+if (Test-Path $CfgFile) { $prev = Get-Content $CfgFile -Raw | ConvertFrom-Json; Info "Existing installation found: updating." }
 
 # --- 1. WSL ------------------------------------------------------------------
 Say "WSL"
 & wsl.exe --status *> $null
 if ($LASTEXITCODE -ne 0) {
-  Warn "WSL n'est pas installé : installation (droits administrateur demandés)."
+  Warn "WSL is not installed: installing it (administrator rights requested)."
   Start-Process wsl.exe -ArgumentList "--install --no-distribution" -Verb RunAs -Wait
-  Warn "Redémarre Windows, puis relance ce script."
+  Warn "Restart Windows, then run this script again."
   exit 0
 }
 if (-not $Quick) { & wsl.exe --update *> $null }
-Info "WSL présent."
+Info "WSL found."
 
-# --- 2. Distribution : paramètre > installation précédente > instance dédiée « WSL-Desktop »
-#        Une distribution existante (perso) n'est JAMAIS réutilisée sans -Distro explicite.
+# --- 2. Distro: parameter > previous install > dedicated "WSL-Desktop" instance
+#        An existing (personal) distro is NEVER reused without an explicit -Distro.
 $all = Get-Distros
 if (-not $Distro -and $prev) { $Distro = $prev.Distro }
 if (-not $Distro) { $Distro = "WSL-Desktop" }
 if ($all -notcontains $Distro) {
-  if ($Quick) { Fail "La distribution $Distro n'existe pas : lance d'abord l'installation complète (sans -Quick)." }
-  Say "Création de l'instance dédiée $Distro (Ubuntu 24.04)"
-  Info "Tes autres distributions WSL ne sont pas modifiées."
+  if ($Quick) { Fail "Distro $Distro does not exist: run the full install first (without -Quick)." }
+  Say "Creating the dedicated instance $Distro (Ubuntu 24.04)"
+  Info "Your other WSL distros are not modified."
   & wsl.exe --install Ubuntu-24.04 --name $Distro --no-launch
   if ((Get-Distros) -notcontains $Distro) {
-    # Anciennes versions de WSL sans --name : installation sous le nom standard
+    # Older WSL without --name: install under the standard name
     if ($Distro -eq "WSL-Desktop" -and $all -notcontains "Ubuntu-24.04") {
-      Warn "Ta version de WSL ne permet pas de nommer l'instance : installation sous le nom Ubuntu-24.04."
+      Warn "Your WSL version cannot name the instance: installing as Ubuntu-24.04."
       $Distro = "Ubuntu-24.04"
       & wsl.exe --install -d $Distro --no-launch
     }
-    if ((Get-Distros) -notcontains $Distro) { Fail "Impossible de créer l'instance $Distro. Mets WSL à jour (wsl --update) ou choisis une distribution avec -Distro." }
+    if ((Get-Distros) -notcontains $Distro) { Fail "Could not create $Distro. Update WSL (wsl --update) or pick a distro with -Distro." }
   }
-} else { Info "Distribution utilisée : $Distro" }
+} else { Info "Using distro: $Distro" }
 
-# Utilisateur Linux : certaines installations finissent sans utilisateur (root par défaut)
+# Linux user: some installs end without a user (root by default)
 $LinuxUser = ((WslRun $Distro @("/usr/bin/whoami")) -join "").Trim()
 if ($LinuxUser -eq "root" -or -not $LinuxUser) {
-  Say "Création de ton utilisateur Linux"
-  do { $name = (Read-Host "Nom d'utilisateur Linux (minuscules, sans espace)").Trim().ToLower() } until ($name -match '^[a-z_][a-z0-9_-]*$')
+  Say "Creating your Linux user"
+  do { $name = (Read-Host "Linux username (lowercase, no spaces)").Trim().ToLower() } until ($name -match '^[a-z_][a-z0-9_-]*$')
   WslRun $Distro @("/usr/bin/id", "-u", $name) "root" *> $null
   if ($LASTEXITCODE -ne 0) {
     WslRun $Distro @("/usr/sbin/useradd", "-m", "-s", "/bin/bash", "-G", "sudo", $name) "root"
-    if ($LASTEXITCODE -ne 0) { Fail "Impossible de créer l'utilisateur $name." }
+    if ($LASTEXITCODE -ne 0) { Fail "Could not create user $name." }
   }
-  Warn "Choisis le mot de passe Linux de $name (il sera demandé pour sudo et la connexion)."
+  Warn "Choose the Linux password for $name (used for sudo and to sign in)."
   $ok = $false
   for ($i = 0; $i -lt 3 -and -not $ok; $i++) { WslRun $Distro @("/usr/bin/passwd", $name) "root"; $ok = ($LASTEXITCODE -eq 0) }
-  if (-not $ok) { Fail "Mot de passe non défini. Relance le script." }
+  if (-not $ok) { Fail "Password not set. Run the script again." }
   WslRun $Distro @("/bin/sh", "-c", "grep -q '^\[user\]' /etc/wsl.conf 2>/dev/null || printf '\n[user]\ndefault=$name\n' >> /etc/wsl.conf") "root"
   & wsl.exe --terminate $Distro *> $null
   Start-Sleep -Seconds 2
   $LinuxUser = ((WslRun $Distro @("/usr/bin/whoami")) -join "").Trim()
-  if ($LinuxUser -eq "root") { Fail "L'utilisateur par défaut est encore root : vérifie /etc/wsl.conf ([user] default=$name)." }
+  if ($LinuxUser -eq "root") { Fail "Default user is still root: check /etc/wsl.conf ([user] default=$name)." }
 }
-Info "Utilisateur Linux : $LinuxUser"
+Info "Linux user: $LinuxUser"
 
 # --- 3. systemd ------------------------------------------------------------------
 $hasSystemd = ((WslRun $Distro @("/bin/sh", "-c", "grep -q '^systemd=true' /etc/wsl.conf 2>/dev/null && echo yes") "root") -join "").Trim()
 if ($hasSystemd -ne "yes") {
-  Say "Activation de systemd"
+  Say "Enabling systemd"
   WslRun $Distro @("/bin/sh", "-c", "printf '\n[boot]\nsystemd=true\n' >> /etc/wsl.conf") "root"
   & wsl.exe --terminate $Distro *> $null
   Start-Sleep -Seconds 2
 }
 
-# --- 3b. Un seul serveur Bureau à distance à la fois : toutes les distributions WSL partagent
-#          le réseau (port 3390) et l'écran X de WSLg. On ne touche à rien sans accord.
+# --- 3b. One Remote Desktop server at a time: all WSL distros share
+#          the network (port 3390) and WSLg's X display. Nothing is changed without consent.
 $running = (& wsl.exe -l --running -q) -replace "`0", "" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne $Distro }
 foreach ($other in $running) {
   $enabled = ((WslRun $other @("/bin/sh", "-c", "systemctl is-enabled xrdp 2>/dev/null") "root") -join "").Trim()
   if ($enabled -eq "enabled") {
-    Warn "La distribution « $other » fait aussi tourner un Bureau à distance (xrdp) : il bloquera WSL Desktop."
-    $ans = Read-Host "Désactiver xrdp dans « $other » et arrêter cette distribution maintenant ? Rien d'autre n'est modifié (o/N)"
+    Warn "Distro '$other' also runs a Remote Desktop server (xrdp): it will block WSL Desktop."
+    $ans = Read-Host "Disable xrdp in '$other' and stop that distro now? Nothing else is changed (y/N)"
     if ($ans -match '^(o|oui|y|yes)$') {
       WslRun $other @("/usr/bin/systemctl", "disable", "--now", "xrdp") "root" *> $null
       & wsl.exe --terminate $other *> $null
-      Info "xrdp désactivé dans « $other »."
+      Info "xrdp disabled in '$other'."
     } else {
-      Warn "Conservé. Si le bureau ne s'ouvre pas : wsl -d $other -u root -e /usr/bin/systemctl disable --now xrdp"
+      Warn "Kept. If the desktop does not open: wsl -d $other -u root -e /usr/bin/systemctl disable --now xrdp"
     }
   }
 }
@@ -142,17 +142,17 @@ if ($Width -le 0 -or $Height -le 0) {
   $Width  = [int]([math]::Round($b.Width  * $f * 0.85 / 2) * 2)
   $Height = [int]([math]::Round($b.Height * $f * 0.82 / 2) * 2)
 }
-Info "Échelle Linux x$scale (Windows $([int]($dpi/96*100)) %), fenêtre ${Width}x${Height}"
+Info "Linux scale x$scale (Windows $([int]($dpi/96*100)) %), window ${Width}x${Height}"
 
 # --- 5. Partie Linux (copie du projet, paquets, session, rice) ------------------------------
-if ($Quick) { Say "Mise à jour rapide côté Linux (fichiers + réglages)" }
-else        { Say "Installation / mise à jour côté Linux (ton mot de passe Linux sera demandé)" }
+if ($Quick) { Say "Quick update on the Linux side (files + settings)" }
+else        { Say "Installing / updating the Linux side (your Linux password will be asked)" }
 $installSh = To-WslPath (Join-Path $Root "linux\install.sh")
 $shArgs = @("--scale", "$scale", "--dpi", "$xdpi")
 if ($Rice)  { $shArgs += @("--rice", $Rice) }
 if ($Quick) { $shArgs += "--quick" }
 WslRun $Distro (@("/bin/bash", $installSh) + $shArgs)
-if ($LASTEXITCODE -ne 0) { Fail "La partie Linux a échoué (voir les messages ci-dessus)." }
+if ($LASTEXITCODE -ne 0) { Fail "The Linux part failed (see the messages above)." }
 
 # --- 6. Mode sombre des applis Linux ouvertes hors bureau -------------------------------------
 [Environment]::SetEnvironmentVariable("ADW_DEBUG_COLOR_SCHEME", "prefer-dark", "User")
@@ -161,8 +161,8 @@ if (-not $wslenv) { $wslenv = "ADW_DEBUG_COLOR_SCHEME" }
 elseif ($wslenv -notmatch "ADW_DEBUG_COLOR_SCHEME") { $wslenv = "${wslenv}:ADW_DEBUG_COLOR_SCHEME" }
 [Environment]::SetEnvironmentVariable("WSLENV", $wslenv, "User")
 
-# --- 7. Lanceur + icônes (anciennes versions nettoyées) ------------------------------------------
-Say "Lanceur et icônes"
+# --- 7. Launcher + icons (old versions cleaned up) ------------------------------------------
+Say "Launcher and icons"
 $desk  = [Environment]::GetFolderPath("Desktop")
 $start = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
 foreach ($dir in @($desk, (Join-Path $env:USERPROFILE "Desktop"), $start)) {
@@ -203,14 +203,14 @@ New-Shortcut (Join-Path $start "WSL Desktop (Window).lnk")      "-Windowed"   "L
 # --- 8. Connexion automatique (seulement si absente) -----------------------------------------------
 $cred = (& cmdkey.exe /list:TERMSRV/localhost) -join "`n"
 if ($cred -match [regex]::Escape($LinuxUser)) {
-  Info "Identifiants de connexion déjà enregistrés."
+  Info "Sign-in credentials already saved."
 } else {
   Say "Connexion automatique"
-  Warn "Entre ton mot de passe Linux ($LinuxUser) : il est gardé dans le Gestionnaire d'identification Windows."
+  Warn "Enter your Linux password ($LinuxUser): it is kept in the Windows Credential Manager."
   & cmdkey.exe /delete:TERMSRV/localhost *> $null
   & cmdkey.exe /generic:TERMSRV/localhost /user:$LinuxUser /pass
 }
 
-Say "Terminé ! WSL Desktop $Version prêt — ouvre « WSL Desktop » (Bureau ou menu Démarrer)."
-Write-Host "    Apparence : rice list / rice apply <nom> / rice reset (dans un terminal Linux)"
-Write-Host "    Mettre à jour : powershell -ExecutionPolicy Bypass -File .\windows\update.ps1"
+Say "Done! WSL Desktop $Version is ready: open 'WSL Desktop' (desktop or Start menu)."
+Write-Host "    Look: rice list / rice apply <name> / rice reset (in a Linux terminal)"
+Write-Host "    Update: .\windows\update.ps1"

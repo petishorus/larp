@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# WSL Desktop — réglages appliqués à la 1re ouverture du bureau (session active requise) :
-# fond d'écran (~/.config/wsl-desktop/wallpaper.conf), dock Plank, raccourcis en Alt.
+# WSL Desktop: settings applied the first time the desktop opens (needs the live session):
+# wallpaper (~/.config/wsl-desktop/wallpaper.conf), Plank dock, Alt shortcuts.
 STATE="$HOME/.config/wsl-desktop"
 WP=""; CYCLE=0
 [ -f "$STATE/wallpaper.conf" ] && . "$STATE/wallpaper.conf"
@@ -37,5 +37,5 @@ K=xfce4-keyboard-shortcuts
 xfconf-query -c $K -p '/commands/custom/<Alt>Return' -n -t string -s 'xfce4-terminal'
 xfconf-query -c $K -p '/commands/custom/<Alt>space'  -n -t string -s 'xfce4-popup-whiskermenu'
 xfconf-query -c $K -p '/commands/custom/<Alt>e'      -n -t string -s 'thunar'
-# Ctrl+Alt+F : fenêtre <-> plein écran (le lanceur Windows surveille ce fichier)
+# Ctrl+Alt+F: window <-> full screen (handled by the Windows launcher)
 xfconf-query -c $K -p '/commands/custom/<Primary><Alt>f' -n -t string -s "$HOME/.local/bin/wsld-toggle-fullscreen"
