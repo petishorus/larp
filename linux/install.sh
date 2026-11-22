@@ -44,7 +44,7 @@ stop_session
 . "$STATE/display.conf" 2>/dev/null || true
 
 PREV=$(cat "$STATE/installed" 2>/dev/null | head -1)
-NEW="$(cat "$SRC/VERSION" 2>/dev/null)$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null | sed 's/^/+/')"
+NEW="$(tr -d '\r\n' < "$SRC/VERSION" 2>/dev/null)$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null | sed 's/^/+/')"
 [ -n "$PREV" ] && say "Mise à jour : ${PREV} -> ${NEW}" || say "Nouvelle installation : ${NEW}"
 
 # --- 1. Paquets (sauté en --quick) ------------------------------------------------------

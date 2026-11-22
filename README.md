@@ -73,11 +73,13 @@ The desktop shares everything with your usual WSL: same files, same tools, same 
 | Option | Effect |
 |---|---|
 | `-Rice hacker` | Apply a rice right away |
-| `-Distro <name>` | Use a specific WSL distribution (must be Ubuntu 24.04) |
+| `-Distro <name>` | Use an existing WSL distribution instead of the dedicated one (must be Ubuntu 24.04) |
 | `-Width 1920 -Height 1080` | Force the window size |
 | `-Quick` | Skip package installation (used for updates and testing) |
 
-The installer **detects what already exists** (WSL, an Ubuntu 24.04 distro named `Ubuntu-24.04` or `Ubuntu`, a previous install) and reuses it instead of starting over. Display scaling (100 %, 150 %, 200 %…) and window size are detected from Windows.
+**Your existing WSL distros are never modified.** WSL Desktop creates its own dedicated instance, `WSL-Desktop` (Ubuntu 24.04), next to them. Re-running the installer detects that instance and your previous settings and reuses them. If another distro is running its own Remote Desktop server (which would block port 3390), the installer asks before touching it.
+
+Display scaling (100 %, 150 %, 200 %…) and window size are detected from Windows.
 
 ## Update
 
@@ -210,6 +212,7 @@ WSL Desktop icon ─► launch.ps1 ─► starts Ubuntu (WSL) and keeps it runni
 | xrdp login screen instead of the desktop | Saved login missing: run `cmdkey /generic:TERMSRV/localhost /user:<linux_user> /pass` in PowerShell. |
 | Everything too small or too big | Re-run `install.ps1` after changing Windows scaling, or edit `~/.config/wsl-desktop/display.conf` (`SCALE=1` or `2`) then re-apply your rice. |
 | A rice looks broken | `rice reset`, then apply it again. |
+| Want to remove everything | Run `uninstall.ps1`, then `wsl --unregister WSL-Desktop` (deletes the dedicated instance only). |
 | `Unknown key … in .wslconfig` warning | Comes from your own `%USERPROFILE%\.wslconfig`; harmless. |
 
 ## Uninstall
@@ -218,7 +221,7 @@ WSL Desktop icon ─► launch.ps1 ─► starts Ubuntu (WSL) and keeps it runni
 .\windows\uninstall.ps1
 ```
 
-Removes the icon, launcher and saved login. Ubuntu is not touched. To delete Ubuntu **and all its data** (cannot be undone): `wsl --unregister Ubuntu-24.04`.
+Removes the icon, launcher and saved login. The Linux instance is not touched. To also delete the dedicated Linux instance **and all its data** (cannot be undone): `wsl --unregister WSL-Desktop`. Your other distros are not affected.
 
 ## License
 
