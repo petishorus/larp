@@ -204,6 +204,7 @@ WSL Desktop icon ─► launch.ps1 ─► starts Ubuntu (WSL) and keeps it runni
 
 | Problem | Fix |
 |---|---|
+| "login failed for user …" or xrdp fails to start | Another WSL distro is already serving port 3390 (all distros share the network). Run `wsl -d <other-distro> -u root -e /usr/bin/systemctl disable --now xrdp`, then re-run `install.ps1` (it does this automatically for running distros). |
 | "Remote Desktop can't connect" | WSL was still starting: click the icon again. Otherwise, in Ubuntu: `sudo systemctl restart xrdp`. |
 | Black screen, or the window closes right away | Check `cat ~/.xsession` (3 lines, the first starts with `unset`) and `tail -40 ~/.xsession-errors`. Re-running `install.ps1` repairs it. |
 | xrdp login screen instead of the desktop | Saved login missing: run `cmdkey /generic:TERMSRV/localhost /user:<linux_user> /pass` in PowerShell. |

@@ -107,6 +107,17 @@ if ($hasSystemd -ne "yes") {
   Start-Sleep -Seconds 2
 }
 
+# --- 3b. Un seul serveur Bureau à distance : WSL partage le réseau entre distributions,
+#          un xrdp actif dans une autre distribution occuperait le port 3390 ---------------
+$running = (& wsl.exe -l --running -q) -replace "`0", "" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne $Distro }
+foreach ($other in $running) {
+  $active = ((WslRun $other @("/usr/bin/systemctl", "is-enabled", "xrdp") "root") -join "").Trim()
+  if ($active -eq "enabled") {
+    Warn "Le Bureau à distance de la distribution « $other » occupe le port $Port : il est désactivé (rien d'autre n'est modifié)."
+    WslRun $other @("/usr/bin/systemctl", "disable", "--now", "xrdp") "root" *> $null
+  }
+}
+
 # --- 4. Affichage ------------------------------------------------------------------
 $dpi = (Get-ItemProperty "HKCU:\Control Panel\Desktop\WindowMetrics" -Name AppliedDPI -ErrorAction SilentlyContinue).AppliedDPI
 if (-not $dpi) { $dpi = 96 }
@@ -142,8 +153,10 @@ elseif ($wslenv -notmatch "ADW_DEBUG_COLOR_SCHEME") { $wslenv = "${wslenv}:ADW_D
 Say "Lanceur et icônes"
 $desk  = [Environment]::GetFolderPath("Desktop")
 $start = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
-foreach ($old in @("Ubuntu Desktop.lnk", "Cyber Desktop.lnk", "Ubuntu-Desktop.rdp", "Ubuntu-Omarchy.rdp")) {
-  Remove-Item (Join-Path $desk $old), (Join-Path $start $old) -ErrorAction SilentlyContinue
+foreach ($dir in @($desk, (Join-Path $env:USERPROFILE "Desktop"), $start)) {
+  foreach ($old in @("Ubuntu Desktop.lnk", "Cyber Desktop.lnk", "Ubuntu-Desktop.rdp", "Ubuntu-Omarchy.rdp")) {
+    Remove-Item -LiteralPath (Join-Path $dir $old) -ErrorAction SilentlyContinue
+  }
 }
 Remove-Item (Join-Path $env:LOCALAPPDATA "UbuntuDesktop"), (Join-Path $env:LOCALAPPDATA "CyberDesktop") -Recurse -Force -ErrorAction SilentlyContinue
 
