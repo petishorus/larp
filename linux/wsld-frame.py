@@ -61,7 +61,7 @@ class Frame(Gtk.Window):
         self.set_default_size(w // self.scale + 2 * EDGE, h // self.scale + BAR + EDGE)
 
         self.xd = xdisplay.Display(os.environ.get("DISPLAY"))
-        self.xephyr = None; self.child = None
+        self.xephyr = None; self.child = None; self.embed = None
         self.drag = None; self.sizing = None; self.full = False
 
         # Outer box: the thin edges used for resizing
@@ -123,21 +123,35 @@ class Frame(Gtk.Window):
 
     # ---- Xephyr ---------------------------------------------------------------------------
     def on_area_realize(self, area):
-        gw = area.get_window(); gw.ensure_native()
-        xid = gw.get_xid()
-        a = area.get_allocation()
-        size = "%dx%d" % (max(a.width, 64) * self.scale, max(a.height, 64) * self.scale)
+        # Xephyr draws into a plain child window we create ourselves (default visual and depth),
+        # so X never refuses it, whatever visual GTK picked for its own windows.
+        GLib.idle_add(self.start_xephyr)
+
+    def area_rect(self):
+        a = self.area.get_allocation()
+        x, y = self.area.translate_coordinates(self, 0, 0) or (0, 0)
+        s = self.scale
+        return x * s, y * s, max(a.width, 64) * s, max(a.height, 64) * s
+
+    def start_xephyr(self):
+        top = self.xd.create_resource_object("window", self.get_window().get_xid())
+        scr = self.xd.screen()
+        x, y, w, h = self.area_rect()
+        self.embed = top.create_window(x, y, w, h, 0, scr.root_depth, X.InputOutput, scr.root_visual,
+                                       background_pixel=scr.black_pixel, colormap=scr.default_colormap,
+                                       border_pixel=0)
+        self.embed.map(); self.xd.sync()
         self.xephyr = subprocess.Popen(
-            ["Xephyr", args.xephyr_display, "-parent", str(xid), "-screen", size, "-resizeable",
-             "-no-host-grab", "-dpi", "96", "-ac", "-br", "-noreset"],
+            ["Xephyr", args.xephyr_display, "-parent", str(self.embed.id), "-screen", "%dx%d" % (w, h),
+             "-resizeable", "-no-host-grab", "-dpi", "96", "-ac", "-br", "-noreset"],
             stdout=open("/tmp/wsld-xephyr.log", "w"), stderr=subprocess.STDOUT)
-        self.parent_xid = xid
         GLib.timeout_add(100, self.find_child)
         GLib.timeout_add(500, self.watch_xephyr)
+        return False
 
     def find_child(self):
         try:
-            kids = self.xd.create_resource_object("window", self.parent_xid).query_tree().children
+            kids = self.embed.query_tree().children
         except Exception:
             kids = []
         if not kids:
@@ -147,11 +161,13 @@ class Frame(Gtk.Window):
         return False
 
     def fit_child(self):
-        if not self.child:
+        if not getattr(self, "embed", None):
             return
-        a = self.area.get_allocation()
+        x, y, w, h = self.area_rect()
         try:
-            self.child.configure(x=0, y=0, width=max(a.width, 64) * self.scale, height=max(a.height, 64) * self.scale)
+            self.embed.configure(x=x, y=y, width=w, height=h)
+            if self.child:
+                self.child.configure(x=0, y=0, width=w, height=h)
             self.xd.flush()
         except Exception:
             pass
