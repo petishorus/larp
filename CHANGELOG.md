@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 — 2026-11-22
+
+Your rice in its own GitHub repository, public or private.
+
+- **Private repositories**: `rice install` / `rice update` try without a password, then use the GitHub sign-in of Git for Windows (Git Credential Manager) — friends invited to a private repository install it like a public one. Clearer error with what to do when it fails.
+- **`rice export <name> <folder>`**: copies your rice into a folder of its own (typically a clone of its GitHub repository) with a README (preview + install command, filled from the repository) and a `.gitignore`.
+- `rice apply/dev --from` remember the folder: `rice shot` copies `preview.jpg` back to it.
+- Docs: *Your rice = your GitHub repository* in docs/RICES.md (the recommended way to work and share), README, CONTRIBUTING, rice template `CLAUDE.md`.
+
 ## 1.2.2 — 2026-11-22
 
 - **Edit a rice from a Windows folder** (Claude Desktop and other Windows tools cannot open WSL folders): `rice apply <name> --from <folder>` copies it in and applies it; `rice dev <name> --from <folder>` copies every change within a second and shows it live. Windows paths (`C:\…`) accepted. Documented in docs/RICES.md, the README and the rice template's CLAUDE.md.
