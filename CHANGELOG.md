@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.1 — 2026-11-22
+
+Fixes from a full review, safer for AI assistants, and a new README.
+
+- **Fixed** `rice install <folder>` could delete the rice when the folder was the installed rice itself; the old version is now replaced only once the new copy is complete.
+- **Fixed** `rice update` after installing from a relative path (the source is stored as an absolute path).
+- **Fixed** `rice info` crashed on a rice with `[eww]` but no `requires`.
+- **Fixed** `rice dev`: wallpapers fetched by `[[download]]` are shown; eww windows of the rice are opened (not only the daemon).
+- **Safer**: `rice dev` and `rice shot` only run in a terminal inside the desktop. Before, they also ran from VS Code or Windows Terminal (WSLg sets `DISPLAY` everywhere) and could capture or change the wrong screen.
+- `rice new` sets `author` from your git name, and explains the order apply → dev → shot → check.
+- `tools/check.sh` = the CI: adds ShellCheck, Python syntax and a test of the `rice` commands (new, check, info, install, update, remove, desktop-only guard).
+- AI notes (`CLAUDE.md`, rice template, `/new-rice`): never run `rice apply/dev/shot` for the user; `command-center` as the widget example.
+- Sharing: CONTRIBUTING starts with the simplest path (your own repository + a *Propose a rice* issue); a fork pull request is the option.
+- README: new banner, showcase of the rices, *Get started* and *Make your own rice* sections; better `base` preview.
+
 ## 1.2.0 — 2026-11-22
 
 Rices become easy to make, share and install.

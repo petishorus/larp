@@ -28,11 +28,16 @@ rice new my-rice          # creates ~/.config/wsl-desktop/rices/my-rice from the
 3. `rice apply my-rice` — the desktop closes and reopens with your rice.
    Then `rice dev my-rice` (live mode): every file you save shows at once. Repeat 1–3.
 4. `rice shot my-rice` — takes the preview image (`preview.jpg`) of what is on screen.
-5. `rice check my-rice` — tells you if it is ready to share.
+5. `rice check my-rice` — tells you if it is ready to share (until step 4 it reports the missing
+   preview: that is normal).
 
-**With an AI assistant** (Claude Code, Copilot…): `rice edit my-rice` opens the folder; it contains
-a `CLAUDE.md` explaining the format, rules and test loop to the assistant. Describe the look you
-want, apply, send it a screenshot, iterate.
+`rice apply`, `rice dev` and `rice shot` act on the desktop: run them in a terminal **inside** the
+WSL Desktop window (`Alt` + `Enter`), not in VS Code or Windows Terminal — they refuse to run there.
+
+**With an AI assistant** (Claude Code, Copilot…): open the rice folder in the assistant — e.g. VS
+Code connected to the WSL Desktop distro (*WSL: Connect to WSL using Distro…*), or `rice edit
+my-rice`. The folder contains a `CLAUDE.md` explaining the format, rules and test loop. Keep
+`rice dev my-rice` running in the desktop, describe the look you want, tell it what you see, iterate.
 
 `rice reset` brings back the default look at any time. `rice log` shows what the last apply did.
 
@@ -130,7 +135,7 @@ Every file you save is shown at once, without restarting:
 | You save | You see |
 |---|---|
 | `rice.toml` | theme, icons, fonts, terminal colors, wallpaper, window title bar colors |
-| `assets/eww/*` | eww widgets reloaded |
+| `assets/eww/*` | eww widgets reloaded (and the `[eww] open` windows opened) |
 | `assets/wallpapers/*` | wallpaper |
 | `*.css` | GTK style reloaded |
 | `picom.conf` | effects restarted |

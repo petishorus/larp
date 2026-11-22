@@ -59,8 +59,11 @@ rice check <id>                    # must print [ok]
 cp -r ~/.config/wsl-desktop/rices/<id> rices/ && rm -f rices/<id>/.source rices/<id>/CLAUDE.md
 python3 linux/ricekit.py check rices/<id> && python3 linux/ricekit.py gallery
 ```
-You cannot see the desktop: ask the user to keep `rice dev <id>` running and send screenshots,
-then iterate. `eww logs` shows widget errors.
+**You cannot see the desktop, and you must not drive it.** `rice apply/dev/shot/reset` act on the
+user's live desktop and refuse to run outside it (WSLg sets `DISPLAY=:0` in every terminal, the
+desktop is another display): ask the user to run them in a terminal inside the WSL Desktop window.
+You may run `rice check`, `rice info`, `rice log`, `eww logs`, `bash tools/check.sh`. Ask the user
+to keep `rice dev <id>` running and describe or screenshot what they see, then iterate in small steps.
 
 ## Changing WSL Desktop itself
 
@@ -70,5 +73,8 @@ then iterate. `eww logs` shows widget errors.
   `linux/ricekit.py` rice tooling (stdlib only), `linux/wsld-frame.py` window, `linux/xephyr-session.sh`.
 - The installer must stay safe to re-run, and never modify the user's other WSL distros without
   asking.
-- Before committing: `bash tools/check.sh` (syntax, encodings, rices, README gallery).
+- Before committing: `bash tools/check.sh` (syntax, ShellCheck, Python, encodings, rices, README
+  gallery, `rice` command smoke test) — the CI runs the same script.
+- The dedicated distro is `WSL-Desktop` on fresh installs; older installs may reuse another one
+  (`~/.config/wsl-desktop` exists there). Never touch the user's other distros.
 - Test: `.\windows\install.ps1 -Quick` from Windows, then reopen WSL Desktop.

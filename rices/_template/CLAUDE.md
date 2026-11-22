@@ -2,7 +2,8 @@
 
 You are helping the user make a **rice** (a complete look) for WSL Desktop, an XFCE desktop in WSL.
 Edit only this folder. Full guide: `~/.local/share/wsl-desktop/docs/RICES.md`.
-Complete example: `~/.local/share/wsl-desktop/rices/hacker/`. Helpers: `~/.local/share/wsl-desktop/linux/lib.sh`.
+Complete examples: `~/.local/share/wsl-desktop/rices/command-center/` (eww widgets: bar + dashboard,
+the model for "unixporn"-style rices) and `rices/hacker/` (XFCE panel, GTK CSS, prompt). Helpers: `~/.local/share/wsl-desktop/linux/lib.sh`.
 
 - `rice.toml` (required): metadata + settings. Prefer it to code. Keys: `[look]` gtk_theme,
   icon_theme, cursor_theme, font, mono_font, title_font, workspaces, buttons · `[wallpaper]` path,
@@ -22,7 +23,13 @@ Widgets (bars, dashboards, gauges): `requires = ["eww"]`, `[eww] open = ["bar", 
 `assets/eww/` (eww 0.6, X11) — model: `~/.local/share/wsl-desktop/rices/command-center/`. Other
 components: eww, bspwm, i3, polybar, rofi, dunst, conky, feh. No Wayland tools (Hyprland, Quickshell).
 
-Loop: `rice apply <id>` once, then `rice dev <id>` stays running: every saved file shows at once
-(rice.toml, assets/eww, wallpapers, CSS, picom). The user sends screenshots → adjust. `eww logs`
-for widget errors. `rice log` shows errors. When it looks right: `rice shot <id>` (inside the desktop), then
-`rice check <id>` must print `[ok]`. To share: see `~/.local/share/wsl-desktop/CONTRIBUTING.md`.
+**You cannot see the desktop, and you must not drive it.** `rice apply`, `rice dev`, `rice shot`
+and `rice reset` act on the user's live desktop: never run them yourself — ask the user to run them
+in a terminal *inside* the WSL Desktop window (they refuse to run elsewhere). You may run
+`rice check <id>`, `rice info <id>`, `rice log`, `eww logs` and read files.
+
+Loop: the user runs `rice apply <id>` once, then keeps `rice dev <id>` running: every file you save
+shows at once (rice.toml, assets/eww, wallpapers, CSS, picom). Ask what they see (or for a
+screenshot) → adjust. Work in small steps. When it looks right, the user runs `rice shot <id>`;
+then `rice check <id>` must print `[ok]` (before the shot it reports the missing preview — normal).
+`author` in rice.toml: suggest the user's GitHub name. To share: `~/.local/share/wsl-desktop/CONTRIBUTING.md`.
