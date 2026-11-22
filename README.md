@@ -120,7 +120,7 @@ Downloaded the ZIP instead of cloning? Download the new ZIP and run `.\windows\i
 
 > The desktop runs in a window, so Windows keeps the ⊞ key for itself. That's why shortcuts use `Alt`.
 
-**Window or full screen:** press `Ctrl` + `Alt` + `Break` at any time to switch. The Start menu also has **WSL Desktop (Full screen)** and **WSL Desktop (Window)**; the default is set with `install.ps1 -Fullscreen` or `-Windowed`.
+**Window or full screen:** press `Ctrl` + `Alt` + `F` at any time to switch (`Ctrl` + `Alt` + `Break` also works, if your keyboard has that key). The Start menu also has **WSL Desktop (Full screen)** and **WSL Desktop (Window)**; the default is set with `install.ps1 -Fullscreen` or `-Windowed`.
 
 The window is titled **WSL Desktop** with its own icon. Closing it is enough — WSL is released automatically. When you apply a rice from inside the desktop, it closes and **reopens by itself** with the new look.
 
@@ -156,6 +156,7 @@ Helpers you can use in a rice (see the template header and `linux/lib.sh`):
 | `autostart <name> <command>` | Run something every time the desktop opens |
 | `on_first_session <id> <script>` | Run a script once, inside the next desktop session |
 | `shell_rc <<'EOF' … EOF` | Prompt and aliases for the terminal |
+| `set_session <command>` | Use another window manager for this rice (e.g. `i3`, `bspwm`); default is XFCE |
 | `managed <path>` | Mark a file to be removed by `rice reset` |
 
 The `hacker` rice (`rices/hacker/`) is a complete working example.
@@ -233,7 +234,7 @@ WSL Desktop icon ─► launch.ps1 ─► starts Ubuntu (WSL) and keeps it runni
 |---|---|
 | "login failed for user …" or xrdp fails to start | Another WSL distro is already serving port 3390 (all distros share the network). Run `wsl -d <other-distro> -u root -e /usr/bin/systemctl disable --now xrdp` and `wsl --terminate <other-distro>` (its graphical session also holds the shared X display), then re-run `install.ps1` (it does this automatically for running distros). |
 | "Remote Desktop can't connect" | WSL was still starting: click the icon again. Otherwise, in Ubuntu: `sudo systemctl restart xrdp`. |
-| Black screen, or the window closes right away | Check `cat ~/.xsession` (3 lines, the first starts with `unset`) and `tail -40 ~/.xsession-errors`. Re-running `install.ps1` repairs it. |
+| Black screen, or the window closes right away | Check `cat ~/.xsession` (4 lines, the first starts with `unset`) and `tail -40 ~/.xsession-errors`. Re-running `install.ps1` repairs it. |
 | xrdp login screen instead of the desktop | Saved login missing: run `cmdkey /generic:TERMSRV/localhost /user:<linux_user> /pass` in PowerShell. |
 | Everything too small or too big | Re-run `install.ps1` after changing Windows scaling, or edit `~/.config/wsl-desktop/display.conf` (`SCALE=1` or `2`) then re-apply your rice. |
 | A rice did not apply / looks broken | Check `rice log`, then `rice reset` and apply it again. |

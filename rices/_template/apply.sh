@@ -17,6 +17,7 @@
 #   autostart <name> <command>                      run something every time the desktop opens
 #   on_first_session <id> <script>                  run a script once, in the next desktop session
 #   shell_rc <<'EOF' … EOF                          terminal prompt / aliases
+#   set_session <command>                           other window manager (e.g. i3, bspwm); default XFCE
 #   managed <path…>                                 file to remove on "rice reset"
 #   Variables: $HERE (this folder), $CFG (~/.config), $XF (XFCE settings), $BIN, $SCALE
 # =============================================================================

@@ -135,6 +135,10 @@ autostart() {
 # set_wallpaper <image | dossier> [minutes] : fond d'écran (dossier = rotation aléatoire)
 set_wallpaper() { printf 'WP="%s"\nCYCLE=%s\n' "$1" "${2:-0}" > "$STATE/wallpaper.conf"; }
 
+# set_session <commande> : gestionnaire de fenêtres / bureau lancé par le rice (défaut : startxfce4).
+# Ex. : set_session i3   ou   set_session bspwm. Retiré par « rice reset ».
+set_session() { echo "$1" > "$STATE/session"; managed "$STATE/session"; }
+
 # Fichier sourcé par ~/.bashrc (prompt, alias…) — propre à chaque rice
 shell_rc() { cat > "$STATE/shell.sh"; managed "$STATE/shell.sh"; }
 
