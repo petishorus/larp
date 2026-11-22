@@ -50,7 +50,7 @@
   :geometry (geometry :x "3%" :y "70px" :width "94%" :height "80%" :anchor "top left")
   :stacking "bg"
   :windowtype "desktop"
-  :wm-ignore true
+  :wm-ignore false          ; managed by the window manager, so it stays BELOW the windows
   (dash))
 
 (defwidget dash []
