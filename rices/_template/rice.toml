@@ -1,0 +1,54 @@
+# WSL Desktop rice — format v2. Full reference: docs/RICES.md
+# Everything below [look] is optional: remove what you don't need.
+schema      = 2
+id          = "__ID__"              # folder name: lowercase letters, digits, "-"
+name        = "__ID__"
+version     = "1.0.0"
+author      = "__AUTHOR__"
+description = "One line describing the look (shown in rice list and the gallery)"
+license     = "MIT"                  # license of YOUR files (code, configs)
+tags        = ["dark"]
+
+[look]
+# Installed themes: ls /usr/share/themes ~/.themes   ·   icons: ls /usr/share/icons
+# gtk_theme  = "Greybird-dark"
+# icon_theme = "Papirus-Dark"
+# font       = "Inter 10"
+# mono_font  = "JetBrains Mono 10"
+# title_font = "Inter Semi-Bold 9"
+# workspaces = ["web", "code", "chat", "music"]
+# buttons    = "CHM|"               # window buttons: C close, H minimize, M maximize; "|" = title
+
+[wallpaper]
+path     = "assets/wallpapers"      # one image, or a folder (random rotation)
+interval = 30                       # minutes between changes (0 = never)
+
+[window]                            # title bar of the WSL Desktop window
+bar    = "#16161e"
+text   = "#c0caf5"
+accent = "#7aa2f7"
+
+[terminal]
+font       = "JetBrains Mono 11"
+foreground = "#c0caf5"
+background = "#1a1b26"
+cursor     = "#7aa2f7"
+opacity    = 0.94
+# palette  = [16 colors: black red green yellow blue magenta cyan white, then the bright ones]
+
+[packages]
+apt = []                            # Ubuntu packages, e.g. ["arc-theme", "cmatrix"]
+
+# Big or third-party files (themes, wallpaper packs): downloaded at install, never committed.
+# [[download]]
+# url     = "https://github.com/owner/repo/releases/download/v1/pack.tar.xz"
+# sha256  = "…"                     # sha256sum pack.tar.xz
+# dest    = "assets/wallpapers/"    # extracted / copied here
+# license = "CC-BY-4.0"
+
+# One block per image, font or theme you did not make yourself (required for images in assets/)
+[[credits]]
+what    = "Wallpaper wsl-dark.jpg (replace it with yours)"
+author  = "WSL Desktop"
+license = "MIT"
+# source = "https://…"

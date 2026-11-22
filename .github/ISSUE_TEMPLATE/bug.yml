@@ -1,0 +1,18 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what you got. Screenshots welcome.
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: Output
+      description: The installer's messages, or `rice log` for a rice problem.
+      render: text
+  - type: input
+    attributes:
+      label: Versions
+      description: "`cat ~/.config/wsl-desktop/installed` and `wsl --version` (first line)"

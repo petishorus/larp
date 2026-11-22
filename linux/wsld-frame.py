@@ -35,18 +35,46 @@ BAR, EDGE = 32, 5                      # logical px
 GEOFILE = os.path.expanduser("~/.config/wsl-desktop/window.geometry")
 GLib.set_prgname("wsl-desktop")      # WM_CLASS: WSLg takes the taskbar icon from wsl-desktop.desktop
 
-CSS = b"""
-window, .wsld-frame { background: #0d1117; }
-.wsld-bar { background: #0d1117; border-bottom: 1px solid #21262d; }
-.wsld-title { color: #c9d1d9; font: 10pt "Segoe UI", "Inter", "Noto Sans", sans-serif; }
-.wsld-btn { background: transparent; border: none; box-shadow: none; border-radius: 0;
-            min-width: 42px; min-height: 30px; padding: 0; color: #c9d1d9; -gtk-icon-shadow: none; }
-.wsld-btn:hover { background: #21262d; }
-.wsld-close:hover { background: #c42b1c; color: #ffffff; }
-.wsld-pill { background: rgba(13,17,23,0.92); color: #c9d1d9; border: 1px solid #30363d;
-             border-radius: 18px; padding: 6px 16px; box-shadow: none; font: 10pt sans-serif; }
-.wsld-pill:hover { background: #21262d; }
-"""
+# Colors of the title bar: from the active rice (rice.toml [window] -> frame.conf), else neutral dark.
+# Re-read when the file changes ("rice dev" shows color edits live).
+FRAMECONF = os.path.expanduser("~/.config/wsl-desktop/frame.conf")
+
+
+def mix(c1, c2, t):
+    a = [int(c1[i:i + 2], 16) for i in (1, 3, 5)]; b = [int(c2[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def build_css():
+    col = {"bar": "#0d1117", "text": "#c9d1d9", "accent": "#58a6ff"}
+    try:
+        for line in open(FRAMECONF):
+            k, _, v = line.strip().partition("=")
+            if k in col and len(v) == 7 and v.startswith("#"):
+                col[k] = v
+    except OSError:
+        pass
+    c = dict(col, hover=mix(col["bar"], col["text"], 0.12), line=mix(col["bar"], col["text"], 0.08),
+             edge=mix(col["bar"], col["accent"], 0.35))
+    return """
+window, .wsld-frame {{ background: {bar}; }}
+.wsld-bar {{ background: {bar}; border-bottom: 1px solid {line}; }}
+.wsld-title {{ color: {text}; font: 10pt "Segoe UI", "Inter", "Noto Sans", sans-serif; }}
+.wsld-btn {{ background: transparent; border: none; box-shadow: none; border-radius: 0;
+            min-width: 42px; min-height: 30px; padding: 0; color: {text}; -gtk-icon-shadow: none; }}
+.wsld-btn:hover {{ background: {hover}; }}
+.wsld-close:hover {{ background: #c42b1c; color: #ffffff; }}
+.wsld-pill {{ background: {bar}; color: {text}; border: 1px solid {edge};
+             border-radius: 18px; padding: 6px 16px; box-shadow: none; font: 10pt sans-serif; }}
+.wsld-pill:hover {{ background: {hover}; }}
+""".format(**c).encode()
+
+
+def frameconf_mtime():
+    try:
+        return os.path.getmtime(FRAMECONF)
+    except OSError:
+        return 0
 
 
 class Frame(Gtk.Window):
@@ -60,8 +88,10 @@ class Frame(Gtk.Window):
             self.set_visual(sysvis)
         if os.path.exists(ICON):
             self.set_icon_from_file(ICON)
-        prov = Gtk.CssProvider(); prov.load_from_data(CSS)
-        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, 800)
+        self.css = Gtk.CssProvider(); self.css.load_from_data(build_css())
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), self.css, 800)
+        self.css_mtime = frameconf_mtime()
+        GLib.timeout_add(1500, self.watch_colors)
         self.scale = self.get_scale_factor()
         w, h = (int(v) for v in args.size.split("x"))
         # Fits the screen's work area (the Windows taskbar stays visible)
@@ -138,6 +168,13 @@ class Frame(Gtk.Window):
         GLib.timeout_add(150, self.watch_top)
         if args.full:
             self.fullscreen()
+
+    def watch_colors(self):
+        m = frameconf_mtime()
+        if m != self.css_mtime:
+            self.css_mtime = m
+            self.css.load_from_data(build_css())
+        return True
 
     def button(self, icon, cb, extra=None):
         b = Gtk.Button.new_from_icon_name(icon, Gtk.IconSize.MENU)
