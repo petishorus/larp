@@ -29,9 +29,8 @@ XPID=$!
 for _ in $(seq 50); do [ -e "/tmp/.X11-unix/X$D" ] && break; sleep 0.1; done
 # Clipboard shared with Windows (through WSLg's display)
 bash "$HOME/.local/share/wsl-desktop/linux/clipboard-sync.sh" ":$D" "$HOST" >/dev/null 2>&1 &
-# No Windows title bar: the launcher draws its own frame around the desktop
 WIN="$HOME/.local/share/wsl-desktop/linux/wslg-window.py"
-python3 "$WIN" undecorate
+[ "$MODE" = "full" ] && python3 "$WIN" fullscreen on
 
 # Same session as Remote Desktop (~/.xsession). XRDP_SESSION marks "inside the desktop"
 # so that "rice apply" run from a desktop terminal closes the desktop only at the end.

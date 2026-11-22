@@ -79,21 +79,17 @@ do {
 
   if ($Transport -eq "wslg") {
     # ---------------- WSLg ----------------
-    # The desktop window (borderless) lives inside our own frame: title bar, move, resize,
-    # full screen (button, double-click, Ctrl+Alt+F). See frame.cs.
-    if (-not ("WsldFrame" -as [type])) {
-      Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition (Get-Content (Join-Path $PSScriptRoot "frame.cs") -Raw)
-      Add-Type -Name Dpi -Namespace Wsld -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);'
-      [void][Wsld.Dpi]::SetProcessDpiAwarenessContext([IntPtr](-4))
-      [System.Windows.Forms.Application]::EnableVisualStyles()
-    }
-    # WSLg draws at the Windows scale itself when its hi-DPI scaling is on: Xephyr gets the logical size
+    # WSLg owns this window: moving, resizing and maximizing are done by WSLg itself
+    # (moving it from Windows desynchronizes it from Linux, so the launcher never does).
     $sc = if ($cfg.Scale -gt 1) { [int]$cfg.Scale } else { 1 }
     $lw = [int]($cfg.Width / $sc); $lh = [int]($cfg.Height / $sc)
-    $proc = Start-Process wsl.exe -ArgumentList "-d $($cfg.Distro) -e /bin/bash -lc `"~/.local/bin/wsld-xephyr-session ${lw}x${lh}`"" -WindowStyle Hidden -PassThru
-    $frame = New-Object WsldFrame($title, $ico, $sc, [int]$cfg.Width, [int]$cfg.Height, $full, $proc.Id, $cfg.Distro)
-    [System.Windows.Forms.Application]::Run($frame)
-    if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+    $mode = if ($full) { "full" } else { "" }
+    $proc = Start-Process wsl.exe -ArgumentList "-d $($cfg.Distro) -e /bin/bash -lc `"~/.local/bin/wsld-xephyr-session ${lw}x${lh} $mode`"" -WindowStyle Hidden -PassThru
+    $h = [IntPtr]::Zero
+    while (-not $proc.HasExited) {
+      Start-Sleep -Milliseconds 500
+      if ($h -eq [IntPtr]::Zero) { $h = [WsldWin]::FindByTitle($title); if ($h -ne [IntPtr]::Zero) { Set-Branding $h } }
+    }
     if (Test-Reopen) { $reopen = $true; Start-Sleep -Seconds 2 }
 
   } else {
