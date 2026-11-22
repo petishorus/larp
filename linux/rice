@@ -3,7 +3,7 @@
 #  rice — manage the look of WSL Desktop
 #    rice list                 available rices (* = active)
 #    rice info <name>          details: author, packages, downloads, script
-#    rice apply <name>         apply a rice
+#    rice apply <name> [--from <folder>]  apply a rice (--from: copy it from that folder first)
 #    rice reset                back to the default look
 #    rice current              show the active rice
 #    rice install <source>     install a shared rice: owner/repo, a GitHub link or a folder
@@ -11,7 +11,8 @@
 #    rice remove <name>        delete an installed rice
 #    rice new <name>           create your own rice (~/.config/wsl-desktop/rices/<name>)
 #    rice edit <name>          open its folder (VS Code if installed, else the file manager)
-#    rice dev <name>           live mode: every saved change is shown at once (inside the desktop)
+#    rice dev <name> [--from <folder>]  live mode: every saved change is shown at once (inside the
+#                              desktop); --from: edit the rice in a Windows folder, it is copied here live
 #    rice shot <name>          take its preview (run inside the desktop, rice applied)
 #    rice check <name|folder>  check a rice before sharing it
 #    rice log                  output of the last apply/reset
@@ -39,6 +40,15 @@ in_desktop() {
 }
 need_desktop() {
   in_desktop || { echo "'rice $1' must run in a terminal INSIDE the WSL Desktop window (not VS Code, not Windows Terminal)."; exit 1; }
+}
+
+# --from <folder>: copy a rice edited elsewhere (a Windows folder…) into your rices. Prints its name.
+copy_from() { # copy_from <name> <folder>
+  local from=$2
+  case "$from" in [A-Za-z]:\\*|[A-Za-z]:/*) from=$(wslpath -u "$from") ;; esac
+  [ -f "$from/rice.toml" ] || { echo "No rice.toml in $from" >&2; return 1; }
+  [[ "$1" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || { echo "Name: lowercase letters, digits and '-'" >&2; return 1; }
+  mkdir -p "$USER_RICES/$1"; cp -ru "$from/." "$USER_RICES/$1/"; echo "$from"
 }
 
 field() { # field <rice dir> <key>  (top-level string from rice.toml)
@@ -118,6 +128,10 @@ case "${1:-help}" in
   apply)
     [ -n "${2:-}" ] || { echo "Usage: rice apply <name>  (see: rice list)"; exit 1; }
     [ "$2" = base ] && exec "$0" reset
+    if [ "${3:-}" = "--from" ]; then
+      [ -n "${4:-}" ] || { echo "Usage: rice apply <name> --from <folder>"; exit 1; }
+      copy_from "$2" "$4" >/dev/null || exit 1
+    fi
     d=$(find_rice "$2") || { echo "Rice not found: $2  (see: rice list)"; exit 1; }
     mkdir -p "$(dirname "$LOG")"; echo "=== rice apply $2 — $(date) ===" > "$LOG"
     if [ -f "$d/rice.toml" ]; then
@@ -166,9 +180,14 @@ case "${1:-help}" in
     fi ;;
   dev)
     [ -n "${2:-}" ] || { echo "Usage: rice dev <name>"; exit 1; }
-    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
     need_desktop dev
-    exec bash "$WSLD_ROOT/linux/rice-dev.sh" "$d" ;;
+    from=""
+    if [ "${3:-}" = "--from" ]; then
+      [ -n "${4:-}" ] || { echo "Usage: rice dev <name> --from <folder>"; exit 1; }
+      from=$(copy_from "$2" "$4") || exit 1
+    fi
+    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    WSLD_DEV_FROM="$from" exec bash "$WSLD_ROOT/linux/rice-dev.sh" "$d" ;;
   shot)
     [ -n "${2:-}" ] || { echo "Usage: rice shot <name>"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
@@ -179,5 +198,5 @@ case "${1:-help}" in
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
     python3 "$KIT" check "$d" ;;
   log) cat "$LOG" 2>/dev/null || echo "No log yet." ;;
-  *) sed -n '3,18p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

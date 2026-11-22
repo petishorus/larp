@@ -164,7 +164,7 @@ A *rice* is a complete look for the desktop: theme, icons, fonts, wallpapers, ba
 | `rice update <name>` / `rice remove <name>` | Update / delete an installed rice |
 | `rice new <name>` | Start your own rice |
 | `rice edit <name>` | Open its folder (VS Code, or the file manager) |
-| `rice dev <name>` | Live mode: every saved change shows at once, no restart |
+| `rice dev <name>` | Live mode: every saved change shows at once, no restart (`--from <folder>`: edit it in a Windows folder) |
 | `rice shot <name>` | Take its preview image (inside the desktop) |
 | `rice check <name>` | Check it before sharing |
 | `rice log` | Output of the last apply / reset |
@@ -189,7 +189,7 @@ Run them in a terminal inside the desktop: the rice is applied, then the desktop
 
 What a rice can use: GTK/icon themes, fonts, wallpapers (rotating), terminal palette, window title bar colors, XFCE panel and dock, picom effects, **eww** widgets (bars, dashboards, gauges), **rofi**, **dunst**, **conky**, **polybar**, tiling window managers (**i3**, **bspwm**). Look at `rices/command-center` for a full widget-based example. Everything is in **[docs/RICES.md](docs/RICES.md)**.
 
-> **With Claude (or another AI assistant)** — every rice folder has a `CLAUDE.md` with the format, the rules and the test loop. Open Claude Code in VS Code, connected to the WSL Desktop distro (*WSL: Connect to WSL using Distro…*), open your rice folder and describe the look you want. Keep `rice dev` running in the desktop: Claude edits, you watch. In a clone of this repository there is also a `/new-rice <id> <description>` command.
+> **With Claude (or another AI assistant)** — every rice folder has a `CLAUDE.md` with the format, the rules and the test loop. Open Claude Code in VS Code, connected to the WSL Desktop distro (*WSL: Connect to WSL using Distro…*), open your rice folder and describe the look you want. Keep `rice dev` running in the desktop: Claude edits, you watch. In a clone of this repository there is also a `/new-rice <id> <description>` command. **Claude Desktop** (or any Windows tool) cannot open WSL folders: keep the rice in a Windows folder and use `rice dev my-rice --from /mnt/c/Users/you/rices/my-rice` — see [docs/RICES.md](docs/RICES.md#working-from-a-windows-folder-claude-desktop-windows-editors).
 
 > Wayland-only tools (Hyprland, Quickshell, waybar) cannot run here: the desktop is X11. Their looks are reproducible with eww + picom.
 
