@@ -20,7 +20,7 @@ component_install() {
     rust_added=1
   fi
   export PATH="$HOME/.cargo/bin:$PATH"
-  if git clone -q --depth 1 -b "$EWW_VERSION" https://github.com/elkowar/eww.git "$tmp/eww" \
+  if git -c advice.detachedHead=false clone -q --depth 1 -b "$EWW_VERSION" https://github.com/elkowar/eww.git "$tmp/eww" \
      && (cd "$tmp/eww" && cargo build --release --no-default-features --features x11 2>&1 | tail -3) \
      && install -m 755 "$tmp/eww/target/release/eww" "$BIN/eww"; then
     echo "$EWW_VERSION" > "$STATE/eww.version"; say "eww installed"
