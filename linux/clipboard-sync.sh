@@ -19,15 +19,23 @@ PS=/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
 WIN_FD=""
 if [ -x "$PS" ]; then
   coproc WINCLIP { exec 9>&-; "$PS" -NoProfile -NonInteractive -Command '
-    $l = $null
+    # Never hold the clipboard: watch its change counter (no access), and read the text only
+    # once after a change, so other apps (screenshot tool…) always find it free.
+    Add-Type -Namespace Wsld -Name Clip -MemberDefinition '\''[DllImport("user32.dll")] public static extern uint GetClipboardSequenceNumber();'\''
+    $n = [Wsld.Clip]::GetClipboardSequenceNumber(); $l = $null; $first = $true
     while ($true) {
-      try { $t = Get-Clipboard -Raw } catch { $t = $null }
-      if ($t -ne $null -and $t -ne $l) {
-        $l = $t
-        [Console]::Out.WriteLine([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($t)))
-        [Console]::Out.Flush()
+      $s = [Wsld.Clip]::GetClipboardSequenceNumber()
+      if ($first -or $s -ne $n) {
+        $n = $s; $first = $false
+        Start-Sleep -Milliseconds 250
+        try { $t = Get-Clipboard -Raw -ErrorAction Stop } catch { $t = $null }
+        if ($t -ne $null -and $t -ne $l) {
+          $l = $t
+          [Console]::Out.WriteLine([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($t)))
+          [Console]::Out.Flush()
+        }
       }
-      Start-Sleep -Milliseconds 300
+      Start-Sleep -Milliseconds 400
     }' 2>/dev/null; }
   WIN_FD=${WINCLIP[0]}
   trap 'kill "$WINCLIP_PID" 2>/dev/null' EXIT
