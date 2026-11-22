@@ -47,6 +47,11 @@ class Frame(Gtk.Window):
     def __init__(self):
         super().__init__(title=TITLE)
         self.set_decorated(False)            # no WSLg / Windows title bar: ours instead
+        # Plain (non-transparent) visual: Xephyr's window must match its parent's depth,
+        # otherwise X refuses to create it (BadMatch)
+        sysvis = Gdk.Screen.get_default().get_system_visual()
+        if sysvis:
+            self.set_visual(sysvis)
         if os.path.exists(ICON):
             self.set_icon_from_file(ICON)
         prov = Gtk.CssProvider(); prov.load_from_data(CSS)
