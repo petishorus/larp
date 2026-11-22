@@ -38,4 +38,4 @@ xfconf-query -c $K -p '/commands/custom/<Alt>Return' -n -t string -s 'xfce4-term
 xfconf-query -c $K -p '/commands/custom/<Alt>space'  -n -t string -s 'xfce4-popup-whiskermenu'
 xfconf-query -c $K -p '/commands/custom/<Alt>e'      -n -t string -s 'thunar'
 # Ctrl+Alt+F : fenêtre <-> plein écran (le lanceur Windows surveille ce fichier)
-xfconf-query -c $K -p '/commands/custom/<Primary><Alt>f' -n -t string -s "sh -c 'd=\$(cat \$HOME/.config/wsl-desktop/winapp 2>/dev/null) && touch \"\$d/toggle\"'"
+xfconf-query -c $K -p '/commands/custom/<Primary><Alt>f' -n -t string -s "$HOME/.local/bin/wsld-toggle-fullscreen"
