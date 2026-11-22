@@ -14,7 +14,7 @@ command -v Xephyr >/dev/null || { echo "Xephyr missing: sudo apt install xserver
 # Free display number
 D=20; while [ -e "/tmp/.X11-unix/X$D" ] || [ -e "/tmp/.X$D-lock" ]; do D=$((D+1)); done
 
-Xephyr ":$D" -title "WSL Desktop" -screen "$SIZE" -resizeable -dpi 96 -ac -br -noreset \
+Xephyr ":$D" -title "WSL Desktop" -screen "$SIZE" -resizeable -no-host-grab -dpi 96 -ac -br -noreset \
   >/tmp/wsld-xephyr.log 2>&1 &
 XPID=$!
 for _ in $(seq 50); do [ -e "/tmp/.X11-unix/X$D" ] && break; sleep 0.1; done
