@@ -15,7 +15,7 @@ jobs:
       - name: ShellCheck (errors only)
         run: |
           sudo apt-get install -y shellcheck >/dev/null
-          shellcheck -S error linux/*.sh linux/rice linux/base/*.sh rices/*/apply.sh rices/*/*.sh
+          shellcheck -S error -e SC1091 linux/*.sh linux/rice linux/base/*.sh rices/*/*.sh
       - name: Default look generates valid XFCE settings
         run: |
           export HOME="$RUNNER_TEMP/home" WSLD_ROOT="$PWD"; mkdir -p "$HOME"
@@ -25,8 +25,25 @@ jobs:
         run: |
           export HOME="$RUNNER_TEMP/home2" WSLD_ROOT="$PWD"; mkdir -p "$HOME"
           bash linux/rice list | grep -q hacker
-          bash linux/rice new demo && test -f "$HOME/.config/wsl-desktop/rices/demo/apply.sh"
+          bash linux/rice new demo && test -f "$HOME/.config/wsl-desktop/rices/demo/rice.toml"
           bash linux/rice list | grep -q demo
+          cp rices/base/preview.jpg "$HOME/.config/wsl-desktop/rices/demo/"
+          bash linux/rice check demo
+          mkdir -p "$RUNNER_TEMP/share" && cp -r "$HOME/.config/wsl-desktop/rices/demo" "$RUNNER_TEMP/share/demo2"
+          sed -i 's/^id .*/id = "demo2"/' "$RUNNER_TEMP/share/demo2/rice.toml"
+          bash linux/rice install "$RUNNER_TEMP/share/demo2" --yes && bash linux/rice info demo2
+
+  rices:
+    name: Rices
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every rice (format, preview, sizes, credits, script)
+        run: |
+          sudo apt-get install -y shellcheck >/dev/null
+          python3 linux/ricekit.py check $(ls -d rices/*/ | grep -v '/_')
+      - name: README gallery is up to date
+        run: python3 linux/ricekit.py gallery --check
 
   windows:
     name: PowerShell scripts

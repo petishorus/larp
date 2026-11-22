@@ -35,18 +35,36 @@ BAR, EDGE = 32, 5                      # logical px
 GEOFILE = os.path.expanduser("~/.config/wsl-desktop/window.geometry")
 GLib.set_prgname("wsl-desktop")      # WM_CLASS: WSLg takes the taskbar icon from wsl-desktop.desktop
 
-CSS = b"""
-window, .wsld-frame { background: #0d1117; }
-.wsld-bar { background: #0d1117; border-bottom: 1px solid #21262d; }
-.wsld-title { color: #c9d1d9; font: 10pt "Segoe UI", "Inter", "Noto Sans", sans-serif; }
-.wsld-btn { background: transparent; border: none; box-shadow: none; border-radius: 0;
-            min-width: 42px; min-height: 30px; padding: 0; color: #c9d1d9; -gtk-icon-shadow: none; }
-.wsld-btn:hover { background: #21262d; }
-.wsld-close:hover { background: #c42b1c; color: #ffffff; }
-.wsld-pill { background: rgba(13,17,23,0.92); color: #c9d1d9; border: 1px solid #30363d;
-             border-radius: 18px; padding: 6px 16px; box-shadow: none; font: 10pt sans-serif; }
-.wsld-pill:hover { background: #21262d; }
-"""
+# Colors of the title bar: from the active rice (rice.toml [window] -> frame.conf), else neutral dark
+COLORS = {"bar": "#0d1117", "text": "#c9d1d9", "accent": "#58a6ff"}
+try:
+    for line in open(os.path.expanduser("~/.config/wsl-desktop/frame.conf")):
+        k, _, v = line.strip().partition("=")
+        if k in COLORS and len(v) == 7 and v.startswith("#"):
+            COLORS[k] = v
+except OSError:
+    pass
+
+
+def mix(c1, c2, t):
+    a = [int(c1[i:i + 2], 16) for i in (1, 3, 5)]; b = [int(c2[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+C = dict(COLORS, hover=mix(COLORS["bar"], COLORS["text"], 0.12), line=mix(COLORS["bar"], COLORS["text"], 0.08),
+         edge=mix(COLORS["bar"], COLORS["accent"], 0.35))
+CSS = """
+window, .wsld-frame {{ background: {bar}; }}
+.wsld-bar {{ background: {bar}; border-bottom: 1px solid {line}; }}
+.wsld-title {{ color: {text}; font: 10pt "Segoe UI", "Inter", "Noto Sans", sans-serif; }}
+.wsld-btn {{ background: transparent; border: none; box-shadow: none; border-radius: 0;
+            min-width: 42px; min-height: 30px; padding: 0; color: {text}; -gtk-icon-shadow: none; }}
+.wsld-btn:hover {{ background: {hover}; }}
+.wsld-close:hover {{ background: #c42b1c; color: #ffffff; }}
+.wsld-pill {{ background: {bar}; color: {text}; border: 1px solid {edge};
+             border-radius: 18px; padding: 6px 16px; box-shadow: none; font: 10pt sans-serif; }}
+.wsld-pill:hover {{ background: {hover}; }}
+""".format(**C).encode()
 
 
 class Frame(Gtk.Window):

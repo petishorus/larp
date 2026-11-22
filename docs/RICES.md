@@ -1,0 +1,172 @@
+# Making a rice
+
+A **rice** is a complete look for WSL Desktop: theme, icons, fonts, wallpapers, bar, terminal,
+colors of the window. Anyone can make one, try it in a minute, and share it — no access to this
+repository is needed.
+
+- [Quick start](#quick-start)
+- [Folder layout](#folder-layout)
+- [rice.toml reference](#ricetoml-reference)
+- [apply.sh: going further](#applysh-going-further)
+- [Images, fonts and big files](#images-fonts-and-big-files)
+- [Sharing your rice](#sharing-your-rice)
+- [Rules checked automatically](#rules-checked-automatically)
+
+## Quick start
+
+In a terminal inside the desktop:
+
+```bash
+rice new my-rice          # creates ~/.config/wsl-desktop/rices/my-rice from the template
+```
+
+1. Edit `~/.config/wsl-desktop/rices/my-rice/rice.toml` (theme, colors, wallpaper…).
+   From Windows, the folder is `\\wsl$\<distro>\home\<you>\.config\wsl-desktop\rices\my-rice`.
+2. Put your wallpaper(s) in `assets/wallpapers/`.
+3. `rice apply my-rice` — the desktop closes and reopens with your rice. Repeat 1–3.
+4. `rice shot my-rice` — takes the preview image (`preview.jpg`) of what is on screen.
+5. `rice check my-rice` — tells you if it is ready to share.
+
+`rice reset` brings back the default look at any time. `rice log` shows what the last apply did.
+
+## Folder layout
+
+```
+my-rice/
+├── rice.toml      required   description and settings
+├── preview.jpg    required   what it looks like (rice shot makes it)
+├── assets/        optional   wallpapers, configs, small images
+├── apply.sh       optional   extra steps in bash
+└── README.md      optional   anything you want to tell
+```
+
+## rice.toml reference
+
+Only `schema`, `id`, `name`, `version`, `author`, `description` and `license` are required.
+Everything else is optional: a rice changes only what it sets, the rest stays the default look.
+
+```toml
+schema      = 2
+id          = "my-rice"            # = folder name: lowercase letters, digits, "-"
+name        = "My Rice"
+version     = "1.0.0"
+author      = "your-github-name"
+description = "One line, under 120 characters"
+license     = "MIT"                # license of your own files (SPDX id)
+tags        = ["dark", "blue"]
+homepage    = "https://github.com/you/my-rice"
+
+[look]
+gtk_theme    = "Arc-Dark"          # installed theme (packages below, or apply.sh)
+icon_theme   = "Papirus-Dark"
+cursor_theme = "Adwaita"
+font         = "Inter 10"
+mono_font    = "JetBrains Mono 10"
+title_font   = "Inter Semi-Bold 9" # window titles
+workspaces   = ["web", "code", "chat", "music"]
+buttons      = "CHM|"              # C close, H minimize, M maximize, O menu, S shade; "|" = title
+
+[wallpaper]
+path     = "assets/wallpapers"     # an image, or a folder (random rotation)
+interval = 30                      # minutes (0 = no rotation)
+
+[window]                           # the title bar of the WSL Desktop window
+bar    = "#1e1e2e"
+text   = "#cdd6f4"
+accent = "#89b4fa"
+
+[terminal]
+font       = "JetBrains Mono 11"
+foreground = "#cdd6f4"
+background = "#1e1e2e"
+cursor     = "#f5e0dc"
+opacity    = 0.95                  # 0.3 to 1
+palette    = ["#45475a", "#f38ba8", "#a6e3a1", "#f9e2af", "#89b4fa", "#f5c2e7", "#94e2d5", "#bac2de",
+              "#585b70", "#f38ba8", "#a6e3a1", "#f9e2af", "#89b4fa", "#f5c2e7", "#94e2d5", "#a6adc8"]
+
+[packages]
+apt = ["arc-theme"]                # Ubuntu 24.04 packages
+
+[[download]]                       # big / third-party files, fetched at install (see below)
+url     = "https://github.com/owner/pack/releases/download/v1.0/walls.tar.xz"
+sha256  = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+dest    = "assets/wallpapers/"     # extracted here (archives) or copied here
+license = "CC-BY-4.0"
+# strip = 1                        # drop the first folder level of the archive
+
+[[credits]]                        # one per image, font or theme you did not make
+what    = "Mountain wallpaper"
+author  = "Jane Doe"
+license = "CC-BY-4.0"
+source  = "https://unsplash.com/…"
+```
+
+What `rice apply` does, in order: default look → packages → downloads → theme and fonts →
+wallpaper → window and terminal colors → `apply.sh` (if any).
+
+## apply.sh: going further
+
+For anything `rice.toml` does not cover (custom bar, picom effects, GTK CSS, prompt, another window
+manager…), add an `apply.sh`. It runs **after** the settings of `rice.toml`, with these helpers:
+
+| Helper | Effect |
+|---|---|
+| `apt_install <pkg…>` | install packages |
+| `write_xsettings <gtk> <icons> <font> <mono>` | theme, icons, fonts (scaling handled) |
+| `write_xfwm <gtk> <title font> ["a b c d"] ["CHM\|"]` | window borders, workspace names, buttons |
+| `set_wallpaper <image\|folder> [minutes]` | wallpaper |
+| `autostart <name> <command>` | run something every time the desktop opens |
+| `on_first_session <id> <script>` | run a script once, in the next desktop session |
+| `shell_rc <<'EOF' … EOF` | terminal prompt and aliases |
+| `set_session <command>` | another window manager (i3, bspwm…) |
+| `managed <path…>` | a file to remove when the rice is changed or reset |
+
+Variables: `$HERE` (your rice folder), `$RICE_DATA` (copy of `assets/` and downloads),
+`$CFG` (`~/.config`), `$XF` (XFCE settings folder), `$BIN` (`~/.local/bin`), `$SCALE` (1 or 2).
+
+Do not call `rice_begin` / `rice_end` (the `rice` command does), and keep it idempotent: it is run
+again every time the rice is applied. See `rices/hacker/apply.sh` for a complete example.
+
+## Images, fonts and big files
+
+Git keeps every version of every file forever, so heavy files would slow down everyone's install.
+
+- **Small files go in `assets/`**: under **4 MB per file** and **15 MB per rice**. Compress
+  wallpapers (JPG quality 85, or WebP; 2560 px wide is plenty).
+- **Big files and third-party packs go in `[[download]]`**: host them on a GitHub release of your
+  own repository (or the author's), give the `sha256` (`sha256sum file`). They are downloaded when
+  the rice is applied, checked, and cached; a wrong checksum stops the install.
+- **Themes** are best installed from Ubuntu packages (`[packages]`) or from their official
+  repository in `apply.sh`, never copied into the rice.
+- **Credit everything you did not make** in `[[credits]]`, with its license. Only use images you
+  are allowed to share (your own, CC0, CC-BY with credit, Unsplash…).
+
+## Sharing your rice
+
+**Option 1 — your own repository (no review, instant).** Put the rice folder in a public GitHub
+repository (at its root, or in `rices/<id>/`). Anyone installs it with:
+
+```bash
+rice install your-name/your-repo                       # rice.toml at the root
+rice install https://github.com/you/repo/tree/main/rices/my-rice
+```
+
+`rice install` checks the rice, shows what it installs and its script, and asks before installing.
+`rice update <id>` fetches the latest version, `rice remove <id>` deletes it.
+
+**Option 2 — the official gallery (reviewed).** Propose it to this repository with a pull request;
+once merged, it ships with WSL Desktop and appears in the README gallery. See
+[CONTRIBUTING.md](../CONTRIBUTING.md#add-your-rice-to-the-gallery).
+
+## Rules checked automatically
+
+`rice check` (and the CI on every pull request) refuses a rice when:
+
+- `rice.toml` is invalid or misses a required field, or `id` ≠ folder name;
+- there is no preview, or it is over 1.5 MB or not screen-shaped (≥ 960 px wide);
+- a file is over 4 MB, the rice is over 15 MB, or contains binaries / archives / links;
+- images or fonts are in `assets/` without `[[credits]]`;
+- a `[[download]]` is not https, has no `sha256`, no license, or writes outside `assets/`;
+- `apply.sh` has a syntax error, calls `rice_begin`/`rice_end`, or wipes a home or system folder.
+
+It warns (without refusing) when `apply.sh` pipes a download straight into a shell.

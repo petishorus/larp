@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# description: black + neon green, Kali-style bar, matrix
+# shellcheck shell=bash disable=SC2034
 # =============================================================================
 #  "hacker" rice: a complete WSL Desktop rice example
 #  Tokyonight Green/Black theme, green Papirus, JetBrainsMono Nerd Font, Kali-style
@@ -7,22 +7,18 @@
 #  neon glow (picom), restyled menus, neon terminal + Kali prompt + fastfetch,
 #  3 generated rotating wallpapers, cmatrix / hollywood.
 # =============================================================================
-set -uo pipefail
-HERE="${WSLD_RICE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
-. "${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}/linux/lib.sh"
+# Format v2: sourced by "rice apply hacker" after the settings of rice.toml.
+# Available: the helpers of linux/lib.sh, $HERE (this folder), $RICE_DATA (copy of assets/).
 
-rice_begin hacker
-
-# --- Packages -----------------------------------------------------------------
-say "Rice packages"
-# --no-install-recommends: avoids plocate, which would index the whole Windows drive (/mnt/c) for minutes
-apt_install xfce4-genmon-plugin cmatrix btop eza bat fzf sassc python3-pil
-apt_install --no-install-recommends hollywood
+# Packages, terminal colors and window colors come from rice.toml.
+# Temporary build tools (theme and wallpaper generation), removed at the end.
+apt_install sassc python3-pil >/dev/null
 # Background services installed by hollywood: not needed
 sudo systemctl disable --now atop atopacct plocate-updatedb.timer >/dev/null 2>&1 || true
 [ -f /etc/updatedb.conf ] && ! grep -q 'PRUNEPATHS="/mnt' /etc/updatedb.conf && \
   sudo sed -i 's|^PRUNEPATHS="|PRUNEPATHS="/mnt |' /etc/updatedb.conf
 
+say "Fonts and tools"
 FONT_DIR="$HOME/.local/share/fonts/JetBrainsMonoNerd"
 if [ ! -d "$FONT_DIR" ]; then
   mkdir -p "$FONT_DIR"
@@ -146,27 +142,7 @@ $(favorites_xml xfce4-terminal.desktop thunar.desktop '*mousepad.desktop' '*task
 </channel>
 EOF
 
-# --- Terminal, file manager, desktop ----------------------------------------------
-cat > "$XF/xfce4-terminal.xml" <<'EOF'
-<?xml version="1.0" encoding="UTF-8"?>
-<channel name="xfce4-terminal" version="1.0">
-  <property name="font-use-system" type="bool" value="false"/>
-  <property name="font-name" type="string" value="JetBrainsMono Nerd Font 11"/>
-  <property name="color-use-theme" type="bool" value="false"/>
-  <property name="color-foreground" type="string" value="#c5ffd0"/>
-  <property name="color-background" type="string" value="#05080a"/>
-  <property name="color-cursor" type="string" value="#39ff14"/>
-  <property name="color-bold-is-bright" type="bool" value="true"/>
-  <property name="color-palette" type="string" value="#0a0e14;#ff3860;#39ff14;#ffe066;#00b3ff;#c77dff;#00e5ff;#c7d0d9;#4b5563;#ff5c7a;#7dff6a;#fff08a;#33c4ff;#d9a3ff;#5cf2ff;#ffffff"/>
-  <property name="background-mode" type="string" value="TERMINAL_BACKGROUND_TRANSPARENT"/>
-  <property name="background-darkness" type="double" value="0.86"/>
-  <property name="misc-menubar-default" type="bool" value="false"/>
-  <property name="misc-cursor-shape" type="string" value="TERMINAL_CURSOR_SHAPE_BLOCK"/>
-  <property name="misc-cursor-blinks" type="bool" value="true"/>
-  <property name="scrolling-bar" type="string" value="TERMINAL_SCROLLBAR_NONE"/>
-  <property name="title-mode" type="string" value="TERMINAL_TITLE_HIDE"/>
-</channel>
-EOF
+# --- File manager, desktop ----------------------------------------------
 cat > "$XF/thunar.xml" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="thunar" version="1.0">
@@ -204,6 +180,5 @@ EOF
 sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y sassc python3-pil >/dev/null
 sudo DEBIAN_FRONTEND=noninteractive apt-get autoremove --purge -y >/dev/null
 
-rice_end
 echo "Shortcuts: Alt+Space menu · Alt+Enter terminal · Alt+E files · Alt+M matrix"
 echo "Terminal:  hack (cmatrix) · hollywood · fastfetch"
