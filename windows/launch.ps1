@@ -93,7 +93,10 @@ do {
 
   if ($Transport -eq "wslg") {
     # ---------------- WSLg ----------------
-    $proc = Start-Process wsl.exe -ArgumentList "-d $($cfg.Distro) -e /bin/bash -lc `"~/.local/bin/wsld-xephyr-session $($cfg.Width)x$($cfg.Height)`"" -WindowStyle Hidden -PassThru
+    # WSLg scales the window by the Windows scale: give Xephyr the logical size
+    $sc = if ($cfg.Scale -gt 1) { [int]$cfg.Scale } else { 1 }
+    $lw = [int]($cfg.Width / $sc); $lh = [int]($cfg.Height / $sc)
+    $proc = Start-Process wsl.exe -ArgumentList "-d $($cfg.Distro) -e /bin/bash -lc `"~/.local/bin/wsld-xephyr-session ${lw}x${lh}`"" -WindowStyle Hidden -PassThru
     $h = [IntPtr]::Zero; $isFull = $false
     while (-not $proc.HasExited) {
       Start-Sleep -Milliseconds 300

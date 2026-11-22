@@ -179,28 +179,11 @@ Copy-Item (Join-Path $Root "assets\wsl-desktop.ico") $AppDir -Force
 Copy-Item (Join-Path $Root "windows\launch.ps1")     $AppDir -Force
 # --- 6b. Transport: WSLg (default) or Remote Desktop ------------------------------------------
 if (-not $Transport) { $Transport = if ($prev -and $prev.Transport) { $prev.Transport } else { "wslg" } }
-if ($Transport -eq "wslg") {
-  # WSLg must not scale the desktop window itself (XFCE already scales): otherwise it is
-  # scaled twice. Global WSLg setting, removed by uninstall.ps1.
-  $wslg = Join-Path $env:USERPROFILE ".wslgconfig"
-  $marker = "# WSL Desktop"
-  $cur = if (Test-Path $wslg) { Get-Content $wslg -Raw } else { "" }
-  if ($cur -notmatch [regex]::Escape($marker)) {
-    $block = "$marker (begin)`r`nWESTON_RDP_HI_DPI_SCALING=false`r`nWESTON_RDP_FRACTIONAL_HI_DPI_SCALING=false`r`nWESTON_RDP_DEBUG_DESKTOP_SCALING_FACTOR=100`r`n$marker (end)`r`n"
-    if ($cur -match '(?m)^\[system-distro-env\]') { $cur = $cur -replace '(?m)^\[system-distro-env\]\r?\n', "[system-distro-env]`r`n$block" }
-    else { $cur = $cur.TrimEnd() + "`r`n[system-distro-env]`r`n$block" }
-    Set-Content $wslg $cur.TrimStart() -Encoding ASCII
-    Warn "WSLg setting added (no double scaling). WSL must restart for it to apply: ALL running distros will stop."
-    $ans = Read-Host "Restart WSL now? (y/N)"
-    if ($ans -match '^(y|yes|o|oui)$') { & wsl.exe --shutdown; Start-Sleep -Seconds 3 }
-    else { Warn "Not restarted: run 'wsl --shutdown' later, before opening WSL Desktop." }
-  }
-}
 
 $full = ($prev -and $prev.Fullscreen -eq $true)
 if ($Fullscreen) { $full = $true }
 if ($Windowed)   { $full = $false }
-[ordered]@{ Distro = $Distro; Port = $Port; Width = $Width; Height = $Height; Fullscreen = $full; Transport = $Transport; Version = $Version; Source = $Root } |
+[ordered]@{ Distro = $Distro; Port = $Port; Width = $Width; Height = $Height; Fullscreen = $full; Transport = $Transport; Scale = $scale; Version = $Version; Source = $Root } |
   ConvertTo-Json | Set-Content $CfgFile -Encoding UTF8
 
 # Linux needs the launcher folder for Ctrl+Alt+F (window <-> full screen)
