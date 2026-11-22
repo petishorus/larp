@@ -187,7 +187,8 @@ The project is meant to be edited and tested directly on your own PC.
    | `windows/…` | `.\windows\install.ps1 -Quick` |
 
    Then reopen **WSL Desktop**. From Ubuntu, the equivalent is `bash linux/install.sh --quick` run from the repo folder (via `/mnt/c/...`).
-4. **Commit and push**: `git add -A`, `git commit -m "…"`, `git push`. Others get your change with `update.ps1`.
+4. **Check** before committing: `bash tools/check.sh` (script syntax, PowerShell file encoding).
+5. **Commit and push**: `git add -A`, `git commit -m "…"`, `git push`. Others get your change with `update.ps1`.
 
 Every install copies the repository into Ubuntu (`~/.local/share/wsl-desktop`), so what you test is always the version in your folder. Check the installed version with `cat ~/.config/wsl-desktop/installed`.
 
@@ -208,6 +209,7 @@ wsl-desktop-larp/
 ├── rices/
 │   ├── _template/       commented template for new rices
 │   └── hacker/          example rice
+├── tools/check.sh       pre-commit checks
 ├── assets/              icon + default wallpaper
 ├── docs/                README images
 └── VERSION
