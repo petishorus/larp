@@ -17,7 +17,7 @@ rice new mon-rice    # créer le sien
 
 | | |
 |---|---|
-| **Base** | Bureau XFCE sombre et neutre : barre en haut (menu, fenêtres ouvertes, horloge), thème Greybird-dark, icônes Papirus. Simple, propre, prêt à rice. |
+| **Base** | Bureau épuré façon macOS : barre fine en haut (menu d'applications, horloge), dock centré en bas avec effet de zoom, boutons de fenêtre à gauche, coins arrondis et ombres douces, thème WhiteSur sombre, icônes Papirus, police Inter, fond d'écran WSL Desktop. |
 | **Rice `hacker`** (exemple) | Noir + vert néon, barre façon Kali (`root`, espaces *recon / exploit / dev / misc*, CPU · RAM · IP), dock, halo néon, prompt façon Kali, fastfetch, fonds matrix en rotation, `cmatrix` / `hollywood`. |
 
 ## Installation
@@ -75,7 +75,7 @@ Dans un terminal Linux (celui du bureau, ou Ubuntu dans Windows Terminal) :
 |---|---|
 | `rice list` | liste les rices (`*` = actif) |
 | `rice apply <nom>` | applique un rice |
-| `rice reset` | revient à la base neutre |
+| `rice reset` | revient à la base |
 | `rice new <nom>` | crée ton rice à partir du modèle, dans `~/.config/wsl-desktop/rices/<nom>` |
 
 Le bureau se ferme pendant l'application : rouvre-le avec l'icône. Appliquer un rice repart toujours de la base, donc on peut passer de l'un à l'autre sans accumuler de réglages.
@@ -130,11 +130,12 @@ wsl-desktop-larp/
 ├── linux/
 │   ├── install.sh       base : XFCE, xrdp, session, commande rice
 │   ├── lib.sh           fonctions communes + apparence de base
+│   ├── base/            fichiers de la base (effets, menus, 1re session)
 │   └── rice             la commande « rice »
 ├── rices/
 │   ├── _template/       modèle commenté pour créer un rice
 │   └── hacker/          rice d'exemple
-├── assets/wsl-desktop.ico
+├── assets/            icône + fond d'écran de la base
 └── VERSION
 ```
 
@@ -170,4 +171,4 @@ Retire l'icône, le lanceur et les identifiants. Ubuntu n'est pas touché ; pour
 
 ## Licence
 
-MIT. Projets utilisés : XFCE, xrdp, Plank, picom, Greybird, Papirus, [Tokyonight GTK Theme](https://github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme), [Nerd Fonts](https://www.nerdfonts.com/), [starship](https://starship.rs/), [fastfetch](https://github.com/fastfetch-cli/fastfetch).
+MIT. Projets utilisés : XFCE, xrdp, Plank, picom, [WhiteSur GTK Theme](https://github.com/vinceliuice/WhiteSur-gtk-theme), Papirus, [Tokyonight GTK Theme](https://github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme), [Nerd Fonts](https://www.nerdfonts.com/), [starship](https://starship.rs/), [fastfetch](https://github.com/fastfetch-cli/fastfetch).

@@ -21,7 +21,7 @@ find_rice() {
 
 list() {
   local cur; cur=$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base)
-  printf '%s base         (bureau XFCE neutre)\n' "$([ "$cur" = base ] && echo '*' || echo ' ')"
+  printf '%s base         (bureau épuré façon macOS)\n' "$([ "$cur" = base ] && echo '*' || echo ' ')"
   for d in "$WSLD_ROOT"/rices/*/ "$USER_RICES"/*/; do
     [ -f "$d/apply.sh" ] || continue
     local n; n=$(basename "$d"); [ "$n" = "_template" ] && continue

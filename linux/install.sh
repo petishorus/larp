@@ -27,8 +27,8 @@ done
 # --- 0. Copie du projet dans ~/.local/share/wsl-desktop -------------------------
 mkdir -p "$WSLD_ROOT"
 if [ "$SRC" != "$WSLD_ROOT" ]; then
-  rm -rf "$WSLD_ROOT/linux" "$WSLD_ROOT/rices"
-  cp -r "$SRC/linux" "$SRC/rices" "$WSLD_ROOT/"
+  rm -rf "$WSLD_ROOT/linux" "$WSLD_ROOT/rices" "$WSLD_ROOT/assets"
+  cp -r "$SRC/linux" "$SRC/rices" "$SRC/assets" "$WSLD_ROOT/"
 fi
 . "$WSLD_ROOT/linux/lib.sh"
 
@@ -57,9 +57,22 @@ apt_install \
   xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-taskmanager xfce4-screenshooter \
   thunar thunar-archive-plugin mousepad ristretto file-roller \
   xrdp xorgxrdp dbus-x11 x11-xserver-utils \
-  greybird-gtk-theme papirus-icon-theme fonts-inter fonts-jetbrains-mono fonts-dejavu-core \
+  plank picom greybird-gtk-theme papirus-icon-theme gtk2-engines-murrine gnome-themes-extra \
+  fonts-inter fonts-jetbrains-mono fonts-dejavu-core \
   curl git xz-utils fontconfig \
   lightdm-
+
+if ! ls "$HOME/.themes" 2>/dev/null | grep -qi '^WhiteSur'; then
+  say "Thème WhiteSur (façon macOS)"
+  apt_install sassc libglib2.0-dev-bin libxml2-utils >/dev/null
+  rm -rf /tmp/whitesur
+  if git clone -q --depth 1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git /tmp/whitesur; then
+    (cd /tmp/whitesur && bash ./install.sh -c dark < /dev/null > /tmp/whitesur.log 2>&1) \
+      || warn "Installation de WhiteSur en échec (voir /tmp/whitesur.log) : thème de secours utilisé."
+  fi
+  rm -rf /tmp/whitesur
+  sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y sassc libglib2.0-dev-bin libxml2-utils >/dev/null 2>&1
+fi
 
 say "Retrait des applis et services GNOME inutiles"
 for p in gnome-terminal nautilus nautilus-extension-gnome-terminal; do

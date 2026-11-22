@@ -85,9 +85,9 @@ EOF
   done
 }
 
-# write_xfwm <thème GTK> <police des titres> [noms des 4 espaces séparés par des espaces]
+# write_xfwm <thème GTK> <police des titres> [noms des 4 espaces] [boutons, ex. "CHM|" façon macOS]
 write_xfwm() {
-  local names="${3:-1 2 3 4}" vals=""
+  local names="${3:-1 2 3 4}" buttons="${4:-O|HMC}" vals=""
   for n in $names; do vals="$vals      <value type=\"string\" value=\"$n\"/>"$'\n'; done
   cat > "$XF/xfwm4.xml" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -96,7 +96,7 @@ write_xfwm() {
     <property name="theme" type="string" value="$(xfwm_theme_for "$1")"/>
     <property name="title_font" type="string" value="$2"/>
     <property name="title_alignment" type="string" value="center"/>
-    <property name="button_layout" type="string" value="O|HMC"/>
+    <property name="button_layout" type="string" value="$buttons"/>
     <property name="use_compositing" type="bool" value="false"/>
     <property name="workspace_count" type="int" value="4"/>
     <property name="workspace_names" type="array">
@@ -132,19 +132,33 @@ autostart() {
   managed "$CFG/autostart/wsld-$1.desktop"
 }
 
+# set_wallpaper <image | dossier> [minutes] : fond d'écran (dossier = rotation aléatoire)
+set_wallpaper() { printf 'WP="%s"\nCYCLE=%s\n' "$1" "${2:-0}" > "$STATE/wallpaper.conf"; }
+
 # Fichier sourcé par ~/.bashrc (prompt, alias…) — propre à chaque rice
 shell_rc() { cat > "$STATE/shell.sh"; managed "$STATE/shell.sh"; }
 
-# --- Base : bureau XFCE simple et neutre -----------------------------------------
+# --- Base : bureau épuré façon macOS ------------------------------------------------
+# Barre fine en haut (menu, horloge), dock centré en bas, boutons de fenêtre à gauche,
+# coins arrondis et ombres douces, thème WhiteSur sombre, fond d'écran WSL Desktop.
+base_gtk_theme() {
+  local t
+  t=$(ls "$HOME/.themes" 2>/dev/null | grep -E '^WhiteSur-Dark$' | head -1)
+  [ -n "$t" ] || t=$(ls "$HOME/.themes" 2>/dev/null | grep -i '^WhiteSur' | grep -i dark | grep -vi hdpi | head -1)
+  if [ -z "$t" ]; then if theme_exists Greybird-dark; then t="Greybird-dark"; else t="Adwaita-dark"; fi; fi
+  echo "$t"
+}
+
 apply_base() {
   rm -f "$XF"/*.xml "$CFG/xfce4/panel/"*.rc 2>/dev/null
   [ -x "$STATE/bin/papirus-folders" ] && sudo "$STATE/bin/papirus-folders" -D --theme Papirus-Dark >/dev/null 2>&1
 
-  local gtk="Adwaita-dark"; theme_exists Greybird-dark && gtk="Greybird-dark"
+  local gtk; gtk=$(base_gtk_theme)
   write_xsettings "$gtk" "Papirus-Dark" "Inter 10" "JetBrains Mono 10"
-  write_xfwm "$gtk" "Inter Bold 9"
+  write_xfwm "$gtk" "Inter Semi-Bold 9" "1 2 3 4" "CHM|"
 
-  cat > "$XF/xfce4-panel.xml" <<EOF
+  # Barre du haut : menu à gauche, zone de notification, horloge et déconnexion à droite
+  cat > "$XF/xfce4-panel.xml" <<PANEL
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="xfce4-panel" version="1.0">
   <property name="configver" type="int" value="2"/>
@@ -155,59 +169,113 @@ apply_base() {
       <property name="position" type="string" value="p=6;x=0;y=0"/>
       <property name="length" type="uint" value="100"/>
       <property name="position-locked" type="bool" value="true"/>
-      <property name="size" type="uint" value="30"/>
+      <property name="size" type="uint" value="26"/>
       <property name="icon-size" type="uint" value="16"/>
+      <property name="background-style" type="uint" value="1"/>
+      <property name="background-rgba" type="array">
+        <value type="double" value="0.08"/><value type="double" value="0.08"/>
+        <value type="double" value="0.10"/><value type="double" value="0.72"/>
+      </property>
       <property name="plugin-ids" type="array">
         <value type="int" value="1"/><value type="int" value="2"/><value type="int" value="3"/>
-        <value type="int" value="4"/><value type="int" value="5"/><value type="int" value="6"/>
+        <value type="int" value="4"/><value type="int" value="5"/>
       </property>
     </property>
   </property>
   <property name="plugins" type="empty">
     <property name="plugin-1" type="string" value="whiskermenu">
+      <property name="button-icon" type="string" value="view-app-grid-symbolic"/>
       <property name="show-button-title" type="bool" value="false"/>
+      <property name="menu-width" type="int" value="500"/>
+      <property name="menu-height" type="int" value="540"/>
+      <property name="menu-opacity" type="int" value="96"/>
       <property name="launcher-show-description" type="bool" value="false"/>
+      <property name="category-icon-size" type="int" value="0"/>
+      <property name="item-icon-size" type="int" value="1"/>
+      <property name="profile-shape" type="int" value="2"/>
+      <property name="position-categories-alternate" type="bool" value="true"/>
       <property name="show-command-lockscreen" type="bool" value="false"/>
       <property name="show-command-switchuser" type="bool" value="false"/>
+      <property name="show-command-menueditor" type="bool" value="false"/>
+      <property name="show-command-shutdown" type="bool" value="false"/>
+      <property name="show-command-restart" type="bool" value="false"/>
+      <property name="show-command-suspend" type="bool" value="false"/>
+      <property name="show-command-hibernate" type="bool" value="false"/>
       <property name="favorites" type="array">
-$(favorites_xml xfce4-terminal.desktop thunar.desktop '*mousepad.desktop' '*taskmanager.desktop' xfce-settings-manager.desktop)      </property>
+$(favorites_xml xfce4-terminal.desktop thunar.desktop '*mousepad.desktop' '*ristretto.desktop' '*taskmanager.desktop' xfce-settings-manager.desktop)      </property>
     </property>
-    <property name="plugin-2" type="string" value="tasklist">
-      <property name="flat-buttons" type="bool" value="true"/>
-      <property name="show-handle" type="bool" value="false"/>
-    </property>
-    <property name="plugin-3" type="string" value="separator">
+    <property name="plugin-2" type="string" value="separator">
       <property name="expand" type="bool" value="true"/><property name="style" type="uint" value="0"/>
     </property>
-    <property name="plugin-4" type="string" value="systray"/>
-    <property name="plugin-5" type="string" value="clock">
-      <property name="mode" type="uint" value="2"/>
+    <property name="plugin-3" type="string" value="systray">
+      <property name="square-icons" type="bool" value="true"/>
     </property>
-    <property name="plugin-6" type="string" value="actions"/>
+    <property name="plugin-4" type="string" value="clock">
+      <property name="mode" type="uint" value="2"/>
+      <property name="digital-layout" type="uint" value="3"/>
+      <property name="digital-time-format" type="string" value="%a %d %b  %H:%M"/>
+    </property>
+    <property name="plugin-5" type="string" value="actions">
+      <property name="appearance" type="uint" value="0"/>
+      <property name="items" type="array">
+        <value type="string" value="-lock-screen"/><value type="string" value="-switch-user"/>
+        <value type="string" value="-separator"/><value type="string" value="-suspend"/>
+        <value type="string" value="-hibernate"/><value type="string" value="-hybrid-sleep"/>
+        <value type="string" value="-separator"/><value type="string" value="-shutdown"/>
+        <value type="string" value="-restart"/><value type="string" value="-separator"/>
+        <value type="string" value="+logout"/><value type="string" value="-logout-dialog"/>
+      </property>
+    </property>
   </property>
 </channel>
-EOF
+PANEL
 
-  cat > "$XF/xfce4-terminal.xml" <<'EOF'
+  cat > "$XF/xfce4-terminal.xml" <<'TERM'
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="xfce4-terminal" version="1.0">
   <property name="font-use-system" type="bool" value="false"/>
   <property name="font-name" type="string" value="JetBrains Mono 11"/>
+  <property name="color-use-theme" type="bool" value="false"/>
+  <property name="color-foreground" type="string" value="#e6e6ef"/>
+  <property name="color-background" type="string" value="#16161e"/>
+  <property name="color-cursor" type="string" value="#a9b1ff"/>
+  <property name="color-palette" type="string" value="#2a2a37;#ff6b81;#7ee0a1;#ffd479;#7aa2f7;#c3a6ff;#7dd3e8;#d6d6e0;#4a4a5a;#ff8fa1;#9cf0bb;#ffe199;#9bb8ff;#d6c2ff;#9fe3f0;#ffffff"/>
+  <property name="background-mode" type="string" value="TERMINAL_BACKGROUND_TRANSPARENT"/>
+  <property name="background-darkness" type="double" value="0.94"/>
   <property name="misc-menubar-default" type="bool" value="false"/>
+  <property name="misc-cursor-shape" type="string" value="TERMINAL_CURSOR_SHAPE_IBEAM"/>
   <property name="scrolling-bar" type="string" value="TERMINAL_SCROLLBAR_NONE"/>
 </channel>
-EOF
+TERM
+  cat > "$XF/xfce4-desktop.xml" <<'DESK'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-desktop" version="1.0">
+  <property name="desktop-icons" type="empty"><property name="style" type="int" value="0"/></property>
+</channel>
+DESK
 
-  # Raccourcis en Alt (la touche Windows reste à Windows en mode fenêtre)
-  local fr; fr=$(mktemp)
-  cat > "$fr" <<'EOF'
-#!/usr/bin/env bash
-K=xfce4-keyboard-shortcuts
-xfconf-query -c $K -p '/commands/custom/<Alt>Return' -n -t string -s 'xfce4-terminal'
-xfconf-query -c $K -p '/commands/custom/<Alt>space'  -n -t string -s 'xfce4-popup-whiskermenu'
-xfconf-query -c $K -p '/commands/custom/<Alt>e'      -n -t string -s 'thunar'
-EOF
-  on_first_session shortcuts "$fr"; rm -f "$fr"
+  # Menus arrondis et discrets
+  cp "$WSLD_ROOT/linux/base/gtk.css" "$CFG/gtk-3.0/gtk.css"; managed "$CFG/gtk-3.0/gtk.css"
+
+  # Effets : coins arrondis, ombres douces
+  mkdir -p "$CFG/picom"; cp "$WSLD_ROOT/linux/base/picom.conf" "$CFG/picom/picom.conf"; managed "$CFG/picom"
+  autostart picom "picom --config $CFG/picom/picom.conf"
+
+  # Dock centré en bas
+  mkdir -p "$CFG/plank/dock1/launchers"; rm -f "$CFG/plank/dock1/launchers/"*.dockitem; managed "$CFG/plank"
+  local f pat
+  for pat in thunar.desktop xfce4-terminal.desktop '*mousepad.desktop' '*ristretto.desktop' '*taskmanager.desktop' xfce-settings-manager.desktop; do
+    f=$(ls /usr/share/applications/$pat 2>/dev/null | head -1)
+    if [ -n "$f" ]; then printf '[PlankDockItemPreferences]\nLauncher=file://%s\n' "$f" > "$CFG/plank/dock1/launchers/$(basename "$f" .desktop).dockitem"; fi
+  done
+  autostart plank 'sh -c "sleep 2; plank"'
+
+  # Fond d'écran
+  mkdir -p "$CFG/wallpapers/wsl-desktop"; cp "$WSLD_ROOT/assets/wallpapers/"* "$CFG/wallpapers/wsl-desktop/"; managed "$CFG/wallpapers/wsl-desktop"
+  set_wallpaper "$CFG/wallpapers/wsl-desktop/wsl-dark.jpg"
+
+  # À la 1re ouverture du bureau : fond d'écran, dock, raccourcis en Alt
+  on_first_session desktop "$WSLD_ROOT/linux/base/firstrun.sh"
 }
 
 # --- Cycle de vie d'un rice ---------------------------------------------------------
