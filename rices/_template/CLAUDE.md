@@ -28,6 +28,10 @@ and `rice reset` act on the user's live desktop: never run them yourself — ask
 in a terminal *inside* the WSL Desktop window (they refuse to run elsewhere). You may run
 `rice check <id>`, `rice info <id>`, `rice log`, `eww logs` and read files.
 
+If you work in a Windows copy of the rice (Claude Desktop cannot open `\\wsl…` folders), the user runs
+`rice apply <id> --from <that folder>` once, then `rice dev <id> --from <that folder>`: your saves
+are copied into WSL within a second and shown live.
+
 Loop: the user runs `rice apply <id>` once, then keeps `rice dev <id>` running: every file you save
 shows at once (rice.toml, assets/eww, wallpapers, CSS, picom). Ask what they see (or for a
 screenshot) → adjust. Work in small steps. When it looks right, the user runs `rice shot <id>`;

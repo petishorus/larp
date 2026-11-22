@@ -7,6 +7,8 @@
 #    *.css       GTK CSS reloaded               picom.conf         effects restarted
 #    apply.sh    not re-run live: "rice apply <name>" when you are done
 #  Ctrl+C to stop. Changes made live are those "rice apply" makes; apply once at the end.
+#  WSLD_DEV_FROM=<folder> (rice dev <name> --from <folder>): the rice is edited there (e.g. a Windows
+#  folder an AI assistant works in) and copied into the rice folder every second.
 # =============================================================================
 set -uo pipefail
 D="$1"
@@ -66,6 +68,12 @@ reload_gtk() {   # GTK reads CSS on theme change: switch away and back
   xq xsettings /Net/ThemeName string Adwaita; sleep 0.3; xq xsettings /Net/ThemeName string "$t"
 }
 
+if [ -n "${WSLD_DEV_FROM:-}" ]; then
+  # Windows folders send no inotify events: poll and copy what changed (cp -u), which triggers them here
+  ( while sleep 1; do cp -ru "$WSLD_DEV_FROM/." "$D/" 2>/dev/null; done ) &
+  SYNC=$!; trap 'kill $SYNC 2>/dev/null' EXIT
+  c "Copying $WSLD_DEV_FROM -> $D every second"
+fi
 c "Live mode on $D — save files to see the result. Ctrl+C to stop."
 EWW_OPEN=""
 apply_toml
