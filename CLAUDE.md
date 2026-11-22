@@ -6,7 +6,9 @@ are new rices: read the rice section first.
 
 ## Making a rice (the usual task)
 
-Full reference: `docs/RICES.md`. Template: `rices/_template/`. Complete example: `rices/hacker/`.
+Full reference: `docs/RICES.md`. Template: `rices/_template/`. Examples: `rices/hacker/` (XFCE
+panel, theme build, terminal), `rices/command-center/` (eww dashboard + bar, the reference for
+"unixporn"-style rices).
 
 A rice is a folder `rices/<id>/` (in this repo) or `~/.config/wsl-desktop/rices/<id>/` (personal):
 
@@ -36,6 +38,10 @@ Rules (enforced by `python3 linux/ricekit.py check rices/<id>` and the CI):
 - Available in `apply.sh`: `apt_install`, `write_xsettings`, `write_xfwm`, `set_wallpaper`,
   `autostart`, `on_first_session`, `shell_rc`, `set_session`, `managed`, `say`, `warn`, and
   `$HERE`, `$RICE_DATA`, `$CFG`, `$XF`, `$BIN`, `$STATE`, `$SCALE` (see `linux/lib.sh`).
+- Widgets: `requires = ["eww"]` + `[eww] open = [...]`, config in `assets/eww/` (eww 0.6, X11:
+  windows use `:windowtype`, `:stacking`, `:reserve (struts …)`; data via `defpoll` scripts in
+  `assets/eww/scripts/`, referenced as `~/.config/eww/scripts/…`). Other components: see
+  `linux/components/README.md`. Wayland-only tools (Hyprland, Quickshell, waybar) do not work here.
 - Design: dark/light consistency between GTK theme, terminal palette, `[window]` bar colors and
   wallpaper; readable contrast; works at 100 % and 200 % scaling (`$SCALE`).
 
@@ -43,6 +49,7 @@ Workflow:
 ```bash
 rice new <id>                      # personal rice from the template
 rice apply <id>                    # try it (inside the desktop: it closes and reopens)
+rice dev <id>                      # then live mode: every saved file is shown at once
 rice log                           # what the last apply did / errors
 rice shot <id>                     # preview, with the rice applied
 rice check <id>                    # must print [ok]
@@ -50,7 +57,8 @@ rice check <id>                    # must print [ok]
 cp -r ~/.config/wsl-desktop/rices/<id> rices/ && rm -f rices/<id>/.source rices/<id>/CLAUDE.md
 python3 linux/ricekit.py check rices/<id> && python3 linux/ricekit.py gallery
 ```
-You cannot see the desktop: ask the user to run `rice apply` and send a screenshot, then iterate.
+You cannot see the desktop: ask the user to keep `rice dev <id>` running and send screenshots,
+then iterate. `eww logs` shows widget errors.
 
 ## Changing WSL Desktop itself
 

@@ -11,6 +11,7 @@
 #    rice remove <name>        delete an installed rice
 #    rice new <name>           create your own rice (~/.config/wsl-desktop/rices/<name>)
 #    rice edit <name>          open its folder (VS Code if installed, else the file manager)
+#    rice dev <name>           live mode: every saved change is shown at once (inside the desktop)
 #    rice shot <name>          take its preview (run inside the desktop, rice applied)
 #    rice check <name|folder>  check a rice before sharing it
 #    rice log                  output of the last apply/reset
@@ -56,13 +57,19 @@ list() {
 # Format v2: settings from rice.toml, then the optional apply.sh (sourced, same helpers)
 apply_v2() {
   local d="$1" R_ID R_NAME R_GTK R_ICONS R_CURSOR R_FONT R_MONO R_TITLE_FONT R_WORKSPACES R_BUTTONS \
-        R_WALLPAPER R_WP_INTERVAL R_HAS_DOWNLOADS R_APT
+        R_WALLPAPER R_WP_INTERVAL R_HAS_DOWNLOADS R_APT R_REQUIRES R_EWW_OPEN
   eval "$(python3 "$KIT" env "$d")" || die "rice.toml could not be read (run: rice check $d)"
   rice_begin "$R_ID"
   local RD="$CFG/wsl-desktop/rice-data/$R_ID"     # the rice's files, removed on reset / next rice
   rm -rf "$RD"; mkdir -p "$RD"; managed "$RD"
   [ -d "$d/assets" ] && cp -r "$d/assets" "$RD/"
   if [ ${#R_APT[@]} -gt 0 ]; then say "Packages: ${R_APT[*]}"; apt_install --no-install-recommends "${R_APT[@]}" || warn "Some packages failed."; fi
+  local c
+  for c in "${R_REQUIRES[@]}"; do
+    say "Component: $c"
+    # shellcheck disable=SC1090
+    . "$WSLD_ROOT/linux/components/$c.sh" && component_install || warn "Component $c could not be installed."
+  done
   if [ -n "$R_HAS_DOWNLOADS" ]; then say "Downloads"; python3 "$KIT" fetch "$d" "$RD" || die "Download failed."; fi
   local gtk icons font mono
   gtk=$(base_gtk_theme)
@@ -77,6 +84,11 @@ apply_v2() {
   [ -n "$R_CURSOR" ] && sed -i "s|<property name=\"Gtk\" type=\"empty\">|&\n    <property name=\"CursorThemeName\" type=\"string\" value=\"$R_CURSOR\"/>|" "$XF/xsettings.xml"
   if [ -n "$R_WALLPAPER" ]; then say "Wallpaper"; set_wallpaper "$RD/$R_WALLPAPER" "$R_WP_INTERVAL"; fi
   python3 "$KIT" write "$d" "$STATE" "$XF" | while read -r f; do managed "$f"; done
+  if [ -n "$R_EWW_OPEN" ]; then
+    # Linked (not copied): edits in the rice folder are live with "rice dev"
+    rm -rf "$CFG/eww"; ln -sfn "$(cd "$d" && pwd)/assets/eww" "$CFG/eww"; managed "$CFG/eww"
+    autostart eww "sh -c 'sleep 3; $BIN/eww daemon; sleep 1; $BIN/eww open-many $R_EWW_OPEN'"
+  fi
   if [ -f "$d/apply.sh" ]; then
     say "Rice script"
     # shellcheck disable=SC1091
@@ -139,6 +151,10 @@ case "${1:-help}" in
     if command -v code >/dev/null; then code "$d"
     elif [ -n "${DISPLAY:-}" ]; then xdg-open "$d" >/dev/null 2>&1 &
     fi ;;
+  dev)
+    [ -n "${2:-}" ] || { echo "Usage: rice dev <name>"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    exec bash "$WSLD_ROOT/linux/rice-dev.sh" "$d" ;;
   shot)
     [ -n "${2:-}" ] || { echo "Usage: rice shot <name>"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
@@ -148,5 +164,5 @@ case "${1:-help}" in
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
     python3 "$KIT" check "$d" ;;
   log) cat "$LOG" 2>/dev/null || echo "No log yet." ;;
-  *) sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '3,18p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

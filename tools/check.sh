@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pre-commit checks: shell syntax, PowerShell encoding (exactly one UTF-8 BOM, CRLF), rices, README gallery.
 set -u; cd "$(dirname "$0")/.."; ok=1
-for f in linux/*.sh linux/rice linux/base/*.sh rices/*/apply.sh rices/*/*.sh; do bash -n "$f" || { echo "syntax: $f"; ok=0; }; done
+for f in linux/*.sh linux/rice linux/base/*.sh linux/components/*.sh rices/*/apply.sh rices/*/*.sh; do bash -n "$f" || { echo "syntax: $f"; ok=0; }; done
 for f in windows/*.ps1; do
   python3 - "$f" <<'PY' || ok=0
 import sys; b=open(sys.argv[1],'rb').read()

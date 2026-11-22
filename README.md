@@ -142,6 +142,7 @@ A *rice* is a complete look for the desktop: theme, icons, fonts, wallpapers, ba
 | Preview | Rice |
 |---|---|
 | <img src="rices/base/preview.jpg" width="360" alt="Base"> | **Base**<br>The clean macOS-like default look: slim top bar, centered dock, dark WhiteSur theme<br><sub>by WSL Desktop · MIT</sub><br>default look |
+| <img src="rices/command-center/preview.jpg" width="360" alt="Command Center"> | **Command Center**<br>Red tactical dashboard: giant clock, live telemetry, launch cards, system terminal (eww widgets)<br><sub>by petishorus · MIT</sub><br><code>rice apply command-center</code> |
 | <img src="rices/hacker/preview.jpg" width="360" alt="Hacker"> | **Hacker**<br>Black and neon green, Kali-style bar, glowing terminal, rotating matrix wallpapers<br><sub>by petishorus · MIT</sub><br><code>rice apply hacker</code> |
 <!-- gallery:end -->
 
@@ -155,6 +156,7 @@ A *rice* is a complete look for the desktop: theme, icons, fonts, wallpapers, ba
 | `rice update <name>` / `rice remove <name>` | Update / delete an installed rice |
 | `rice new <name>` | Start your own rice |
 | `rice edit <name>` | Open its folder (VS Code, or the file manager) |
+| `rice dev <name>` | Live mode: every saved change shows at once, no restart |
 | `rice shot <name>` | Take its preview image (inside the desktop) |
 | `rice check <name>` | Check it before sharing |
 | `rice log` | Output of the last apply / reset |
@@ -163,7 +165,7 @@ Run them in a terminal inside the desktop: the rice is applied, then the desktop
 
 **Install someone's rice:** `rice install their-name/their-repo`. It is checked, then you see what it installs (packages, downloads, script) and confirm. Only install rices from people you trust.
 
-**Make your own:** `rice new my-rice`, edit its `rice.toml` (colors, theme, wallpaper…), `rice apply my-rice`, repeat. Everything is explained in **[docs/RICES.md](docs/RICES.md)**.
+**Make your own:** `rice new my-rice`, `rice apply my-rice`, then `rice dev my-rice` and edit its `rice.toml` (colors, theme, wallpaper…): each save shows at once. Widgets (dashboards, bars, gauges) with eww, tiling window managers and more are available as components — see `rices/command-center` for a full example. Everything is explained in **[docs/RICES.md](docs/RICES.md)**.
 
 **With an AI assistant:** each new rice folder contains a `CLAUDE.md` that tells Claude (or any coding assistant) the format, the rules and the test loop: open the assistant in that folder (`rice edit my-rice`) and describe the look you want. In a clone of this repository, Claude Code also has a `/new-rice <id> <description>` command.
 
@@ -208,12 +210,15 @@ wsl-desktop-larp/
 │   ├── base/            default look files (effects, menus, first session)
 │   ├── rice             the `rice` command
 │   ├── ricekit.py       rice.toml: checks, install, downloads, gallery
+│   ├── rice-dev.sh      live mode (rice dev)
+│   ├── components/      software a rice can require (eww, bspwm, polybar, rofi…)
 │   ├── wsld-frame.py    the desktop window (title bar, move, resize, full screen)
 │   └── xephyr-session.sh  starts the desktop inside that window (WSLg)
 ├── rices/
 │   ├── _template/       template used by `rice new`
 │   ├── base/            gallery entry of the default look
-│   └── hacker/          complete example rice (rice.toml + apply.sh)
+│   ├── hacker/          example: XFCE panel, theme, terminal (rice.toml + apply.sh)
+│   └── command-center/  example: eww dashboard and bar
 ├── tools/check.sh       pre-commit checks
 ├── assets/              icon + default wallpaper
 ├── docs/                RICES.md (rice guide) + README images

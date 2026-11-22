@@ -1,0 +1,54 @@
+schema      = 2
+id          = "command-center"
+name        = "Command Center"
+version     = "1.0.0"
+author      = "petishorus"
+description = "Red tactical dashboard: giant clock, live telemetry, launch cards, system terminal (eww widgets)"
+license     = "MIT"
+tags        = ["dark", "red", "dashboard", "eww", "showcase"]
+homepage    = "https://github.com/petishorus/wsl-desktop-larp"
+
+# Showcase of what a rice can do: the whole interface is eww widgets (assets/eww/).
+# Edit live: rice dev command-center — then save eww.yuck / eww.scss / this file.
+requires = ["eww"]
+
+[eww]
+open = ["bar", "dash"]          # windows defined in assets/eww/eww.yuck
+
+[look]
+icon_theme = "Papirus-Dark"
+font       = "Inter 10"
+mono_font  = "JetBrains Mono 10"
+title_font = "Inter Bold 9"
+workspaces = ["01", "02", "03", "04"]
+
+[wallpaper]
+path = "assets/wallpapers/command-center.jpg"
+
+[window]
+bar    = "#120507"
+text   = "#f3e7e5"
+accent = "#ff7a45"
+
+[terminal]
+font       = "JetBrains Mono 11"
+foreground = "#f3e7e5"
+background = "#120507"
+cursor     = "#ff7a45"
+opacity    = 0.9
+palette    = ["#2a0f12", "#ff4b3e", "#8bd17c", "#ffb45e", "#ff7a45", "#c77dff", "#ff9e8a", "#e6d6d3",
+              "#5a2a2e", "#ff6b5e", "#a6e39a", "#ffd08a", "#ff9a6a", "#d9a3ff", "#ffc0b2", "#ffffff"]
+
+[packages]
+apt = ["wmctrl"]                # workspace buttons of the bar
+
+[[credits]]
+what    = "Wallpaper command-center.jpg (generated)"
+author  = "petishorus"
+license = "MIT"
+
+[[credits]]
+what    = "eww widgets toolkit"
+author  = "elkowar and contributors"
+license = "MIT"
+source  = "https://github.com/elkowar/eww"

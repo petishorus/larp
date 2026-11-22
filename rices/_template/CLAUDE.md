@@ -18,6 +18,11 @@ Complete example: `~/.local/share/wsl-desktop/rices/hacker/`. Helpers: `~/.local
 - Installed themes: `ls /usr/share/themes ~/.themes`; icons: `ls /usr/share/icons`;
   fonts: `fc-list : family | sort -u`.
 
-Loop: edit → `rice apply <id>` (the desktop closes and reopens) → user sends a screenshot →
-adjust. `rice log` shows errors. When it looks right: `rice shot <id>` (inside the desktop), then
+Widgets (bars, dashboards, gauges): `requires = ["eww"]`, `[eww] open = ["bar", …]`, config in
+`assets/eww/` (eww 0.6, X11) — model: `~/.local/share/wsl-desktop/rices/command-center/`. Other
+components: eww, bspwm, i3, polybar, rofi, dunst, conky, feh. No Wayland tools (Hyprland, Quickshell).
+
+Loop: `rice apply <id>` once, then `rice dev <id>` stays running: every saved file shows at once
+(rice.toml, assets/eww, wallpapers, CSS, picom). The user sends screenshots → adjust. `eww logs`
+for widget errors. `rice log` shows errors. When it looks right: `rice shot <id>` (inside the desktop), then
 `rice check <id>` must print `[ok]`. To share: see `~/.local/share/wsl-desktop/CONTRIBUTING.md`.

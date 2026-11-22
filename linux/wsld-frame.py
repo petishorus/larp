@@ -35,15 +35,9 @@ BAR, EDGE = 32, 5                      # logical px
 GEOFILE = os.path.expanduser("~/.config/wsl-desktop/window.geometry")
 GLib.set_prgname("wsl-desktop")      # WM_CLASS: WSLg takes the taskbar icon from wsl-desktop.desktop
 
-# Colors of the title bar: from the active rice (rice.toml [window] -> frame.conf), else neutral dark
-COLORS = {"bar": "#0d1117", "text": "#c9d1d9", "accent": "#58a6ff"}
-try:
-    for line in open(os.path.expanduser("~/.config/wsl-desktop/frame.conf")):
-        k, _, v = line.strip().partition("=")
-        if k in COLORS and len(v) == 7 and v.startswith("#"):
-            COLORS[k] = v
-except OSError:
-    pass
+# Colors of the title bar: from the active rice (rice.toml [window] -> frame.conf), else neutral dark.
+# Re-read when the file changes ("rice dev" shows color edits live).
+FRAMECONF = os.path.expanduser("~/.config/wsl-desktop/frame.conf")
 
 
 def mix(c1, c2, t):
@@ -51,9 +45,18 @@ def mix(c1, c2, t):
     return "#%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
 
-C = dict(COLORS, hover=mix(COLORS["bar"], COLORS["text"], 0.12), line=mix(COLORS["bar"], COLORS["text"], 0.08),
-         edge=mix(COLORS["bar"], COLORS["accent"], 0.35))
-CSS = """
+def build_css():
+    col = {"bar": "#0d1117", "text": "#c9d1d9", "accent": "#58a6ff"}
+    try:
+        for line in open(FRAMECONF):
+            k, _, v = line.strip().partition("=")
+            if k in col and len(v) == 7 and v.startswith("#"):
+                col[k] = v
+    except OSError:
+        pass
+    c = dict(col, hover=mix(col["bar"], col["text"], 0.12), line=mix(col["bar"], col["text"], 0.08),
+             edge=mix(col["bar"], col["accent"], 0.35))
+    return """
 window, .wsld-frame {{ background: {bar}; }}
 .wsld-bar {{ background: {bar}; border-bottom: 1px solid {line}; }}
 .wsld-title {{ color: {text}; font: 10pt "Segoe UI", "Inter", "Noto Sans", sans-serif; }}
@@ -64,7 +67,14 @@ window, .wsld-frame {{ background: {bar}; }}
 .wsld-pill {{ background: {bar}; color: {text}; border: 1px solid {edge};
              border-radius: 18px; padding: 6px 16px; box-shadow: none; font: 10pt sans-serif; }}
 .wsld-pill:hover {{ background: {hover}; }}
-""".format(**C).encode()
+""".format(**c).encode()
+
+
+def frameconf_mtime():
+    try:
+        return os.path.getmtime(FRAMECONF)
+    except OSError:
+        return 0
 
 
 class Frame(Gtk.Window):
@@ -78,8 +88,10 @@ class Frame(Gtk.Window):
             self.set_visual(sysvis)
         if os.path.exists(ICON):
             self.set_icon_from_file(ICON)
-        prov = Gtk.CssProvider(); prov.load_from_data(CSS)
-        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, 800)
+        self.css = Gtk.CssProvider(); self.css.load_from_data(build_css())
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), self.css, 800)
+        self.css_mtime = frameconf_mtime()
+        GLib.timeout_add(1500, self.watch_colors)
         self.scale = self.get_scale_factor()
         w, h = (int(v) for v in args.size.split("x"))
         # Fits the screen's work area (the Windows taskbar stays visible)
@@ -156,6 +168,13 @@ class Frame(Gtk.Window):
         GLib.timeout_add(150, self.watch_top)
         if args.full:
             self.fullscreen()
+
+    def watch_colors(self):
+        m = frameconf_mtime()
+        if m != self.css_mtime:
+            self.css_mtime = m
+            self.css.load_from_data(build_css())
+        return True
 
     def button(self, icon, cb, extra=None):
         b = Gtk.Button.new_from_icon_name(icon, Gtk.IconSize.MENU)

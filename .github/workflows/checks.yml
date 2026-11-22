@@ -15,7 +15,7 @@ jobs:
       - name: ShellCheck (errors only)
         run: |
           sudo apt-get install -y shellcheck >/dev/null
-          shellcheck -S error -e SC1091 linux/*.sh linux/rice linux/base/*.sh rices/*/*.sh
+          shellcheck -S error -e SC1091 linux/*.sh linux/rice linux/base/*.sh linux/components/*.sh rices/*/*.sh rices/*/assets/eww/scripts/*.sh
       - name: Default look generates valid XFCE settings
         run: |
           export HOME="$RUNNER_TEMP/home" WSLD_ROOT="$PWD"; mkdir -p "$HOME"
