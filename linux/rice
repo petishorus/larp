@@ -13,6 +13,7 @@
 #    rice edit <name>          open its folder (VS Code if installed, else the file manager)
 #    rice dev <name> [--from <folder>]  live mode: every saved change is shown at once (inside the
 #                              desktop); --from: edit the rice in a Windows folder, it is copied here live
+#    rice export <name> <folder>  copy your rice to a folder of its own (a clone of your GitHub repo)
 #    rice shot <name>          take its preview (run inside the desktop, rice applied)
 #    rice check <name|folder>  check a rice before sharing it
 #    rice log                  output of the last apply/reset
@@ -48,7 +49,9 @@ copy_from() { # copy_from <name> <folder>
   case "$from" in [A-Za-z]:\\*|[A-Za-z]:/*) from=$(wslpath -u "$from") ;; esac
   [ -f "$from/rice.toml" ] || { echo "No rice.toml in $from" >&2; return 1; }
   [[ "$1" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || { echo "Name: lowercase letters, digits and '-'" >&2; return 1; }
-  mkdir -p "$USER_RICES/$1"; cp -ru "$from/." "$USER_RICES/$1/"; echo "$from"
+  mkdir -p "$USER_RICES/$1"; cp -ru "$from/." "$USER_RICES/$1/"
+  echo "$from" > "$USER_RICES/$1/.from"   # rice shot copies the preview back there
+  echo "$from"
 }
 
 field() { # field <rice dir> <key>  (top-level string from rice.toml)
@@ -188,15 +191,23 @@ case "${1:-help}" in
     fi
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
     WSLD_DEV_FROM="$from" exec bash "$WSLD_ROOT/linux/rice-dev.sh" "$d" ;;
+  export)
+    [ -n "${2:-}" ] && [ -n "${3:-}" ] || { echo "Usage: rice export <name> <folder>   (e.g. /mnt/c/Users/you/rices/<name>)"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    dst=$3; case "$dst" in [A-Za-z]:\\*|[A-Za-z]:/*) dst=$(wslpath -u "$dst") ;; esac
+    python3 "$KIT" export "$d" "$dst" ;;
   shot)
     [ -n "${2:-}" ] || { echo "Usage: rice shot <name>"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
     need_desktop shot
-    python3 "$KIT" shot "$d" ;;
+    python3 "$KIT" shot "$d" || exit 1
+    if [ -f "$d/.from" ] && [ -d "$(cat "$d/.from")" ]; then
+      cp "$d/preview.jpg" "$(cat "$d/.from")/" && echo "Also copied to $(cat "$d/.from")/preview.jpg"
+    fi ;;
   check)
     [ -n "${2:-}" ] || { echo "Usage: rice check <name|folder>"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
     python3 "$KIT" check "$d" ;;
   log) cat "$LOG" 2>/dev/null || echo "No log yet." ;;
-  *) sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '3,20p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac
