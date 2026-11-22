@@ -93,6 +93,7 @@ The desktop shares everything with your usual WSL: same files, same tools, same 
 | `-Rice hacker` | Apply a rice right away |
 | `-Distro <name>` | Use an existing WSL distribution instead of the dedicated one (must be Ubuntu 24.04) |
 | `-Width 1920 -Height 1080` | Force the window size |
+| `-Fullscreen` / `-Windowed` | Open the desktop full screen or in a window by default (remembered) |
 | `-Quick` | Skip package installation (used for updates and testing) |
 
 **Your existing WSL distros are never modified.** WSL Desktop creates its own dedicated instance, `WSL-Desktop` (Ubuntu 24.04), next to them. Re-running the installer detects that instance and your previous settings and reuses them. If another distro is running its own Remote Desktop server (which would block port 3390), the installer asks before touching it.
@@ -119,7 +120,9 @@ Downloaded the ZIP instead of cloning? Download the new ZIP and run `.\windows\i
 
 > The desktop runs in a window, so Windows keeps the ⊞ key for itself. That's why shortcuts use `Alt`.
 
-Closing the window is enough — WSL is released automatically.
+**Window or full screen:** press `Ctrl` + `Alt` + `Break` at any time to switch. The Start menu also has **WSL Desktop (Full screen)** and **WSL Desktop (Window)**; the default is set with `install.ps1 -Fullscreen` or `-Windowed`.
+
+The window is titled **WSL Desktop** with its own icon. Closing it is enough — WSL is released automatically. When you apply a rice from inside the desktop, it closes and **reopens by itself** with the new look.
 
 ## Rices
 
@@ -132,8 +135,9 @@ A *rice* is a complete look for the desktop. Run these in any Linux terminal (in
 | `rice reset` | Back to the default look |
 | `rice current` | Show the active rice |
 | `rice new <name>` | Create your own rice from the template, in `~/.config/wsl-desktop/rices/<name>` |
+| `rice log` | Show the output of the last apply / reset |
 
-The desktop session is closed while a rice is applied; reopen it with the icon afterwards. Applying a rice always starts from the default look, so you can switch between rices without leftovers.
+Run from inside the desktop, the rice is applied, then the desktop closes and reopens with the new look. Run from Windows Terminal, the desktop is closed first; reopen it with the icon afterwards. Applying a rice always starts from the default look, so you can switch between rices without leftovers.
 
 ### Make your own rice
 
@@ -230,7 +234,7 @@ WSL Desktop icon ─► launch.ps1 ─► starts Ubuntu (WSL) and keeps it runni
 | Black screen, or the window closes right away | Check `cat ~/.xsession` (3 lines, the first starts with `unset`) and `tail -40 ~/.xsession-errors`. Re-running `install.ps1` repairs it. |
 | xrdp login screen instead of the desktop | Saved login missing: run `cmdkey /generic:TERMSRV/localhost /user:<linux_user> /pass` in PowerShell. |
 | Everything too small or too big | Re-run `install.ps1` after changing Windows scaling, or edit `~/.config/wsl-desktop/display.conf` (`SCALE=1` or `2`) then re-apply your rice. |
-| A rice looks broken | `rice reset`, then apply it again. |
+| A rice did not apply / looks broken | Check `rice log`, then `rice reset` and apply it again. |
 | Want to remove everything | Run `uninstall.ps1`, then `wsl --unregister WSL-Desktop` (deletes the dedicated instance only). |
 | `Unknown key … in .wslconfig` warning | Comes from your own `%USERPROFILE%\.wslconfig`; harmless. |
 

@@ -12,6 +12,7 @@
      -Distro <nom>          distribution WSL à utiliser (sinon : instance dédiée « WSL-Desktop »)
      -Rice <nom>            appliquer ce rice (sinon : le rice actif est conservé)
      -Width / -Height       taille de la fenêtre (sinon : conservée, ou ~85 % de l'écran)
+     -Fullscreen / -Windowed  ouvrir le bureau en plein écran ou en fenêtre (conservé ensuite)
 =============================================================================
 #>
 param(
@@ -19,7 +20,9 @@ param(
   [string]$Rice   = "",
   [int]$Width  = 0,
   [int]$Height = 0,
-  [switch]$Quick
+  [switch]$Quick,
+  [switch]$Fullscreen,
+  [switch]$Windowed
 )
 $ErrorActionPreference = "Continue"
 $Root    = Split-Path -Parent $PSScriptRoot
@@ -172,19 +175,26 @@ Remove-Item (Join-Path $env:LOCALAPPDATA "UbuntuDesktop"), (Join-Path $env:LOCAL
 New-Item $AppDir -ItemType Directory -Force | Out-Null
 Copy-Item (Join-Path $Root "assets\wsl-desktop.ico") $AppDir -Force
 Copy-Item (Join-Path $Root "windows\launch.ps1")     $AppDir -Force
-[ordered]@{ Distro = $Distro; Port = $Port; Width = $Width; Height = $Height; Version = $Version; Source = $Root } |
+$full = ($prev -and $prev.Fullscreen -eq $true)
+if ($Fullscreen) { $full = $true }
+if ($Windowed)   { $full = $false }
+[ordered]@{ Distro = $Distro; Port = $Port; Width = $Width; Height = $Height; Fullscreen = $full; Version = $Version; Source = $Root } |
   ConvertTo-Json | Set-Content $CfgFile -Encoding UTF8
 
 $wsh = New-Object -ComObject WScript.Shell
-foreach ($d in @($desk, $start)) {
-  $lnk = $wsh.CreateShortcut((Join-Path $d "WSL Desktop.lnk"))
+function New-Shortcut([string]$path, [string]$extra, [string]$desc) {
+  $lnk = $wsh.CreateShortcut($path)
   $lnk.TargetPath       = "$env:windir\System32\WindowsPowerShell\v1.0\powershell.exe"
-  $lnk.Arguments        = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$AppDir\launch.ps1`""
+  $lnk.Arguments        = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$AppDir\launch.ps1`" $extra"
   $lnk.IconLocation     = "$AppDir\wsl-desktop.ico"
   $lnk.WorkingDirectory = $AppDir
-  $lnk.Description      = "Bureau Linux (WSL)"
+  $lnk.Description      = $desc
   $lnk.Save()
 }
+foreach ($d in @($desk, $start)) { New-Shortcut (Join-Path $d "WSL Desktop.lnk") "" "Linux desktop (WSL)" }
+New-Shortcut (Join-Path $start "WSL Desktop (Full screen).lnk") "-Fullscreen" "Linux desktop (WSL), full screen"
+New-Shortcut (Join-Path $start "WSL Desktop (Window).lnk")      "-Windowed"   "Linux desktop (WSL), in a window"
+& "$env:windir\System32\ie4uinit.exe" -show 2>$null   # refresh Windows' icon cache
 
 # --- 8. Connexion automatique (seulement si absente) -----------------------------------------------
 $cred = (& cmdkey.exe /list:TERMSRV/localhost) -join "`n"

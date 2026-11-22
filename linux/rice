@@ -6,11 +6,13 @@
 #    rice reset           back to the default look
 #    rice current         show the active rice
 #    rice new <name>      create your own rice from the template (~/.config/wsl-desktop/rices/<name>)
+#    rice log             show the output of the last apply/reset
 #  The desktop session is closed while applying: reopen it afterwards.
 # =============================================================================
 set -uo pipefail
 export WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
 USER_RICES="$HOME/.config/wsl-desktop/rices"
+LOG="$HOME/.cache/wsl-desktop/rice.log"
 
 find_rice() {
   for d in "$USER_RICES/$1" "$WSLD_ROOT/rices/$1"; do
@@ -37,11 +39,14 @@ case "${1:-help}" in
     [ -n "${2:-}" ] || { echo "Usage: rice apply <name>  (see: rice list)"; exit 1; }
     [ "$2" = base ] && exec "$0" reset
     d=$(find_rice "$2") || { echo "Rice not found: $2  (see: rice list)"; exit 1; }
-    WSLD_RICE_DIR="$d" bash "$d/apply.sh" ;;
+    mkdir -p "$(dirname "$LOG")"
+    echo "=== rice apply $2 — $(date) ===" > "$LOG"
+    WSLD_RICE_DIR="$d" bash "$d/apply.sh" 2>&1 | tee -a "$LOG" ;;
   reset)
-    . "$WSLD_ROOT/linux/lib.sh"
-    rice_begin base
-    rice_end ;;
+    mkdir -p "$(dirname "$LOG")"
+    echo "=== rice reset — $(date) ===" > "$LOG"
+    { . "$WSLD_ROOT/linux/lib.sh"; rice_begin base; rice_end; } 2>&1 | tee -a "$LOG" ;;
+  log) cat "$LOG" 2>/dev/null || echo "No log yet." ;;
   new)
     [ -n "${2:-}" ] || { echo "Usage: rice new <name>"; exit 1; }
     dst="$USER_RICES/$2"; [ -e "$dst" ] && { echo "Already exists: $dst"; exit 1; }
@@ -49,5 +54,5 @@ case "${1:-help}" in
     sed -i "s/rice_begin template/rice_begin $2/" "$dst/apply.sh"
     echo "Rice created: $dst"
     echo "Edit $dst/apply.sh, then run: rice apply $2" ;;
-  *) sed -n '3,9p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '3,10p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac
