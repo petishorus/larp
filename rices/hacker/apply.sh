@@ -15,7 +15,7 @@ rice_begin hacker
 
 # --- Paquets -----------------------------------------------------------------
 say "Paquets du rice"
-apt_install xfce4-genmon-plugin plank picom gtk2-engines-murrine gnome-themes-extra \
+apt_install xfce4-genmon-plugin \
             cmatrix hollywood btop eza bat fzf sassc python3-pil
 # Services de fond installés par hollywood : inutiles
 sudo systemctl disable --now atop atopacct plocate-updatedb.timer >/dev/null 2>&1 || true
@@ -64,6 +64,7 @@ write_xfwm "$GTK" "JetBrainsMono Nerd Font Bold 9" "recon exploit dev misc"
 say "Fonds d'écran"
 WPD="$CFG/wallpapers/hacker"; mkdir -p "$WPD"; managed "$WPD"
 python3 "$HERE/wallpapers.py" "$WPD" || warn "Génération des fonds d'écran en échec."
+set_wallpaper "$WPD" 20   # rotation toutes les 20 min
 
 # --- Barre du haut façon Kali ------------------------------------------------------------
 say "Barre, dock, terminal"
@@ -182,14 +183,7 @@ EOF
 
 # --- Style GTK, effets, dock ------------------------------------------------------------------
 cp "$HERE/gtk.css" "$CFG/gtk-3.0/gtk.css"; managed "$CFG/gtk-3.0/gtk.css"
-mkdir -p "$CFG/picom"; cp "$HERE/picom.conf" "$CFG/picom/picom.conf"; managed "$CFG/picom"
-autostart picom "picom --config $CFG/picom/picom.conf"
-mkdir -p "$CFG/plank/dock1/launchers"; rm -f "$CFG/plank/dock1/launchers/"*.dockitem; managed "$CFG/plank"
-for pat in xfce4-terminal.desktop thunar.desktop '*mousepad.desktop' '*ristretto.desktop' '*taskmanager.desktop' xfce-settings-manager.desktop; do
-  f=$(ls /usr/share/applications/$pat 2>/dev/null | head -1)
-  [ -n "$f" ] && printf '[PlankDockItemPreferences]\nLauncher=file://%s\n' "$f" > "$CFG/plank/dock1/launchers/$(basename "$f" .desktop).dockitem"
-done
-autostart plank 'sh -c "sleep 2; plank"'
+cp "$HERE/picom.conf" "$CFG/picom/picom.conf"   # remplace les effets de la base (dock et picom viennent de la base)
 on_first_session hacker "$HERE/firstrun.sh"
 
 # --- Shell : prompt façon Kali, fastfetch, alias -----------------------------------------------

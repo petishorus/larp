@@ -1,0 +1,36 @@
+/* WSL Desktop — base : menus arrondis et discrets, menu d'applications épuré */
+@define-color wsld_bg #1c1c24;
+@define-color wsld_fg #e6e6ef;
+@define-color wsld_accent #8b9cff;
+
+menu, .menu, .context-menu {
+  background-color: alpha(@wsld_bg, 0.97);
+  border: 1px solid alpha(white, 0.08);
+  border-radius: 10px;
+  padding: 5px;
+}
+menu menuitem, .menu menuitem { padding: 6px 12px; border-radius: 6px; color: @wsld_fg; }
+menu menuitem:hover, .menu menuitem:hover { background-color: @wsld_accent; color: #ffffff; }
+menu separator { background-color: alpha(white, 0.08); margin: 4px 8px; }
+tooltip, tooltip.background { background-color: @wsld_bg; border-radius: 6px; color: @wsld_fg; }
+
+#whiskermenu-window {
+  background-color: alpha(@wsld_bg, 0.97);
+  border: 1px solid alpha(white, 0.08);
+  border-radius: 14px;
+}
+#whiskermenu-window entry {
+  background-color: alpha(white, 0.06); border: none; border-radius: 8px;
+  color: @wsld_fg; padding: 6px 10px;
+}
+#whiskermenu-window scrolledwindow, #whiskermenu-window treeview, #whiskermenu-window iconview { background-color: transparent; border: none; }
+#whiskermenu-window frame > border { border: none; }
+#whiskermenu-window treeview:selected, #whiskermenu-window treeview:hover { background-color: @wsld_accent; color: #ffffff; border-radius: 6px; }
+#whiskermenu-window button { background: transparent; border: none; box-shadow: none; border-radius: 8px; color: @wsld_fg; }
+#whiskermenu-window button:hover, #whiskermenu-window button:checked { background-color: alpha(white, 0.08); }
+
+.xfce4-panel button { border-radius: 6px; }
+.xfce4-panel button:hover { background-color: alpha(white, 0.10); }
+
+scrollbar slider { min-width: 4px; min-height: 4px; border-radius: 4px; background-color: alpha(white, 0.25); }
+scrollbar { background: transparent; border: none; }

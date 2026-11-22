@@ -5,14 +5,15 @@
 #  Puis applique-le avec :                       rice apply <nom>
 #
 #  Fonctionnement :
-#   - rice_begin repart de la base neutre (et efface ce qu'un rice précédent avait ajouté) ;
+#   - rice_begin repart de la base (épurée façon macOS) (et efface ce qu'un rice précédent avait ajouté) ;
 #   - tu modifies ensuite ce que tu veux ; tout ce qui est en commentaire est optionnel ;
 #   - rice_end affiche le message de fin. Le bureau est rouvert avec l'icône WSL Desktop.
 #
 #  Outils disponibles (définis dans linux/lib.sh) :
 #   apt_install <paquets…>                        installer des paquets
 #   write_xsettings <gtk> <icônes> <police> <mono> thème, icônes, polices (échelle gérée)
-#   write_xfwm <gtk> <police titres> ["a b c d"]   bordures de fenêtres + noms des 4 espaces
+#   write_xfwm <gtk> <police titres> ["a b c d"] ["CHM|"]  bordures, noms des espaces, boutons
+#   set_wallpaper <image|dossier> [minutes]         fond d'écran (dossier = rotation)
 #   autostart <nom> <commande>                     lancer un programme à chaque ouverture
 #   on_first_session <id> <script>                 lancer un script une fois (session active)
 #   shell_rc <<'EOF' … EOF                          prompt / alias du terminal
@@ -33,21 +34,15 @@ rice_begin template
 # write_xsettings "Arc-Dark" "Papirus-Dark" "Inter 10" "JetBrains Mono 10"
 # write_xfwm      "Arc-Dark" "Inter Bold 9" "web code chat music"
 
-# --- 3. Fond d'écran (appliqué à la 1re ouverture du bureau) ----------------------------
-# Mets une image dans ce dossier (ex. wallpaper.jpg) puis décommente :
-# mkdir -p "$CFG/wallpapers/mon-rice"; cp "$HERE/wallpaper.jpg" "$CFG/wallpapers/mon-rice/"; managed "$CFG/wallpapers/mon-rice"
-# cat > /tmp/wp.sh <<EOF
-# #!/usr/bin/env bash
-# for mon in \$(xrandr --listmonitors | awk 'NR>1{print \$4}'); do for ws in 0 1 2 3; do
-#   xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitor\$mon/workspace\$ws/last-image -n -t string -s "$CFG/wallpapers/mon-rice/wallpaper.jpg"
-# done; done
-# EOF
-# on_first_session wallpaper /tmp/wp.sh
+# --- 3. Fond d'écran ---------------------------------------------------------------------
+# Mets une ou plusieurs images dans ce dossier, puis décommente :
+# mkdir -p "$CFG/wallpapers/mon-rice"; cp "$HERE"/*.jpg "$CFG/wallpapers/mon-rice/"; managed "$CFG/wallpapers/mon-rice"
+# set_wallpaper "$CFG/wallpapers/mon-rice/wallpaper.jpg"   # une image
+# set_wallpaper "$CFG/wallpapers/mon-rice" 30              # ou un dossier, rotation toutes les 30 min
 
 # --- 4. Effets et dock --------------------------------------------------------------------
-# mkdir -p "$CFG/picom"; cp "$HERE/picom.conf" "$CFG/picom/"; managed "$CFG/picom"
-# autostart picom "picom --config $CFG/picom/picom.conf"
-# autostart plank 'sh -c "sleep 2; plank"'
+# La base fournit déjà picom (arrondis, ombres) et le dock Plank. Pour changer les effets :
+# cp "$HERE/picom.conf" "$CFG/picom/picom.conf"
 
 # --- 5. Style fin (menus, couleurs) : CSS GTK ----------------------------------------------
 # cp "$HERE/gtk.css" "$CFG/gtk-3.0/gtk.css"; managed "$CFG/gtk-3.0/gtk.css"
