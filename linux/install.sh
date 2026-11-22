@@ -62,7 +62,7 @@ apt_install \
   xrdp xorgxrdp dbus-x11 x11-xserver-utils \
   plank picom greybird-gtk-theme papirus-icon-theme gtk2-engines-murrine gnome-themes-extra \
   fonts-inter fonts-jetbrains-mono fonts-dejavu-core \
-  curl git xz-utils fontconfig wslu xinput xserver-xephyr python3-xlib xclip \
+  curl git xz-utils fontconfig wslu xinput xserver-xephyr python3-xlib python3-gi gir1.2-gtk-3.0 x11-utils xclip \
   lightdm- || die "Package installation failed (see above)."
 
 if ! ls "$HOME/.themes" 2>/dev/null | grep -qi '^WhiteSur'; then
@@ -156,16 +156,17 @@ printf '%s\n' \
 chmod +x "$HOME/.xsession"; rm -f "$HOME/.Xresources"
 
 # WSLg taskbar icon: WSLg picks the icon of the .desktop file matching the window class
-# (Xephyr). NoDisplay keeps it out of the Windows Start menu.
+# (wsl-desktop, set by wsld-frame.py). NoDisplay keeps it out of the Windows Start menu.
 mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor/256x256/apps"
 cp "$WSLD_ROOT/assets/wsl-desktop.png" "$HOME/.local/share/icons/hicolor/256x256/apps/wsl-desktop.png"
-cat > "$HOME/.local/share/applications/Xephyr.desktop" <<DESK
+rm -f "$HOME/.local/share/applications/Xephyr.desktop"
+cat > "$HOME/.local/share/applications/wsl-desktop.desktop" <<DESK
 [Desktop Entry]
 Type=Application
 Name=WSL Desktop
 Exec=$HOME/.local/bin/wsld-xephyr-session
 Icon=$HOME/.local/share/icons/hicolor/256x256/apps/wsl-desktop.png
-StartupWMClass=Xephyr
+StartupWMClass=wsl-desktop
 Terminal=false
 NoDisplay=true
 DESK
