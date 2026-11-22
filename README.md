@@ -11,25 +11,32 @@
 </p>
 
 <p align="center">
-  <b>A real Linux desktop inside Windows, one click away — then rice it however you like.</b>
+  <b>A real Linux desktop inside Windows, one click away — then rice it however you like.</b><br>
+  <sub>No dual boot · no virtual machine · no login screen · your other WSL distros untouched</sub>
 </p>
 
-WSL Desktop installs an **XFCE** desktop in **WSL (Ubuntu 24.04)** and opens it from Windows in a regular window. No dual boot, no virtual machine, no login screen. Windows stays your main system; Linux is there whenever you need it.
+<p align="center">
+  <img src="docs/showcase.jpg" alt="Three rices: base, command-center, hacker" width="100%">
+</p>
 
-Then change the whole look with **rices**: complete themes (colors, top bar, dock, terminal, wallpapers…) you can apply, remove and share with a single command.
+WSL Desktop installs an **XFCE** desktop in its own **WSL (Ubuntu 24.04)** instance and opens it from Windows in a clean, resizable window — sharp text, smooth, copy-paste and sound included. Windows stays your main system; Linux is one click away.
+
+Then change the whole look with **rices**: complete themes (colors, bars, widgets, dock, terminal, wallpapers…) you apply, edit live and share with a single command.
 
 ```bash
-rice list            # show available rices
-rice apply hacker    # apply one
-rice reset           # back to the default look
-rice new my-rice     # start your own
+rice list                     # show available rices
+rice apply command-center     # apply one (the desktop reopens with the new look)
+rice new my-rice              # start your own…
+rice dev my-rice              # …and see every saved change at once
 ```
 
-## Screenshots
+## Get started
 
-| Default look (`base`) | `hacker` rice |
-|---|---|
-| <img src="docs/screenshot-base.jpg" alt="Default macOS-like look"> | <img src="docs/screenshot-hacker.jpg" alt="Hacker rice"> |
+| | |
+|:-:|---|
+| **1** | **Install** — in PowerShell: `git clone https://github.com/petishorus/wsl-desktop-larp.git`, then `cd wsl-desktop-larp`, `Set-ExecutionPolicy -Scope Process Bypass`, `.\windows\install.ps1` ([details](#install)) |
+| **2** | **Open** *WSL Desktop* from the Start menu. `Ctrl` + `Alt` + `F` toggles full screen. |
+| **3** | **Rice it** — `rice apply command-center`, or make your own with `rice new` ([how](#make-your-own-rice)). |
 
 ---
 
@@ -41,6 +48,7 @@ rice new my-rice     # start your own
 - [Update](#update)
 - [Daily use](#daily-use)
 - [Rices](#rices)
+- [Make your own rice](#make-your-own-rice)
 - [Develop and test](#develop-and-test)
 - [How it works](#how-it-works)
 - [Troubleshooting](#troubleshooting)
@@ -165,11 +173,25 @@ Run them in a terminal inside the desktop: the rice is applied, then the desktop
 
 **Install someone's rice:** `rice install their-name/their-repo`. It is checked, then you see what it installs (packages, downloads, script) and confirm. Only install rices from people you trust.
 
-**Make your own:** `rice new my-rice`, `rice apply my-rice`, then `rice dev my-rice` and edit its `rice.toml` (colors, theme, wallpaper…): each save shows at once. Widgets (dashboards, bars, gauges) with eww, tiling window managers and more are available as components — see `rices/command-center` for a full example. Everything is explained in **[docs/RICES.md](docs/RICES.md)**.
+## Make your own rice
 
-**With an AI assistant:** each new rice folder contains a `CLAUDE.md` that tells Claude (or any coding assistant) the format, the rules and the test loop: open the assistant in that folder (`rice edit my-rice`) and describe the look you want. In a clone of this repository, Claude Code also has a `/new-rice <id> <description>` command.
+```text
+ rice new my-rice ──► rice apply my-rice ──► rice dev my-rice ──► rice shot my-rice ──► rice check my-rice ──► share
+   template            installs what           edit, save,          preview.jpg            [ok]                 your repo
+                       it needs (once)         see it live                                                      or a PR
+```
 
-**Share it:** put it in your own GitHub repository (anyone can then `rice install` it), or propose it for the gallery above with a pull request: see **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+1. **Create** — `rice new my-rice` makes `~/.config/wsl-desktop/rices/my-rice/` from the template.
+2. **Apply once** — `rice apply my-rice`, in a terminal *inside* the desktop.
+3. **Edit live** — keep `rice dev my-rice` running in the desktop, and edit `rice.toml`, `assets/`… (`rice edit my-rice` opens the folder). Every save shows at once.
+4. **Preview & check** — `rice shot my-rice` then `rice check my-rice` (must print `[ok]`).
+5. **Share** — push the folder to your own GitHub repository: anyone can `rice install you/your-repo`. To get it into the official gallery above, see **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+
+What a rice can use: GTK/icon themes, fonts, wallpapers (rotating), terminal palette, window title bar colors, XFCE panel and dock, picom effects, **eww** widgets (bars, dashboards, gauges), **rofi**, **dunst**, **conky**, **polybar**, tiling window managers (**i3**, **bspwm**). Look at `rices/command-center` for a full widget-based example. Everything is in **[docs/RICES.md](docs/RICES.md)**.
+
+> **With Claude (or another AI assistant)** — every rice folder has a `CLAUDE.md` with the format, the rules and the test loop. Open Claude Code in VS Code, connected to the WSL Desktop distro (*WSL: Connect to WSL using Distro…*), open your rice folder and describe the look you want. Keep `rice dev` running in the desktop: Claude edits, you watch. In a clone of this repository there is also a `/new-rice <id> <description>` command.
+
+> Wayland-only tools (Hyprland, Quickshell, waybar) cannot run here: the desktop is X11. Their looks are reproducible with eww + picom.
 
 ## Develop and test
 
@@ -189,8 +211,8 @@ The project is meant to be edited and tested directly on your own PC.
    | packages or `linux/install.sh` | `.\windows\install.ps1` (full) |
    | `windows/…` | `.\windows\install.ps1 -Quick` |
 
-   Then reopen **WSL Desktop**. From Ubuntu, the equivalent is `bash linux/install.sh --quick` run from the repo folder (via `/mnt/c/...`).
-4. **Check** before committing: `bash tools/check.sh` (script syntax, PowerShell file encoding, rices, gallery).
+   Then reopen **WSL Desktop**. From a terminal of the WSL Desktop distro itself (not another distro), the equivalent is `bash linux/install.sh --quick` run from the repo folder (via `/mnt/c/...`).
+4. **Check** before committing: `bash tools/check.sh` — syntax, ShellCheck, Python, PowerShell encoding, every rice, the gallery, and a test of the `rice` commands. The CI runs the same on every push.
 5. **Commit and push**: `git add -A`, `git commit -m "…"`, `git push`. Others get your change with `update.ps1`.
 
 Every install copies the repository into Ubuntu (`~/.local/share/wsl-desktop`), so what you test is always the version in your folder. Check the installed version with `cat ~/.config/wsl-desktop/installed`.
@@ -219,7 +241,7 @@ wsl-desktop-larp/
 │   ├── base/            gallery entry of the default look
 │   ├── hacker/          example: XFCE panel, theme, terminal (rice.toml + apply.sh)
 │   └── command-center/  example: eww dashboard and bar
-├── tools/check.sh       pre-commit checks
+├── tools/check.sh       checks to run before committing (same as the CI)
 ├── assets/              icon + default wallpaper
 ├── docs/                RICES.md (rice guide) + README images
 ├── .github/             CI checks, pull request and issue templates
@@ -247,6 +269,8 @@ WSL Desktop icon ─► launch.ps1 ─► starts the WSL-Desktop instance and ke
 
 | Problem | Fix |
 |---|---|
+| Which distro is the desktop? | `wsl -l -v` in PowerShell. A fresh install creates **WSL-Desktop**; an older install may reuse the distro it was first installed in (it is remembered). Replace `WSL-Desktop` below by that name. |
+| `rice dev` / `rice shot`: "must run INSIDE the WSL Desktop window" | They act on the desktop: run them in a terminal opened *in* the desktop (`Alt` + `Enter`), not in VS Code or Windows Terminal. |
 | The window opens and closes right away | In PowerShell: `wsl -d WSL-Desktop -e bash -lc "cat /tmp/wsld-frame.log /tmp/wsld-xephyr-session.log"`. Re-running `install.ps1` (without `-Quick`) installs missing packages. |
 | Desktop blurry on a 150 %/200 % screen | `install.ps1 -Sharp`, then `wsl --shutdown`. |
 | Remote Desktop: "login failed for user …" or xrdp fails to start | Another WSL distro is already serving port 3390 (all distros share the network). Run `wsl -d <other-distro> -u root -e /usr/bin/systemctl disable --now xrdp` and `wsl --terminate <other-distro>` (its graphical session also holds the shared X display), then re-run `install.ps1` (it does this automatically for running distros). |
