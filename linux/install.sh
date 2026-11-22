@@ -29,8 +29,11 @@ done
 # --- 0. Copy the project to ~/.local/share/wsl-desktop -------------------------
 mkdir -p "$WSLD_ROOT"
 if [ "$SRC" != "$WSLD_ROOT" ]; then
-  rm -rf "$WSLD_ROOT/linux" "$WSLD_ROOT/rices" "$WSLD_ROOT/assets"
+  rm -rf "$WSLD_ROOT/linux" "$WSLD_ROOT/rices" "$WSLD_ROOT/assets" "$WSLD_ROOT/docs"
   cp -r "$SRC/linux" "$SRC/rices" "$SRC/assets" "$WSLD_ROOT/"
+  # Rice guide + notes for AI assistants, readable offline (~/.local/share/wsl-desktop)
+  mkdir -p "$WSLD_ROOT/docs"; cp "$SRC/docs/RICES.md" "$WSLD_ROOT/docs/" 2>/dev/null
+  cp "$SRC/CLAUDE.md" "$SRC/CONTRIBUTING.md" "$WSLD_ROOT/" 2>/dev/null
 fi
 . "$WSLD_ROOT/linux/lib.sh"
 
@@ -63,7 +66,7 @@ apt_install \
   xrdp xorgxrdp dbus-x11 x11-xserver-utils \
   plank picom greybird-gtk-theme papirus-icon-theme gtk2-engines-murrine gnome-themes-extra \
   fonts-inter fonts-jetbrains-mono fonts-dejavu-core \
-  curl git xz-utils fontconfig wslu xinput xserver-xephyr python3-xlib python3-gi python3-gi-cairo gir1.2-gtk-3.0 x11-utils xclip \
+  curl git xz-utils fontconfig wslu xinput xserver-xephyr python3-xlib python3-gi python3-gi-cairo gir1.2-gtk-3.0 x11-utils xclip inotify-tools \
   lightdm- || die "Package installation failed (see above)."
 
 if ! ls "$HOME/.themes" 2>/dev/null | grep -qi '^WhiteSur'; then

@@ -1,27 +1,7 @@
 #!/usr/bin/env bash
 # WSL Desktop: settings applied the first time the desktop opens (needs the live session):
 # wallpaper (~/.config/wsl-desktop/wallpaper.conf), Plank dock, Alt shortcuts.
-STATE="$HOME/.config/wsl-desktop"
-WP=""; CYCLE=0
-[ -f "$STATE/wallpaper.conf" ] && . "$STATE/wallpaper.conf"
-if [ -n "$WP" ]; then
-  if [ -d "$WP" ]; then IMG=$(ls "$WP"/*.{png,jpg,jpeg} 2>/dev/null | head -1); else IMG="$WP"; fi
-  for mon in $(xrandr --listmonitors | awk 'NR>1{print $4}'); do
-    for ws in 0 1 2 3; do
-      b="/backdrop/screen0/monitor$mon/workspace$ws"
-      xfconf-query -c xfce4-desktop -p "$b/last-image"  -n -t string -s "$IMG"
-      xfconf-query -c xfce4-desktop -p "$b/image-style" -n -t int    -s 5
-      if [ -d "$WP" ] && [ "${CYCLE:-0}" -gt 0 ]; then
-        xfconf-query -c xfce4-desktop -p "$b/backdrop-cycle-enable"       -n -t bool -s true
-        xfconf-query -c xfce4-desktop -p "$b/backdrop-cycle-period"       -n -t int  -s 1
-        xfconf-query -c xfce4-desktop -p "$b/backdrop-cycle-timer"        -n -t uint -s "$CYCLE"
-        xfconf-query -c xfce4-desktop -p "$b/backdrop-cycle-random-order" -n -t bool -s true
-      else
-        xfconf-query -c xfce4-desktop -p "$b/backdrop-cycle-enable" -n -t bool -s false
-      fi
-    done
-  done
-fi
+"$HOME/.local/share/wsl-desktop/linux/base/wallpaper.sh"
 
 D=net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/
 gsettings set $D position 'bottom'
