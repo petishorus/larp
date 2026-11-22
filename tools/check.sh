@@ -58,6 +58,12 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   for c in shot dev; do
     if DISPLAY=:0 bash linux/rice "$c" demo >/dev/null 2>&1; then echo "  ✗ rice $c ran outside the desktop"; exit 1; fi
   done
+  # export to a folder of its own (README + .gitignore, no .source), never over an existing rice
+  bash linux/rice export demo2 "$T/exp" >/dev/null
+  test -f "$T/exp/rice.toml" && test -f "$T/exp/README.md" && test -f "$T/exp/.gitignore" && test ! -e "$T/exp/.source"
+  grep -q "rice install" "$T/exp/README.md"
+  if bash linux/rice export demo2 "$T/exp" >/dev/null 2>&1; then echo "  ✗ export overwrote a rice"; exit 1; fi
+  python3 linux/ricekit.py check "$T/exp" >/dev/null 2>&1 || { python3 linux/ricekit.py check "$T/exp"; exit 1; }
   echo y | bash linux/rice remove demo2 >/dev/null; test ! -e "$R/demo2"
 ) || fail "rice command smoke test (rerun: bash -x tools/check.sh)"
 

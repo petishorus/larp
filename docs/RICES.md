@@ -7,7 +7,7 @@ repository is needed.
 - [Quick start](#quick-start)
 - [Folder layout](#folder-layout)
 - [rice.toml reference](#ricetoml-reference)
-- [Working from a Windows folder](#working-from-a-windows-folder-claude-desktop-windows-editors)
+- [Your rice = your GitHub repository](#your-rice--your-github-repository-recommended)
 - [Live mode: rice dev](#live-mode-rice-dev)
 - [Widgets, tiling and components](#widgets-tiling-and-components)
 - [apply.sh: going further](#applysh-going-further)
@@ -121,21 +121,45 @@ source  = "https://unsplash.com/…"
 What `rice apply` does, in order: default look → packages → components → downloads → theme and
 fonts → wallpaper → window and terminal colors → eww widgets → `apply.sh` (if any).
 
-## Working from a Windows folder (Claude Desktop, Windows editors)
+## Your rice = your GitHub repository (recommended)
 
-Some tools cannot open the WSL folders (`\\wsl…` paths), Claude Desktop for example. Then keep the
-rice in a normal Windows folder, e.g. `C:\Users\you\rices\my-rice` (create it with `rice new
-my-rice` then `cp -r ~/.config/wsl-desktop/rices/my-rice /mnt/c/Users/you/rices/`), let the tool
-edit it there, and run in the desktop:
+The comfortable way to work on a rice — and the one that makes sharing free — is to give it its own
+GitHub repository, cloned in a **Windows folder**: every tool can open it (Claude Desktop, VS Code,
+the Explorer), git keeps its history, and the desktop shows it live.
+
+**Once:**
+1. On GitHub, create an empty repository, e.g. `my-rice` (**private** is fine — see below).
+2. Clone it in Windows (PowerShell, [Git for Windows](https://git-scm.com/download/win)):
+   `git clone https://github.com/<you>/my-rice.git C:\Users\<you>\rices\my-rice`
+3. In a terminal inside the desktop:
+   ```bash
+   rice new my-rice
+   rice export my-rice /mnt/c/Users/<you>/rices/my-rice     # copies it there + README + .gitignore
+   rice apply my-rice --from /mnt/c/Users/<you>/rices/my-rice
+   ```
+
+**Every session:** in the desktop, `rice dev my-rice --from /mnt/c/Users/<you>/rices/my-rice`, then
+edit the Windows folder (or let your AI assistant do it): every save shows within a second.
+`rice shot my-rice` also copies `preview.jpg` back to the Windows folder.
+
+**Share a version:** commit and push the folder (`git add -A`, `git commit -m "…"`, `git push`, or
+GitHub Desktop). Others install and update it with:
 
 ```bash
-rice apply my-rice --from /mnt/c/Users/you/rices/my-rice   # copies it in, then applies (desktop reopens)
-rice dev my-rice --from /mnt/c/Users/you/rices/my-rice     # copies every change within a second, shown live
+rice install <you>/my-rice      # also: https://github.com/<you>/repo/tree/main/rices/my-rice
+rice update my-rice
 ```
 
-A Windows path works too, in quotes: `--from 'C:\Users\you\rices\my-rice'`. The copy goes one way
-(Windows → WSL). `rice shot` writes `preview.jpg` in the WSL copy: copy it back to share the rice
-(`cp ~/.config/wsl-desktop/rices/my-rice/preview.jpg /mnt/c/Users/you/rices/my-rice/`).
+**Private repositories work**: invite your friends on GitHub (*Settings › Collaborators*). `rice
+install` first tries without a password, then uses the GitHub sign-in of **Git for Windows** — if a
+window asks you to sign in to GitHub, do it once. Without Git for Windows: clone the repository
+yourself and `rice install /mnt/c/…/<folder>`.
+
+Images you may not redistribute (anime screenshots, wallpapers from the web…) are fine in a private
+repository shared with friends, but keep them out of public ones and of the official gallery.
+
+Windows paths are accepted everywhere a folder is (`--from 'C:\Users\you\rices\my-rice'`, in quotes).
+The copy goes one way, Windows → WSL: always edit the Windows folder.
 
 ## Live mode: rice dev
 
@@ -223,20 +247,18 @@ Git keeps every version of every file forever, so heavy files would slow down ev
 
 ## Sharing your rice
 
-**Option 1 — your own repository (no review, instant).** Put the rice folder in a public GitHub
-repository (at its root, or in `rices/<id>/`). Anyone installs it with:
-
-```bash
-rice install your-name/your-repo                       # rice.toml at the root
-rice install https://github.com/you/repo/tree/main/rices/my-rice
-```
+**Option 1 — your own repository (no review, instant).** See
+[Your rice = your GitHub repository](#your-rice--your-github-repository-recommended): push it, and
+anyone with access installs it with `rice install you/your-repo` (public or private). A rice in a
+subfolder works too: `rice install https://github.com/you/repo/tree/main/rices/my-rice`.
 
 `rice install` checks the rice, shows what it installs and its script, and asks before installing.
 `rice update <id>` fetches the latest version, `rice remove <id>` deletes it.
 
-**Option 2 — the official gallery (reviewed).** Propose it to this repository with a pull request;
-once merged, it ships with WSL Desktop and appears in the README gallery. See
-[CONTRIBUTING.md](../CONTRIBUTING.md#add-your-rice-to-the-gallery).
+**Option 2 — the official gallery (reviewed).** Open a *Propose a rice* issue with the link of your
+repository, or a pull request; once accepted, it ships with WSL Desktop and appears in the README
+gallery. See [CONTRIBUTING.md](../CONTRIBUTING.md#add-your-rice-to-the-gallery). Everything in it must
+be shareable (credits and licenses).
 
 ## Rules checked automatically
 

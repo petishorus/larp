@@ -111,7 +111,7 @@ while read -r f; do
       cp "$f" "$HOME/.config/picom/picom.conf"; pkill -x picom; sleep 0.3
       setsid picom --config "$HOME/.config/picom/picom.conf" >/dev/null 2>&1 & c "picom restarted" ;;
     apply.sh) c "apply.sh changed: it runs with 'rice apply $ID' (not live)" ;;
-    preview.*|README.md|CLAUDE.md|.source) ;;
+    preview.*|README.md|CLAUDE.md|.source|.from|.gitignore) ;;
     *) c "$rel saved (applied by 'rice apply $ID')" ;;
   esac
 done
