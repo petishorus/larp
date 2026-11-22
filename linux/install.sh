@@ -128,7 +128,7 @@ cat > "$BIN/wsld-toggle-fullscreen" <<'EOF'
 # Ctrl+Alt+F: window <-> full screen.
 #   WSLg: handled by the Windows launcher (it watches the keys).
 #   Remote Desktop: tells the Windows launcher, which reconnects in the other mode.
-if [ "${WSLD_TRANSPORT:-}" = "wslg" ]; then python3 "$HOME/.local/share/wsl-desktop/linux/wslg-window.py" fullscreen toggle; exit 0; fi
+if [ "${WSLD_TRANSPORT:-}" = "wslg" ]; then pkill -USR1 -u "$USER" -f wsld-frame.py; exit 0; fi
 d=$(cat "$HOME/.config/wsl-desktop/winapp" 2>/dev/null) || exit 0
 if ! xinput query-state "Virtual core keyboard" >/dev/null 2>&1; then sleep 1.2; touch "$d/toggle"; exit 0; fi
 for _ in $(seq 30); do

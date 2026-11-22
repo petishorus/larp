@@ -58,7 +58,16 @@ class Frame(Gtk.Window):
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, 800)
         self.scale = self.get_scale_factor()
         w, h = (int(v) for v in args.size.split("x"))
-        self.set_default_size(w // self.scale + 2 * EDGE, h // self.scale + BAR + EDGE)
+        # Fits the screen's work area (the Windows taskbar stays visible)
+        ww, wh = w // self.scale + 2 * EDGE, h // self.scale + BAR + EDGE
+        try:
+            mon = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)
+            wa = mon.get_workarea()
+            ww, wh = min(ww, int(wa.width * 0.92)), min(wh, int(wa.height * 0.92))
+        except Exception:
+            pass
+        self.set_default_size(ww, wh)
+        self.set_position(Gtk.WindowPosition.CENTER)
 
         self.xd = xdisplay.Display(os.environ.get("DISPLAY"))
         self.xephyr = None; self.child = None; self.embed = None
@@ -265,6 +274,8 @@ class Frame(Gtk.Window):
 
 signal.signal(signal.SIGTERM, lambda *_: Gtk.main_quit())
 win = Frame()
+# Ctrl+Alt+F (inside the desktop) sends SIGUSR1: switch window <-> full screen
+GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, lambda *_: (win.toggle_full(), True)[1])
 win.show_all()
 Gtk.main()
 if win.xephyr and win.xephyr.poll() is None:
