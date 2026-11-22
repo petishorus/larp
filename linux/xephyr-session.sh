@@ -33,14 +33,6 @@ XPID=$!
 for _ in $(seq 100); do [ -e "/tmp/.X11-unix/X$D" ] && break; sleep 0.1; done
 # Clipboard shared with Windows (through WSLg's display)
 bash "$HOME/.local/share/wsl-desktop/linux/clipboard-sync.sh" ":$D" "$HOST" >/dev/null 2>&1 &
-# The dock does not follow screen size changes: restart it when the window is resized
-( last=""; while kill -0 "$XPID" 2>/dev/null; do
-    cur=$(xdpyinfo -display ":$D" 2>/dev/null | awk '/dimensions/{print $2; exit}')
-    if [ -n "$last" ] && [ "$cur" != "$last" ] && pgrep -u "$USER" -x plank >/dev/null; then
-      sleep 0.5; pkill -u "$USER" -x plank; DISPLAY=":$D" setsid plank >/dev/null 2>&1 &
-    fi
-    last=$cur; sleep 1
-  done ) &
 
 # Same session as Remote Desktop (~/.xsession). XRDP_SESSION marks "inside the desktop"
 # so that "rice apply" run from a desktop terminal closes the desktop only at the end.
