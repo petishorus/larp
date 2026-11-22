@@ -32,6 +32,14 @@ function Info($m) { Write-Host "    $m" -ForegroundColor DarkGray }
 function Warn($m) { Write-Host "[!] $m" -ForegroundColor Yellow }
 function Fail($m) { Write-Host "[x] $m" -ForegroundColor Red; exit 1 }
 function Get-Distros { (& wsl.exe -l -q) -replace "`0", "" | ForEach-Object { $_.Trim() } | Where-Object { $_ } }
+# -e : exécute directement (sans shell intermédiaire, qui casserait guillemets et antislashs)
+function WslRun([string]$D, [string[]]$Cmd, [string]$User = "") {
+  if ($User) { & wsl.exe -d $D -u $User -e @Cmd } else { & wsl.exe -d $D -e @Cmd }
+}
+function To-WslPath([string]$p) {
+  if ($p -match '^([A-Za-z]):\\(.*)$') { return "/mnt/" + $matches[1].ToLower() + "/" + ($matches[2] -replace '\\', '/') }
+  return (WslRun $Distro @("wslpath", "-a", ($p -replace '\\', '/'))).Trim()
+}
 
 Write-Host "WSL Desktop $Version" -ForegroundColor Cyan
 $prev = $null
@@ -55,7 +63,7 @@ if (-not $Distro -and $prev) { $Distro = $prev.Distro }
 if (-not $Distro) {
   if ($all -contains "Ubuntu-24.04") { $Distro = "Ubuntu-24.04" }
   elseif ($all -contains "Ubuntu") {
-    $ver = (& wsl.exe -d Ubuntu -- bash -c ". /etc/os-release; echo `$VERSION_ID").Trim()
+    $ver = (WslRun "Ubuntu" @("bash", "-c", '. /etc/os-release; echo $VERSION_ID')) -join "" -replace "\s", ""
     if ($ver -eq "24.04") { $Distro = "Ubuntu" }
   }
 }
@@ -68,11 +76,26 @@ if ($all -notcontains $Distro) {
   if ((Get-Distros) -notcontains $Distro) { Fail "$Distro n'a pas été installée." }
 } else { Info "Distribution utilisée : $Distro" }
 
+# Utilisateur Linux : certaines installations finissent sans utilisateur (root par défaut)
+$LinuxUser = ((WslRun $Distro @("whoami")) -join "").Trim()
+if ($LinuxUser -eq "root" -or -not $LinuxUser) {
+  Say "Création de ton utilisateur Linux"
+  do { $name = (Read-Host "Nom d'utilisateur Linux (minuscules, sans espace)").Trim().ToLower() } until ($name -match '^[a-z_][a-z0-9_-]*$')
+  WslRun $Distro @("useradd", "-m", "-s", "/bin/bash", "-G", "sudo", $name) "root"
+  Warn "Choisis le mot de passe Linux de $name (il sera demandé pour sudo et la connexion)."
+  do { WslRun $Distro @("passwd", $name) "root" } until ($LASTEXITCODE -eq 0)
+  WslRun $Distro @("sh", "-c", "grep -q '^\[user\]' /etc/wsl.conf 2>/dev/null || printf '\n[user]\ndefault=$name\n' >> /etc/wsl.conf") "root"
+  & wsl.exe --terminate $Distro *> $null
+  Start-Sleep -Seconds 2
+  $LinuxUser = ((WslRun $Distro @("whoami")) -join "").Trim()
+}
+Info "Utilisateur Linux : $LinuxUser"
+
 # --- 3. systemd ------------------------------------------------------------------
-$hasSystemd = (& wsl.exe -d $Distro -u root -- bash -c "grep -q '^systemd=true' /etc/wsl.conf 2>/dev/null && echo yes").Trim()
+$hasSystemd = ((WslRun $Distro @("sh", "-c", "grep -q '^systemd=true' /etc/wsl.conf 2>/dev/null && echo yes") "root") -join "").Trim()
 if ($hasSystemd -ne "yes") {
   Say "Activation de systemd"
-  & wsl.exe -d $Distro -u root -- bash -c "printf '\n[boot]\nsystemd=true\n' >> /etc/wsl.conf"
+  WslRun $Distro @("sh", "-c", "printf '\n[boot]\nsystemd=true\n' >> /etc/wsl.conf") "root"
   & wsl.exe --terminate $Distro *> $null
   Start-Sleep -Seconds 2
 }
@@ -94,13 +117,12 @@ Info "Échelle Linux x$scale (Windows $([int]($dpi/96*100)) %), fenêtre ${Width
 # --- 5. Partie Linux (copie du projet, paquets, session, rice) ------------------------------
 if ($Quick) { Say "Mise à jour rapide côté Linux (fichiers + réglages)" }
 else        { Say "Installation / mise à jour côté Linux (ton mot de passe Linux sera demandé)" }
-$installSh = (& wsl.exe -d $Distro -- wslpath -a ($Root + "\linux\install.sh")).Trim()
-$shArgs = @("--scale", $scale, "--dpi", $xdpi)
+$installSh = To-WslPath (Join-Path $Root "linux\install.sh")
+$shArgs = @("--scale", "$scale", "--dpi", "$xdpi")
 if ($Rice)  { $shArgs += @("--rice", $Rice) }
 if ($Quick) { $shArgs += "--quick" }
-& wsl.exe -d $Distro -- bash $installSh @shArgs
+WslRun $Distro (@("bash", $installSh) + $shArgs)
 if ($LASTEXITCODE -ne 0) { Fail "La partie Linux a échoué (voir les messages ci-dessus)." }
-$LinuxUser = (& wsl.exe -d $Distro -- whoami).Trim()
 
 # --- 6. Mode sombre des applis Linux ouvertes hors bureau -------------------------------------
 [Environment]::SetEnvironmentVariable("ADW_DEBUG_COLOR_SCHEME", "prefer-dark", "User")
