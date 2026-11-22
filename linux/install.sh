@@ -126,7 +126,8 @@ say "Session Bureau à distance"
 printf '%s\n' \
   'unset WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS' \
   'export GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=XFCE ADW_DEBUG_COLOR_SCHEME=prefer-dark' \
-  'exec dbus-run-session -- env -u WAYLAND_DISPLAY startxfce4' > "$HOME/.xsession"
+  'SESSION=$(cat "$HOME/.config/wsl-desktop/session" 2>/dev/null); [ -n "$SESSION" ] || SESSION=startxfce4' \
+  'exec dbus-run-session -- env -u WAYLAND_DISPLAY $SESSION' > "$HOME/.xsession"
 chmod +x "$HOME/.xsession"; rm -f "$HOME/.Xresources"
 
 X=/etc/xrdp/xrdp.ini
