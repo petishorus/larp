@@ -7,7 +7,7 @@
   Window <-> full screen: Ctrl + Alt + F inside the desktop. Linux drops a "toggle" file here; the launcher
   reconnects in the other mode at the right size (the session and its windows stay open).
 #>
-param([switch]$Fullscreen, [switch]$Windowed)
+param([switch]$Fullscreen, [switch]$Windowed, [string]$Transport = "")
 $cfg = Get-Content (Join-Path $PSScriptRoot "config.json") -Raw | ConvertFrom-Json
 $full = ($cfg.Fullscreen -eq $true)
 if ($Fullscreen) { $full = $true }
@@ -29,6 +29,14 @@ $iconSmall = [WsldWin]::LoadImage([IntPtr]::Zero, $ico, 1, 32, 32, 0x10)
 $title     = "WSL Desktop"
 $toggleFile = Join-Path $PSScriptRoot "toggle"
 Remove-Item $toggleFile -Force -ErrorAction SilentlyContinue
+
+# Experimental transport: desktop inside a Xephyr window shown by WSLg (no Remote Desktop)
+if (-not $Transport) { $Transport = $cfg.Transport }
+if ($Transport -eq "wslg") {
+  $xargs = @("/bin/bash", "-lc", "~/.local/bin/wsld-xephyr-session $(if ($full) { '--fullscreen' }) $($cfg.Width)x$($cfg.Height)")
+  & wsl.exe -d $cfg.Distro -e @xargs
+  exit 0
+}
 
 # WSL stops when idle: a hidden process keeps the instance running while the desktop is open
 $keepAlive = Start-Process wsl.exe -ArgumentList "-d $($cfg.Distro) -e /bin/sleep infinity" -WindowStyle Hidden -PassThru

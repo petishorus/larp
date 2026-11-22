@@ -62,7 +62,7 @@ apt_install \
   xrdp xorgxrdp dbus-x11 x11-xserver-utils \
   plank picom greybird-gtk-theme papirus-icon-theme gtk2-engines-murrine gnome-themes-extra \
   fonts-inter fonts-jetbrains-mono fonts-dejavu-core \
-  curl git xz-utils fontconfig wslu xinput \
+  curl git xz-utils fontconfig wslu xinput xserver-xephyr \
   lightdm- || die "Package installation failed (see above)."
 
 if ! ls "$HOME/.themes" 2>/dev/null | grep -qi '^WhiteSur'; then
@@ -108,6 +108,7 @@ command -v wslview >/dev/null && sudo update-alternatives --install /usr/bin/x-w
 say "rice command"
 chmod +x "$WSLD_ROOT/linux/rice" "$WSLD_ROOT"/rices/*/apply.sh 2>/dev/null
 ln -sf "$WSLD_ROOT/linux/rice" "$BIN/rice"
+chmod +x "$WSLD_ROOT/linux/xephyr-session.sh"; ln -sf "$WSLD_ROOT/linux/xephyr-session.sh" "$BIN/wsld-xephyr-session"
 # Remove blocks from older versions, then add the WSL Desktop block
 sed -i '/# --- ajouts setup-omarchy-wsl ---/,+4d; /# --- rice-hacker ---/,/# --- fin rice-hacker ---/d; /# --- wsl-cyber-desktop ---/,/# --- fin wsl-cyber-desktop ---/d; /# --- wsl-desktop ---/,/# --- fin wsl-desktop ---/d' "$HOME/.bashrc"
 cat >> "$HOME/.bashrc" <<'EOF'
