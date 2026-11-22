@@ -1,58 +1,142 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  rice — manage the look of WSL Desktop
-#    rice list            available rices (* = active)
-#    rice apply <name>    apply a rice
-#    rice reset           back to the default look
-#    rice current         show the active rice
-#    rice new <name>      create your own rice from the template (~/.config/wsl-desktop/rices/<name>)
-#    rice log             show the output of the last apply/reset
-#  The desktop session is closed while applying: reopen it afterwards.
+#    rice list                 available rices (* = active)
+#    rice info <name>          details: author, packages, downloads, script
+#    rice apply <name>         apply a rice
+#    rice reset                back to the default look
+#    rice current              show the active rice
+#    rice install <source>     install a shared rice: owner/repo, a GitHub link or a folder
+#    rice update <name>        re-install an installed rice from where it came from
+#    rice remove <name>        delete an installed rice
+#    rice new <name>           create your own rice (~/.config/wsl-desktop/rices/<name>)
+#    rice shot <name>          take its preview (run inside the desktop, rice applied)
+#    rice check <name|folder>  check a rice before sharing it
+#    rice log                  output of the last apply/reset
+#  Applying from inside the desktop closes it at the end; it reopens by itself.
 # =============================================================================
 set -uo pipefail
 export WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
 USER_RICES="$HOME/.config/wsl-desktop/rices"
 LOG="$HOME/.cache/wsl-desktop/rice.log"
+KIT="$WSLD_ROOT/linux/ricekit.py"
 
+# Folder of a rice: your own / installed ones first, then the bundled ones. A path also works.
 find_rice() {
+  case "$1" in */*|.) [ -d "$1" ] && { (cd "$1" && pwd); return 0; } ;; esac
   for d in "$USER_RICES/$1" "$WSLD_ROOT/rices/$1"; do
-    [ -f "$d/apply.sh" ] && { echo "$d"; return 0; }
+    if [ -f "$d/rice.toml" ] || [ -f "$d/apply.sh" ]; then echo "$d"; return 0; fi
   done
   return 1
 }
 
+field() { # field <rice dir> <key>  (top-level string from rice.toml)
+  python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1]+"/rice.toml","rb")).get(sys.argv[2],""))' "$1" "$2" 2>/dev/null
+}
+
 list() {
   local cur; cur=$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base)
-  printf '%s base         (clean macOS-like default)\n' "$([ "$cur" = base ] && echo '*' || echo ' ')"
-  for d in "$WSLD_ROOT"/rices/*/ "$USER_RICES"/*/; do
-    [ -f "$d/apply.sh" ] || continue
-    local n; n=$(basename "$d"); [ "$n" = "_template" ] && continue
-    local desc; desc=$(grep -m1 '^# description:' "$d/apply.sh" | sed 's/^# description: *//')
-    printf '%s %-12s %s\n' "$([ "$cur" = "$n" ] && echo '*' || echo ' ')" "$n" "${desc:+($desc)}"
+  printf '%s %-14s %s\n' "$([ "$cur" = base ] && echo '*' || echo ' ')" base "Clean macOS-like default look"
+  local seen=" base " d n desc by
+  for d in "$USER_RICES"/*/ "$WSLD_ROOT"/rices/*/; do
+    n=$(basename "$d"); case "$seen" in *" $n "*) continue ;; esac
+    [ "${n#_}" = "$n" ] || continue
+    if [ -f "$d/rice.toml" ]; then
+      desc=$(field "$d" description); by=$(field "$d" author)
+    elif [ -f "$d/apply.sh" ]; then
+      desc=$(grep -m1 '^# description:' "$d/apply.sh" | sed 's/^# description: *//'); by=""
+    else continue; fi
+    seen="$seen$n "
+    printf '%s %-14s %s%s%s\n' "$([ "$cur" = "$n" ] && echo '*' || echo ' ')" "$n" "$desc" \
+      "${by:+  — $by}" "$(case "$d" in "$USER_RICES"*) echo '  [yours]' ;; esac)"
   done
+}
+
+# Format v2: settings from rice.toml, then the optional apply.sh (sourced, same helpers)
+apply_v2() {
+  local d="$1" R_ID R_NAME R_GTK R_ICONS R_CURSOR R_FONT R_MONO R_TITLE_FONT R_WORKSPACES R_BUTTONS \
+        R_WALLPAPER R_WP_INTERVAL R_HAS_DOWNLOADS R_APT
+  eval "$(python3 "$KIT" env "$d")" || die "rice.toml could not be read (run: rice check $d)"
+  rice_begin "$R_ID"
+  local RD="$CFG/wsl-desktop/rice-data/$R_ID"     # the rice's files, removed on reset / next rice
+  rm -rf "$RD"; mkdir -p "$RD"; managed "$RD"
+  [ -d "$d/assets" ] && cp -r "$d/assets" "$RD/"
+  if [ ${#R_APT[@]} -gt 0 ]; then say "Packages: ${R_APT[*]}"; apt_install --no-install-recommends "${R_APT[@]}" || warn "Some packages failed."; fi
+  if [ -n "$R_HAS_DOWNLOADS" ]; then say "Downloads"; python3 "$KIT" fetch "$d" "$RD" || die "Download failed."; fi
+  local gtk icons font mono
+  gtk=$(base_gtk_theme)
+  if [ -n "$R_GTK" ]; then
+    if theme_exists "$R_GTK"; then gtk=$R_GTK; else warn "GTK theme '$R_GTK' is not installed: default theme used."; fi
+  fi
+  icons=${R_ICONS:-Papirus-Dark}; font=${R_FONT:-Inter 10}; mono=${R_MONO:-JetBrains Mono 10}
+  if [ -n "$R_GTK$R_ICONS$R_FONT$R_MONO" ]; then say "Theme"; write_xsettings "$gtk" "$icons" "$font" "$mono"; fi
+  if [ -n "$R_GTK$R_TITLE_FONT$R_WORKSPACES$R_BUTTONS" ]; then
+    write_xfwm "$gtk" "${R_TITLE_FONT:-Inter Semi-Bold 9}" "${R_WORKSPACES:-1 2 3 4}" "${R_BUTTONS:-CHM|}"
+  fi
+  [ -n "$R_CURSOR" ] && sed -i "s|<property name=\"Gtk\" type=\"empty\">|&\n    <property name=\"CursorThemeName\" type=\"string\" value=\"$R_CURSOR\"/>|" "$XF/xsettings.xml"
+  if [ -n "$R_WALLPAPER" ]; then say "Wallpaper"; set_wallpaper "$RD/$R_WALLPAPER" "$R_WP_INTERVAL"; fi
+  python3 "$KIT" write "$d" "$STATE" "$XF" | while read -r f; do managed "$f"; done
+  if [ -f "$d/apply.sh" ]; then
+    say "Rice script"
+    # shellcheck disable=SC1091
+    HERE="$d" RICE_DATA="$RD" . "$d/apply.sh"
+  fi
+  rice_end
 }
 
 case "${1:-help}" in
   list|ls) list ;;
   current) cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base ;;
+  info)
+    [ -n "${2:-}" ] || { echo "Usage: rice info <name>"; exit 1; }
+    [ "$2" = base ] && { echo "base — the clean macOS-like default look (rice reset)"; exit 0; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    if [ -f "$d/rice.toml" ]; then python3 "$KIT" info "$d"; else echo "$2 (old format)"; fi
+    echo "  folder: $d"; [ -f "$d/.source" ] && echo "  installed from: $(cat "$d/.source")" ;;
   apply)
     [ -n "${2:-}" ] || { echo "Usage: rice apply <name>  (see: rice list)"; exit 1; }
     [ "$2" = base ] && exec "$0" reset
     d=$(find_rice "$2") || { echo "Rice not found: $2  (see: rice list)"; exit 1; }
-    mkdir -p "$(dirname "$LOG")"
-    echo "=== rice apply $2 — $(date) ===" > "$LOG"
-    WSLD_RICE_DIR="$d" bash "$d/apply.sh" 2>&1 | tee -a "$LOG" ;;
+    mkdir -p "$(dirname "$LOG")"; echo "=== rice apply $2 — $(date) ===" > "$LOG"
+    if [ -f "$d/rice.toml" ]; then
+      ( . "$WSLD_ROOT/linux/lib.sh"; apply_v2 "$d" ) 2>&1 | tee -a "$LOG"
+    else
+      WSLD_RICE_DIR="$d" bash "$d/apply.sh" 2>&1 | tee -a "$LOG"   # old format
+    fi ;;
   reset)
-    mkdir -p "$(dirname "$LOG")"
-    echo "=== rice reset — $(date) ===" > "$LOG"
+    mkdir -p "$(dirname "$LOG")"; echo "=== rice reset — $(date) ===" > "$LOG"
     { . "$WSLD_ROOT/linux/lib.sh"; rice_begin base; rice_end; } 2>&1 | tee -a "$LOG" ;;
-  log) cat "$LOG" 2>/dev/null || echo "No log yet." ;;
+  install)
+    [ -n "${2:-}" ] || { echo "Usage: rice install <owner/repo | https://github.com/… | folder>"; exit 1; }
+    python3 "$KIT" install "$2" "$USER_RICES" "${3:-}" ;;
+  update)
+    [ -n "${2:-}" ] || { echo "Usage: rice update <name>"; exit 1; }
+    src=$(cat "$USER_RICES/$2/.source" 2>/dev/null) || { echo "'$2' was not installed with rice install."; exit 1; }
+    python3 "$KIT" install "$src" "$USER_RICES" ;;
+  remove|rm)
+    [ -n "${2:-}" ] && [ -d "$USER_RICES/$2" ] || { echo "Usage: rice remove <name>  (only your own / installed rices)"; exit 1; }
+    read -r -p "Delete rice '$2' ($USER_RICES/$2)? (y/N) " a; [ "$a" = y ] || exit 0
+    rm -rf "${USER_RICES:?}/$2"; echo "Removed."
+    [ "$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null)" = "$2" ] && echo "It was active: run 'rice reset' or apply another one." ;;
   new)
     [ -n "${2:-}" ] || { echo "Usage: rice new <name>"; exit 1; }
+    [[ "$2" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || { echo "Name: lowercase letters, digits and '-' (2-31 characters)"; exit 1; }
     dst="$USER_RICES/$2"; [ -e "$dst" ] && { echo "Already exists: $dst"; exit 1; }
     mkdir -p "$USER_RICES"; cp -r "$WSLD_ROOT/rices/_template" "$dst"
-    sed -i "s/rice_begin template/rice_begin $2/" "$dst/apply.sh"
+    sed -i "s/__ID__/$2/g; s/__AUTHOR__/${USER:-$(id -un)}/" "$dst/rice.toml"
     echo "Rice created: $dst"
-    echo "Edit $dst/apply.sh, then run: rice apply $2" ;;
-  *) sed -n '3,10p' "$0" | sed 's/^# \{0,1\}//' ;;
+    echo "  1. Edit $dst/rice.toml (and add images in $dst/assets/)"
+    echo "  2. rice apply $2          (try it; repeat 1-2 until you like it)"
+    echo "  3. rice shot $2           (in the desktop: takes its preview)"
+    echo "  4. rice check $2          (ready to share: see docs/RICES.md)" ;;
+  shot)
+    [ -n "${2:-}" ] || { echo "Usage: rice shot <name>"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    python3 "$KIT" shot "$d" ;;
+  check)
+    [ -n "${2:-}" ] || { echo "Usage: rice check <name|folder>"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    python3 "$KIT" check "$d" ;;
+  log) cat "$LOG" 2>/dev/null || echo "No log yet." ;;
+  *) sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

@@ -1,0 +1,571 @@
+#!/usr/bin/env python3
+"""WSL Desktop — ricekit: reads, checks, installs and presents rices (format v2).
+
+Used by the `rice` command and by the CI. Standard library only (Python 3.11+).
+
+  ricekit.py check   <rice dir>...          validate (exit 1 on errors)
+  ricekit.py info    <rice dir>             human-readable summary
+  ricekit.py env     <rice dir>             shell variables for `rice apply` (sourced by bash)
+  ricekit.py write   <rice dir> <state dir> <xfconf dir>   files built from rice.toml
+  ricekit.py fetch   <rice dir> <dest dir>  remote assets ([[download]]), checked by sha256
+  ricekit.py install <source> <rices dir> [--yes]          install a shared rice
+  ricekit.py shot    <rice dir>             screenshot of the desktop -> preview.jpg
+  ricekit.py gallery [--check]              README gallery from rices/*/rice.toml
+
+A rice is a folder:
+  rice.toml     required — description and settings (see docs/RICES.md)
+  preview.jpg   required — what it looks like (or preview.png / preview.webp)
+  assets/       optional — wallpapers, configs… (small files only)
+  apply.sh      optional — extra steps in bash, run after the settings of rice.toml
+  README.md     optional
+"""
+import hashlib, json, os, re, shlex, shutil, subprocess, sys, tarfile, tempfile, urllib.request, zipfile
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python < 3.11
+    sys.exit("ricekit needs Python 3.11 or newer (Ubuntu 24.04 has it).")
+
+SCHEMA = 2
+ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,30}$")
+HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+SHA_RE = re.compile(r"^[0-9a-f]{64}$")
+SEMVER_RE = re.compile(r"^\d+\.\d+(\.\d+)?$")
+PREVIEWS = ("preview.jpg", "preview.png", "preview.webp")
+
+# Limits: keep the repository light (big files belong in [[download]])
+MAX_RICE_BYTES = 15 * 1024 * 1024
+MAX_FILE_BYTES = 4 * 1024 * 1024
+MAX_PREVIEW_BYTES = 1536 * 1024
+ALLOWED_EXT = {".jpg", ".jpeg", ".png", ".webp", ".svg", ".gif", ".toml", ".md", ".txt", ".sh", ".py",
+               ".css", ".conf", ".ini", ".json", ".jsonc", ".xml", ".rc", ".theme", ".rasi", ".yuck",
+               ".scss", ".lua", ".desktop", ".ttf", ".otf", ""}
+KNOWN_TOP = {"schema", "id", "name", "version", "author", "description", "license", "tags", "homepage",
+             "look", "wallpaper", "window", "terminal", "packages", "download", "credits", "requires"}
+KNOWN_LOOK = {"gtk_theme", "icon_theme", "cursor_theme", "font", "mono_font", "title_font", "workspaces", "buttons"}
+KNOWN_TERM = {"font", "foreground", "background", "cursor", "palette", "opacity"}
+KNOWN_WIN = {"bar", "text", "accent"}
+LICENSES = {"MIT", "Apache-2.0", "GPL-2.0", "GPL-3.0", "GPL-3.0-or-later", "LGPL-3.0", "BSD-2-Clause",
+            "BSD-3-Clause", "MPL-2.0", "CC0-1.0", "CC-BY-4.0", "OFL-1.1", "CC-BY-SA-4.0", "Unlicense", "ISC"}
+
+
+def die(msg, code=1):
+    print(msg, file=sys.stderr)
+    sys.exit(code)
+
+
+def load(rdir):
+    path = os.path.join(rdir, "rice.toml")
+    with open(path, "rb") as f:
+        data = tomllib.load(f)
+    data.setdefault("id", os.path.basename(os.path.abspath(rdir)))
+    return data
+
+
+def preview_of(rdir):
+    for p in PREVIEWS:
+        if os.path.isfile(os.path.join(rdir, p)):
+            return p
+    return None
+
+
+def image_size(path):
+    """(width, height) of a PNG/JPEG/WebP without external libraries, or None."""
+    with open(path, "rb") as f:
+        head = f.read(32)
+        if head[:8] == b"\x89PNG\r\n\x1a\n":
+            return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+        if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+            f.seek(12); chunk = f.read(30)
+            if chunk[:4] == b"VP8X":
+                return 1 + int.from_bytes(chunk[12:15], "little"), 1 + int.from_bytes(chunk[15:18], "little")
+            if chunk[:4] == b"VP8 ":
+                return int.from_bytes(chunk[14:16], "little") & 0x3FFF, int.from_bytes(chunk[16:18], "little") & 0x3FFF
+            return None
+        if head[:2] == b"\xff\xd8":
+            f.seek(2)
+            while True:
+                m = f.read(2)
+                if len(m) < 2 or m[0] != 0xFF:
+                    return None
+                if m[1] in (0xC0, 0xC1, 0xC2):
+                    f.read(3); h = int.from_bytes(f.read(2), "big"); w = int.from_bytes(f.read(2), "big")
+                    return w, h
+                ln = int.from_bytes(f.read(2), "big"); f.seek(ln - 2, 1)
+    return None
+
+
+# ---------------------------------------------------------------------------------------------
+# check
+# ---------------------------------------------------------------------------------------------
+def check(rdir, quiet=False):
+    errs, warns = [], []
+    E, W = errs.append, warns.append
+    name = os.path.basename(os.path.abspath(rdir))
+    if not os.path.isfile(os.path.join(rdir, "rice.toml")):
+        if os.path.isfile(os.path.join(rdir, "apply.sh")):
+            W("old format (apply.sh only): add a rice.toml to be listed in the gallery (see docs/RICES.md)")
+        else:
+            E("rice.toml missing")
+        return report(name, errs, warns, quiet)
+    try:
+        d = load(rdir)
+    except Exception as e:
+        E(f"rice.toml is not valid TOML: {e}")
+        return report(name, errs, warns, quiet)
+
+    for k in d:
+        if k not in KNOWN_TOP:
+            W(f"unknown key '{k}' (typo?)")
+    if d.get("schema") != SCHEMA:
+        E(f"schema = {SCHEMA} is required (first line of rice.toml)")
+    if not ID_RE.match(str(d.get("id", ""))):
+        E("id / folder name: 2-31 characters, lowercase letters, digits and '-'")
+    if d.get("id") != name and os.path.basename(os.path.dirname(os.path.abspath(rdir))) == "rices":
+        E(f"id '{d.get('id')}' must match the folder name '{name}'")
+    for k in ("name", "author", "description", "license", "version"):
+        if not str(d.get(k, "")).strip():
+            E(f"'{k}' is required")
+    if len(str(d.get("description", ""))) > 120:
+        W("description: keep it under 120 characters (one line in the gallery)")
+    if d.get("version") and not SEMVER_RE.match(str(d["version"])):
+        E("version: use 1.0 or 1.0.0")
+    if d.get("license") and d["license"] not in LICENSES:
+        W(f"license '{d['license']}' is not a common SPDX id ({', '.join(sorted(LICENSES))})")
+    if "tags" in d and (not isinstance(d["tags"], list) or not all(isinstance(t, str) for t in d["tags"])):
+        E("tags: list of strings")
+
+    look = d.get("look", {})
+    for k in look:
+        if k not in KNOWN_LOOK:
+            W(f"[look] unknown key '{k}'")
+    if "workspaces" in look and not (isinstance(look["workspaces"], list) and 1 <= len(look["workspaces"]) <= 9):
+        E("[look] workspaces: list of 1 to 9 names")
+    if "buttons" in look and not re.match(r"^[OTHMCS|]*$", str(look["buttons"])):
+        E("[look] buttons: letters O T H M C S and one '|' (e.g. \"CHM|\" or \"O|HMC\")")
+
+    for sect, keys in (("window", KNOWN_WIN), ("terminal", KNOWN_TERM)):
+        s = d.get(sect, {})
+        for k, v in s.items():
+            if k not in keys:
+                W(f"[{sect}] unknown key '{k}'")
+            elif k in ("bar", "text", "accent", "foreground", "background", "cursor") and not HEX_RE.match(str(v)):
+                E(f"[{sect}] {k}: color like \"#1e1e2e\"")
+    term = d.get("terminal", {})
+    if "palette" in term and not (isinstance(term["palette"], list) and len(term["palette"]) == 16
+                                  and all(HEX_RE.match(str(c)) for c in term["palette"])):
+        E("[terminal] palette: exactly 16 colors like \"#1e1e2e\"")
+    if "opacity" in term and not (isinstance(term["opacity"], (int, float)) and 0.3 <= term["opacity"] <= 1):
+        E("[terminal] opacity: number between 0.3 and 1")
+
+    wp = d.get("wallpaper", {})
+    if wp:
+        p = wp.get("path", "")
+        if not p:
+            E("[wallpaper] path is required")
+        elif p.startswith("/") or ".." in p.split("/"):
+            E("[wallpaper] path must stay inside the rice folder (e.g. \"assets/wallpapers\")")
+        elif not (os.path.exists(os.path.join(rdir, p)) or any(dl.get("dest", "").startswith(p.rstrip("/"))
+                                                               for dl in d.get("download", []))):
+            E(f"[wallpaper] {p} not found (and no [[download]] provides it)")
+        if "interval" in wp and not (isinstance(wp["interval"], int) and wp["interval"] >= 0):
+            E("[wallpaper] interval: minutes (0 = no rotation)")
+
+    apt = d.get("packages", {}).get("apt", [])
+    if not isinstance(apt, list) or not all(isinstance(x, str) and re.match(r"^[a-z0-9][a-z0-9+.-]+$", x) for x in apt):
+        E("[packages] apt: list of Ubuntu package names")
+
+    for i, dl in enumerate(d.get("download", []), 1):
+        tag = f"[[download]] #{i}"
+        if not str(dl.get("url", "")).startswith("https://"):
+            E(f"{tag}: url must be https://")
+        if not SHA_RE.match(str(dl.get("sha256", ""))):
+            E(f"{tag}: sha256 (64 lowercase hex) is required — get it with: sha256sum <file>")
+        dest = str(dl.get("dest", ""))
+        if not dest.startswith("assets/") or ".." in dest.split("/"):
+            E(f"{tag}: dest must be inside assets/ (e.g. \"assets/wallpapers/\")")
+        if not dl.get("license"):
+            E(f"{tag}: license of the downloaded file is required")
+
+    credits = d.get("credits", [])
+    if not isinstance(credits, list):
+        E("credits: use [[credits]] blocks (what, author, license, source)")
+        credits = []
+    for i, c in enumerate(credits, 1):
+        for k in ("what", "license"):
+            if not c.get(k):
+                E(f"[[credits]] #{i}: '{k}' is required")
+
+    # Files: preview, sizes, types
+    pv = preview_of(rdir)
+    if not pv:
+        E("preview.jpg (or .png / .webp) is required — create it with: rice shot " + name)
+    else:
+        pp = os.path.join(rdir, pv)
+        if os.path.getsize(pp) > MAX_PREVIEW_BYTES:
+            E(f"{pv}: {os.path.getsize(pp) // 1024} KB, max {MAX_PREVIEW_BYTES // 1024} KB (rice shot makes a light one)")
+        sz = image_size(pp)
+        if not sz:
+            E(f"{pv}: unreadable image")
+        elif sz[0] < 960 or not (1.2 <= sz[0] / max(sz[1], 1) <= 2.4):
+            E(f"{pv}: {sz[0]}x{sz[1]} — at least 960 px wide, landscape (screen-like)")
+    total, has_images = 0, False
+    for root, dirs, files in os.walk(rdir):
+        dirs[:] = [x for x in dirs if x != ".git"]
+        for f in files:
+            fp = os.path.join(root, f); rel = os.path.relpath(fp, rdir)
+            if os.path.islink(fp):
+                E(f"{rel}: symbolic links are not allowed"); continue
+            n = os.path.getsize(fp); total += n
+            ext = os.path.splitext(f)[1].lower()
+            if ext not in ALLOWED_EXT:
+                E(f"{rel}: file type '{ext}' not allowed here (binaries and archives go in [[download]])")
+            if n > MAX_FILE_BYTES:
+                E(f"{rel}: {n // 1024} KB, max {MAX_FILE_BYTES // 1024} KB per file (use [[download]] for big files)")
+            if rel.startswith("assets") and ext in (".jpg", ".jpeg", ".png", ".webp", ".svg", ".gif", ".ttf", ".otf"):
+                has_images = True
+    if total > MAX_RICE_BYTES:
+        E(f"rice is {total // 1024 // 1024} MB, max {MAX_RICE_BYTES // 1024 // 1024} MB (use [[download]] for big files)")
+    if has_images and not credits:
+        E("assets contain images/fonts: add [[credits]] (what, author, license, source) for each")
+
+    # Script
+    sh = os.path.join(rdir, "apply.sh")
+    if os.path.isfile(sh):
+        r = subprocess.run(["bash", "-n", sh], capture_output=True, text=True)
+        if r.returncode:
+            E("apply.sh: syntax error: " + r.stderr.strip())
+        src = open(sh, encoding="utf-8", errors="replace").read()
+        if re.search(r"^\s*rice_(begin|end)\b", src, re.M):
+            E("apply.sh (format v2) must not call rice_begin / rice_end: the rice command does it")
+        if re.search(r"rm\s+-[a-zA-Z]*r[a-zA-Z]*f?\s+(/|~|\$HOME)(\s|$)", src):
+            E("apply.sh: removes a whole system or home folder")
+        if re.search(r"(curl|wget)[^|\n]*\|\s*(sudo\s+)?(ba)?sh", src):
+            W("apply.sh: pipes a download into a shell (prefer [[download]] with sha256)")
+        if shutil.which("shellcheck"):
+            r = subprocess.run(["shellcheck", "-S", "error", "-x", sh], capture_output=True, text=True)
+            if r.returncode:
+                E("apply.sh: shellcheck errors:\n" + r.stdout.strip())
+    return report(name, errs, warns, quiet)
+
+
+def report(name, errs, warns, quiet):
+    if not quiet or errs or warns:
+        status = "FAIL" if errs else "ok"
+        print(f"[{status}] {name}")
+        for e in errs:
+            print(f"   x {e}")
+        for w in warns:
+            print(f"   ! {w}")
+    return not errs
+
+
+# ---------------------------------------------------------------------------------------------
+# apply helpers
+# ---------------------------------------------------------------------------------------------
+def env(rdir):
+    d = load(rdir); look = d.get("look", {}); wp = d.get("wallpaper", {})
+    out = {
+        "R_ID": d["id"], "R_NAME": d.get("name", d["id"]),
+        "R_GTK": look.get("gtk_theme", ""), "R_ICONS": look.get("icon_theme", ""),
+        "R_CURSOR": look.get("cursor_theme", ""),
+        "R_FONT": look.get("font", ""), "R_MONO": look.get("mono_font", ""),
+        "R_TITLE_FONT": look.get("title_font", ""),
+        "R_WORKSPACES": " ".join(look.get("workspaces", [])), "R_BUTTONS": look.get("buttons", ""),
+        "R_WALLPAPER": wp.get("path", ""), "R_WP_INTERVAL": str(wp.get("interval", 0)),
+        "R_HAS_DOWNLOADS": "1" if d.get("download") else "",
+    }
+    for k, v in out.items():
+        print(f"{k}={shlex.quote(str(v))}")
+    print("R_APT=(" + " ".join(shlex.quote(x) for x in d.get("packages", {}).get("apt", [])) + ")")
+
+
+def write(rdir, state, xfdir):
+    """frame.conf (title bar colors of the WSL Desktop window) and the terminal settings."""
+    d = load(rdir)
+    w = d.get("window", {})
+    if w:
+        with open(os.path.join(state, "frame.conf"), "w") as f:
+            for k in ("bar", "text", "accent"):
+                if k in w:
+                    f.write(f"{k}={w[k]}\n")
+        print(os.path.join(state, "frame.conf"))
+    t = d.get("terminal", {})
+    if t:
+        props = [("font-use-system", "bool", "false" if "font" in t else "true")]
+        if "font" in t:
+            props.append(("font-name", "string", t["font"]))
+        if any(k in t for k in ("foreground", "background", "palette", "cursor")):
+            props.append(("color-use-theme", "bool", "false"))
+        for k, p in (("foreground", "color-foreground"), ("background", "color-background"), ("cursor", "color-cursor")):
+            if k in t:
+                props.append((p, "string", t[k]))
+        if "palette" in t:
+            props.append(("color-palette", "string", ";".join(t["palette"])))
+        if t.get("opacity", 1) < 1:
+            props += [("background-mode", "string", "TERMINAL_BACKGROUND_TRANSPARENT"),
+                      ("background-darkness", "double", str(t["opacity"]))]
+        props += [("misc-menubar-default", "bool", "false"), ("scrolling-bar", "string", "TERMINAL_SCROLLBAR_NONE")]
+        esc = lambda s: str(s).replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+        with open(os.path.join(xfdir, "xfce4-terminal.xml"), "w") as f:
+            f.write('<?xml version="1.0" encoding="UTF-8"?>\n<channel name="xfce4-terminal" version="1.0">\n')
+            for name, typ, val in props:
+                f.write(f'  <property name="{name}" type="{typ}" value="{esc(val)}"/>\n')
+            f.write("</channel>\n")
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def fetch(rdir, dest_root):
+    """Downloads [[download]] files (cached by sha256), checks them, extracts archives under dest_root."""
+    d = load(rdir)
+    cache = os.path.expanduser("~/.cache/wsl-desktop/downloads"); os.makedirs(cache, exist_ok=True)
+    for dl in d.get("download", []):
+        url, want = dl["url"], dl["sha256"]
+        cached = os.path.join(cache, want)
+        if not (os.path.isfile(cached) and sha256(cached) == want):
+            print(f"    downloading {url}")
+            tmp = cached + ".part"
+            req = urllib.request.Request(url, headers={"User-Agent": "wsl-desktop-rice"})
+            with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as f:
+                shutil.copyfileobj(r, f)
+            got = sha256(tmp)
+            if got != want:
+                os.remove(tmp)
+                die(f"Checksum mismatch for {url}\n  expected {want}\n  got      {got}\nNothing was installed.")
+            os.replace(tmp, cached)
+        dest = os.path.join(dest_root, dl["dest"])
+        name = os.path.basename(url.split("?")[0])
+        if dl.get("extract") or re.search(r"\.(zip|tar\.(gz|xz|bz2)|tgz)$", name):
+            os.makedirs(dest, exist_ok=True)
+            safe_extract(cached, dest, name, dl.get("strip", 0))
+        else:
+            target = os.path.join(dest, dl.get("name", name)) if dl["dest"].endswith("/") else dest
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            shutil.copyfile(cached, target)
+
+
+def safe_extract(archive, dest, name, strip=0):
+    dest = os.path.realpath(dest)
+
+    def target(member):
+        parts = member.split("/")[strip:]
+        if not parts or parts == [""]:
+            return None
+        t = os.path.realpath(os.path.join(dest, *parts))
+        if not t.startswith(dest + os.sep):
+            die(f"Unsafe path in archive: {member}")
+        return t
+
+    if name.endswith(".zip"):
+        with zipfile.ZipFile(archive) as z:
+            for m in z.infolist():
+                t = target(m.filename)
+                if t is None:
+                    continue
+                if m.is_dir():
+                    os.makedirs(t, exist_ok=True)
+                else:
+                    os.makedirs(os.path.dirname(t), exist_ok=True)
+                    with z.open(m) as s, open(t, "wb") as o:
+                        shutil.copyfileobj(s, o)
+    else:
+        with tarfile.open(archive) as tf:
+            for m in tf.getmembers():
+                if not (m.isfile() or m.isdir()):
+                    continue  # no links / devices
+                t = target(m.name)
+                if t is None:
+                    continue
+                if m.isdir():
+                    os.makedirs(t, exist_ok=True)
+                else:
+                    os.makedirs(os.path.dirname(t), exist_ok=True)
+                    with tf.extractfile(m) as s, open(t, "wb") as o:
+                        shutil.copyfileobj(s, o)
+
+
+# ---------------------------------------------------------------------------------------------
+# info / install
+# ---------------------------------------------------------------------------------------------
+def info(rdir, out=sys.stdout):
+    d = load(rdir)
+    p = lambda s="": print(s, file=out)
+    p(f"{d.get('name', d['id'])}  ({d['id']} {d.get('version', '')})  by {d.get('author', '?')}")
+    p(f"  {d.get('description', '')}")
+    if d.get("tags"):
+        p(f"  tags: {', '.join(d['tags'])}")
+    p(f"  license: {d.get('license', '?')}" + (f"  ·  {d['homepage']}" if d.get("homepage") else ""))
+    apt = d.get("packages", {}).get("apt", [])
+    p(f"  installs packages: {' '.join(apt) if apt else 'none'}")
+    for dl in d.get("download", []):
+        p(f"  downloads: {dl['url']}  ({dl.get('license', '?')})")
+    sh = os.path.join(rdir, "apply.sh")
+    p(f"  extra script: {'apply.sh (' + str(sum(1 for _ in open(sh))) + ' lines)' if os.path.isfile(sh) else 'none'}")
+    for c in d.get("credits", []):
+        p(f"  credits: {c.get('what')} — {c.get('author', '?')} ({c.get('license')})" +
+          (f" {c['source']}" if c.get("source") else ""))
+
+
+def resolve_source(src, work):
+    """GitHub URL / owner/repo[/path] / local folder -> local folder containing rice.toml."""
+    if os.path.isdir(os.path.expanduser(src)):
+        base = os.path.abspath(os.path.expanduser(src)); sub = ""
+    else:
+        m = re.match(r"^(?:https://github\.com/)?([\w.-]+)/([\w.-]+?)(?:\.git)?(?:/tree/([^/]+)(?:/(.+))?)?/?$", src)
+        if not m:
+            die(f"Unknown source: {src}\nUse a folder, owner/repo, or https://github.com/owner/repo[/tree/branch/path]")
+        owner, repo, branch, sub = m.group(1), m.group(2), m.group(3), m.group(4) or ""
+        base = os.path.join(work, repo)
+        cmd = ["git", "clone", "-q", "--depth", "1"] + (["-b", branch] if branch else []) + \
+              [f"https://github.com/{owner}/{repo}.git", base]
+        print(f"Downloading {owner}/{repo}{'/' + sub if sub else ''}…")
+        if subprocess.run(cmd).returncode:
+            die("Download failed (does the repository exist and is it public?)")
+        shutil.rmtree(os.path.join(base, ".git"), ignore_errors=True)
+    cand = os.path.join(base, sub)
+    if os.path.isfile(os.path.join(cand, "rice.toml")):
+        return [cand]
+    found = sorted(os.path.dirname(os.path.join(r, "rice.toml")) for r, _, fs in os.walk(cand) if "rice.toml" in fs)
+    if not found:
+        die("No rice.toml found there.")
+    return found
+
+
+def install(src, rices_dir, yes=False):
+    work = tempfile.mkdtemp(prefix="rice-")
+    try:
+        found = resolve_source(src, work)
+        if len(found) > 1:
+            print("Several rices found:")
+            for i, f in enumerate(found, 1):
+                print(f"  {i}. {load(f)['id']}")
+            if yes:
+                die("Choose one: give its path in the source (…/tree/<branch>/<path>).")
+            n = input("Which one? (number) ").strip()
+            if not n.isdigit() or not 1 <= int(n) <= len(found):
+                die("Cancelled.")
+            found = [found[int(n) - 1]]
+        rdir = found[0]
+        rid = load(rdir)["id"]
+        print()
+        if not check(rdir):
+            die("\nThis rice does not pass the checks: not installed.")
+        print(); info(rdir); print()
+        sh = os.path.join(rdir, "apply.sh")
+        if os.path.isfile(sh):
+            print("It runs this script (with your rights, sudo may be asked):")
+            print("-" * 72)
+            print(open(sh, encoding="utf-8", errors="replace").read().rstrip())
+            print("-" * 72)
+        if not yes:
+            if input(f"Install rice '{rid}'? Only install rices from people you trust. (y/N) ").strip().lower() != "y":
+                die("Cancelled.", 0)
+        dst = os.path.join(rices_dir, rid)
+        os.makedirs(rices_dir, exist_ok=True)
+        if os.path.exists(dst):
+            shutil.rmtree(dst)
+        shutil.copytree(rdir, dst)
+        with open(os.path.join(dst, ".source"), "w") as f:
+            f.write(src + "\n")
+        print(f"Installed: {dst}\nApply it with: rice apply {rid}")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+# ---------------------------------------------------------------------------------------------
+# shot (preview) / gallery
+# ---------------------------------------------------------------------------------------------
+def shot(rdir):
+    """Screenshot of the desktop (run inside it) saved as a light preview.jpg (1600 px wide)."""
+    disp = os.environ.get("DISPLAY")
+    if not disp:
+        die("Run it from a terminal inside the desktop.")
+    tmp = tempfile.mktemp(suffix=".png")
+    if shutil.which("xfce4-screenshooter"):
+        subprocess.run(["xfce4-screenshooter", "-f", "-d", "1", "-s", tmp])
+    elif shutil.which("import"):
+        subprocess.run(["import", "-window", "root", tmp])
+    if not os.path.isfile(tmp):
+        die("Screenshot failed (xfce4-screenshooter is part of the desktop).")
+    out = os.path.join(rdir, "preview.jpg")
+    try:
+        import gi
+        gi.require_version("GdkPixbuf", "2.0")
+        from gi.repository import GdkPixbuf
+        pb = GdkPixbuf.Pixbuf.new_from_file(tmp)
+        w, h = pb.get_width(), pb.get_height()
+        if w > 1600:
+            pb = pb.scale_simple(1600, int(h * 1600 / w), GdkPixbuf.InterpType.BILINEAR)
+        pb.savev(out, "jpeg", ["quality"], ["85"])
+    except Exception as e:
+        die(f"Could not save the preview: {e}")
+    finally:
+        os.remove(tmp)
+    for p in ("preview.png", "preview.webp"):
+        if os.path.isfile(os.path.join(rdir, p)):
+            os.remove(os.path.join(rdir, p))
+    print(f"Preview saved: {out} ({os.path.getsize(out) // 1024} KB)")
+
+
+def gallery(repo, check_only=False):
+    rices_dir = os.path.join(repo, "rices")
+    rows = []
+    for n in sorted(os.listdir(rices_dir)):
+        rdir = os.path.join(rices_dir, n)
+        if n.startswith("_") or not os.path.isfile(os.path.join(rdir, "rice.toml")):
+            continue
+        d = load(rdir); pv = preview_of(rdir)
+        img = f'<img src="rices/{n}/{pv}" width="360" alt="{d.get("name", n)}">' if pv else ""
+        cmd = "default look" if n == "base" else f"<code>rice apply {n}</code>"
+        rows.append(f"| {img} | **{d.get('name', n)}**<br>{d.get('description', '')}<br>"
+                    f"<sub>by {d.get('author', '?')} · {d.get('license', '?')}</sub><br>{cmd} |")
+    block = ("<!-- gallery:start (generated by: python3 linux/ricekit.py gallery) -->\n"
+             "| Preview | Rice |\n|---|---|\n" + "\n".join(rows) + "\n<!-- gallery:end -->")
+    readme = os.path.join(repo, "README.md")
+    text = open(readme, encoding="utf-8").read()
+    new = re.sub(r"<!-- gallery:start.*?<!-- gallery:end -->", lambda _: block, text, flags=re.S)
+    if new == text and "<!-- gallery:start" not in text:
+        die("README.md has no <!-- gallery:start --> … <!-- gallery:end --> markers")
+    if check_only:
+        if new != text:
+            die("README gallery is out of date: run  python3 linux/ricekit.py gallery  and commit README.md")
+        print("README gallery up to date.")
+        return
+    open(readme, "w", encoding="utf-8").write(new)
+    print(f"README gallery: {len(rows)} rice(s).")
+
+
+def main(a):
+    if not a:
+        die(__doc__, 0)
+    cmd = a[0]
+    if cmd == "check":
+        ok = all([check(r) for r in a[1:]])
+        sys.exit(0 if ok else 1)
+    if cmd == "info":
+        return info(a[1])
+    if cmd == "env":
+        return env(a[1])
+    if cmd == "write":
+        return write(a[1], a[2], a[3])
+    if cmd == "fetch":
+        return fetch(a[1], a[2])
+    if cmd == "install":
+        return install(a[1], a[2], "--yes" in a)
+    if cmd == "shot":
+        return shot(a[1])
+    if cmd == "gallery":
+        repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        return gallery(repo, "--check" in a)
+    die(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

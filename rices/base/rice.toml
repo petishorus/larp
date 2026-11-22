@@ -1,0 +1,23 @@
+schema      = 2
+id          = "base"
+name        = "Base"
+version     = "1.1.0"
+author      = "WSL Desktop"
+description = "The clean macOS-like default look: slim top bar, centered dock, dark WhiteSur theme"
+license     = "MIT"
+tags        = ["default", "dark", "macos", "minimal"]
+
+# The default look is built into WSL Desktop (linux/lib.sh: apply_base).
+# "rice apply base" is the same as "rice reset". This folder exists for the gallery.
+
+[[credits]]
+what    = "WhiteSur GTK theme"
+author  = "vinceliuice"
+license = "GPL-3.0"
+source  = "https://github.com/vinceliuice/WhiteSur-gtk-theme"
+
+[[credits]]
+what    = "Papirus icon theme"
+author  = "Papirus Development Team"
+license = "GPL-3.0"
+source  = "https://github.com/PapirusDevelopmentTeam/papirus-icon-theme"

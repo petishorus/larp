@@ -1,0 +1,8 @@
+name: Idea
+description: Suggest a feature or a rice
+labels: [idea]
+body:
+  - type: textarea
+    attributes:
+      label: Your idea
+    validations: { required: true }
