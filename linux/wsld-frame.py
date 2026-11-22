@@ -161,6 +161,10 @@ class Frame(Gtk.Window):
 
     def watch_xephyr(self):
         if self.xephyr and self.xephyr.poll() is not None:
+            if self.xephyr.returncode != 0:
+                sys.stderr.write("Xephyr stopped (%s):\n" % self.xephyr.returncode)
+                try: sys.stderr.write(open("/tmp/wsld-xephyr.log").read()[-3000:])
+                except Exception: pass
             Gtk.main_quit(); return False
         return True
 
