@@ -37,7 +37,7 @@ fi
 grep -q 'VERSION_ID="24.04"' /etc/os-release || warn "Conçu pour Ubuntu 24.04 : autre version détectée."
 [ -d /run/systemd/system ] || die "systemd inactif : ajoute [boot] systemd=true dans /etc/wsl.conf, puis 'wsl --shutdown' et relance."
 sudo -v || die "sudo est nécessaire."
-stop_session
+in_session || stop_session   # depuis le bureau : fermé à la fin par la commande rice
 
 # Affichage
 [ -n "$OPT_SCALE" ] && printf 'SCALE=%s\nDPI=%s\n' "$OPT_SCALE" "${OPT_DPI:-96}" > "$STATE/display.conf"

@@ -279,11 +279,19 @@ DESK
 }
 
 # --- Cycle de vie d'un rice ---------------------------------------------------------
+# Lancé depuis un terminal DU bureau ? (XRDP_SESSION est défini dans la session)
+# Dans ce cas on ne ferme le bureau qu'à la fin, sinon le terminal — et le script — mourraient.
+in_session() { [ -n "${XRDP_SESSION:-}" ]; }
+
 rice_begin() {
   [ "$(id -u)" -ne 0 ] || die "Lance-le avec ton utilisateur normal (pas root)."
   say "Application du rice « $1 »"
   sudo -v || die "sudo est nécessaire."
-  stop_session
+  if in_session; then
+    warn "Lancé depuis le bureau : il se fermera à la fin, rouvre-le ensuite avec l'icône WSL Desktop."
+  else
+    stop_session
+  fi
   clean_managed
   apply_base
   echo "$1" > "$STATE/current"
@@ -291,4 +299,11 @@ rice_begin() {
 
 rice_end() {
   say "Rice « $(cat "$STATE/current") » appliqué. Rouvre le bureau avec l'icône WSL Desktop."
+  if in_session; then
+    echo "Fermeture du bureau dans 5 secondes…"; sleep 5
+    # xfconfd tué net : il ne doit pas réécrire les anciens réglages par-dessus les nouveaux
+    pkill -KILL -u "$USER" -x xfconfd 2>/dev/null
+    pkill -u "$USER" -x xfce4-session 2>/dev/null
+    pkill -u "$USER" Xorg 2>/dev/null
+  fi
 }
