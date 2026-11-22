@@ -40,7 +40,9 @@ Rules (enforced by `python3 linux/ricekit.py check rices/<id>` and the CI):
   `$HERE`, `$RICE_DATA`, `$CFG`, `$XF`, `$BIN`, `$STATE`, `$SCALE` (see `linux/lib.sh`).
 - Widgets: `requires = ["eww"]` + `[eww] open = [...]`, config in `assets/eww/` (eww 0.6, X11:
   windows use `:windowtype`, `:stacking`, `:reserve (struts …)`; data via `defpoll` scripts in
-  `assets/eww/scripts/`, referenced as `~/.config/eww/scripts/…`). Other components: see
+  `assets/eww/scripts/`, referenced as `~/.config/eww/scripts/…`). Desktop widgets that must stay
+  under the windows: `:windowtype "desktop" :stacking "bg" :wm-ignore false` (wm-ignore true puts
+  them ABOVE everything); transparent background: `window { background-color: transparent; }`. Other components: see
   `linux/components/README.md`. Wayland-only tools (Hyprland, Quickshell, waybar) do not work here.
 - Design: dark/light consistency between GTK theme, terminal palette, `[window]` bar colors and
   wallpaper; readable contrast; works at 100 % and 200 % scaling (`$SCALE`).
