@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.3 — 2026-11-22
+
+- **Fixed** the Windows screenshot tool (and other apps using the clipboard) could fail while WSL Desktop was open: the clipboard watcher read the Windows clipboard several times a second. It now watches the clipboard's change counter, which needs no access, and reads the text once after each change.
+
 ## 1.3.2 — 2026-11-22
 
 - **Fixed** pasting from Windows into the desktop: WSLg sometimes announces the Windows text but hands over an empty one. The clipboard sync now reads the Windows clipboard directly (a small PowerShell watcher); WSLg stays the fallback. Copying from the desktop to Windows is unchanged.
