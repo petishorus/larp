@@ -491,7 +491,11 @@ def install(src, rices_dir, yes=False):
             die("\nThis rice does not pass the checks: not installed.")
         print(); info(rdir); print()
         sh = os.path.join(rdir, "apply.sh")
-        if os.path.isfile(sh):
+        code = [l for l in open(sh, encoding="utf-8", errors="replace") if l.strip() and not l.lstrip().startswith("#")] \
+            if os.path.isfile(sh) else []
+        if os.path.isfile(sh) and not code:
+            print("apply.sh contains only comments: it runs nothing.")
+        elif os.path.isfile(sh):
             print("It runs this script (with your rights, sudo may be asked):")
             print("-" * 72)
             print(open(sh, encoding="utf-8", errors="replace").read().rstrip())
