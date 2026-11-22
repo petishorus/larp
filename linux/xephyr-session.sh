@@ -27,6 +27,8 @@ Xephyr ":$D" -title "WSL Desktop" -screen "$SIZE" -resizeable -no-host-grab -dpi
   >/tmp/wsld-xephyr.log 2>&1 &
 XPID=$!
 for _ in $(seq 50); do [ -e "/tmp/.X11-unix/X$D" ] && break; sleep 0.1; done
+# Clipboard shared with Windows (through WSLg's display)
+bash "$HOME/.local/share/wsl-desktop/linux/clipboard-sync.sh" ":$D" "$HOST" >/dev/null 2>&1 &
 if [ "$MODE" = "full" ]; then
   for _ in $(seq 50); do wmctrl -l 2>/dev/null | grep -q "WSL Desktop" && break; sleep 0.1; done
   wmctrl -r "WSL Desktop" -b add,fullscreen
