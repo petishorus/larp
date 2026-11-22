@@ -300,7 +300,9 @@ rice_begin() {
 rice_end() {
   say "Rice « $(cat "$STATE/current") » appliqué. Rouvre le bureau avec l'icône WSL Desktop."
   if in_session; then
-    echo "Fermeture du bureau dans 5 secondes…"; sleep 5
+    echo "Fermeture du bureau dans 5 secondes… il se rouvrira tout seul."
+    touch "$STATE/reopen"   # lu par le lanceur Windows, qui rouvre le bureau
+    sleep 5
     # xfconfd tué net : il ne doit pas réécrire les anciens réglages par-dessus les nouveaux
     pkill -KILL -u "$USER" -x xfconfd 2>/dev/null
     pkill -u "$USER" -x xfce4-session 2>/dev/null
