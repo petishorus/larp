@@ -177,6 +177,7 @@ Remove-Item (Join-Path $env:LOCALAPPDATA "UbuntuDesktop"), (Join-Path $env:LOCAL
 New-Item $AppDir -ItemType Directory -Force | Out-Null
 Copy-Item (Join-Path $Root "assets\wsl-desktop.ico") $AppDir -Force
 Copy-Item (Join-Path $Root "windows\launch.ps1")     $AppDir -Force
+Copy-Item (Join-Path $Root "windows\frame.cs")       $AppDir -Force
 # --- 6b. Transport: WSLg (default) or Remote Desktop ------------------------------------------
 if (-not $Transport) { $Transport = if ($prev -and $prev.Transport) { $prev.Transport } else { "wslg" } }
 
