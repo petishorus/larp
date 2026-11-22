@@ -115,6 +115,8 @@ foreach ($other in $running) {
   if ($active -eq "enabled") {
     Warn "Le Bureau à distance de la distribution « $other » occupe le port $Port : il est désactivé (rien d'autre n'est modifié)."
     WslRun $other @("/usr/bin/systemctl", "disable", "--now", "xrdp") "root" *> $null
+    # Sa session graphique occupe aussi l'écran X partagé par WSLg : on arrête la distribution
+    & wsl.exe --terminate $other *> $null
   }
 }
 
