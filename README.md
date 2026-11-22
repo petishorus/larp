@@ -27,7 +27,9 @@ Un bureau Linux **XFCE au look hacker / cyber**, qui tourne dans **WSL (Ubuntu 2
 
 ## Installation
 
-1. Télécharger le projet (ZIP ou `git clone`) et l'extraire, par exemple dans `C:\Users\<toi>\wsl-cyber-desktop`.
+1. Télécharger le projet :
+   - **ZIP** : bouton vert **Code › Download ZIP** sur GitHub, puis extraire ;
+   - ou **git** : `git clone https://github.com/petishorus/wsl-desktop-larp.git`
 2. Ouvrir **PowerShell** dans ce dossier, puis lancer :
 
    ```powershell
