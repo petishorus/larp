@@ -11,6 +11,7 @@ The desktop now opens through **WSLg** by default: smooth, sharp, in a clean win
 - **Clipboard** shared with Windows (text); `Ctrl`+`V` pastes in the terminal.
 - **Taskbar icon**: WSL Desktop's icon instead of the penguin.
 - **Dock** follows window size changes.
+- **Optional Firefox** inside the desktop (`-Firefox`, or `wsld-firefox`), from Mozilla's packages (Ubuntu's snap works badly in WSL).
 
 ## 1.0.0 — unreleased
 

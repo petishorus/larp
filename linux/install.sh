@@ -5,7 +5,7 @@
 #  the "rice" command, then applies the default look (or the requested rice).
 #
 #  Normally run by windows/install.ps1. Manually:
-#     bash linux/install.sh [--scale 1|2] [--dpi 96] [--rice <nom>] [--quick]
+#     bash linux/install.sh [--scale 1|2] [--dpi 96] [--rice <nom>] [--quick] [--firefox]
 #  Safe to re-run (= update): the active rice is re-applied as is,
 #  unless --rice is given. --quick skips packages (fast test of a change).
 # =============================================================================
@@ -14,13 +14,14 @@ export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$HOME/
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export WSLD_ROOT="$HOME/.local/share/wsl-desktop"
 RDP_PORT=3390
-OPT_SCALE=""; OPT_DPI=""; OPT_RICE=""; QUICK=0
+OPT_SCALE=""; OPT_DPI=""; OPT_RICE=""; QUICK=0; FIREFOX=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --scale) OPT_SCALE="$2"; shift 2 ;;
     --dpi)   OPT_DPI="$2";   shift 2 ;;
     --rice)  OPT_RICE="$2";  shift 2 ;;
     --quick) QUICK=1; shift ;;
+    --firefox) FIREFOX=1; shift ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -139,6 +140,7 @@ sleep 0.2
 touch "$d/toggle"
 EOF
 chmod +x "$BIN/wsld-toggle-fullscreen"
+ln -sf "$WSLD_ROOT/linux/firefox.sh" "$BIN/wsld-firefox"   # optional Firefox: wsld-firefox
 
 # Terminal: Ctrl+V pastes like everywhere else (Ctrl+C keeps stopping programs; copy = Ctrl+Shift+C)
 ACC="$HOME/.config/xfce4/terminal/accels.scm"; mkdir -p "${ACC%/*}"; touch "$ACC"
@@ -190,5 +192,6 @@ if [ "$QUICK" -eq 0 ]; then
   sudo DEBIAN_FRONTEND=noninteractive apt-get autoremove --purge -y >/dev/null
   sudo apt-get clean
 fi
+[ "$FIREFOX" = 1 ] && { "$WSLD_ROOT/linux/firefox.sh" || echo "[!] Firefox could not be installed (see above)."; }
 printf '%s\n%s\n' "$NEW" "$(date -Iseconds)" > "$STATE/installed"
 say "WSL Desktop $NEW ready (rice: $(cat "$STATE/current")). Look: rice list / rice apply <name> / rice reset"

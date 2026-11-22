@@ -14,6 +14,7 @@
      -Width / -Height       window size (default: kept, or ~85% of the screen)
      -Fullscreen / -Windowed  open full screen or in a window by default (remembered)
      -Transport wslg|rdp    how the desktop is shown: WSLg (default, smooth) or Remote Desktop
+     -Firefox               also install Firefox inside the desktop (optional)
      -Sharp / -NoSharp      WSLg on a scaled screen (150 %, 200 %...): sharp text (asked once)
 =============================================================================
 #>
@@ -26,6 +27,7 @@ param(
   [switch]$Fullscreen,
   [switch]$Windowed,
   [ValidateSet("", "wslg", "rdp")][string]$Transport = "",
+  [switch]$Firefox,
   [switch]$Sharp,
   [switch]$NoSharp
 )
@@ -156,6 +158,7 @@ $installSh = To-WslPath (Join-Path $Root "linux\install.sh")
 $shArgs = @("--scale", "$scale", "--dpi", "$xdpi")
 if ($Rice)  { $shArgs += @("--rice", $Rice) }
 if ($Quick) { $shArgs += "--quick" }
+if ($Firefox) { $shArgs += "--firefox" }
 WslRun $Distro (@("/bin/bash", $installSh) + $shArgs)
 if ($LASTEXITCODE -ne 0) { Fail "The Linux part failed (see the messages above)." }
 

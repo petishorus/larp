@@ -95,6 +95,7 @@ The desktop shares everything with your usual WSL: same files, same tools, same 
 | `-Fullscreen` / `-Windowed` | Open the desktop full screen or in a window by default (remembered) |
 | `-Sharp` / `-NoSharp` | Scaled screen (150 %, 200 %…): sharp text with WSLg, or WSLg's own (blurrier) scaling. Asked once otherwise |
 | `-Transport rdp` | Use Remote Desktop instead of WSLg (see [How it works](#how-it-works)) |
+| `-Firefox` | Also install Firefox inside the desktop (Mozilla's packages; links still open in your Windows browser). Later: `wsld-firefox`, remove with `wsld-firefox --remove` |
 | `-Quick` | Skip package installation (used for updates and testing) |
 
 **Your existing WSL distros are never modified.** WSL Desktop creates its own dedicated instance, `WSL-Desktop` (Ubuntu 24.04), next to them. Re-running the installer detects that instance and your previous settings and reuses them. If another distro is running its own Remote Desktop server (which would block port 3390), the installer asks before touching it.
