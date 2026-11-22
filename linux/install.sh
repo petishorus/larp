@@ -60,7 +60,7 @@ apt_install \
   xrdp xorgxrdp dbus-x11 x11-xserver-utils \
   plank picom greybird-gtk-theme papirus-icon-theme gtk2-engines-murrine gnome-themes-extra \
   fonts-inter fonts-jetbrains-mono fonts-dejavu-core \
-  curl git xz-utils fontconfig \
+  curl git xz-utils fontconfig wslu \
   lightdm-
 
 if ! ls "$HOME/.themes" 2>/dev/null | grep -qi '^WhiteSur'; then
@@ -94,7 +94,13 @@ done
 fi  # fin des paquets
 
 sudo update-alternatives --set x-terminal-emulator /usr/bin/xfce4-terminal.wrapper >/dev/null 2>&1 || true
-mkdir -p "$CFG/xfce4"; printf 'TerminalEmulator=xfce4-terminal\n' > "$CFG/xfce4/helpers.rc"
+# Navigateur : liens ouverts dans le navigateur par défaut de Windows (wslview)
+mkdir -p "$HOME/.local/share/xfce4/helpers"
+printf '%s\n' '[Desktop Entry]' 'NoDisplay=true' 'Version=1.0' 'Type=X-XFCE-Helper' 'X-XFCE-Category=WebBrowser' \
+  'Name=Windows browser' 'Icon=web-browser' 'X-XFCE-Commands=wslview' 'X-XFCE-CommandsWithParameter=wslview "%s"' \
+  > "$HOME/.local/share/xfce4/helpers/wslview.desktop"
+mkdir -p "$CFG/xfce4"; printf 'TerminalEmulator=xfce4-terminal\nWebBrowser=wslview\nFileManager=thunar\n' > "$CFG/xfce4/helpers.rc"
+command -v wslview >/dev/null && sudo update-alternatives --install /usr/bin/x-www-browser x-www-browser "$(command -v wslview)" 60 >/dev/null 2>&1
 
 # --- 2. Commande « rice » et shell ------------------------------------------------------
 say "Commande rice"

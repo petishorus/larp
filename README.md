@@ -1,6 +1,18 @@
-# WSL Desktop
+<p align="center">
+  <img src="docs/banner.png" alt="WSL Desktop" width="100%">
+</p>
 
-**A real Linux desktop inside Windows, one click away — then rice it however you like.**
+<p align="center">
+  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white">
+  <img alt="WSL 2" src="https://img.shields.io/badge/WSL-2-4E9A06?logo=linux&logoColor=white">
+  <img alt="Ubuntu 24.04" src="https://img.shields.io/badge/Ubuntu-24.04-E95420?logo=ubuntu&logoColor=white">
+  <img alt="XFCE" src="https://img.shields.io/badge/Desktop-XFCE-2284F2?logo=xfce&logoColor=white">
+  <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-yellow">
+</p>
+
+<p align="center">
+  <b>A real Linux desktop inside Windows, one click away — then rice it however you like.</b>
+</p>
 
 WSL Desktop installs an **XFCE** desktop in **WSL (Ubuntu 24.04)** and opens it from Windows in a regular window. No dual boot, no virtual machine, no login screen. Windows stays your main system; Linux is there whenever you need it.
 
@@ -12,6 +24,12 @@ rice apply hacker    # apply one
 rice reset           # back to the default look
 rice new my-rice     # start your own
 ```
+
+## Screenshots
+
+| Default look (`base`) | `hacker` rice |
+|---|---|
+| <img src="docs/screenshot-base.jpg" alt="Default macOS-like look"> | <img src="docs/screenshot-hacker.jpg" alt="Hacker rice"> |
 
 ---
 
@@ -34,7 +52,7 @@ rice new my-rice     # start your own
 |---|---|
 | **Default look** | Clean, macOS-like desktop: slim top bar (app menu, clock), centered dock with zoom, window buttons on the left, rounded corners and soft shadows, dark WhiteSur theme, Papirus icons, Inter font, custom wallpaper. |
 | **`hacker` rice** (example) | Black + neon green, Kali-style top bar (`root`, *recon / exploit / dev / misc* workspaces, CPU · RAM · IP), neon glow, Kali-style prompt, fastfetch, rotating matrix wallpapers, `cmatrix` / `hollywood`. |
-| **Windows integration** | A **WSL Desktop** icon on your desktop and Start menu. Opens straight into Linux, keeps WSL running while the window is open, releases it when you close it. |
+| **Windows integration** | A **WSL Desktop** icon on your desktop and Start menu. Opens straight into Linux, keeps WSL running while the window is open, releases it when you close it. Links open in your Windows browser. |
 
 The desktop shares everything with your usual WSL: same files, same tools, same terminal and VS Code environment. Your Windows drives are under `/mnt/c`, `/mnt/d`…
 
@@ -187,6 +205,7 @@ wsl-desktop-larp/
 │   ├── _template/       commented template for new rices
 │   └── hacker/          example rice
 ├── assets/              icon + default wallpaper
+├── docs/                README images
 └── VERSION
 ```
 
