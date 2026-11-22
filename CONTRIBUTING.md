@@ -18,16 +18,12 @@ Then choose how to send it:
 
 ### Option A — share your repository (simplest, always works)
 
-1. Create a GitHub repository (e.g. `my-rice`), put the **content** of
-   `~/.config/wsl-desktop/rices/my-rice/` in it (without `.source`), and push it:
-   ```bash
-   cd ~/.config/wsl-desktop/rices/my-rice
-   rm -f .source && git init -b main && git add -A && git commit -m "my-rice 1.0.0"
-   git remote add origin https://github.com/<you>/my-rice.git && git push -u origin main
-   ```
-2. Anyone can now install it: `rice install <you>/my-rice`.
+1. Give your rice its own GitHub repository (public or private) — the 3 commands are in
+   [docs/RICES.md](docs/RICES.md#your-rice--your-github-repository-recommended)
+   (`rice export my-rice <clone folder>`, then commit and push).
+2. Anyone with access installs it: `rice install <you>/my-rice` (and `rice update my-rice` later).
 3. To get it into the official gallery, open a *Propose a rice* [issue](../../issues/new/choose)
-   with the link (or just send it to the maintainer). The maintainer checks it, tries it and adds it.
+   with the link (or just send it to the maintainer; for a private repository, invite them).
 
 ### Option B — pull request from a fork
 

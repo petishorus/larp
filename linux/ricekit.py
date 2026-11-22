@@ -9,6 +9,7 @@ Used by the `rice` command and by the CI. Standard library only (Python 3.11+).
   ricekit.py write   <rice dir> <state dir> <xfconf dir>   files built from rice.toml
   ricekit.py fetch   <rice dir> <dest dir>  remote assets ([[download]]), checked by sha256
   ricekit.py install <source> <rices dir> [--yes]          install a shared rice
+  ricekit.py export  <rice dir> <folder>    copy a rice to a folder of its own (e.g. a GitHub repo clone)
   ricekit.py shot    <rice dir>             screenshot of the desktop -> preview.jpg
   ricekit.py gallery [--check]              README gallery from rices/*/rice.toml
 
@@ -433,6 +434,35 @@ def info(rdir, out=sys.stdout):
           (f" {c['source']}" if c.get("source") else ""))
 
 
+# Windows' Git Credential Manager: lets git in WSL use the GitHub sign-in of Git for Windows,
+# so private repositories (yours, or shared with you) install like public ones.
+GCM_PATHS = ("/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe",
+             "/mnt/c/Program Files/Git/mingw64/libexec/git-core/git-credential-manager.exe",
+             "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager-core.exe",
+             "/mnt/c/Program Files (x86)/Git/mingw64/bin/git-credential-manager.exe")
+
+
+def git_clone(url, dest, branch=None):
+    """Clone url into dest: anonymously first (public repos), then with the Windows GitHub sign-in."""
+    cmd = ["clone", "-q", "--depth", "1"] + (["-b", branch] if branch else []) + [url, dest]
+    quiet = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
+    r = subprocess.run(["git", "-c", "credential.helper=", "-c", "core.askPass=true"] + cmd,
+                       env=quiet, stderr=subprocess.DEVNULL)
+    if r.returncode == 0:
+        return True
+    shutil.rmtree(dest, ignore_errors=True)
+    gcm = next((g for g in GCM_PATHS if os.path.isfile(g)), None)
+    if not gcm:
+        return False
+    print("Not public: trying with your GitHub sign-in (Git for Windows)…")
+    r = subprocess.run(["git", "-c", "credential.helper=", "-c", f"credential.helper={shlex.quote(gcm)}",
+                        "-c", "credential.https://github.com.useHttpPath=false"] + cmd,
+                       env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+    if r.returncode:
+        shutil.rmtree(dest, ignore_errors=True)
+    return r.returncode == 0
+
+
 def resolve_source(src, work):
     """GitHub URL / owner/repo[/path] / local folder -> local folder containing rice.toml."""
     if os.path.isdir(os.path.expanduser(src)):
@@ -443,11 +473,13 @@ def resolve_source(src, work):
             die(f"Unknown source: {src}\nUse a folder, owner/repo, or https://github.com/owner/repo[/tree/branch/path]")
         owner, repo, branch, sub = m.group(1), m.group(2), m.group(3), m.group(4) or ""
         base = os.path.join(work, repo)
-        cmd = ["git", "clone", "-q", "--depth", "1"] + (["-b", branch] if branch else []) + \
-              [f"https://github.com/{owner}/{repo}.git", base]
         print(f"Downloading {owner}/{repo}{'/' + sub if sub else ''}…")
-        if subprocess.run(cmd).returncode:
-            die("Download failed (does the repository exist and is it public?)")
+        if not git_clone(f"https://github.com/{owner}/{repo}.git", base, branch):
+            die(f"Download failed: {owner}/{repo}{' (branch ' + branch + ')' if branch else ''}.\n"
+                "  - Check the name (it is case-sensitive) and that the repository exists.\n"
+                "  - Private repository: you must have access to it, and be signed in to GitHub in\n"
+                "    Git for Windows (winget install Git.Git, then: git clone <its URL> once in PowerShell).\n"
+                "  - Or clone it yourself and install from the folder: rice install /mnt/c/…/<folder>")
         shutil.rmtree(os.path.join(base, ".git"), ignore_errors=True)
     cand = os.path.join(base, sub)
     if os.path.isfile(os.path.join(cand, "rice.toml")):
@@ -514,6 +546,53 @@ def install(src, rices_dir, yes=False):
 # ---------------------------------------------------------------------------------------------
 # shot (preview) / gallery
 # ---------------------------------------------------------------------------------------------
+def github_of(folder):
+    """owner/repo of a git clone's origin on GitHub, or None."""
+    r = subprocess.run(["git", "-C", folder, "remote", "get-url", "origin"], capture_output=True, text=True)
+    m = re.search(r"github\.com[:/]([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", r.stdout.strip()) if r.returncode == 0 else None
+    return f"{m.group(1)}/{m.group(2)}" if m else None
+
+
+def export(rdir, dst):
+    """Copy a rice into a folder of its own (typically a clone of the author's GitHub repository),
+    with a README and a .gitignore: that folder becomes the working copy you share."""
+    d = load(rdir)
+    rid = d["id"]
+    if os.path.exists(os.path.join(dst, "rice.toml")):
+        die(f"{dst} already contains a rice: it is your working copy (edit it there).")
+    os.makedirs(dst, exist_ok=True)
+    for root, dirs, files in os.walk(rdir):
+        dirs[:] = [x for x in dirs if x != ".git"]
+        rel = os.path.relpath(root, rdir)
+        os.makedirs(os.path.join(dst, rel), exist_ok=True)
+        for f in files:
+            if rel == "." and f in (".source", ".from"):
+                continue
+            shutil.copy2(os.path.join(root, f), os.path.join(dst, rel, f))
+    gi = os.path.join(dst, ".gitignore")
+    if not os.path.exists(gi):
+        with open(gi, "w") as f:
+            f.write("# WSL Desktop rice\n.source\n.from\n*.part\n*~\n")
+    repo = github_of(dst)
+    src = repo or "<your-github-name>/<this-repo>"
+    readme = os.path.join(dst, "README.md")
+    if not os.path.exists(readme):
+        name = d.get("name", rid)
+        with open(readme, "w", encoding="utf-8") as f:
+            f.write(f"# {name}\n\n{d.get('description', '')}\n\n![{name}](preview.jpg)\n\n"
+                    f"A rice for [WSL Desktop](https://github.com/petishorus/wsl-desktop-larp), by {d.get('author', '?')}.\n\n"
+                    f"## Install\n\nIn a terminal inside WSL Desktop:\n\n```bash\nrice install {src}\nrice apply {rid}\n```\n\n"
+                    f"Update later with `rice update {rid}`. Private repository: you need access to it, and to be "
+                    f"signed in to GitHub in Git for Windows.\n")
+    print(f"Exported '{rid}' to {dst}")
+    print(f"  Work there from now on, shown live with:  rice dev {rid} --from {dst}")
+    if repo:
+        print(f"  Share: commit and push that folder (git or GitHub Desktop). Others: rice install {repo}")
+    else:
+        print("  Share: make that folder a GitHub repository (public or private) and push it;")
+        print("  others then run: rice install <your-github-name>/<repo>   (see docs/RICES.md)")
+
+
 def shot(rdir):
     """Screenshot of the desktop (run inside it) saved as a light preview.jpg (1600 px wide)."""
     disp = os.environ.get("DISPLAY")
@@ -599,6 +678,8 @@ def main(a):
         return fetch(a[1], a[2])
     if cmd == "install":
         return install(a[1], a[2], "--yes" in a)
+    if cmd == "export":
+        return export(a[1], a[2])
     if cmd == "shot":
         return shot(a[1])
     if cmd == "gallery":

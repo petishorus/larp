@@ -36,4 +36,7 @@ Loop: the user runs `rice apply <id>` once, then keeps `rice dev <id>` running: 
 shows at once (rice.toml, assets/eww, wallpapers, CSS, picom). Ask what they see (or for a
 screenshot) → adjust. Work in small steps. When it looks right, the user runs `rice shot <id>`;
 then `rice check <id>` must print `[ok]` (before the shot it reports the missing preview — normal).
-`author` in rice.toml: suggest the user's GitHub name. To share: `~/.local/share/wsl-desktop/CONTRIBUTING.md`.
+`author` in rice.toml: suggest the user's GitHub name. Sharing: this folder is ideally a clone of the
+rice's own GitHub repository (`rice export`); the user commits and pushes it (you may prepare the
+commit message), others run `rice install <owner>/<repo>`, public or private — see "Your rice = your
+GitHub repository" in `~/.local/share/wsl-desktop/docs/RICES.md`. Keep a `README.md` here up to date.
