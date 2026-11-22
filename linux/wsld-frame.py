@@ -79,7 +79,10 @@ class Frame(Gtk.Window):
         if os.path.exists(ICON):
             from gi.repository import GdkPixbuf
             pb = GdkPixbuf.Pixbuf.new_from_file_at_size(ICON, 16 * self.scale, 16 * self.scale)
-            img = Gtk.Image.new_from_surface(Gdk.cairo_surface_create_from_pixbuf(pb, self.scale, None))
+            try:   # sharp at any scale (needs python3-gi-cairo)
+                img = Gtk.Image.new_from_surface(Gdk.cairo_surface_create_from_pixbuf(pb, self.scale, None))
+            except Exception:
+                img = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(ICON, 16, 16))
             img.set_margin_start(10); hb.pack_start(img, False, False, 0)
         lbl = Gtk.Label(label=TITLE); lbl.get_style_context().add_class("wsld-title")
         hb.pack_start(lbl, False, False, 0)
