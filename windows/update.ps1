@@ -14,8 +14,9 @@ if (Test-Path (Join-Path $Root ".git")) {
     & git -C $Root pull --ff-only
   } else {
     # Pas de Git pour Windows : on utilise celui d'Ubuntu
-    $p = (& wsl.exe -d $distro -- wslpath -a $Root).Trim()
-    & wsl.exe -d $distro -- git -c core.fileMode=false -c safe.directory='*' -C $p pull --ff-only
+    if ($Root -match '^([A-Za-z]):\\(.*)$') { $p = "/mnt/" + $matches[1].ToLower() + "/" + ($matches[2] -replace '\\', '/') }
+    else { $p = (& wsl.exe -d $distro -e wslpath -a ($Root -replace '\\', '/')).Trim() }
+    & wsl.exe -d $distro -e git -c core.fileMode=false -c safe.directory='*' -C $p pull --ff-only
   }
   if ($LASTEXITCODE -ne 0) {
     Write-Host "[!] git pull impossible (modifications locales non commitées ?). Mise à jour annulée." -ForegroundColor Yellow

@@ -6,12 +6,12 @@
 $cfg = Get-Content (Join-Path $PSScriptRoot "config.json") -Raw | ConvertFrom-Json
 
 # WSL s'arrête au repos : un processus discret le garde allumé tant que le bureau est ouvert
-$keepAlive = Start-Process wsl.exe -ArgumentList "-d $($cfg.Distro) -- sleep infinity" -WindowStyle Hidden -PassThru
+$keepAlive = Start-Process wsl.exe -ArgumentList "-d $($cfg.Distro) -e sleep infinity" -WindowStyle Hidden -PassThru
 
 # Attend xrdp (20 s max), le redémarre si besoin
-& wsl.exe -d $cfg.Distro -- bash -c "for i in `$(seq 40); do ss -ltn | grep -q ':$($cfg.Port) ' && exit 0; sleep 0.5; done; exit 1"
+& wsl.exe -d $cfg.Distro -e bash -c "for i in `$(seq 40); do ss -ltn | grep -q ':$($cfg.Port) ' && exit 0; sleep 0.5; done; exit 1"
 if ($LASTEXITCODE -ne 0) {
-  & wsl.exe -d $cfg.Distro -u root -- systemctl restart xrdp
+  & wsl.exe -d $cfg.Distro -u root -e systemctl restart xrdp
   Start-Sleep -Seconds 2
 }
 
