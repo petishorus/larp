@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # WSL Desktop — adapts the desktop scale to the transport, just before the session starts.
 #   Remote Desktop: the desktop draws at the Windows scale (e.g. x2).
-#   WSLg: WSLg already scales the window by the Windows scale, so the desktop draws at x1.
+#   WSLg: WSLg already scales the window by the Windows scale, so the desktop draws at x1,
+#   unless WSLg scaling was turned off in .wslgconfig (then it draws at the Windows scale: sharp).
 STATE="$HOME/.config/wsl-desktop"
 XF="$HOME/.config/xfce4/xfconf/xfce-perchannel-xml"
 SCALE=1; [ -f "$STATE/display.conf" ] && . "$STATE/display.conf"
-EFF=$SCALE; [ "${WSLD_TRANSPORT:-}" = "wslg" ] && EFF=1
+EFF=$SCALE; [ "${WSLD_TRANSPORT:-}" = "wslg" ] && [ "${WSLD_WSLG_NATIVE:-0}" != 1 ] && EFF=1
 
 if [ -f "$XF/xsettings.xml" ]; then
   sed -i -E "s|(name=\"WindowScalingFactor\" type=\"int\" value=\")[0-9]+|\1$EFF|; s|(name=\"CursorThemeSize\" type=\"int\" value=\")[0-9]+|\1$((24 * EFF))|" "$XF/xsettings.xml"
