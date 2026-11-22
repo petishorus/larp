@@ -5,7 +5,7 @@
 #  the "rice" command, then applies the default look (or the requested rice).
 #
 #  Normally run by windows/install.ps1. Manually:
-#     bash linux/install.sh [--scale 1|2] [--dpi 96] [--rice <nom>] [--quick]
+#     bash linux/install.sh [--scale 1|2] [--dpi 96] [--rice <nom>] [--quick] [--firefox]
 #  Safe to re-run (= update): the active rice is re-applied as is,
 #  unless --rice is given. --quick skips packages (fast test of a change).
 # =============================================================================
@@ -14,13 +14,14 @@ export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$HOME/
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export WSLD_ROOT="$HOME/.local/share/wsl-desktop"
 RDP_PORT=3390
-OPT_SCALE=""; OPT_DPI=""; OPT_RICE=""; QUICK=0
+OPT_SCALE=""; OPT_DPI=""; OPT_RICE=""; QUICK=0; FIREFOX=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --scale) OPT_SCALE="$2"; shift 2 ;;
     --dpi)   OPT_DPI="$2";   shift 2 ;;
     --rice)  OPT_RICE="$2";  shift 2 ;;
     --quick) QUICK=1; shift ;;
+    --firefox) FIREFOX=1; shift ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -62,7 +63,7 @@ apt_install \
   xrdp xorgxrdp dbus-x11 x11-xserver-utils \
   plank picom greybird-gtk-theme papirus-icon-theme gtk2-engines-murrine gnome-themes-extra \
   fonts-inter fonts-jetbrains-mono fonts-dejavu-core \
-  curl git xz-utils fontconfig wslu xinput \
+  curl git xz-utils fontconfig wslu xinput xserver-xephyr python3-xlib python3-gi python3-gi-cairo gir1.2-gtk-3.0 x11-utils xclip \
   lightdm- || die "Package installation failed (see above)."
 
 if ! ls "$HOME/.themes" 2>/dev/null | grep -qi '^WhiteSur'; then
@@ -108,6 +109,7 @@ command -v wslview >/dev/null && sudo update-alternatives --install /usr/bin/x-w
 say "rice command"
 chmod +x "$WSLD_ROOT/linux/rice" "$WSLD_ROOT"/rices/*/apply.sh 2>/dev/null
 ln -sf "$WSLD_ROOT/linux/rice" "$BIN/rice"
+chmod +x "$WSLD_ROOT/linux/xephyr-session.sh"; ln -sf "$WSLD_ROOT/linux/xephyr-session.sh" "$BIN/wsld-xephyr-session"
 # Remove blocks from older versions, then add the WSL Desktop block
 sed -i '/# --- ajouts setup-omarchy-wsl ---/,+4d; /# --- rice-hacker ---/,/# --- fin rice-hacker ---/d; /# --- wsl-cyber-desktop ---/,/# --- fin wsl-cyber-desktop ---/d; /# --- wsl-desktop ---/,/# --- fin wsl-desktop ---/d' "$HOME/.bashrc"
 cat >> "$HOME/.bashrc" <<'EOF'
@@ -124,6 +126,10 @@ rm -f "$CFG/autostart/"{picom,plank,cyber-firstrun,rice-apply,xfce-firstrun}.des
 # asking for the switch, otherwise the reconnection leaves them "pressed" on the Linux side.
 cat > "$BIN/wsld-toggle-fullscreen" <<'EOF'
 #!/usr/bin/env bash
+# Ctrl+Alt+F: window <-> full screen.
+#   WSLg: tells the window (wsld-frame.py), which switches itself.
+#   Remote Desktop: tells the Windows launcher, which reconnects in the other mode.
+if [ "${WSLD_TRANSPORT:-}" = "wslg" ]; then pkill -USR1 -u "$USER" -f wsld-frame.py; exit 0; fi
 d=$(cat "$HOME/.config/wsl-desktop/winapp" 2>/dev/null) || exit 0
 if ! xinput query-state "Virtual core keyboard" >/dev/null 2>&1; then sleep 1.2; touch "$d/toggle"; exit 0; fi
 for _ in $(seq 30); do
@@ -134,6 +140,11 @@ sleep 0.2
 touch "$d/toggle"
 EOF
 chmod +x "$BIN/wsld-toggle-fullscreen"
+ln -sf "$WSLD_ROOT/linux/firefox.sh" "$BIN/wsld-firefox"   # optional Firefox: wsld-firefox
+
+# Terminal: Ctrl+V pastes like everywhere else (Ctrl+C keeps stopping programs; copy = Ctrl+Shift+C)
+ACC="$HOME/.config/xfce4/terminal/accels.scm"; mkdir -p "${ACC%/*}"; touch "$ACC"
+grep -q 'terminal-window/paste"' "$ACC" || echo '(gtk_accel_path "<Actions>/terminal-window/paste" "<Primary>v")' >> "$ACC"
 
 # --- 3. Remote Desktop session (xrdp) ---------------------------------------------------
 say "Remote Desktop session"
@@ -141,9 +152,26 @@ say "Remote Desktop session"
 printf '%s\n' \
   'unset WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS' \
   'export GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=XFCE ADW_DEBUG_COLOR_SCHEME=prefer-dark' \
+  '"$HOME/.local/share/wsl-desktop/linux/session-scale.sh"' \
   'SESSION=$(cat "$HOME/.config/wsl-desktop/session" 2>/dev/null); [ -n "$SESSION" ] || SESSION=startxfce4' \
-  'exec dbus-run-session -- env -u WAYLAND_DISPLAY $SESSION' > "$HOME/.xsession"
+  'exec dbus-run-session -- env -u WAYLAND_DISPLAY SESSION="$SESSION" sh -c '"'"'"$HOME/.local/share/wsl-desktop/linux/dock-follow.sh" & exec $SESSION'"'"'' > "$HOME/.xsession"
 chmod +x "$HOME/.xsession"; rm -f "$HOME/.Xresources"
+
+# WSLg taskbar icon: WSLg picks the icon of the .desktop file matching the window class
+# (wsl-desktop, set by wsld-frame.py). NoDisplay keeps it out of the Windows Start menu.
+mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor/256x256/apps"
+cp "$WSLD_ROOT/assets/wsl-desktop.png" "$HOME/.local/share/icons/hicolor/256x256/apps/wsl-desktop.png"
+rm -f "$HOME/.local/share/applications/Xephyr.desktop"
+cat > "$HOME/.local/share/applications/wsl-desktop.desktop" <<DESK
+[Desktop Entry]
+Type=Application
+Name=WSL Desktop
+Exec=$HOME/.local/bin/wsld-xephyr-session
+Icon=$HOME/.local/share/icons/hicolor/256x256/apps/wsl-desktop.png
+StartupWMClass=wsl-desktop
+Terminal=false
+NoDisplay=true
+DESK
 
 X=/etc/xrdp/xrdp.ini
 sudo sed -i "s/^port=3389$/port=$RDP_PORT/" "$X"
@@ -164,5 +192,6 @@ if [ "$QUICK" -eq 0 ]; then
   sudo DEBIAN_FRONTEND=noninteractive apt-get autoremove --purge -y >/dev/null
   sudo apt-get clean
 fi
+[ "$FIREFOX" = 1 ] && { "$WSLD_ROOT/linux/firefox.sh" || echo "[!] Firefox could not be installed (see above)."; }
 printf '%s\n%s\n' "$NEW" "$(date -Iseconds)" > "$STATE/installed"
 say "WSL Desktop $NEW ready (rice: $(cat "$STATE/current")). Look: rice list / rice apply <name> / rice reset"

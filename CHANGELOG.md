@@ -1,6 +1,19 @@
 # Changelog
 
-## 1.0.0 — unreleased
+## 1.1.0 — 2026-11-22
+
+The desktop now opens through **WSLg** by default: smooth, sharp, in a clean window.
+
+- **WSLg transport (default)**: the desktop runs in Xephyr, inside a window shown by WSLg. Much smoother than Remote Desktop, which stays available (`-Transport rdp`, Start menu entry).
+- **Own window**: slim dark title bar with icon, minimize / full screen / close; move by the bar, resize by the edges; size and position remembered.
+- **Full screen**: bar button, double-click, or `Ctrl`+`Alt`+`F`; mouse at the top shows an *Exit full screen* button.
+- **Sharp on scaled screens**: optional WSLg setting offered by the installer (`-Sharp` / `-NoSharp`), detected automatically by the desktop.
+- **Clipboard** shared with Windows (text); `Ctrl`+`V` pastes in the terminal.
+- **Taskbar icon**: WSL Desktop's icon instead of the penguin.
+- **Dock** follows window size changes.
+- **Optional Firefox** inside the desktop (`-Firefox`, or `wsld-firefox`), from Mozilla's packages (Ubuntu's snap works badly in WSL).
+
+## 1.0.0
 
 First version.
 
