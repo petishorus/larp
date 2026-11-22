@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2 — 2026-11-22
+
+- **Fixed** pasting from Windows into the desktop: WSLg sometimes announces the Windows text but hands over an empty one. The clipboard sync now reads the Windows clipboard directly (a small PowerShell watcher); WSLg stays the fallback. Copying from the desktop to Windows is unchanged.
+
 ## 1.3.1 — 2026-11-22
 
 - **Fixed** copy and paste with Windows could stop working: the clipboard sync sometimes started before the desktop accepted connections and quit at once, and quit on any hiccup. It now waits for the desktop, survives hiccups, runs once per desktop, and is (re)started with every session.
