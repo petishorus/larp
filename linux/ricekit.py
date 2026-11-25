@@ -840,9 +840,12 @@ TEXT_EXT = {".toml", ".md", ".txt", ".sh", ".py", ".css", ".conf", ".ini", ".jso
             ".theme", ".rasi", ".yuck", ".scss", ".lua", ".desktop", ".svg", ""}
 BUNDLE_BUDGET = 90 * 1024        # file contents sent by `rice ask` (the rest is listed: ask for it by name)
 TAKE_MAX = 256 * 1024
-FILE_RE = re.compile(r"^=== FILE: (.+?) ===\s*$")
-DEL_RE = re.compile(r"^=== DELETE: (.+?) ===\s*$")
-END_RE = re.compile(r"^=== END FILE ===\s*$")
+# Markers survive what chat apps do to them when copied: \= escapes, **bold**, # headings, `code`,
+# non-breaking spaces, any number of = signs
+_M = r"^[\s>#*_`]*(?:\\?=){2,}\s*"
+FILE_RE = re.compile(_M + r"FILE\s*:\s*`?(.+?)`?\s*(?:\\?=){2,}[\s*_`]*$", re.I)
+DEL_RE = re.compile(_M + r"DELETE\s*:\s*`?(.+?)`?\s*(?:\\?=){2,}[\s*_`]*$", re.I)
+END_RE = re.compile(_M + r"END\s+FILE\s*(?:\\?=){2,}[\s*_`]*$", re.I)
 
 ASK_RULES = """You are helping me make a rice (a complete look) for WSL Desktop: an XFCE desktop (X11) in WSL
 (Ubuntu), with eww 0.6 widgets, picom, GTK themes, and optional rofi, dunst, conky, polybar, i3, bspwm.
@@ -1035,7 +1038,13 @@ def strict_ok(rel, lines):
 
 def take(rdir, text, backup_dir):
     files, dels, damaged, cur, buf = {}, [], [], None, []
-    for ln in text.replace("\r\n", "\n").split("\n"):
+    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\u00a0", " ").replace("\u202f", " ").lstrip("\ufeff")
+    try:
+        os.makedirs(backup_dir, exist_ok=True)
+        open(os.path.join(backup_dir, "last-answer.txt"), "w", encoding="utf-8").write(text)
+    except OSError:
+        pass
+    for ln in text.split("\n"):
         m = FILE_RE.match(ln.strip())
         if cur is None and DEL_RE.match(ln.strip()):
             dels.append(DEL_RE.match(ln.strip()).group(1).strip().strip("`")); continue
@@ -1058,7 +1067,7 @@ def take(rdir, text, backup_dir):
     if not files and not dels:
         if damaged:
             sys.exit(1)
-        die("No file found. The answer must contain blocks like:\n  === FILE: assets/eww/eww.scss ===\n"
+        die(f"No file found (what was read: {os.path.join(backup_dir, 'last-answer.txt')}). The answer must contain blocks like:\n  === FILE: assets/eww/eww.scss ===\n"
             "  …full content…\n  === END FILE ===\nCopy the WHOLE answer of the assistant, then run rice take again.")
     root = os.path.realpath(rdir)
     import time
