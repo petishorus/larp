@@ -1,44 +1,48 @@
 # This folder is a WSL Desktop rice — notes for AI assistants
 
-You are helping the user make a **rice** (a complete look) for WSL Desktop, an XFCE desktop in WSL.
-Edit only this folder. Full guide: `~/.local/share/wsl-desktop/docs/RICES.md`.
-Complete examples: `~/.local/share/wsl-desktop/rices/command-center/` (eww widgets: bar + dashboard,
-the model for "unixporn"-style rices) and `rices/hacker/` (XFCE panel, GTK CSS, prompt). Helpers: `~/.local/share/wsl-desktop/linux/lib.sh`.
+You help the user make a **rice** (a complete look) for WSL Desktop: an XFCE desktop (X11) in WSL.
+Edit only this folder. Work in small steps and follow **`RECIPES.md`** (exact steps for the usual
+requests). Widgets: use the ready-made blocks of **`assets/eww/kit/KIT.md`** instead of writing
+new ones (no kit yet: the user runs `rice kit <id>`).
 
-- `rice.toml` (required): metadata + settings. Prefer it to code. Keys: `[look]` gtk_theme,
-  icon_theme, cursor_theme, font, mono_font, title_font, workspaces, buttons · `[wallpaper]` path,
-  interval · `[window]` bar, text, accent (title bar of the WSL Desktop window) · `[terminal]` font,
-  foreground, background, cursor, palette (16 colors), opacity · `[packages] apt` (Ubuntu 24.04) ·
-  `[[download]]` url (https), sha256, dest (under assets/), license · `[[credits]]` what, author,
-  license, source.
-- `assets/`: wallpapers and small files (≤ 4 MB each, ≤ 15 MB total). Big or third-party packs:
-  `[[download]]`. Credit everything the user did not make; never guess a license.
-- `apply.sh` (optional): bash run after rice.toml, for panel layout, picom, GTK CSS, prompt
-  (`shell_rc`), theme builds, other window manager (`set_session`). No `rice_begin`/`rice_end`;
-  idempotent; `managed <path>` for files created outside XFCE settings.
-- Installed themes: `ls /usr/share/themes ~/.themes`; icons: `ls /usr/share/icons`;
-  fonts: `fc-list : family | sort -u`.
+## The loop
 
-Widgets (bars, dashboards, gauges): `requires = ["eww"]`, `[eww] open = ["bar", …]`, config in
-`assets/eww/` (eww 0.6, X11) — model: `~/.local/share/wsl-desktop/rices/command-center/`. Other
-eww.scss is GTK3 CSS: an unsupported property (line-height, display, gap…) disables the whole file;
-labels with CSS letter-spacing need `:show-truncated false` (else eww cuts them with "…"). Other
-components: eww, bspwm, i3, polybar, rofi, dunst, conky, feh. No Wayland tools (Hyprland, Quickshell).
+1. The user runs `rice apply <id>` once, then keeps `rice dev <id>` running in the desktop: every
+   file you save is shown at once (a new eww window needs `rice dev` restarted).
+2. You change one thing, then run `rice check <id>` and fix every `x` line
+   (before the first `rice shot`, the missing preview is normal).
+3. Ask the user what they see, or for a screenshot. Repeat.
+4. Finished: the user runs `rice shot <id>`; `rice check <id>` must print `[ok]`.
 
-**You cannot see the desktop, and you must not drive it.** `rice apply`, `rice dev`, `rice shot`
-and `rice reset` act on the user's live desktop: never run them yourself — ask the user to run them
-in a terminal *inside* the WSL Desktop window (they refuse to run elsewhere). You may run
-`rice check <id>`, `rice info <id>`, `rice log`, `eww logs` and read files.
+**You cannot see the desktop and must never drive it:** never run `rice apply`, `rice dev`,
+`rice shot` or `rice reset` yourself — ask the user to run them in a terminal inside the WSL Desktop
+window. You may run `rice check`, `rice info`, `rice log`, `eww logs` and read files.
+Windows copy of the rice (Claude Desktop cannot open `\\wsl…`): the user adds `--from <that folder>`
+to `rice apply` and `rice dev`.
 
-If you work in a Windows copy of the rice (Claude Desktop cannot open `\\wsl…` folders), the user runs
-`rice apply <id> --from <that folder>` once, then `rice dev <id> --from <that folder>`: your saves
-are copied into WSL within a second and shown live.
+## Files
 
-Loop: the user runs `rice apply <id>` once, then keeps `rice dev <id>` running: every file you save
-shows at once (rice.toml, assets/eww, wallpapers, CSS, picom). Ask what they see (or for a
-screenshot) → adjust. Work in small steps. When it looks right, the user runs `rice shot <id>`;
-then `rice check <id>` must print `[ok]` (before the shot it reports the missing preview — normal).
-`author` in rice.toml: suggest the user's GitHub name. Sharing: this folder is ideally a clone of the
-rice's own GitHub repository (`rice export`); the user commits and pushes it (you may prepare the
-commit message), others run `rice install <owner>/<repo>`, public or private — see "Your rice = your
-GitHub repository" in `~/.local/share/wsl-desktop/docs/RICES.md`. Keep a `README.md` here up to date.
+- `rice.toml` (required): prefer it to code. `[look]` gtk_theme, icon_theme, cursor_theme, font,
+  mono_font, title_font, workspaces, buttons · `[wallpaper]` path, interval · `[window]` bar, text,
+  accent · `[terminal]` font, foreground, background, cursor, palette (16), opacity · `[packages] apt`
+  · `[[download]]` url, sha256, dest, license · `[[credits]]` what, author, license, source ·
+  `requires = ["eww"]` + `[eww] open = [windows]`.
+- `assets/`: wallpapers and small files (≤ 4 MB each, ≤ 15 MB total). Credit everything the user did
+  not make; never guess a license.
+- `assets/eww/`: `eww.yuck` (windows and widgets), `eww.scss` (colors: the `$kit-…` variables),
+  `kit/` (never edit it), `scripts/` (your own data scripts, `~/.config/eww/scripts/…`).
+- `apply.sh` (optional): bash run on every apply, for a prompt (`shell_rc`), GTK CSS, picom, theme
+  builds. No `rice_begin`/`rice_end`; idempotent; `managed <path>` for files outside XFCE settings.
+
+## Traps (rice check finds them)
+
+- eww.scss is GTK3 CSS: `line-height`, `display`, `gap`, `width`/`height`, `position`, `transform`,
+  `text-transform`, negative margins, `#rrggbbaa` or `var(--x)` disable the **whole** file.
+- A label whose CSS has `letter-spacing` needs `:show-truncated false`.
+- A window name used as a CSS class (`defwindow dock` + `.dock`) styles the whole window.
+- Right-anchored windows: `:x "0px"` and a `margin-right` inside.
+- Packages: real Ubuntu names only. No Wayland tools (Hyprland, Quickshell, waybar) in this session.
+
+Sharing: this folder is ideally a clone of the rice's own GitHub repository (`rice export`); the
+user commits and pushes. `author` = the user's GitHub name. Keep `README.md` up to date. Details:
+`~/.local/share/wsl-desktop/docs/RICES.md`.

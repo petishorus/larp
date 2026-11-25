@@ -162,7 +162,9 @@ A *rice* is a complete look for the desktop: theme, icons, fonts, wallpapers, ba
 | `rice reset` | Back to the default look |
 | `rice install <owner/repo>` | Install a rice shared on GitHub, public or private (also a full link or a folder) |
 | `rice update <name>` / `rice remove <name>` | Update / delete an installed rice |
-| `rice new <name>` | Start your own rice |
+| `rice new <name> [--widgets \| --like <rice>]` | Start your own rice: empty, with ready-made widgets, or from an existing one |
+| `rice ask <name>` / `rice take <name>` | Work with any AI chat (free accounts too): copy your rice to the chat, apply its answer |
+| `rice kit <name>` | Add / update the eww widget kit in a rice |
 | `rice export <name> <folder>` | Copy your rice into its own folder / GitHub repository clone, with a README |
 | `rice edit <name>` | Open its folder (VS Code, or the file manager) |
 | `rice dev <name>` | Live mode: every saved change shows at once, no restart (`--from <folder>`: edit it in a Windows folder) |
@@ -182,7 +184,7 @@ Run them in a terminal inside the desktop: the rice is applied, then the desktop
                        it needs (once)         see it live                                                      or a PR
 ```
 
-1. **Create** — `rice new my-rice` makes `~/.config/wsl-desktop/rices/my-rice/` from the template.
+1. **Create** — `rice new my-rice` makes `~/.config/wsl-desktop/rices/my-rice/` from the template; `--widgets` adds a ready-made top bar, dock and desktop cards (the eww kit), `--like command-center` copies an existing rice.
 2. **Apply once** — `rice apply my-rice`, in a terminal *inside* the desktop.
 3. **Edit live** — keep `rice dev my-rice` running in the desktop, and edit `rice.toml`, `assets/`… (`rice edit my-rice` opens the folder). Every save shows at once.
 4. **Preview & check** — `rice shot my-rice` then `rice check my-rice` (must print `[ok]`).
@@ -191,6 +193,8 @@ Run them in a terminal inside the desktop: the rice is applied, then the desktop
 What a rice can use: GTK/icon themes, fonts, wallpapers (rotating), terminal palette, window title bar colors, XFCE panel and dock, picom effects, **eww** widgets (bars, dashboards, gauges), **rofi**, **dunst**, **conky**, **polybar**, tiling window managers (**i3**, **bspwm**). Look at `rices/command-center` for a full widget-based example. Everything is in **[docs/RICES.md](docs/RICES.md)**.
 
 > **With Claude (or another AI assistant)** — every rice folder has a `CLAUDE.md` with the format, the rules and the test loop. Open Claude Code in VS Code, connected to the WSL Desktop distro (*WSL: Connect to WSL using Distro…*), open your rice folder and describe the look you want. Keep `rice dev` running in the desktop: Claude edits, you watch. In a clone of this repository there is also a `/new-rice <id> <description>` command. **Claude Desktop** (or any Windows tool) cannot open WSL folders: keep the rice in a Windows folder — ideally a clone of its own GitHub repository — and use `rice dev my-rice --from /mnt/c/Users/you/rices/my-rice` — see [docs/RICES.md](docs/RICES.md#your-rice--your-github-repository-recommended).
+
+> **Free account / plain chat** — no file access needed: `rice ask my-rice` copies the rules and your files to the clipboard, you paste them in the chat and say what you want, then `rice take my-rice` applies the answer (checked, undo with `--undo`). See [docs/RICES.md](docs/RICES.md#with-any-ai-even-a-free-account-plain-chat-no-file-access).
 
 > Wayland-only tools (Hyprland, Quickshell, waybar) cannot run here: the desktop is X11. Their looks are reproducible with eww + picom.
 

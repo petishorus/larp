@@ -1,0 +1,20 @@
+// Colors of this rice: change them here (every kit widget follows). Then the kit styles.
+$kit-glass:   rgba(16, 22, 32, 0.62);
+$kit-card:    rgba(16, 22, 32, 0.66);
+$kit-line:    rgba(111, 168, 245, 0.35);
+$kit-text:    #dbe4f0;
+$kit-dim:     #8a9ab3;
+$kit-accent:  #6fa8f5;
+$kit-accent2: #e8b45a;
+$kit-accent3: #e0605a;
+$kit-radius:  14px;
+
+* { all: unset; font-family: "Inter", sans-serif; color: $kit-text; }
+window { background-color: transparent; }   // only the cards and pills are drawn
+
+@import "kit/kit";
+
+// ---- this rice's own layout
+.bar-row  { padding: 6px 12px 0 12px; font-size: 12px; }
+.dock-box { background-color: $kit-glass; border: 1px solid $kit-line; border-radius: 18px; padding: 6px 14px; }
+.right-col { margin-right: 20px; }          // windows anchored right: keep the margin inside

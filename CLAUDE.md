@@ -38,7 +38,9 @@ Rules (enforced by `python3 linux/ricekit.py check rices/<id>` and the CI):
 - Available in `apply.sh`: `apt_install`, `write_xsettings`, `write_xfwm`, `set_wallpaper`,
   `autostart`, `on_first_session`, `shell_rc`, `set_session`, `managed`, `say`, `warn`, and
   `$HERE`, `$RICE_DATA`, `$CFG`, `$XF`, `$BIN`, `$STATE`, `$SCALE` (see `linux/lib.sh`).
-- Widgets: `requires = ["eww"]` + `[eww] open = [...]`, config in `assets/eww/` (eww 0.6, X11:
+- Widgets: prefer the eww kit (`linux/eww-kit/`, copied by `rice kit <id>`, reference `KIT.md`;
+  `rice new <id> --widgets` starts from it) and follow `rices/_template/RECIPES.md`.
+  `requires = ["eww"]` + `[eww] open = [...]`, config in `assets/eww/` (eww 0.6, X11:
   windows use `:windowtype`, `:stacking`, `:reserve (struts …)`; data via `defpoll` scripts in
   `assets/eww/scripts/`, referenced as `~/.config/eww/scripts/…`). Desktop widgets that must stay
   under the windows: `:windowtype "desktop" :stacking "bg" :wm-ignore false` (wm-ignore true puts

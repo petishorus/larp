@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.0 — 2026-11-25
+
+Rich rices made easy — for everyone, with any AI (free accounts included).
+
+- **eww kit** (`linux/eww-kit/`): ready-made, tested widgets to assemble instead of writing — bar pieces (workspaces, clock, system line, power menu), cards, rings, gauges, big clock, weather, calendar, processes, network, dock and launch cards — all themed by a few `$kit-…` colors. `rice kit <name>` copies / updates it in a rice; reference `KIT.md`.
+- **`rice new <name> --widgets`**: a rice that already has a top bar, a dock and desktop cards built from the kit. **`rice new <name> --like <rice>`**: start from a copy of an existing rice (credits kept).
+- **`rice ask` / `rice take`**: work with a plain AI chat (claude.ai, any model) with no file access — `ask` copies the rules, your rice files and the check result to the clipboard; `take` writes the files of the answer (inside the rice only), checks them, and keeps a backup (`--undo`).
+- **`rice check` lints eww**: CSS properties GTK3 rejects (which disable the whole `eww.scss`), `#rrggbbaa`, negative margins, labels cut by letter-spacing, window names clashing with CSS classes, unbalanced parentheses, windows of `[eww] open` that do not exist, missing scripts, includes and imports.
+- Rice template: a short step-by-step `CLAUDE.md` and **`RECIPES.md`** (palette, wallpapers, a new card, a vertical bar, themes and fonts, prompt, what-I-see → fix table), so smaller models follow exact steps.
+- `rices/command-center`: fixed the issues the new lint found (cut labels, window/class clashes).
+- Default picom: no shadow or rounded corner on dock / desktop windows (eww bars and cards draw their own).
+- `tools/probe-hyprland.sh`: experimental test of Hyprland nested in WSLg, for a throwaway Ubuntu 26.04 instance.
+
 ## 1.3.3 — 2026-11-22
 
 - **Fixed** the Windows screenshot tool (and other apps using the clipboard) could fail while WSL Desktop was open: the clipboard watcher read the Windows clipboard several times a second. It now watches the clipboard's change counter, which needs no access, and reads the text once after each change.

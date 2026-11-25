@@ -65,6 +65,18 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   if bash linux/rice export demo2 "$T/exp" >/dev/null 2>&1; then echo "  ✗ export overwrote a rice"; exit 1; fi
   python3 linux/ricekit.py check "$T/exp" >/dev/null 2>&1 || { python3 linux/ricekit.py check "$T/exp"; exit 1; }
   echo y | bash linux/rice remove demo2 >/dev/null; test ! -e "$R/demo2"
+  # widgets starter (eww kit) and a copy of a bundled rice must pass the checks
+  bash linux/rice new kitdemo --widgets >/dev/null; cp rices/base/preview.jpg "$R/kitdemo/"
+  bash linux/rice check kitdemo >/dev/null || { bash linux/rice check kitdemo; exit 1; }
+  bash linux/rice new likedemo --like command-center >/dev/null; cp rices/base/preview.jpg "$R/likedemo/"
+  grep -q 'id *= *"likedemo"' "$R/likedemo/rice.toml"
+  bash linux/rice check likedemo >/dev/null || { bash linux/rice check likedemo; exit 1; }
+  # ask / take: the chat round trip, with a path outside the rice refused, and undo
+  python3 linux/ricekit.py bundle "$R/kitdemo" | grep -q "=== FILE: rice.toml ==="
+  printf '=== FILE: notes.txt ===\nhi\n=== END FILE ===\n=== FILE: ../x.txt ===\nno\n=== END FILE ===\n' > "$T/ans"
+  bash linux/rice take kitdemo "$T/ans" >/dev/null
+  test -f "$R/kitdemo/notes.txt" && test ! -e "$R/x.txt"
+  bash linux/rice take kitdemo --undo >/dev/null; test ! -e "$R/kitdemo/notes.txt"
 ) || fail "rice command smoke test (rerun: bash -x tools/check.sh)"
 
 [ "$ok" = 1 ] && echo "All checks passed." || { echo "Checks FAILED."; exit 1; }
