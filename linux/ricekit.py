@@ -1040,8 +1040,8 @@ def take(rdir, text, backup_dir):
     files, dels, damaged, cur, buf = {}, [], [], None, []
     text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\u00a0", " ").replace("\u202f", " ").lstrip("\ufeff")
     try:
-        os.makedirs(backup_dir, exist_ok=True)
-        open(os.path.join(backup_dir, "last-answer.txt"), "w", encoding="utf-8").write(text)
+        os.makedirs(os.path.dirname(backup_dir), exist_ok=True)
+        open(backup_dir + ".last-answer.txt", "w", encoding="utf-8").write(text)
     except OSError:
         pass
     for ln in text.split("\n"):
@@ -1067,7 +1067,7 @@ def take(rdir, text, backup_dir):
     if not files and not dels:
         if damaged:
             sys.exit(1)
-        die(f"No file found (what was read: {os.path.join(backup_dir, 'last-answer.txt')}). The answer must contain blocks like:\n  === FILE: assets/eww/eww.scss ===\n"
+        die(f"No file found (what was read: {backup_dir}.last-answer.txt). The answer must contain blocks like:\n  === FILE: assets/eww/eww.scss ===\n"
             "  …full content…\n  === END FILE ===\nCopy the WHOLE answer of the assistant, then run rice take again.")
     root = os.path.realpath(rdir)
     import time
@@ -1129,9 +1129,11 @@ def take(rdir, text, backup_dir):
 
 
 def untake(rdir, backup_dir):
-    if not os.path.isdir(backup_dir) or not os.listdir(backup_dir):
+    steps = sorted(n for n in os.listdir(backup_dir) if os.path.isdir(os.path.join(backup_dir, n))) \
+        if os.path.isdir(backup_dir) else []
+    if not steps:
         die("Nothing to undo.")
-    last = os.path.join(backup_dir, sorted(os.listdir(backup_dir))[-1])
+    last = os.path.join(backup_dir, steps[-1])
     created = os.path.join(last, ".created")
     if os.path.isfile(created):
         for rel in open(created).read().split():
