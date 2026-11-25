@@ -21,6 +21,8 @@ In a terminal inside the desktop:
 
 ```bash
 rice new my-rice          # creates ~/.config/wsl-desktop/rices/my-rice from the template
+# or: rice new my-rice --widgets             ready-made eww widgets (recommended for a rich look)
+# or: rice new my-rice --like command-center a copy of an existing rice to change
 ```
 
 1. Edit `~/.config/wsl-desktop/rices/my-rice/rice.toml` (theme, colors, wallpaper…).
@@ -39,6 +41,23 @@ WSL Desktop window (`Alt` + `Enter`), not in VS Code or Windows Terminal — the
 Code connected to the WSL Desktop distro (*WSL: Connect to WSL using Distro…*), or `rice edit
 my-rice`. The folder contains a `CLAUDE.md` explaining the format, rules and test loop. Keep
 `rice dev my-rice` running in the desktop, describe the look you want, tell it what you see, iterate.
+
+### With any AI, even a free account (plain chat, no file access)
+
+A chat on claude.ai (any model, Sonnet included) cannot open your files. Two commands carry them:
+
+```bash
+rice new my-rice --widgets   # start from ready-made widgets (top bar, dock, clock, rings, weather, calendar)
+rice ask my-rice             # copies to the clipboard: the rules + your rice files + the check result
+#   → paste it in the chat, replace the last line by what you want, send
+#   → copy the WHOLE answer (copy button), then:
+rice take my-rice            # writes the files of the answer (only inside the rice), checks them
+rice take my-rice --undo     # back to the files before the last take
+```
+
+Keep `rice dev my-rice` running in the desktop: what `rice take` writes is shown at once. If
+`rice take` prints `x` lines, paste them in the chat: the assistant fixes them. Start a new chat
+with `rice ask` again when the conversation gets long (it always sends the current files).
 
 `rice reset` brings back the default look at any time. `rice log` shows what the last apply did.
 
@@ -198,6 +217,14 @@ from **widgets**. WSL Desktop runs X11, so the tools are the X11 ones:
 | `dunst` | notifications |
 | `conky` | desktop system monitor |
 | `feh` | wallpaper outside XFCE |
+
+**The eww kit — widgets ready to assemble.** `rice kit my-rice` copies `assets/eww/kit/`: bars
+pieces (workspaces, clock, system line, power menu), cards, rings and gauges, big clock, weather,
+calendar, processes, dock and launch cards, all themed by a few `$kit-…` colors. They already work,
+so a rice is assembled rather than written — the easiest path, for people and for small AI models.
+`rice new my-rice --widgets` starts from a layout that uses it. Reference: `linux/eww-kit/KIT.md`.
+`rice check` also lints eww: CSS that GTK3 rejects, cut labels, window/class clashes, missing
+scripts or windows.
 
 `eww` is built the first time (about 5 minutes). Put its configuration in `assets/eww/`
 (`eww.yuck`, `eww.scss`, `scripts/`): it is linked to `~/.config/eww`, so live edits work, and the

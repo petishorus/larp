@@ -9,7 +9,12 @@
 #    rice install <source>     install a shared rice: owner/repo, a GitHub link or a folder
 #    rice update <name>        re-install an installed rice from where it came from
 #    rice remove <name>        delete an installed rice
-#    rice new <name>           create your own rice (~/.config/wsl-desktop/rices/<name>)
+#    rice new <name> [--like <rice>]  create your own rice (~/.config/wsl-desktop/rices/<name>),
+#                              empty, with ready-made widgets (--widgets), or as a copy of an
+#                              existing one (--like command-center)
+#    rice ask <name>           copy a message for an AI chat (claude.ai…): rules + your rice files
+#    rice take <name> [--undo] write the files of the AI answer you copied (backup kept: --undo)
+#    rice kit <name|folder>    copy / update the eww widget kit in a rice (assets/eww/kit/)
 #    rice edit <name>          open its folder (VS Code if installed, else the file manager)
 #    rice dev <name> [--from <folder>]  live mode: every saved change is shown at once (inside the
 #                              desktop); --from: edit the rice in a Windows folder, it is copied here live
@@ -36,6 +41,24 @@ find_rice() {
 
 # True in a terminal of the WSL Desktop session. WSLg sets DISPLAY=:0 in every terminal
 # (VS Code, Windows Terminal…), so DISPLAY alone does not tell.
+# Copy (or refresh) the eww widget kit into a rice: <rice>/assets/eww/kit/
+kit_copy() {
+  local k="$1/assets/eww/kit"
+  mkdir -p "$k/scripts"
+  cp "$WSLD_ROOT/linux/eww-kit/kit.yuck" "$WSLD_ROOT/linux/eww-kit/_kit.scss" "$WSLD_ROOT/linux/eww-kit/KIT.md" "$k/"
+  cp "$WSLD_ROOT/linux/eww-kit/scripts/"* "$k/scripts/"; chmod +x "$k/scripts/"*
+}
+
+# Windows clipboard (works from any terminal, inside the desktop or not)
+to_clipboard() {
+  command -v powershell.exe >/dev/null 2>&1 || return 1
+  powershell.exe -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath '$(wslpath -w "$1")' | Set-Clipboard" >/dev/null 2>&1
+}
+from_clipboard() {
+  command -v powershell.exe >/dev/null 2>&1 || return 1
+  powershell.exe -NoProfile -Command "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-Clipboard -Raw" 2>/dev/null | tr -d '\r'
+}
+
 in_desktop() {
   [ -n "${XRDP_SESSION:-}${WSLD_TRANSPORT:-}" ] && [ -n "${DISPLAY:-}" ] && [ "$DISPLAY" != "${WSLD_HOST_DISPLAY:-none}" ]
 }
@@ -158,21 +181,85 @@ case "${1:-help}" in
     rm -rf "${USER_RICES:?}/$2"; echo "Removed."
     [ "$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null)" = "$2" ] && echo "It was active: run 'rice reset' or apply another one." ;;
   new)
-    [ -n "${2:-}" ] || { echo "Usage: rice new <name>"; exit 1; }
+    [ -n "${2:-}" ] || { echo "Usage: rice new <name> [--widgets | --like <rice>]"; exit 1; }
     [[ "$2" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || { echo "Name: lowercase letters, digits and '-' (2-31 characters)"; exit 1; }
     dst="$USER_RICES/$2"; [ -e "$dst" ] && { echo "Already exists: $dst"; exit 1; }
-    mkdir -p "$USER_RICES"; cp -r "$WSLD_ROOT/rices/_template" "$dst"
+    like=""
+    widgets=""; [ "${3:-}" = "--widgets" ] && widgets=1
+    if [ "${3:-}" = "--like" ]; then
+      [ -n "${4:-}" ] || { echo "Usage: rice new <name> --like <rice>   (e.g. command-center, hacker, base)"; exit 1; }
+      like=$(find_rice "$4") || { echo "Rice not found: $4  (rice list shows them)"; exit 1; }
+    fi
     author=$(git config --global user.name 2>/dev/null); author=${author:-${USER:-$(id -un)}}
     author=${author//[\/&\"]/}
-    sed -i "s/__ID__/$2/g; s/__AUTHOR__/$author/" "$dst/rice.toml"
-    echo "Rice created: $dst"
+    mkdir -p "$USER_RICES"
+    if [ -n "$like" ]; then
+      mkdir -p "$dst"
+      (cd "$like" && tar --exclude=.git --exclude='preview.*' --exclude=.source --exclude=.from -cf - .) | tar -xf - -C "$dst"
+      cp "$WSLD_ROOT/rices/_template/CLAUDE.md" "$WSLD_ROOT/rices/_template/RECIPES.md" "$dst/"
+      # only the top-level keys (before the first [section]): [[credits]] keep their own author
+      awk -v id="$2" -v au="$author" '
+        /^\[/ { top = 1 }
+        !top && /^id *=/      { sub(/"[^"]*"/, "\"" id "\"") }
+        !top && /^name *=/    { sub(/"[^"]*"/, "\"" id "\"") }
+        !top && /^version *=/ { sub(/"[^"]*"/, "\"0.1.0\"") }
+        !top && /^author *=/  { sub(/"[^"]*"/, "\"" au "\"") }
+        { print }' "$dst/rice.toml" > "$dst/rice.toml.new" && mv "$dst/rice.toml.new" "$dst/rice.toml"
+      echo "Rice created from $(basename "$like"): $dst  (its [[credits]] are kept: keep them while you use those files)"
+    else
+      cp -r "$WSLD_ROOT/rices/_template" "$dst"
+      sed -i "s/__ID__/$2/g; s/__AUTHOR__/$author/" "$dst/rice.toml"
+      if [ -n "$widgets" ]; then
+        mkdir -p "$dst/assets/eww"; cp "$WSLD_ROOT/linux/eww-kit/starter/"* "$dst/assets/eww/"
+        kit_copy "$dst"
+        sed -i '/^tags /a\
+\
+# Widgets (eww): built from the kit, see assets/eww/kit/KIT.md\
+requires = ["eww"]\
+\
+[eww]\
+open = ["topbar", "dock", "left", "right"]   # windows defined in assets/eww/eww.yuck' "$dst/rice.toml"
+        sed -i 's/^apt = \[\]/apt = ["wmctrl", "x11-utils", "i3lock"]/' "$dst/rice.toml"
+        echo "Rice created with widgets (top bar, dock, clock, rings, weather, calendar): $dst"
+      else
+        echo "Rice created: $dst"
+      fi
+    fi
     echo "  author = \"$author\" (change it in rice.toml, e.g. to your GitHub name)"
     echo "  1. rice apply $2          (once, in the desktop: installs what it needs)"
     echo "  2. rice dev $2            (in the desktop: every saved file is shown at once)"
     echo "     Edit $dst  ->  rice edit $2"
-    echo "     With an AI assistant (Claude Code…): open it in that folder, it reads CLAUDE.md"
+    echo "     With an AI assistant (Claude…): open it in that folder, it reads CLAUDE.md and RECIPES.md"
     echo "  3. rice shot $2           (in the desktop: takes its preview; until then 'rice check' says it is missing)"
     echo "  4. rice check $2          (ready to share: see docs/RICES.md)" ;;
+  ask)
+    [ -n "${2:-}" ] || { echo "Usage: rice ask <name>   (copies a message for your AI chat to the clipboard)"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    out="$HOME/.cache/wsl-desktop/ask-$(basename "$d").txt"; mkdir -p "${out%/*}"
+    python3 "$KIT" bundle "$d" > "$out" || exit 1
+    if to_clipboard "$out"; then
+      echo "Copied to the clipboard ($(wc -c < "$out") characters)."
+      echo "  1. Paste it in your AI chat (claude.ai…), replace the last line by what you want, send."
+      echo "  2. Copy the WHOLE answer (copy button under it), then run:  rice take $2"
+    else
+      echo "Could not use the clipboard: open this file and copy all of it: $out"
+    fi ;;
+  take)
+    [ -n "${2:-}" ] || { echo "Usage: rice take <name> [--undo | <file>]   (writes the files of the AI answer you copied)"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    bk="$HOME/.cache/wsl-desktop/take-backup/$(basename "$d")"
+    if [ "${3:-}" = "--undo" ]; then python3 "$KIT" take "$d" "$bk" --undo; exit $?; fi
+    if [ -n "${3:-}" ]; then src="$3"
+    else src=$(mktemp); from_clipboard > "$src" || { echo "Could not read the clipboard: save the answer in a file, then: rice take $2 <file>"; exit 1; }
+    fi
+    python3 "$KIT" take "$d" "$bk" "$src"
+    echo "With rice dev $2 running, the changes are already on screen (a new eww window: restart rice dev)." ;;
+  kit)
+    [ -n "${2:-}" ] || { echo "Usage: rice kit <name|folder>   (copies the eww widget kit into its assets/eww/kit/)"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    kit_copy "$d"
+    echo "eww kit copied: $d/assets/eww/kit  (reference: kit/KIT.md)"
+    echo "  eww.yuck: (include \"./kit/kit.yuck\")      eww.scss: @import \"kit/kit\";" ;;
   edit)
     [ -n "${2:-}" ] || { echo "Usage: rice edit <name>"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }

@@ -11,6 +11,8 @@ Used by the `rice` command and by the CI. Standard library only (Python 3.11+).
   ricekit.py install <source> <rices dir> [--yes]          install a shared rice
   ricekit.py export  <rice dir> <folder>    copy a rice to a folder of its own (e.g. a GitHub repo clone)
   ricekit.py shot    <rice dir>             screenshot of the desktop -> preview.jpg
+  ricekit.py bundle  <rice dir>             context to paste in an AI chat (rice ask)
+  ricekit.py take    <rice dir> <backup dir> [file|--undo]   write the files of an AI answer (rice take)
   ricekit.py gallery [--check]              README gallery from rices/*/rice.toml
 
 A rice is a folder:
@@ -99,6 +101,172 @@ def image_size(path):
 # ---------------------------------------------------------------------------------------------
 # check
 # ---------------------------------------------------------------------------------------------
+# eww 0.6 is GTK3: CSS properties GTK3 does not know make it ignore the WHOLE eww.scss.
+GTK3_BAD_CSS = {
+    "line-height": "remove it (GTK3 has no line-height; use margin/padding)",
+    "display": "remove it (layout is done in eww.yuck with box :orientation)",
+    "gap": "use :spacing on the (box) in eww.yuck",
+    "row-gap": "use :spacing on the (box) in eww.yuck", "column-gap": "use :spacing on the (box) in eww.yuck",
+    "width": "use min-width, or :width on the widget in eww.yuck",
+    "height": "use min-height, or :height on the widget in eww.yuck",
+    "max-width": "remove it (use :limit-width on the label)", "max-height": "remove it",
+    "position": "remove it (place windows with :geometry in eww.yuck)",
+    "top": "remove it (use :geometry / margin)", "left": "remove it (use :geometry / margin)",
+    "right": "remove it (use :geometry / margin)", "bottom": "remove it (use :geometry / margin)",
+    "z-index": "remove it", "overflow": "remove it", "flex": "use :hexpand / :halign in eww.yuck",
+    "flex-direction": "use (box :orientation \"v\")", "justify-content": "use :halign / :space-evenly",
+    "align-items": "use :valign / :halign", "grid-template-columns": "nest (box) widgets instead",
+    "transform": "remove it (GTK3 cannot transform widgets)", "filter": "remove it",
+    "backdrop-filter": "remove it (blur comes from picom, not CSS)", "text-transform": "write the text in capitals",
+    "cursor": "remove it", "visibility": "use :visible in eww.yuck", "content": "remove it",
+    "white-space": "use :wrap on the label", "text-overflow": "use :limit-width / :truncate on the label",
+    "word-wrap": "use :wrap on the label", "object-fit": "remove it", "aspect-ratio": "remove it",
+    "user-select": "remove it", "pointer-events": "remove it", "vertical-align": "use :valign in eww.yuck",
+    "text-align": "use :xalign on the label (0 left, 0.5 center, 1 right)",
+}
+
+
+def _strip(src, line_comment):
+    src = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group()), src, flags=re.S)
+    out = []
+    for ln in src.split("\n"):
+        q = None
+        for i, ch in enumerate(ln):
+            if q:
+                q = None if ch == q and ln[i - 1] != "\\" else q
+            elif ch in "\"'":
+                q = ch
+            elif ln.startswith(line_comment, i) and not (line_comment == "//" and ln[i - 1:i] == ":"):
+                ln = ln[:i]; break
+        out.append(ln)
+    return "\n".join(out)
+
+
+def scss_rules(src):
+    """[(line, selector chain, property, value)] from SCSS, comments removed. Naive but enough for lint."""
+    src = _strip(src, "//")
+    stack, buf, out, line, start = [], "", [], 1, 1
+    for ch in src:
+        if ch == "{":
+            stack.append(buf.strip()); buf = ""
+        elif ch == "}":
+            if buf.strip():
+                _decl(buf, stack, out, start)
+            buf = ""
+            if stack:
+                stack.pop()
+        elif ch == ";":
+            _decl(buf, stack, out, start); buf = ""
+        else:
+            if not buf.strip():
+                start = line
+            buf += ch
+        if ch == "\n":
+            line += 1
+    return out
+
+
+def _decl(buf, stack, out, line):
+    m = re.match(r"\s*([a-zA-Z-]+)\s*:\s*(.+?)\s*$", buf, re.S)
+    if m and stack:
+        out.append((line, " ".join(stack), m.group(1).lower(), m.group(2)))
+
+
+def yuck_forms(src):
+    """Balance check + [(head, text)] for every (form ...) in eww.yuck; None if unbalanced."""
+    src = _strip(src, ";")
+    forms, opens, q = [], [], None
+    for i, ch in enumerate(src):
+        if q:
+            if ch == q and src[i - 1] != "\\":
+                q = None
+            continue
+        if ch in "\"'`":
+            q = ch
+        elif ch == "(":
+            opens.append(i)
+        elif ch == ")":
+            if not opens:
+                return None, src.count("\n", 0, i) + 1
+            j = opens.pop(); text = src[j:i + 1]
+            forms.append((re.match(r"\(\s*([\w-]*)", text).group(1), text))
+    if opens:
+        return None, src.count("\n", 0, opens[-1]) + 1
+    return forms, 0
+
+
+def check_eww(rdir, d, E, W):
+    edir = os.path.join(rdir, "assets", "eww")
+    yp, sp = os.path.join(edir, "eww.yuck"), os.path.join(edir, "eww.scss")
+    if not os.path.isfile(yp):
+        return
+    ysrc = open(yp, encoding="utf-8", errors="replace").read()
+    forms, bad = yuck_forms(ysrc)
+    if forms is None:
+        E(f"assets/eww/eww.yuck: unbalanced parentheses near line {bad} (eww will not load anything)")
+        return
+    allsrc = ysrc
+    for inc in re.findall(r'\(\s*include\s+"([^"]+)"', _strip(ysrc, ";")):
+        ip = os.path.normpath(os.path.join(edir, inc))
+        if not os.path.isfile(ip):
+            E(f"eww.yuck includes {inc}, which does not exist" + (" — run: rice kit " + d.get("id", "")
+              if "kit" in inc else ""))
+            continue
+        isrc = open(ip, encoding="utf-8", errors="replace").read()
+        ifo, _ = yuck_forms(isrc)
+        forms += ifo or []; allsrc += "\n" + isrc
+    windows = {re.match(r"\(\s*defwindow\s+([\w-]+)", t).group(1) for h, t in forms
+               if h == "defwindow" and re.match(r"\(\s*defwindow\s+([\w-]+)", t)}
+    for w in d.get("eww", {}).get("open", []):
+        if w not in windows:
+            E(f"[eww] open: '{w}' is not a (defwindow {w} …) in eww.yuck (windows: {', '.join(sorted(windows)) or 'none'})")
+    for ref in sorted(set(re.findall(r"\.config/eww/([\w.-]+(?:/[\w.-]+)+)", allsrc))):
+        if not os.path.isfile(os.path.join(edir, ref)):
+            E(f"eww.yuck uses ~/.config/eww/{ref}, but assets/eww/{ref} does not exist")
+    if not os.path.isfile(sp):
+        return
+    ssrc = open(sp, encoding="utf-8", errors="replace").read()
+    for imp in re.findall(r'@import\s+"([^"]+)"', _strip(ssrc, "//")):
+        base, name = os.path.split(imp)
+        cands = [os.path.join(edir, base, n + e) for n in (name, "_" + name) for e in ("", ".scss")]
+        hit = next((c for c in cands if os.path.isfile(c)), None)
+        if not hit:
+            E(f"eww.scss imports \"{imp}\", which does not exist" + (" — run: rice kit " + d.get("id", "")
+              if "kit" in imp else ""))
+        else:
+            ssrc += "\n" + open(hit, encoding="utf-8", errors="replace").read()
+    rules = scss_rules(ssrc)
+    spaced = set()
+    for line, sel, prop, val in rules:
+        if prop.startswith("$") or prop.startswith("-gtk"):
+            continue
+        if prop in GTK3_BAD_CSS:
+            E(f"eww.scss line {line}: '{prop}' is not GTK3 CSS and disables the whole file — {GTK3_BAD_CSS[prop]}")
+        elif prop.startswith("margin") and re.search(r"(^|\s)-\d", val):
+            E(f"eww.scss line {line}: negative margin disables the whole file — use :geometry or smaller padding")
+        elif re.search(r"#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{4}\b", val):
+            E(f"eww.scss line {line}: '{val}' — GTK3 knows only #rrggbb; use rgba(r, g, b, alpha)")
+        elif "var(--" in val:
+            E(f"eww.scss line {line}: CSS variables var(--…) are not GTK3 — use SCSS variables ($name: value;)")
+        if prop == "letter-spacing":
+            spaced |= set(re.findall(r"\.([\w-]+)", sel.split(",")[-1].split()[-1] if sel else ""))
+    if spaced:
+        for h, t in forms:
+            if h != "label":
+                continue
+            m = re.search(r':class\s+"([^"]*)"', t)
+            cls = set(m.group(1).split()) if m else set()
+            hit = cls & spaced
+            if hit and not re.search(r":show-truncated\s+false", t):
+                ln = ysrc.count("\n", 0, max(ysrc.find(t[:40]), 0)) + 1
+                W(f"eww.yuck line {ln}: label with class '{sorted(hit)[0]}' has letter-spacing — "
+                  f"add :show-truncated false or eww cuts it with \"…\"")
+    classes = {c for _, sel, _, _ in rules for c in re.findall(r"\.([\w-]+)", sel)}
+    for w in sorted(windows & classes):
+        W(f"eww window '{w}' also gets the CSS class .{w}: the .{w} style of eww.scss applies to the whole "
+          f"window too (double frame). Rename the class, e.g. .{w}-box")
+
+
 def check(rdir, quiet=False):
     errs, warns = [], []
     E, W = errs.append, warns.append
@@ -185,6 +353,8 @@ def check(rdir, quiet=False):
             E("[eww] needs assets/eww/eww.yuck (the eww configuration)")
         if not (isinstance(ew.get("open"), list) and ew["open"] and all(isinstance(x, str) for x in ew["open"])):
             E("[eww] open: list of eww window names to open, e.g. [\"bar\", \"dashboard\"]")
+        else:
+            check_eww(rdir, d, E, W)
 
     apt = d.get("packages", {}).get("apt", [])
     if not isinstance(apt, list) or not all(isinstance(x, str) and re.match(r"^[a-z0-9][a-z0-9+.-]+$", x) for x in apt):
@@ -661,6 +831,138 @@ def gallery(repo, check_only=False):
     print(f"README gallery: {len(rows)} rice(s).")
 
 
+# ---------------------------------------------------------------------------------------------
+# ask / take: work with an AI in a plain chat (no file access, e.g. a free Claude account)
+# ---------------------------------------------------------------------------------------------
+BUNDLE_FILES = ("rice.toml", "apply.sh", "assets/eww/eww.yuck", "assets/eww/eww.scss", "assets/gtk.css",
+                "assets/picom.conf", "README.md")
+TAKE_MAX = 256 * 1024
+FILE_RE = re.compile(r"^=== FILE: (.+?) ===\s*$")
+END_RE = re.compile(r"^=== END FILE ===\s*$")
+
+ASK_RULES = """You are helping me make a rice (a complete look) for WSL Desktop: an XFCE desktop (X11) in WSL,
+with eww 0.6 widgets. You cannot see my screen: I describe it or send a screenshot.
+
+HOW TO ANSWER (important): to change a file, give its COMPLETE new content (never a diff, never
+"…unchanged…") between these two lines, outside of any explanation:
+=== FILE: assets/eww/eww.scss ===
+(full content of the file)
+=== END FILE ===
+Paths are relative to the rice folder. One block per changed file; files you do not change: no block.
+I copy your whole answer and run `rice take` — it writes the files and checks them.
+Change a few things at a time, then ask me what I see.
+
+RULES
+- eww.scss is GTK3 CSS: never use line-height, display, gap, width, height, position, transform,
+  filter, text-transform, negative margins, #rrggbbaa or var(--x): one of them disables the whole file.
+  Colors: #rrggbb or rgba(r, g, b, a). Layout is done in eww.yuck with (box :orientation …).
+- A label whose CSS has letter-spacing needs :show-truncated false.
+- A window name must not be used as a CSS class (defwindow dock + .dock = double frame).
+- Prefer the kit widgets below (they already work) to writing new ones. Desktop cards:
+  :stacking "bg" :windowtype "desktop" :wm-ignore false. Bars: :stacking "fg" :windowtype "dock"
+  with :reserve (struts …). Every window to show must be listed in rice.toml [eww] open.
+- Images: I add them myself to assets/wallpapers; every image I did not make needs [[credits]].
+- Packages: Ubuntu package names only, in rice.toml [packages] apt; never invent one.
+"""
+
+
+def bundle(rdir):
+    d = load(rdir)
+    out = [ASK_RULES]
+    kit = os.path.join(rdir, "assets", "eww", "kit", "KIT.md")
+    if os.path.isfile(kit):
+        txt = open(kit, encoding="utf-8").read()
+        txt = txt.split("## Windows: the patterns that work")[0]   # the tables are enough
+        out.append("THE KIT (already in assets/eww/kit, included by eww.yuck — never send kit/ files)\n" + txt)
+    else:
+        out.append("No widget kit in this rice yet (the user can add it with: rice kit " + d["id"] + ")")
+    tree = []
+    for root, dirs, files in os.walk(rdir):
+        dirs[:] = sorted(x for x in dirs if x not in (".git", "kit"))
+        for f in sorted(files):
+            tree.append(os.path.relpath(os.path.join(root, f), rdir))
+    out.append("FILES OF THE RICE '" + d["id"] + "':\n" + "\n".join("  " + t for t in tree))
+    for rel in BUNDLE_FILES:
+        fp = os.path.join(rdir, rel)
+        if os.path.isfile(fp) and os.path.getsize(fp) < 60000:
+            out.append(f"=== FILE: {rel} ===\n" + open(fp, encoding="utf-8", errors="replace").read().rstrip("\n")
+                       + "\n=== END FILE ===")
+    import io, contextlib
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        check(rdir)
+    out.append("CURRENT `rice check` RESULT (ignore a missing preview):\n" + buf.getvalue().strip())
+    out.append("WHAT I WANT NOW: (write it here)")
+    print("\n\n".join(out))
+
+
+def take(rdir, text, backup_dir):
+    files, cur, buf = {}, None, []
+    for ln in text.replace("\r\n", "\n").split("\n"):
+        m = FILE_RE.match(ln.strip())
+        if m:
+            cur, buf = m.group(1).strip().strip("`"), []
+        elif cur is not None and END_RE.match(ln.strip()):
+            while buf and re.match(r"^\s*```", buf[0]): buf.pop(0)
+            while buf and re.match(r"^\s*```\s*$", buf[-1]): buf.pop()
+            files[cur] = "\n".join(buf).rstrip("\n") + "\n"; cur = None
+        elif cur is not None:
+            buf.append(ln)
+    if not files:
+        die("No file found. The answer must contain blocks like:\n  === FILE: assets/eww/eww.scss ===\n"
+            "  …full content…\n  === END FILE ===\nCopy the WHOLE answer of the assistant, then run rice take again.")
+    root = os.path.realpath(rdir)
+    import time
+    bdir = os.path.join(backup_dir, time.strftime("%Y%m%d-%H%M%S"))
+    done = []
+    for rel, content in files.items():
+        rel = rel.removeprefix("./")
+        dst = os.path.realpath(os.path.join(root, rel))
+        ext = os.path.splitext(rel)[1].lower()
+        if rel.startswith("/") or not dst.startswith(root + os.sep) or "/kit/" in "/" + rel or "/.git/" in "/" + rel:
+            print(f"   ! skipped {rel}: outside the rice, or a kit / git file"); continue
+        if ext not in ALLOWED_EXT or ext in (".jpg", ".jpeg", ".png", ".webp", ".gif", ".ttf", ".otf", ""):
+            print(f"   ! skipped {rel}: only text files can be written this way"); continue
+        if len(content.encode()) > TAKE_MAX:
+            print(f"   ! skipped {rel}: too big"); continue
+        if os.path.isfile(dst):
+            if open(dst, encoding="utf-8", errors="replace").read() == content:
+                print(f"   = {rel} (unchanged)"); continue
+            os.makedirs(os.path.dirname(os.path.join(bdir, rel)), exist_ok=True)
+            shutil.copy2(dst, os.path.join(bdir, rel))
+        else:
+            os.makedirs(os.path.join(bdir), exist_ok=True)
+            open(os.path.join(bdir, ".created"), "a").write(rel + "\n")
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        open(dst, "w", encoding="utf-8").write(content)
+        if ext in (".sh", ".py"):
+            os.chmod(dst, 0o755)
+        done.append(rel); print(f"   ✓ {rel}")
+    if done:
+        print(f"Written: {len(done)} file(s). Undo: rice take {load(rdir)['id']} --undo")
+    if not check(rdir):
+        print("Copy the lines with x above into the chat (ignore a missing preview): the assistant fixes them.")
+
+
+def untake(rdir, backup_dir):
+    if not os.path.isdir(backup_dir) or not os.listdir(backup_dir):
+        die("Nothing to undo.")
+    last = os.path.join(backup_dir, sorted(os.listdir(backup_dir))[-1])
+    created = os.path.join(last, ".created")
+    if os.path.isfile(created):
+        for rel in open(created).read().split():
+            p = os.path.join(rdir, rel)
+            if os.path.isfile(p):
+                os.remove(p); print(f"   - {rel}")
+        os.remove(created)
+    for root, _, files in os.walk(last):
+        for f in files:
+            src = os.path.join(root, f); rel = os.path.relpath(src, last)
+            shutil.copy2(src, os.path.join(rdir, rel)); print(f"   ↺ {rel}")
+    shutil.rmtree(last)
+    print("Back to the files before the last rice take.")
+
+
 def main(a):
     if not a:
         die(__doc__, 0)
@@ -682,6 +984,12 @@ def main(a):
         return export(a[1], a[2])
     if cmd == "shot":
         return shot(a[1])
+    if cmd == "bundle":
+        return bundle(a[1])
+    if cmd == "take":
+        if "--undo" in a:
+            return untake(a[1], a[2])
+        return take(a[1], open(a[3], encoding="utf-8", errors="replace").read() if len(a) > 3 else sys.stdin.read(), a[2])
     if cmd == "gallery":
         repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         return gallery(repo, "--check" in a)
