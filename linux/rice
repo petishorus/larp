@@ -13,7 +13,10 @@
 #                              empty, with ready-made widgets (--widgets), or as a copy of an
 #                              existing one (--like command-center)
 #    rice ask <name>           copy a message for an AI chat (claude.ai…): rules + your rice files
+#    rice ask <name> --update | --file <path>…   resync the chat / send files it asked for
 #    rice take <name> [--undo] write the files of the AI answer you copied (backup kept: --undo)
+#    rice get <name> <url> <assets/…/>  download an image (or font, config) into the rice
+#    rice sha <url>            sha256 of a download (for [[download]] in rice.toml)
 #    rice kit <name|folder>    copy / update the eww widget kit in a rice (assets/eww/kit/)
 #    rice edit <name>          open its folder (VS Code if installed, else the file manager)
 #    rice dev <name> [--from <folder>]  live mode: every saved change is shown at once (inside the
@@ -41,6 +44,11 @@ find_rice() {
 
 # True in a terminal of the WSL Desktop session. WSLg sets DISPLAY=:0 in every terminal
 # (VS Code, Windows Terminal…), so DISPLAY alone does not tell.
+# The folder to edit: the Windows folder of `rice apply/dev --from`, if any (rice dev copies it in)
+edit_dir() {
+  if [ -f "$1/.from" ] && [ -d "$(cat "$1/.from")" ]; then cat "$1/.from"; else echo "$1"; fi
+}
+
 # Copy (or refresh) the eww widget kit into a rice: <rice>/assets/eww/kit/
 kit_copy() {
   local k="$1/assets/eww/kit"
@@ -233,20 +241,28 @@ open = ["topbar", "dock", "left", "right"]   # windows defined in assets/eww/eww
     echo "  3. rice shot $2           (in the desktop: takes its preview; until then 'rice check' says it is missing)"
     echo "  4. rice check $2          (ready to share: see docs/RICES.md)" ;;
   ask)
-    [ -n "${2:-}" ] || { echo "Usage: rice ask <name>   (copies a message for your AI chat to the clipboard)"; exit 1; }
+    [ -n "${2:-}" ] || { echo "Usage: rice ask <name> [--update | --file <path>…]   (copies a message for your AI chat)"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    d=$(edit_dir "$d")
     out="$HOME/.cache/wsl-desktop/ask-$(basename "$d").txt"; mkdir -p "${out%/*}"
-    python3 "$KIT" bundle "$d" > "$out" || exit 1
+    name=$2; shift 2
+    python3 "$KIT" bundle "$d" "$@" > "$out" || exit 1
     if to_clipboard "$out"; then
       echo "Copied to the clipboard ($(wc -c < "$out") characters)."
-      echo "  1. Paste it in your AI chat (claude.ai…), replace the last line by what you want, send."
-      echo "  2. Copy the WHOLE answer (copy button under it), then run:  rice take $2"
+      case " $* " in
+        *" --file "*) echo "  Paste it in the chat (the assistant asked for these files)." ;;
+        *" --update "*) echo "  Paste it in the SAME chat: the assistant gets the current files, logs and check." ;;
+        *) echo "  1. Start a NEW chat (claude.ai…), paste it, replace the last line by what you want, send."
+           echo "     Next messages in that chat: just write, or paste  rice ask $name --update  to resync." ;;
+      esac
+      echo "  Then copy the WHOLE answer (copy button under it) and run:  rice take $name"
     else
       echo "Could not use the clipboard: open this file and copy all of it: $out"
     fi ;;
   take)
     [ -n "${2:-}" ] || { echo "Usage: rice take <name> [--undo | <file>]   (writes the files of the AI answer you copied)"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    d=$(edit_dir "$d")
     bk="$HOME/.cache/wsl-desktop/take-backup/$(basename "$d")"
     if [ "${3:-}" = "--undo" ]; then python3 "$KIT" take "$d" "$bk" --undo; exit $?; fi
     if [ -n "${3:-}" ]; then src="$3"
@@ -254,9 +270,18 @@ open = ["topbar", "dock", "left", "right"]   # windows defined in assets/eww/eww
     fi
     python3 "$KIT" take "$d" "$bk" "$src"
     echo "With rice dev $2 running, the changes are already on screen (a new eww window: restart rice dev)." ;;
+  get)
+    [ -n "${4:-}" ] || { echo "Usage: rice get <name> <https url> <assets/folder/ or assets/file>   (download an image… into the rice)"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    d=$(edit_dir "$d")
+    python3 "$KIT" get "$d" "$3" "$4" ;;
+  sha)
+    [ -n "${2:-}" ] || { echo "Usage: rice sha <https url>   (sha256 of a file to download, for [[download]])"; exit 1; }
+    python3 "$KIT" sha "$2" ;;
   kit)
     [ -n "${2:-}" ] || { echo "Usage: rice kit <name|folder>   (copies the eww widget kit into its assets/eww/kit/)"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    d=$(edit_dir "$d")
     kit_copy "$d"
     echo "eww kit copied: $d/assets/eww/kit  (reference: kit/KIT.md)"
     echo "  eww.yuck: (include \"./kit/kit.yuck\")      eww.scss: @import \"kit/kit\";" ;;

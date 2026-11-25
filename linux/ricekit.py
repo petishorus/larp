@@ -834,72 +834,192 @@ def gallery(repo, check_only=False):
 # ---------------------------------------------------------------------------------------------
 # ask / take: work with an AI in a plain chat (no file access, e.g. a free Claude account)
 # ---------------------------------------------------------------------------------------------
-BUNDLE_FILES = ("rice.toml", "apply.sh", "assets/eww/eww.yuck", "assets/eww/eww.scss", "assets/gtk.css",
-                "assets/picom.conf", "README.md")
+TEXT_EXT = {".toml", ".md", ".txt", ".sh", ".py", ".css", ".conf", ".ini", ".json", ".jsonc", ".xml", ".rc",
+            ".theme", ".rasi", ".yuck", ".scss", ".lua", ".desktop", ".svg", ""}
+BUNDLE_BUDGET = 90 * 1024        # file contents sent by `rice ask` (the rest is listed: ask for it by name)
 TAKE_MAX = 256 * 1024
 FILE_RE = re.compile(r"^=== FILE: (.+?) ===\s*$")
+DEL_RE = re.compile(r"^=== DELETE: (.+?) ===\s*$")
 END_RE = re.compile(r"^=== END FILE ===\s*$")
 
-ASK_RULES = """You are helping me make a rice (a complete look) for WSL Desktop: an XFCE desktop (X11) in WSL,
-with eww 0.6 widgets. You cannot see my screen: I describe it or send a screenshot.
+ASK_RULES = """You are helping me make a rice (a complete look) for WSL Desktop: an XFCE desktop (X11) in WSL
+(Ubuntu), with eww 0.6 widgets, picom, GTK themes, and optional rofi, dunst, conky, polybar, i3, bspwm.
+You have NO access to my computer: everything you need is in this message (rules, full documentation,
+facts about my system, recent logs, every file of my rice). You cannot see my screen: ask me to
+describe it or to paste a screenshot (Win+Shift+S, then Ctrl+V in the chat).
 
-HOW TO ANSWER (important): to change a file, give its COMPLETE new content (never a diff, never
-"…unchanged…") between these two lines, outside of any explanation:
+HOW TO ANSWER — I apply your answer with a command, so follow this format exactly:
+- To create or change a file, give its COMPLETE new content (never a diff, never "…rest unchanged…")
+  between these two lines:
 === FILE: assets/eww/eww.scss ===
 (full content of the file)
 === END FILE ===
-Paths are relative to the rice folder. One block per changed file; files you do not change: no block.
-I copy your whole answer and run `rice take` — it writes the files and checks them.
-Change a few things at a time, then ask me what I see.
-
-RULES
-- eww.scss is GTK3 CSS: never use line-height, display, gap, width, height, position, transform,
-  filter, text-transform, negative margins, #rrggbbaa or var(--x): one of them disables the whole file.
-  Colors: #rrggbb or rgba(r, g, b, a). Layout is done in eww.yuck with (box :orientation …).
-- A label whose CSS has letter-spacing needs :show-truncated false.
-- A window name must not be used as a CSS class (defwindow dock + .dock = double frame).
-- Prefer the kit widgets below (they already work) to writing new ones. Desktop cards:
-  :stacking "bg" :windowtype "desktop" :wm-ignore false. Bars: :stacking "fg" :windowtype "dock"
-  with :reserve (struts …). Every window to show must be listed in rice.toml [eww] open.
-- Images: I add them myself to assets/wallpapers; every image I did not make needs [[credits]].
-- Packages: Ubuntu package names only, in rice.toml [packages] apt; never invent one.
+- To delete a file, one line:   === DELETE: assets/old.txt ===
+- Paths are relative to the rice folder. Files you do not change: no block. Explanations go outside
+  the blocks. You can write any text file of the rice: rice.toml, apply.sh, eww.yuck, eww.scss,
+  scripts (sh/py), gtk.css, picom.conf, rofi .rasi, dunst/conky/polybar configs, README.md…
+- Never write files of assets/eww/kit/ (shared kit, updated by `rice kit`).
+- I copy your WHOLE answer and run `rice take <id>`: it writes the files, checks them and tells me
+  what to run next. If it prints lines starting with x, I paste them to you: fix them.
+- When you need something you do not have, tell me the exact command to run in the desktop terminal
+  and I paste you the output, for instance:
+    rice ask <id> --file <path>     the content of a file of the rice not included below
+    rice sha <url>                  the sha256 of a download, for [[download]]
+    apt-cache policy <package>      whether a package exists
+    rice log    /    eww logs       what went wrong
+    rice get <id> <https url> assets/wallpapers/   downloads an image (wallpaper, avatar, icon) or a
+                                    font into the rice: you can search the web and give me direct links
+                                    to image files; every such file needs [[credits]] (author, license)
+  I can also add my own images: tell me the file name and folder to use.
+- Sharing: when the rice is finished, give me the commands (rice shot, rice check, rice export, git).
+- Work in small steps (one or two changes), then ask me what I see.
 """
 
 
-def bundle(rdir):
-    d = load(rdir)
-    out = [ASK_RULES]
-    kit = os.path.join(rdir, "assets", "eww", "kit", "KIT.md")
-    if os.path.isfile(kit):
-        txt = open(kit, encoding="utf-8").read()
-        txt = txt.split("## Windows: the patterns that work")[0]   # the tables are enough
-        out.append("THE KIT (already in assets/eww/kit, included by eww.yuck — never send kit/ files)\n" + txt)
+def _sysfacts():
+    """What is installed on this system (an assistant in a chat cannot look)."""
+    def ls(*dirs, want=None):
+        out = set()
+        for d in dirs:
+            d = os.path.expanduser(d)
+            if os.path.isdir(d):
+                for n in os.listdir(d):
+                    if want is None or os.path.exists(os.path.join(d, n, want)):
+                        out.add(n)
+        return sorted(out)
+    facts = []
+    try:
+        osr = dict(l.rstrip().split("=", 1) for l in open("/etc/os-release") if "=" in l)
+        facts.append("System: " + osr.get("PRETTY_NAME", "?").strip('"'))
+    except OSError:
+        pass
+    facts.append("GTK themes: " + ", ".join(ls("/usr/share/themes", "~/.themes", "~/.local/share/themes", want="gtk-3.0")))
+    icons = ls("/usr/share/icons", "~/.icons", "~/.local/share/icons", want="index.theme")
+    facts.append("Icon / cursor themes: " + ", ".join(icons))
+    cursors = [n for n in icons if os.path.isdir(f"/usr/share/icons/{n}/cursors") or
+               os.path.isdir(os.path.expanduser(f"~/.icons/{n}/cursors"))]
+    facts.append("  (with cursors: " + ", ".join(cursors) + ")")
+    if shutil.which("fc-list"):
+        r = subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True)
+        fams = sorted({f.split(",")[0].strip() for f in r.stdout.splitlines() if f.strip()})
+        facts.append("Fonts: " + ", ".join(fams[:250]))
+    comps = []
+    for c in ("eww", "picom", "rofi", "dunst", "conky", "polybar", "i3", "bspwm", "feh", "i3lock", "fastfetch", "wmctrl"):
+        if shutil.which(c) or os.path.exists(os.path.expanduser(f"~/.local/bin/{c}")):
+            comps.append(c)
+    facts.append("Installed tools: " + ", ".join(comps))
+    return "\n".join(facts)
+
+
+def _logs():
+    out = []
+    lg = os.path.expanduser("~/.cache/wsl-desktop/rice.log")
+    if os.path.isfile(lg):
+        lines = open(lg, encoding="utf-8", errors="replace").read().splitlines()
+        bad = [l for l in lines if re.search(r"\[!\]|error|fail|warn|not found", l, re.I)]
+        out.append("Last `rice apply` (problems only):\n" + ("\n".join(bad[-25:]) or "(none)"))
+    ew = sorted(__import__("glob").glob(os.path.expanduser("~/.cache/eww_*.log")), key=os.path.getmtime)
+    if ew:
+        lines = open(ew[-1], encoding="utf-8", errors="replace").read().splitlines()
+        bad = [re.sub(r"\x1b\[[0-9;]*m", "", l) for l in lines if re.search(r"error|warn|panic|failed", l, re.I)]
+        out.append("eww log (errors and warnings, latest):\n" + ("\n".join(bad[-30:]) or "(none)"))
+    return "\n\n".join(out) or "(no logs yet)"
+
+
+def _doc(name):
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for p in (os.path.join(here, name),):
+        if os.path.isfile(p):
+            return open(p, encoding="utf-8").read()
+    return ""
+
+
+def bundle(rdir, mode="full", extra=()):
+    d = load(rdir); rid = d["id"]
+    if extra:   # rice ask <id> --file <path>…: only those files
+        out = []
+        for rel in extra:
+            fp = os.path.join(rdir, rel)
+            if os.path.isfile(fp):
+                out.append(f"=== FILE: {rel} ===\n" + open(fp, encoding="utf-8", errors="replace").read().rstrip("\n")
+                           + "\n=== END FILE ===")
+            else:
+                out.append(f"({rel}: no such file in the rice)")
+        print("Here are the files you asked for (current content):\n\n" + "\n\n".join(out)); return
+    out = []
+    if mode == "full":
+        out.append(ASK_RULES.replace("<id>", rid))
+        out.append("=== DOCUMENTATION (read it once; reference for everything below) ===")
+        rices_md = _doc("docs/RICES.md")
+        rices_md = re.split(r"\n## (?=Sharing your rice)", rices_md)[0]
+        out.append(rices_md)
+        out.append(_doc("rices/_template/RECIPES.md"))
+        out.append(_doc("linux/eww-kit/KIT.md"))
+        out.append("Components (requires = [...]):\n" + _doc("linux/components/README.md"))
+        for ex in ("rices/hacker/rice.toml", "rices/hacker/apply.sh"):
+            out.append(f"EXAMPLE — {ex} (a complete rice: theme build, XFCE panel layout, GTK CSS, prompt):\n"
+                       + _doc(ex))
+        lib = _doc("linux/lib.sh")
+        internal = {"die", "stop_session", "clean_managed", "apply_base", "in_session", "base_gtk_theme",
+                    "favorites_xml", "xfwm_theme_for", "rice_begin", "rice_end"}
+        rows = []
+        for com, name in re.findall(r"^((?:#.*\n)*)([a-z_]+)\(\)", lib, re.M):
+            if name in internal or name.startswith("_"):
+                continue
+            c = " ".join(l.lstrip("# ").strip() for l in com.strip().splitlines() if not l.startswith("# ---"))
+            rows.append(f"  {name}: {c}" if c else f"  {name}")
+        out.append("apply.sh helpers (from linux/lib.sh) and variables $HERE (rice folder), $CFG (~/.config), "
+                   "$XF (XFCE settings), $BIN (~/.local/bin), $STATE, $RICE_DATA, $SCALE (1 or 2):\n" + "\n".join(rows))
+        out.append("=== FACTS ABOUT MY SYSTEM ===\n" + _sysfacts())
     else:
-        out.append("No widget kit in this rice yet (the user can add it with: rice kit " + d["id"] + ")")
-    tree = []
-    for root, dirs, files in os.walk(rdir):
+        out.append(f"Update for the rice '{rid}' (same rules and format as before: full files in "
+                   "=== FILE: … === / === END FILE === blocks). Current state:")
+    out.append("=== RECENT LOGS ===\n" + _logs())
+    files, listed, used = [], [], 0
+    for root, dirs, names in os.walk(rdir):
         dirs[:] = sorted(x for x in dirs if x not in (".git", "kit"))
-        for f in sorted(files):
-            tree.append(os.path.relpath(os.path.join(root, f), rdir))
-    out.append("FILES OF THE RICE '" + d["id"] + "':\n" + "\n".join("  " + t for t in tree))
-    for rel in BUNDLE_FILES:
-        fp = os.path.join(rdir, rel)
-        if os.path.isfile(fp) and os.path.getsize(fp) < 60000:
-            out.append(f"=== FILE: {rel} ===\n" + open(fp, encoding="utf-8", errors="replace").read().rstrip("\n")
-                       + "\n=== END FILE ===")
+        for f in sorted(names):
+            fp = os.path.join(root, f); rel = os.path.relpath(fp, rdir)
+            ext = os.path.splitext(f)[1].lower(); size = os.path.getsize(fp)
+            if rel in ("CLAUDE.md", "RECIPES.md") or f.startswith(".") or ext not in TEXT_EXT or size > 60000 \
+                    or used + size > BUNDLE_BUDGET:
+                listed.append(f"  {rel}  ({size // 1024 or 1} KB{', not sent: ask for it' if ext in TEXT_EXT and rel not in ('CLAUDE.md', 'RECIPES.md') else ''})")
+                continue
+            used += size
+            files.append(f"=== FILE: {rel} ===\n" + open(fp, encoding="utf-8", errors="replace").read().rstrip("\n")
+                         + "\n=== END FILE ===")
+    out.append(f"=== MY RICE '{rid}' ===\nOther files (images, fonts, big files — not shown):\n" + ("\n".join(listed) or "  (none)"))
+    out += files
     import io, contextlib
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         check(rdir)
-    out.append("CURRENT `rice check` RESULT (ignore a missing preview):\n" + buf.getvalue().strip())
-    out.append("WHAT I WANT NOW: (write it here)")
+    out.append("=== CURRENT `rice check` RESULT (a missing preview is normal until the end) ===\n" + buf.getvalue().strip())
+    out.append("=== WHAT I WANT NOW ===\n(write it here)")
     print("\n\n".join(out))
 
 
+def _apt_missing(names):
+    if not names or not shutil.which("apt-cache"):
+        return []
+    r = subprocess.run(["apt-cache", "policy", "coreutils", *names], capture_output=True, text=True)
+    known, cur = set(), None
+    for l in r.stdout.splitlines():
+        if l and not l.startswith(" ") and l.endswith(":"):
+            cur = l[:-1]
+        elif cur and "Candidate:" in l and "(none)" not in l:
+            known.add(cur)
+    if "coreutils" not in known:      # no package lists (apt update never ran): cannot tell
+        return []
+    return [n for n in names if n not in known]
+
+
 def take(rdir, text, backup_dir):
-    files, cur, buf = {}, None, []
+    files, dels, cur, buf = {}, [], None, []
     for ln in text.replace("\r\n", "\n").split("\n"):
         m = FILE_RE.match(ln.strip())
+        if cur is None and DEL_RE.match(ln.strip()):
+            dels.append(DEL_RE.match(ln.strip()).group(1).strip().strip("`")); continue
         if m:
             cur, buf = m.group(1).strip().strip("`"), []
         elif cur is not None and END_RE.match(ln.strip()):
@@ -908,7 +1028,7 @@ def take(rdir, text, backup_dir):
             files[cur] = "\n".join(buf).rstrip("\n") + "\n"; cur = None
         elif cur is not None:
             buf.append(ln)
-    if not files:
+    if not files and not dels:
         die("No file found. The answer must contain blocks like:\n  === FILE: assets/eww/eww.scss ===\n"
             "  …full content…\n  === END FILE ===\nCopy the WHOLE answer of the assistant, then run rice take again.")
     root = os.path.realpath(rdir)
@@ -938,8 +1058,36 @@ def take(rdir, text, backup_dir):
         if ext in (".sh", ".py"):
             os.chmod(dst, 0o755)
         done.append(rel); print(f"   ✓ {rel}")
+    for rel in dels:
+        rel = rel.removeprefix("./")
+        dst = os.path.realpath(os.path.join(root, rel))
+        if not dst.startswith(root + os.sep) or "/kit/" in "/" + rel or rel in ("rice.toml",) or not os.path.isfile(dst):
+            print(f"   ! not deleted {rel}: not a file of the rice (or protected)"); continue
+        os.makedirs(os.path.dirname(os.path.join(bdir, rel)), exist_ok=True)
+        shutil.move(dst, os.path.join(bdir, rel)); done.append(rel); print(f"   - {rel} (deleted)")
+    rid = load(rdir)["id"]
     if done:
-        print(f"Written: {len(done)} file(s). Undo: rice take {load(rdir)['id']} --undo")
+        print(f"Done: {len(done)} file(s). Undo: rice take {rid} --undo")
+    try:
+        d = load(rdir)
+        miss = _apt_missing(d.get("packages", {}).get("apt", []))
+        if miss:
+            print("   x [packages] apt: no such Ubuntu package here: " + ", ".join(miss)
+                  + " — tell the assistant (apt-cache search <word> finds the right name)")
+    except Exception:
+        pass
+    reapply = "apply.sh" in done
+    if "rice.toml" in done:
+        try:
+            old = tomllib.load(open(os.path.join(bdir, "rice.toml"), "rb")) if os.path.isfile(os.path.join(bdir, "rice.toml")) else {}
+            new = load(rdir)
+            reapply |= any(old.get(k) != new.get(k) for k in ("packages", "download", "requires", "look"))
+        except Exception:
+            reapply = True
+    if reapply:
+        print(f"Next: run  rice apply {rid}  (packages, downloads, theme or apply.sh changed), then rice dev {rid} again.")
+    if any(r.startswith("assets/eww/") and r.endswith(".yuck") for r in done):
+        print(f"New eww window? stop rice dev (Ctrl+C) and start it again.")
     if not check(rdir):
         print("Copy the lines with x above into the chat (ignore a missing preview): the assistant fixes them.")
 
@@ -961,6 +1109,40 @@ def untake(rdir, backup_dir):
             shutil.copy2(src, os.path.join(rdir, rel)); print(f"   ↺ {rel}")
     shutil.rmtree(last)
     print("Back to the files before the last rice take.")
+
+
+def get(rdir, url, dest):
+    """Download one asset (image, font, config) into the rice — what a chat assistant cannot do."""
+    if not url.startswith("https://"):
+        die("Only https:// links.")
+    dest = dest.removeprefix("./")
+    if not dest.startswith("assets/") or ".." in dest.split("/"):
+        die("The destination must be inside assets/, e.g. assets/wallpapers/ or assets/wallpapers/sky.jpg")
+    name = os.path.basename(url.split("?")[0]) or "download"
+    path = os.path.join(rdir, dest, name) if dest.endswith("/") else os.path.join(rdir, dest)
+    ext = os.path.splitext(path)[1].lower()
+    if ext not in ALLOWED_EXT or ext == "":
+        die(f"File type '{ext or 'none'}' not allowed in a rice (archives and binaries go in [[download]]).")
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (wsl-desktop)"})
+    data = b""
+    with urllib.request.urlopen(req, timeout=60) as r:
+        while True:
+            chunk = r.read(1 << 16)
+            if not chunk:
+                break
+            data += chunk
+            if len(data) > MAX_FILE_BYTES:
+                die(f"Bigger than {MAX_FILE_BYTES // 1024 // 1024} MB: use [[download]] in rice.toml "
+                    f"(sha256 with: rice sha {url})")
+    if ext in (".jpg", ".jpeg", ".png", ".webp") and not (data[:2] == b"\xff\xd8" or data[:8] == b"\x89PNG\r\n\x1a\n"
+                                                         or data[8:12] == b"WEBP"):
+        die("That link is not an image file (often a web page): open the image alone in the browser, copy its address.")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, "wb").write(data)
+    rel = os.path.relpath(path, rdir)
+    print(f"Saved {rel} ({len(data) // 1024} KB).")
+    print("Add its credits to rice.toml (who made it, its license, where it comes from):")
+    print(f'  [[credits]]\n  what    = "{rel}"\n  author  = "…"\n  license = "…"\n  source  = "{url}"')
 
 
 def main(a):
@@ -985,7 +1167,18 @@ def main(a):
     if cmd == "shot":
         return shot(a[1])
     if cmd == "bundle":
-        return bundle(a[1])
+        files = a[a.index("--file") + 1:] if "--file" in a else ()
+        return bundle(a[1], "update" if "--update" in a else "full", files)
+    if cmd == "get":
+        return get(a[1], a[2], a[3])
+    if cmd == "sha":
+        import hashlib as _h
+        req = urllib.request.Request(a[1], headers={"User-Agent": "wsl-desktop"})
+        h = _h.sha256()
+        with urllib.request.urlopen(req, timeout=60) as r:
+            for chunk in iter(lambda: r.read(1 << 16), b""):
+                h.update(chunk)
+        print(h.hexdigest()); return
     if cmd == "take":
         if "--undo" in a:
             return untake(a[1], a[2])
