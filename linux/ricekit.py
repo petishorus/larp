@@ -1086,8 +1086,6 @@ def take(rdir, text, backup_dir):
             reapply = True
     if reapply:
         print(f"Next: run  rice apply {rid}  (packages, downloads, theme or apply.sh changed), then rice dev {rid} again.")
-    if any(r.startswith("assets/eww/") and r.endswith(".yuck") for r in done):
-        print(f"New eww window? stop rice dev (Ctrl+C) and start it again.")
     if not check(rdir):
         print("Copy the lines with x above into the chat (ignore a missing preview): the assistant fixes them.")
 

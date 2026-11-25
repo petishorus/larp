@@ -44,7 +44,7 @@ Rules: text must be readable on the background (light text on dark background or
    `:y` = previous y + previous height + 14.
 2. Inside, use a kit card: `(kit-card :title "PROCESSES" (kit-procs))`. All blocks: `kit/KIT.md`.
 3. Add the window name to `[eww] open` in rice.toml.
-4. Tell the user: a new window needs `rice dev <id>` to be stopped (Ctrl+C) and started again.
+4. Nothing to restart: `rice dev` shows exactly the windows of `[eww] open` after each save.
 5. Anchored on the right (`:anchor "top right"`): `:x "0px"` and put the content in
    `(box :class "right-col" …)` (it has the right margin).
 
@@ -89,7 +89,7 @@ apply.sh change (rice dev does not re-run apply.sh).
 | a text cut with "…" | letter-spacing | `:show-truncated false` on that label |
 | a double frame around a bar | window name = class name | rename the class (`.dock` → `.dock-box`) |
 | a card goes out of the screen on the right | anchor right with x ≠ 0 | `:x "0px"` + `right-col` margin |
-| nothing changes | rice dev not running, or new window | restart `rice dev <id>` |
+| nothing changes | rice dev not running | start `rice dev <id>` in the desktop |
 | windows open under the bar | struts | keep `:reserve (struts …)` on bars |
 
 ## 9. Finish and share

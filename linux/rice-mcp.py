@@ -32,7 +32,7 @@ RULES = """HOW TO WORK
 - Tools act on the user's rices (~/.config/wsl-desktop/rices/<id>/, or the Windows folder the user
   gave with --from). Paths are relative to the rice folder. write_file takes the COMPLETE content.
 - After a change: run `check`. write_file also tells you when `rice apply <id>` is needed (packages,
-  downloads, [look], apply.sh) and when `rice dev` must be restarted (new eww window).
+  downloads, [look], apply.sh). rice dev shows eww changes, new windows included, at once.
 - Never write assets/eww/kit/ (shared kit): use `kit_update` to get the latest one.
 - Problems on screen: `logs` (rice apply + eww errors). Installed themes/icons/fonts/tools: `system`.
   Packages: `apt` before adding one to [packages]. Images: `download` (https links to image files

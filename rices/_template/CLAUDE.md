@@ -8,7 +8,7 @@ new ones (no kit yet: the user runs `rice kit <id>`).
 ## The loop
 
 1. The user runs `rice apply <id>` once, then keeps `rice dev <id>` running in the desktop: every
-   file you save is shown at once (a new eww window needs `rice dev` restarted).
+   file you save is shown at once (eww windows included).
 2. You change one thing, then run `rice check <id>` and fix every `x` line
    (before the first `rice shot`, the missing preview is normal).
 3. Ask the user what they see, or for a screenshot. Repeat.
