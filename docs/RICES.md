@@ -44,20 +44,36 @@ my-rice`. The folder contains a `CLAUDE.md` explaining the format, rules and tes
 
 ### With any AI, even a free account (plain chat, no file access)
 
-A chat on claude.ai (any model, Sonnet included) cannot open your files. Two commands carry them:
+A chat on claude.ai (any model, Sonnet on a free account included) cannot open your files or run
+commands. These commands do it for it, so it can do **everything** an assistant with file access
+does: change any file, create scripts, delete files, fetch wallpapers, fix errors.
 
 ```bash
-rice new my-rice --widgets   # start from ready-made widgets (top bar, dock, clock, rings, weather, calendar)
-rice ask my-rice             # copies to the clipboard: the rules + your rice files + the check result
-#   → paste it in the chat, replace the last line by what you want, send
+rice new my-rice --widgets   # start from ready-made widgets (or plain: rice new my-rice)
+rice apply my-rice           # once, in the desktop; then keep  rice dev my-rice  running
+rice ask my-rice             # copies to the clipboard: rules, full documentation, what is installed
+                             # (themes, icons, fonts, tools), recent errors, every file of the rice
+#   → start a NEW chat, paste, replace the last line by what you want, send
 #   → copy the WHOLE answer (copy button), then:
-rice take my-rice            # writes the files of the answer (only inside the rice), checks them
+rice take my-rice            # writes / deletes the files of the answer (only inside the rice),
+                             # checks them, tells you what to run next (e.g. rice apply)
 rice take my-rice --undo     # back to the files before the last take
 ```
 
-Keep `rice dev my-rice` running in the desktop: what `rice take` writes is shown at once. If
-`rice take` prints `x` lines, paste them in the chat: the assistant fixes them. Start a new chat
-with `rice ask` again when the conversation gets long (it always sends the current files).
+In the same chat afterwards:
+
+| The assistant… | You run, then paste the output |
+|---|---|
+| needs the current state again (after several takes, errors on screen) | `rice ask my-rice --update` |
+| asks for a file not included (big file) | `rice ask my-rice --file <path>` |
+| gives a link to a wallpaper / image / font | `rice get my-rice <url> assets/wallpapers/` (nothing to paste) |
+| needs the sha256 of a big download | `rice sha <url>` |
+| asks whether a package exists | `apt-cache policy <package>` |
+
+You can also paste a screenshot of the desktop in the chat (Win + Shift + S, then Ctrl + V): it
+is the best way to show what is wrong. If `rice take` prints lines starting with `x`, paste them:
+the assistant fixes them. When the chat gets long or slow, start a new one with `rice ask my-rice`
+(it always sends the current files).
 
 `rice reset` brings back the default look at any time. `rice log` shows what the last apply did.
 
