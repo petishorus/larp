@@ -63,6 +63,21 @@ PY
   c "rice.toml applied (theme, fonts, terminal, wallpaper, window colors)"
 }
 
+# eww: show exactly the windows of [eww] open, from the current files. close-all first: a reload
+# alone keeps windows that were renamed or removed on screen (seen as doubled widgets).
+eww_refresh() {
+  [ -x "$EWW" ] || { c "eww is not installed yet: rice apply $ID"; return; }
+  if [ "$(pgrep -u "$(id -u)" -xc eww)" -gt 1 ]; then   # two daemons draw twice
+    "$EWW" kill >/dev/null 2>&1; pkill -u "$(id -u)" -x eww; sleep 0.5
+  fi
+  "$EWW" ping >/dev/null 2>&1 || { "$EWW" daemon; sleep 1; }
+  "$EWW" close-all >/dev/null 2>&1
+  if ! "$EWW" reload >/dev/null 2>&1; then c "eww: error, see: eww logs  (rice check $ID finds most mistakes)"; return; fi
+  # shellcheck disable=SC2086
+  [ -n "$EWW_OPEN" ] && "$EWW" open-many $EWW_OPEN >/dev/null 2>&1
+  c "eww: ${1:-reloaded} — windows: ${EWW_OPEN:-none}"
+}
+
 reload_gtk() {   # GTK reads CSS on theme change: switch away and back
   local t; t=$(xfconf-query -c xsettings -p /Net/ThemeName)
   xq xsettings /Net/ThemeName string Adwaita; sleep 0.3; xq xsettings /Net/ThemeName string "$t"
@@ -82,11 +97,7 @@ if [ -x "$EWW" ] && [ -d "$D/assets/eww" ]; then
   if [ "$(readlink -f "$HOME/.config/eww")" != "$(readlink -f "$D/assets/eww")" ]; then
     c "eww shows another config: run 'rice apply $ID' once, then 'rice dev $ID' again"
   else
-    # Running daemon: reload, it may still show the config of the last "rice apply"
-    if "$EWW" ping >/dev/null 2>&1; then "$EWW" reload >/dev/null 2>&1 || c "eww: error, see: eww logs"
-    else "$EWW" daemon; sleep 1; fi
-    # shellcheck disable=SC2086
-    [ -n "$EWW_OPEN" ] && "$EWW" open-many $EWW_OPEN >/dev/null 2>&1 && c "eww windows open: $EWW_OPEN"
+    eww_refresh "started"
   fi
 fi
 # Editors save through hidden temporary files (.goutputstream-*, .swp…) then rename: ignore
@@ -98,13 +109,10 @@ while read -r f; do
   [ $(( (now - prev) / 1000000 )) -lt 300 ] && continue
   rel=${f#"$D"/}
   case "$rel" in
-    rice.toml) apply_toml ;;
-    assets/eww/*)
-      if [ -x "$EWW" ]; then
-        # shellcheck disable=SC2086
-        if "$EWW" reload >/dev/null 2>&1; then [ -n "$EWW_OPEN" ] && "$EWW" open-many $EWW_OPEN >/dev/null 2>&1; c "eww reloaded ($rel)"
-        else c "eww: error, see: eww logs"; fi
-      else c "eww is not installed yet: rice apply $ID"; fi ;;
+    rice.toml)
+      old_open=$EWW_OPEN; apply_toml
+      [ "$EWW_OPEN" != "$old_open" ] && [ -d "$D/assets/eww" ] && eww_refresh "window list changed" ;;
+    assets/eww/*) eww_refresh "reloaded ($rel)" ;;
     assets/wallpapers/*|assets/*.jpg|assets/*.png) apply_toml ;;
     *.css)
       case "$rel" in *gtk*.css) cp "$f" "$HOME/.config/gtk-3.0/gtk.css" ;; esac

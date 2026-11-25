@@ -272,7 +272,7 @@ open = ["topbar", "dock", "left", "right"]   # windows defined in assets/eww/eww
     else src=$(mktemp); from_clipboard > "$src" || { echo "Could not read the clipboard: save the answer in a file, then: rice take $2 <file>"; exit 1; }
     fi
     python3 "$KIT" take "$d" "$bk" "$src"
-    echo "With rice dev $2 running, the changes are already on screen (a new eww window: restart rice dev)." ;;
+    echo "With rice dev $2 running, the changes are already on screen." ;;
   get)
     [ -n "${4:-}" ] || { echo "Usage: rice get <name> <https url> <assets/folder/ or assets/file>   (download an image… into the rice)"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
