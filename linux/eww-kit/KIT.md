@@ -45,7 +45,7 @@ Bar pieces:
 | `(kit-menu)` / `(kit-menu :icon "✦")` | opens the app menu |
 | `(kit-workspaces)` / `(kit-workspaces :vertical true)` | workspace buttons, active one filled |
 | `(kit-sysline)` | `CPU 12%  RAM 40%  DSK 63%` |
-| `(kit-clock)` | short date + time |
+| `(kit-clock)` / `(kit-clock :vertical true)` | short date + time (vertical: three short lines, for a side bar) |
 | `(kit-wallpaper-button)` | next wallpaper (wallpaper folder) |
 | `(kit-power-button)` | opens the power menu (window `kit-power`: never list it in `[eww] open`) |
 
@@ -91,7 +91,8 @@ Example: `(label :class "k-mono" :text "uptime ${kit_stats.up}")`.
   :geometry (geometry :x "0px" :y "0px" :width "56px" :height "100%" :anchor "center left")
   :stacking "fg" :windowtype "dock" :reserve (struts :side "left" :distance "56px") :wm-ignore false
   (box :class "side" :orientation "v" :space-evenly false :spacing 10
-    (kit-menu) (kit-workspaces :vertical true) (box :vexpand true) (kit-power-button)))
+    (kit-menu) (kit-workspaces :vertical true) (box :vexpand true)
+    (kit-clock :vertical true) (kit-power-button)))
 ;; desktop widget (under the windows)
 (defwindow left :monitor 0
   :geometry (geometry :x "20px" :y "56px" :width "340px" :height "420px" :anchor "top left")
@@ -102,6 +103,8 @@ Example: `(label :class "k-mono" :text "uptime ${kit_stats.up}")`.
 Rules:
 - Window names must not be used as CSS class names (`(defwindow dock …)` + `.dock { … }` styles the
   whole window: double frame). The kit uses `k-` classes; name yours `dock-box`, `bar-row`…
+- A bar is as wide as its widest piece: in a 56 px side bar use the `:vertical true` versions
+  (`kit-workspaces`, `kit-apps`, `kit-clock`), else the bar grows over the cards next to it.
 - Windows anchored on the right: x = `0px` and a `margin-right` on the inner box (else they overflow).
 - A label with CSS `letter-spacing` needs `:show-truncated false`.
 - `rice check <id>` finds these mistakes: run it after each change.

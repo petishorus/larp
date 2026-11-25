@@ -57,9 +57,11 @@ Replace the `topbar` window by:
   :stacking "fg" :windowtype "dock" :reserve (struts :side "left" :distance "56px") :wm-ignore false
   (box :class "side" :orientation "v" :space-evenly false :spacing 10
     (kit-menu) (kit-workspaces :vertical true) (box :vexpand true)
-    (kit-apps :vertical true) (box :vexpand true) (kit-clock) (kit-power-button)))
+    (kit-apps :vertical true) (box :vexpand true) (kit-clock :vertical true) (kit-power-button)))
 ```
-In eww.scss: `.side { background-color: $kit-glass; padding: 12px 6px; }`. In rice.toml `[eww] open`,
+In eww.scss: `.side { background-color: $kit-glass; padding: 12px 6px; }`. Desktop cards on the
+left move right of the bar: their `:x` = bar width + 20 (e.g. `"76px"`). Only `:vertical true`
+pieces fit in a narrow bar (a horizontal one makes the bar grow over the cards). In rice.toml `[eww] open`,
 replace `"topbar"` by `"sidebar"` (and remove `"dock"` if the apps are in the side bar).
 
 ## 6. Theme, icons, cursor, fonts
@@ -94,6 +96,6 @@ apply.sh change (rice dev does not re-run apply.sh).
 
 ## 9. Finish and share
 
-1. The user runs `rice shot <id>` (preview), then `rice check <id>` must print `[ok]`.
+1. The user runs `rice shot <id>` (preview), then `rice check <id>` must print `[ok]` with no "no preview" line.
 2. Update `README.md` (what it looks like, credits). `author` = the user's GitHub name.
 3. Sharing: see "Your rice = your GitHub repository" in `~/.local/share/wsl-desktop/docs/RICES.md`.
