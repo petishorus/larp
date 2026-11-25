@@ -164,6 +164,7 @@ A *rice* is a complete look for the desktop: theme, icons, fonts, wallpapers, ba
 | `rice update <name>` / `rice remove <name>` | Update / delete an installed rice |
 | `rice new <name> [--widgets \| --like <rice>]` | Start your own rice: empty, with ready-made widgets, or from an existing one |
 | `rice ask <name>` / `rice take <name>` | Work with any AI chat (free accounts too): copy your rice to the chat, apply its answer |
+| `rice connect` | Let Claude Desktop work on your rices directly (edit, check, logs, installed themes) |
 | `rice get <name> <url> <assets/…/>` | Download an image, font or config into a rice |
 | `rice kit <name>` | Add / update the eww widget kit in a rice |
 | `rice export <name> <folder>` | Copy your rice into its own folder / GitHub repository clone, with a README |
@@ -194,6 +195,8 @@ Run them in a terminal inside the desktop: the rice is applied, then the desktop
 What a rice can use: GTK/icon themes, fonts, wallpapers (rotating), terminal palette, window title bar colors, XFCE panel and dock, picom effects, **eww** widgets (bars, dashboards, gauges), **rofi**, **dunst**, **conky**, **polybar**, tiling window managers (**i3**, **bspwm**). Look at `rices/command-center` for a full widget-based example. Everything is in **[docs/RICES.md](docs/RICES.md)**.
 
 > **With Claude (or another AI assistant)** — every rice folder has a `CLAUDE.md` with the format, the rules and the test loop. Open Claude Code in VS Code, connected to the WSL Desktop distro (*WSL: Connect to WSL using Distro…*), open your rice folder and describe the look you want. Keep `rice dev` running in the desktop: Claude edits, you watch. In a clone of this repository there is also a `/new-rice <id> <description>` command. **Claude Desktop** (or any Windows tool) cannot open WSL folders: keep the rice in a Windows folder — ideally a clone of its own GitHub repository — and use `rice dev my-rice --from /mnt/c/Users/you/rices/my-rice` — see [docs/RICES.md](docs/RICES.md#your-rice--your-github-repository-recommended).
+
+> **Best with Claude Desktop** — `rice connect` (once) gives Claude Desktop direct tools on your rices: it edits any file, checks its work, reads the errors and what is installed, downloads wallpapers. Any model. See [docs/RICES.md](docs/RICES.md#claude-desktop-working-on-your-rice-recommended-rice-connect).
 
 > **Free account / plain chat (Sonnet included)** — the same power as an assistant with file access: `rice ask my-rice` copies the rules, the full documentation, what is installed, recent errors and all your rice files to the clipboard; paste them in a new chat and say what you want; `rice take my-rice` writes (or deletes) the files of the answer, checks them and says what to run next (`--undo` to go back). `rice get` downloads the images it finds for you. See [docs/RICES.md](docs/RICES.md#with-any-ai-even-a-free-account-plain-chat-no-file-access).
 

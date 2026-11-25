@@ -77,6 +77,20 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   bash linux/rice take kitdemo "$T/ans" >/dev/null
   test -f "$R/kitdemo/notes.txt" && test ! -e "$R/x.txt"
   bash linux/rice take kitdemo --undo >/dev/null; test ! -e "$R/kitdemo/notes.txt"
+  # MCP server (rice connect): handshake, a write inside the rice, a refused path, undo
+  printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
+    '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+    '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"write_file","arguments":{"rice":"kitdemo","path":"notes.txt","content":"hi"}}}' \
+    '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"read_file","arguments":{"rice":"kitdemo","path":"../../x"}}}' \
+    '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"undo","arguments":{"rice":"kitdemo"}}}' \
+    | python3 linux/rice-mcp.py > "$T/mcp.out"
+  python3 - "$T/mcp.out" <<'PY'
+import json, sys
+r = {m["id"]: m["result"] for m in map(json.loads, open(sys.argv[1]))}
+assert r[1]["serverInfo"]["name"] == "wsl-desktop" and len(r[2]["tools"]) >= 10
+assert not r[3]["isError"] and r[4]["isError"] and not r[5]["isError"]
+PY
+  test ! -e "$R/kitdemo/notes.txt"
 ) || fail "rice command smoke test (rerun: bash -x tools/check.sh)"
 
 [ "$ok" = 1 ] && echo "All checks passed." || { echo "Checks FAILED."; exit 1; }

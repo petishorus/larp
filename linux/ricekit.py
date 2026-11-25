@@ -1145,6 +1145,32 @@ def get(rdir, url, dest):
     print(f'  [[credits]]\n  what    = "{rel}"\n  author  = "…"\n  license = "…"\n  source  = "{url}"')
 
 
+def connect(distro, user, script, *configs):
+    """Add the WSL Desktop MCP server to Claude Desktop's config files (other servers kept)."""
+    entry = {"command": "wsl.exe", "args": ["-d", distro, "-u", user, "--", "python3", script]}
+    done = []
+    for cfg in configs:
+        if not os.path.isdir(os.path.dirname(cfg)):
+            continue
+        data = {}
+        if os.path.isfile(cfg):
+            raw = open(cfg, encoding="utf-8-sig").read().strip()
+            try:
+                data = json.loads(raw) if raw else {}
+            except json.JSONDecodeError:
+                print(f"   ! {cfg}: not valid JSON, left untouched — fix it or delete it, then run rice connect again")
+                continue
+            shutil.copy2(cfg, cfg + ".bak")
+        data.setdefault("mcpServers", {})["wsl-desktop"] = entry
+        with open(cfg, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        done.append(cfg)
+    if not done:
+        die("Claude Desktop not found (install it from https://claude.ai/download, open it once, then run rice connect again).")
+    for c in done:
+        print("Updated: " + c)
+
+
 def main(a):
     if not a:
         die(__doc__, 0)
@@ -1169,6 +1195,8 @@ def main(a):
     if cmd == "bundle":
         files = a[a.index("--file") + 1:] if "--file" in a else ()
         return bundle(a[1], "update" if "--update" in a else "full", files)
+    if cmd == "connect":
+        return connect(*a[1:])
     if cmd == "get":
         return get(a[1], a[2], a[3])
     if cmd == "sha":
