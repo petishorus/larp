@@ -38,7 +38,9 @@ Rules (enforced by `python3 linux/ricekit.py check rices/<id>` and the CI):
 - Available in `apply.sh`: `apt_install`, `write_xsettings`, `write_xfwm`, `set_wallpaper`,
   `autostart`, `on_first_session`, `shell_rc`, `set_session`, `managed`, `say`, `warn`, and
   `$HERE`, `$RICE_DATA`, `$CFG`, `$XF`, `$BIN`, `$STATE`, `$SCALE` (see `linux/lib.sh`).
-- Widgets: `requires = ["eww"]` + `[eww] open = [...]`, config in `assets/eww/` (eww 0.6, X11:
+- Widgets: prefer the eww kit (`linux/eww-kit/`, copied by `rice kit <id>`, reference `KIT.md`;
+  `rice new <id> --widgets` starts from it) and follow `rices/_template/RECIPES.md`.
+  `requires = ["eww"]` + `[eww] open = [...]`, config in `assets/eww/` (eww 0.6, X11:
   windows use `:windowtype`, `:stacking`, `:reserve (struts …)`; data via `defpoll` scripts in
   `assets/eww/scripts/`, referenced as `~/.config/eww/scripts/…`). Desktop widgets that must stay
   under the windows: `:windowtype "desktop" :stacking "bg" :wm-ignore false` (wm-ignore true puts
@@ -50,16 +52,24 @@ Rules (enforced by `python3 linux/ricekit.py check rices/<id>` and the CI):
 - Design: dark/light consistency between GTK theme, terminal palette, `[window]` bar colors and
   wallpaper; readable contrast; works at 100 % and 200 % scaling (`$SCALE`).
 
+How people work with an AI on a rice (the commands do the plumbing, keep them in mind when helping):
+- **Claude Desktop + `rice connect`** (best): the `wsl-desktop` MCP server (`linux/rice-mcp.py`) gives
+  any model tools on the user's rices — guide, files, check, logs, installed themes, apt, downloads.
+- **Plain chat** (claude.ai, free accounts): `rice ask <id>` copies rules + docs + files to paste,
+  `rice take <id>` applies the answer (each file as a FULL copy in a code block between
+  `=== FILE: path ===` / `=== END FILE ===`), `--undo` reverts it.
+- **Claude Code / an editor in the rice folder**: it reads the rice's `CLAUDE.md` and `RECIPES.md`.
+
 Workflow:
 ```bash
-rice new <id>                      # personal rice from the template
+rice new <id> [--widgets]          # personal rice from the template (--widgets: eww kit layout)
 rice apply <id>                    # try it (inside the desktop: it closes and reopens)
 rice dev <id>                      # then live mode: every saved file is shown at once
 rice log                           # what the last apply did / errors
 rice shot <id>                     # preview, with the rice applied
 rice check <id>                    # must print [ok]
 # to propose it officially (in a clone of this repo):
-cp -r ~/.config/wsl-desktop/rices/<id> rices/ && rm -f rices/<id>/.source rices/<id>/CLAUDE.md
+cp -r ~/.config/wsl-desktop/rices/<id> rices/ && rm -f rices/<id>/{.source,.from,CLAUDE.md,RECIPES.md}
 python3 linux/ricekit.py check rices/<id> && python3 linux/ricekit.py gallery
 ```
 **You cannot see the desktop, and you must not drive it.** `rice apply/dev/shot/reset` act on the

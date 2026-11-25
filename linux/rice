@@ -9,7 +9,18 @@
 #    rice install <source>     install a shared rice: owner/repo, a GitHub link or a folder
 #    rice update <name>        re-install an installed rice from where it came from
 #    rice remove <name>        delete an installed rice
-#    rice new <name>           create your own rice (~/.config/wsl-desktop/rices/<name>)
+#    rice new <name> [--widgets | --like <rice>]  create your own rice (~/.config/wsl-desktop/rices/<name>),
+#                              empty, with ready-made widgets (--widgets), or as a copy of an
+#                              existing one (--like command-center)
+#    rice ask <name>           copy a message for an AI chat (claude.ai…): rules + your rice files
+#    rice ask <name> --update | --file <path>…   resync the chat / send files it asked for
+#    rice take <name> [--undo | --as <path>]  write the files of the AI answer you copied (backup
+#                              kept: --undo; --as: you copied one code block, it is that file)
+#    rice get <name> <url> <assets/…/>  download an image (or font, config) into the rice
+#    rice connect              let Claude Desktop work on your rices directly (any account that allows
+#                              local MCP servers): it reads, writes, checks, sees logs and installed themes
+#    rice sha <url>            sha256 of a download (for [[download]] in rice.toml)
+#    rice kit <name|folder>    copy / update the eww widget kit in a rice (assets/eww/kit/)
 #    rice edit <name>          open its folder (VS Code if installed, else the file manager)
 #    rice dev <name> [--from <folder>]  live mode: every saved change is shown at once (inside the
 #                              desktop); --from: edit the rice in a Windows folder, it is copied here live
@@ -36,6 +47,29 @@ find_rice() {
 
 # True in a terminal of the WSL Desktop session. WSLg sets DISPLAY=:0 in every terminal
 # (VS Code, Windows Terminal…), so DISPLAY alone does not tell.
+# The folder to edit: the Windows folder of `rice apply/dev --from`, if any (rice dev copies it in)
+edit_dir() {
+  if [ -f "$1/.from" ] && [ -d "$(cat "$1/.from")" ]; then cat "$1/.from"; else echo "$1"; fi
+}
+
+# Copy (or refresh) the eww widget kit into a rice: <rice>/assets/eww/kit/
+kit_copy() {
+  local k="$1/assets/eww/kit"
+  mkdir -p "$k/scripts"
+  cp "$WSLD_ROOT/linux/eww-kit/kit.yuck" "$WSLD_ROOT/linux/eww-kit/_kit.scss" "$WSLD_ROOT/linux/eww-kit/KIT.md" "$k/"
+  cp "$WSLD_ROOT/linux/eww-kit/scripts/"* "$k/scripts/"; chmod +x "$k/scripts/"*
+}
+
+# Windows clipboard (works from any terminal, inside the desktop or not)
+to_clipboard() {
+  command -v powershell.exe >/dev/null 2>&1 || return 1
+  powershell.exe -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath '$(wslpath -w "$1")' | Set-Clipboard" >/dev/null 2>&1
+}
+from_clipboard() {
+  command -v powershell.exe >/dev/null 2>&1 || return 1
+  powershell.exe -NoProfile -Command "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-Clipboard -Raw" 2>/dev/null | tr -d '\r'
+}
+
 in_desktop() {
   [ -n "${XRDP_SESSION:-}${WSLD_TRANSPORT:-}" ] && [ -n "${DISPLAY:-}" ] && [ "$DISPLAY" != "${WSLD_HOST_DISPLAY:-none}" ]
 }
@@ -158,21 +192,125 @@ case "${1:-help}" in
     rm -rf "${USER_RICES:?}/$2"; echo "Removed."
     [ "$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null)" = "$2" ] && echo "It was active: run 'rice reset' or apply another one." ;;
   new)
-    [ -n "${2:-}" ] || { echo "Usage: rice new <name>"; exit 1; }
+    [ -n "${2:-}" ] || { echo "Usage: rice new <name> [--widgets | --like <rice>]"; exit 1; }
     [[ "$2" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || { echo "Name: lowercase letters, digits and '-' (2-31 characters)"; exit 1; }
     dst="$USER_RICES/$2"; [ -e "$dst" ] && { echo "Already exists: $dst"; exit 1; }
-    mkdir -p "$USER_RICES"; cp -r "$WSLD_ROOT/rices/_template" "$dst"
+    like=""
+    widgets=""; [ "${3:-}" = "--widgets" ] && widgets=1
+    if [ "${3:-}" = "--like" ]; then
+      [ -n "${4:-}" ] || { echo "Usage: rice new <name> --like <rice>   (e.g. command-center, hacker, base)"; exit 1; }
+      like=$(find_rice "$4") || { echo "Rice not found: $4  (rice list shows them)"; exit 1; }
+    fi
     author=$(git config --global user.name 2>/dev/null); author=${author:-${USER:-$(id -un)}}
     author=${author//[\/&\"]/}
-    sed -i "s/__ID__/$2/g; s/__AUTHOR__/$author/" "$dst/rice.toml"
-    echo "Rice created: $dst"
+    mkdir -p "$USER_RICES"
+    if [ -n "$like" ]; then
+      mkdir -p "$dst"
+      (cd "$like" && tar --exclude=.git --exclude='preview.*' --exclude=.source --exclude=.from -cf - .) | tar -xf - -C "$dst"
+      cp "$WSLD_ROOT/rices/_template/CLAUDE.md" "$WSLD_ROOT/rices/_template/RECIPES.md" "$dst/"
+      # only the top-level keys (before the first [section]): [[credits]] keep their own author
+      awk -v id="$2" -v au="$author" '
+        /^\[/ { top = 1 }
+        !top && /^id *=/      { sub(/"[^"]*"/, "\"" id "\"") }
+        !top && /^name *=/    { sub(/"[^"]*"/, "\"" id "\"") }
+        !top && /^version *=/ { sub(/"[^"]*"/, "\"0.1.0\"") }
+        !top && /^author *=/  { sub(/"[^"]*"/, "\"" au "\"") }
+        { print }' "$dst/rice.toml" > "$dst/rice.toml.new" && mv "$dst/rice.toml.new" "$dst/rice.toml"
+      echo "Rice created from $(basename "$like"): $dst  (its [[credits]] are kept: keep them while you use those files)"
+    else
+      cp -r "$WSLD_ROOT/rices/_template" "$dst"
+      sed -i "s/__ID__/$2/g; s/__AUTHOR__/$author/" "$dst/rice.toml"
+      if [ -n "$widgets" ]; then
+        mkdir -p "$dst/assets/eww"; cp "$WSLD_ROOT/linux/eww-kit/starter/eww.yuck" "$WSLD_ROOT/linux/eww-kit/starter/eww.scss" "$dst/assets/eww/"
+        cp "$WSLD_ROOT/linux/eww-kit/starter/apply.sh" "$dst/apply.sh"
+        kit_copy "$dst"
+        sed -i '/^tags /a\
+\
+# Widgets (eww): built from the kit, see assets/eww/kit/KIT.md\
+requires = ["eww"]\
+\
+[eww]\
+open = ["topbar", "dock", "left", "right"]   # windows defined in assets/eww/eww.yuck' "$dst/rice.toml"
+        sed -i 's/^apt = \[\]/apt = ["wmctrl", "x11-utils", "i3lock"]/' "$dst/rice.toml"
+        echo "Rice created with widgets (top bar, dock, clock, rings, weather, calendar): $dst"
+      else
+        echo "Rice created: $dst"
+      fi
+    fi
     echo "  author = \"$author\" (change it in rice.toml, e.g. to your GitHub name)"
     echo "  1. rice apply $2          (once, in the desktop: installs what it needs)"
     echo "  2. rice dev $2            (in the desktop: every saved file is shown at once)"
     echo "     Edit $dst  ->  rice edit $2"
-    echo "     With an AI assistant (Claude Code…): open it in that folder, it reads CLAUDE.md"
+    echo "     With an AI assistant (Claude…): open it in that folder, it reads CLAUDE.md and RECIPES.md"
     echo "  3. rice shot $2           (in the desktop: takes its preview; until then 'rice check' says it is missing)"
     echo "  4. rice check $2          (ready to share: see docs/RICES.md)" ;;
+  ask)
+    [ -n "${2:-}" ] || { echo "Usage: rice ask <name> [--update | --file <path>…]   (copies a message for your AI chat)"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    d=$(edit_dir "$d")
+    out="$HOME/.cache/wsl-desktop/ask-$(basename "$d").txt"; mkdir -p "${out%/*}"
+    name=$2; shift 2
+    python3 "$KIT" bundle "$d" "$@" > "$out" || exit 1
+    if to_clipboard "$out"; then
+      echo "Copied to the clipboard ($(wc -c < "$out") characters)."
+      case " $* " in
+        *" --file "*) echo "  Paste it in the chat (the assistant asked for these files)." ;;
+        *" --update "*) echo "  Paste it in the SAME chat: the assistant gets the current files, logs and check." ;;
+        *) echo "  1. Start a NEW chat (claude.ai…), paste it, replace the last line by what you want, send."
+           echo "     Next messages in that chat: just write, or paste  rice ask $name --update  to resync." ;;
+      esac
+      echo "  Then copy the WHOLE answer (the copy icon at the bottom of the message, not on a code block)"
+      echo "  and run:  rice take $name"
+    else
+      echo "Could not use the clipboard: open this file and copy all of it: $out"
+    fi ;;
+  take)
+    [ -n "${2:-}" ] || { echo "Usage: rice take <name> [--undo | --as <path> | <file>]   (writes the files of the AI answer you copied)"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    d=$(edit_dir "$d")
+    bk="$HOME/.cache/wsl-desktop/take-backup/$(basename "$d")"
+    if [ "${3:-}" = "--undo" ]; then python3 "$KIT" take "$d" "$bk" --undo; exit $?; fi
+    as=(); src=""
+    if [ "${3:-}" = "--as" ]; then [ -n "${4:-}" ] || { echo "Usage: rice take <name> --as <path in the rice>"; exit 1; }; as=(--as "$4"); src="${5:-}"
+    else src="${3:-}"; fi
+    if [ -z "$src" ]; then
+      src=$(mktemp); from_clipboard > "$src" || { echo "Could not read the clipboard: save the answer in a file, then: rice take $2 <file>"; exit 1; }
+    fi
+    python3 "$KIT" take "$d" "$bk" "$src" "${as[@]}"
+    echo "With rice dev $2 running, the changes are already on screen." ;;
+  get)
+    [ -n "${4:-}" ] || { echo "Usage: rice get <name> <https url> <assets/folder/ or assets/file>   (download an image… into the rice)"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    d=$(edit_dir "$d")
+    python3 "$KIT" get "$d" "$3" "$4" ;;
+  connect)
+    command -v cmd.exe >/dev/null 2>&1 || { echo "rice connect sets up Claude Desktop on Windows: run it in WSL."; exit 1; }
+    appdata=$(cd /mnt/c && cmd.exe /c "echo %APPDATA%" 2>/dev/null | tr -d '\r'); local_app=$(cd /mnt/c && cmd.exe /c "echo %LOCALAPPDATA%" 2>/dev/null | tr -d '\r')
+    cfgs=("$(wslpath "$appdata")/Claude/claude_desktop_config.json")
+    # Microsoft Store versions: the file "Settings > Desktop app > Extensions > Edit config" opens
+    for p in "$(wslpath "$local_app")"/Claude-Data/claude_* "$(wslpath "$local_app")"/Packages/Claude_*/LocalCache/Roaming/Claude; do
+      [ -d "$p" ] && cfgs+=("$p/claude_desktop_config.json")
+    done
+    python3 "$KIT" connect "${WSL_DISTRO_NAME:-WSL-Desktop}" "$(id -un)" "$WSLD_ROOT/linux/rice-mcp.py" "${cfgs[@]}" || exit 1
+    echo "Done. Claude Desktop rewrites this file while it runs: if it was open, quit it completely now, run rice connect again, then open it."
+    echo "Then:"
+    echo "  1. Quit Claude Desktop completely (right-click its icon near the clock > Quit) and open it again."
+    echo "  2. In a new chat, + > Connectors: \"wsl-desktop\" must be listed and enabled."
+    echo "  3. Say for instance: \"Use wsl-desktop: make me a rice <your idea>\". Claude edits your rice,"
+    echo "     you keep  rice dev <id>  running in the desktop and tell it what you see."
+    echo "  Not listed? Settings > Desktop app > Extensions > Local MCP servers shows its status;"
+    echo "  if wsl-desktop is missing there, send its \"Edit config\" file path to the project."
+    echo "  No local servers on your account? Use the chat way: rice ask <id> / rice take <id>." ;;
+  sha)
+    [ -n "${2:-}" ] || { echo "Usage: rice sha <https url>   (sha256 of a file to download, for [[download]])"; exit 1; }
+    python3 "$KIT" sha "$2" ;;
+  kit)
+    [ -n "${2:-}" ] || { echo "Usage: rice kit <name|folder>   (copies the eww widget kit into its assets/eww/kit/)"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    d=$(edit_dir "$d")
+    kit_copy "$d"
+    echo "eww kit copied: $d/assets/eww/kit  (reference: kit/KIT.md)"
+    echo "  eww.yuck: (include \"./kit/kit.yuck\")      eww.scss: @import \"kit/kit\";" ;;
   edit)
     [ -n "${2:-}" ] || { echo "Usage: rice edit <name>"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
@@ -209,5 +347,5 @@ case "${1:-help}" in
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
     python3 "$KIT" check "$d" ;;
   log) cat "$LOG" 2>/dev/null || echo "No log yet." ;;
-  *) sed -n '3,20p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '3,/reopens by itself/p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

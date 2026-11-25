@@ -1,0 +1,239 @@
+;; =============================================================================
+;;  WSL Desktop eww kit — ready-made widgets for rices (eww 0.6, X11)
+;;  Copied into a rice by:  rice kit <rice>   (→ assets/eww/kit/, do not edit: re-run to update)
+;;  Use in eww.yuck:        (include "./kit/kit.yuck")
+;;  Use in eww.scss:        set your $kit-… colors, then  @import "kit/kit";
+;;  Reference of every widget: kit/KIT.md
+;; =============================================================================
+
+;; ---- Data (polled only while a window shows them) ---------------------------------
+(defpoll kit_stats :interval "2s"
+  :initial '{"cpu":0,"mem":0,"disk":0,"load":"0.00","up":"-","memused":"-","memtotal":"-"}'
+  `python3 ~/.config/eww/kit/scripts/stats.py`)
+(defpoll kit_net :interval "2s" :initial '{"down":"0 B/s","up":"0 B/s"}'
+  `python3 ~/.config/eww/kit/scripts/net.py`)
+(defpoll kit_procs :interval "3s" :initial '[]' `sh ~/.config/eww/kit/scripts/procs.sh`)
+(defpoll kit_weather :interval "900s"
+  :initial '{"ok":false,"place":"…","temp":"–","feels":"–","desc":"Loading…","icon":"☁","hum":"–","wind":"–","sunrise":"–","sunset":"–","time":"","days":[]}'
+  `python3 ~/.config/eww/kit/scripts/weather.py`)
+(defpoll kit_ws :interval "1s" :initial '[{"n":1,"active":true}]' `sh ~/.config/eww/kit/scripts/ws.sh`)
+(defpoll kit_running :interval "2s"
+  :initial '{"term":false,"web":false,"files":false,"edit":false,"mon":false,"set":false}'
+  `sh ~/.config/eww/kit/scripts/running.sh`)
+(defpoll kit_clock :interval "1s" `date +%H:%M`)
+(defpoll kit_secs :interval "1s" `date +%S`)
+(defpoll kit_date :interval "30s" `date '+%a %d %b'`)
+(defpoll kit_wday :interval "30s" `date +%a`)
+(defpoll kit_dmon :interval "30s" `date '+%d %b'`)
+(defpoll kit_day :interval "30s" `date +%A`)
+(defpoll kit_fulldate :interval "30s" `date '+%d %B %Y'`)
+(defpoll kit_month :interval "600s" `date '+%B %Y'`)
+(defpoll kit_home :interval "3600s" :initial "" `printf %s "$HOME"`)
+(defpoll kit_user :interval "3600s" :initial "" `printf '%s@%s' "$(id -un)" "$(hostname)"`)
+(defvar kit_pw "")   ; power menu: action waiting for its second click
+
+;; ---- Containers ----------------------------------------------------------------------
+;; (kit-pill  …children…)                 rounded glass capsule (bars)
+(defwidget kit-pill []
+  (box :class "k-pill" :space-evenly false :spacing 10 (children)))
+
+;; (kit-card :title "WEATHER" :sub "optional"  …children…)   glass card with a header
+(defwidget kit-card [title ?sub]
+  (box :class "k-card" :orientation "v" :space-evenly false :spacing 10
+    (box :space-evenly false :spacing 8
+      (label :show-truncated false :class "k-title" :xalign 0 :text title)
+      (label :show-truncated false :class "k-sub" :xalign 1 :hexpand true :text {sub ?: ""}))
+    (children)))
+
+;; ---- Bar pieces ----------------------------------------------------------------------
+;; (kit-menu :icon "◆")                   opens the app menu
+(defwidget kit-menu [?icon]
+  (button :class "k-menu" :onclick "setsid -f xfce4-popup-whiskermenu" :tooltip "Applications (Alt+Space)"
+    {icon ?: "◆"}))
+
+;; (kit-workspaces)  or  (kit-workspaces :vertical true)
+(defwidget kit-workspaces [?vertical]
+  (box :class "k-ws" :orientation {vertical == true ? "v" : "h"} :space-evenly false :spacing 4
+    (for w in kit_ws
+      (button :class {w.active ? "k-w active" : "k-w"} :onclick "wmctrl -s ${w.n - 1}" "${w.n}"))))
+
+;; (kit-sysline)                          CPU 12%  RAM 40%  DSK 63%
+(defwidget kit-sysline []
+  (box :space-evenly false :spacing 14
+    (label :show-truncated false :class "k-mono k-a1" :text "CPU ${kit_stats.cpu}%")
+    (label :show-truncated false :class "k-mono k-a2" :text "RAM ${kit_stats.mem}%")
+    (label :show-truncated false :class "k-mono k-a3" :text "DSK ${kit_stats.disk}%")))
+
+;; (kit-clock)                            Wed 25 Nov  14:53
+;; (kit-clock :vertical true)             14:53 / Wed / 25 Nov — for a vertical bar
+(defwidget kit-clock [?vertical]
+  (box :orientation {vertical == true ? "v" : "h"} :space-evenly false :spacing {vertical == true ? 1 : 8}
+    :halign "center"
+    (label :show-truncated false :class "k-ctime" :text kit_clock :visible {vertical == true})
+    (label :show-truncated false :class "k-cdate" :text {vertical == true ? kit_wday : kit_date})
+    (label :show-truncated false :class "k-cdate" :text kit_dmon :visible {vertical == true})
+    (label :show-truncated false :class "k-ctime" :text kit_clock :visible {vertical != true})))
+
+;; (kit-wallpaper-button)                 next wallpaper (rices with a wallpaper folder)
+(defwidget kit-wallpaper-button [?icon]
+  (button :class "k-iconbtn" :onclick "xfdesktop --next" :tooltip "Next wallpaper" {icon ?: "✦"}))
+
+;; (kit-power-button)                     opens the kit-power window (add "kit-power" to nothing:
+;;                                        it is opened on demand, do NOT list it in [eww] open)
+(defwidget kit-power-button []
+  (button :class "k-iconbtn k-pwr" :tooltip "Power"
+    :onclick "${kit_home}/.local/bin/eww update kit_pw= ; ${kit_home}/.local/bin/eww open --toggle kit-power" "⏻"))
+
+;; ---- Power menu (window) — dangerous actions need a second click ------------------------
+(defwindow kit-power
+  :monitor 0
+  :geometry (geometry :x "12px" :y "52px" :width "250px" :height "330px" :anchor "top right")
+  :stacking "fg"
+  :windowtype "dialog"
+  :wm-ignore true
+  (box :class "k-card k-powercard" :orientation "v" :space-evenly false :spacing 4
+    (box :space-evenly false
+      (label :show-truncated false :class "k-title" :xalign 0 :hexpand true :text "POWER")
+      (button :class "k-iconbtn" :onclick "${kit_home}/.local/bin/eww close kit-power" "✕"))
+    (label :show-truncated false :class "k-sub" :xalign 0 :text "THIS DESKTOP")
+    (kit--pbtn :key "lockd" :icon "◈" :name "Lock the desktop" :safe true
+      :cmd "setsid -f sh ~/.config/eww/kit/scripts/lock.sh")
+    (kit--pbtn :key "reopen" :icon "↻" :name "Restart the desktop" :safe true
+      :cmd "touch ~/.config/wsl-desktop/reopen; xfce4-session-logout --logout")
+    (kit--pbtn :key "close" :icon "⏏" :name "Close the desktop" :safe true :cmd "xfce4-session-logout --logout")
+    (label :show-truncated false :class "k-sub" :xalign 0 :text "THE PC")
+    (kit--pbtn :key "lock" :icon "◐" :name "Lock Windows" :safe true
+      :cmd "/mnt/c/Windows/System32/rundll32.exe user32.dll,LockWorkStation")
+    (kit--pbtn :key "sleep" :icon "☾" :name "Sleep" :safe false
+      :cmd "/mnt/c/Windows/System32/rundll32.exe powrprof.dll,SetSuspendState 0,1,0")
+    (kit--pbtn :key "reboot" :icon "⟳" :name "Restart the PC" :safe false
+      :cmd "/mnt/c/Windows/System32/shutdown.exe /r /t 0")
+    (kit--pbtn :key "off" :icon "⏻" :name "Shut down the PC" :safe false
+      :cmd "/mnt/c/Windows/System32/shutdown.exe /s /t 0")))
+
+(defwidget kit--pbtn [key icon name safe cmd]
+  (button :class {kit_pw == key ? "k-pbtn armed" : "k-pbtn"}
+    :onclick {safe || kit_pw == key
+      ? "${kit_home}/.local/bin/eww close kit-power; ${kit_home}/.local/bin/eww update kit_pw= ; ${cmd}"
+      : "${kit_home}/.local/bin/eww update kit_pw=${key}"}
+    (box :space-evenly false :spacing 12
+      (label :show-truncated false :class "k-picon" :text icon)
+      (label :show-truncated false :class "k-pname" :xalign 0 :hexpand true
+        :text {kit_pw == key ? "Click again: ${name}" : name}))))
+
+;; ---- Gauges --------------------------------------------------------------------------
+;; (kit-ring :value 42 :label "CPU" :tone "a1")        circular gauge, tone a1 / a2 / a3
+(defwidget kit-ring [value label ?tone ?size]
+  (box :orientation "v" :space-evenly false :spacing 4 :hexpand true
+    (circular-progress :class "k-ring k-${tone ?: 'a1'}" :value value :thickness 6 :start-at 75 :clockwise true
+      :width {size ?: 66} :height {size ?: 66} :halign "center"
+      (label :show-truncated false :class "k-ringval" :text "${value}%"))
+    (label :show-truncated false :class "k-ringname" :text label)))
+
+;; (kit-rings)                            CPU / RAM / DISK rings in a row
+(defwidget kit-rings []
+  (box :spacing 6
+    (kit-ring :value {kit_stats.cpu} :label "CPU" :tone "a1")
+    (kit-ring :value {kit_stats.mem} :label "RAM" :tone "a2")
+    (kit-ring :value {kit_stats.disk} :label "DISK" :tone "a3")))
+
+;; (kit-gauge :name "CPU" :value 42 :info "42%" :tone "a1")   labelled progress bar
+(defwidget kit-gauge [name value ?info ?tone]
+  (box :orientation "v" :space-evenly false :spacing 5
+    (box (label :show-truncated false :class "k-gname" :xalign 0 :text name)
+         (label :show-truncated false :class "k-ginfo" :xalign 1 :text {info ?: "${value}%"}))
+    (progress :class "k-pg k-${tone ?: 'a1'}" :value value)))
+
+;; (kit-gauges)                           CPU / memory / storage bars
+(defwidget kit-gauges []
+  (box :orientation "v" :space-evenly false :spacing 12
+    (kit-gauge :name "CPU" :value {kit_stats.cpu} :tone "a1")
+    (kit-gauge :name "MEMORY" :value {kit_stats.mem} :tone "a2" :info "${kit_stats.memused} / ${kit_stats.memtotal}")
+    (kit-gauge :name "STORAGE" :value {kit_stats.disk} :tone "a3")))
+
+;; ---- Information blocks ------------------------------------------------------------------
+;; (kit-bigclock)                         14:53 :07  + day and date
+(defwidget kit-bigclock []
+  (box :orientation "v" :space-evenly false
+    (box :space-evenly false :spacing 8 :halign "start"
+      (label :show-truncated false :class "k-big" :text kit_clock)
+      (label :show-truncated false :class "k-secs" :valign "end" :text kit_secs))
+    (label :show-truncated false :class "k-date" :xalign 0 :text "${kit_day} · ${kit_fulldate}")))
+
+;; (kit-weather)                          now + next 3 days (wttr.in, located from the connection)
+(defwidget kit-weather []
+  (box :orientation "v" :space-evenly false :spacing 10
+    (box :space-evenly false :spacing 16
+      (label :show-truncated false :class "k-wicon" :text {kit_weather.icon})
+      (box :orientation "v" :space-evenly false :valign "center"
+        (label :show-truncated false :class "k-wtemp" :xalign 0 :text "${kit_weather.temp}°")
+        (label :show-truncated false :class "k-wdesc" :xalign 0 :limit-width 22 :text {kit_weather.desc}))
+      (box :orientation "v" :space-evenly false :valign "center" :hexpand true :spacing 2
+        (label :show-truncated false :class "k-small" :xalign 1 :text {kit_weather.place})
+        (label :show-truncated false :class "k-small" :xalign 1 :text "feels ${kit_weather.feels}° · hum ${kit_weather.hum}%")
+        (label :show-truncated false :class "k-small" :xalign 1 :text "↑${kit_weather.sunrise}  ↓${kit_weather.sunset}")))
+    (box :spacing 8
+      (for d in {kit_weather.days}
+        (box :class "k-tile" :orientation "v" :space-evenly false :spacing 2
+          (label :show-truncated false :class "k-tilename" :text {d.name})
+          (label :show-truncated false :class "k-tileicon" :text {d.icon})
+          (label :show-truncated false :class "k-mono" :text "${d.max}° / ${d.min}°"))))))
+
+;; (kit-calendar)                         month calendar
+(defwidget kit-calendar []
+  (calendar :class "k-cal" :show-heading false :show-day-names true))
+
+;; (kit-procs)                            the 4 busiest processes
+(defwidget kit-procs []
+  (box :orientation "v" :space-evenly false :spacing 7
+    (for p in kit_procs
+      (box :space-evenly false :spacing 8
+        (label :show-truncated false :class "k-mono" :xalign 0 :width 120 :text {p.name})
+        (progress :class "k-pg k-a1" :value {p.cpu} :hexpand true :valign "center")
+        (label :show-truncated false :class "k-mono k-a1" :xalign 1 :width 44 :text "${p.cpu}%")))))
+
+;; (kit-netline)                          ↓ 1.2 MB/s   ↑ 30 KB/s
+(defwidget kit-netline []
+  (label :show-truncated false :class "k-mono k-dim" :xalign 0
+    :text "↓ ${kit_net.down}    ↑ ${kit_net.up}"))
+
+;; (kit-sysinfo)                          user@host, uptime, load, memory
+(defwidget kit-sysinfo []
+  (box :orientation "v" :space-evenly false :spacing 4
+    (kit-kv :k "USER" :v kit_user)
+    (kit-kv :k "UPTIME" :v {kit_stats.up})
+    (kit-kv :k "LOAD" :v {kit_stats.load})
+    (kit-kv :k "MEMORY" :v "${kit_stats.memused} / ${kit_stats.memtotal}")))
+
+;; (kit-kv :k "KEY" :v "value")           one line of key / value
+(defwidget kit-kv [k v]
+  (box :space-evenly false :spacing 12
+    (label :show-truncated false :class "k-key" :xalign 0 :width 90 :text k)
+    (label :show-truncated false :class "k-mono" :xalign 0 :limit-width 40 :text v)))
+
+;; ---- Launchers ---------------------------------------------------------------------------
+;; (kit-app :icon "›_" :name "Terminal" :cmd "xfce4-terminal" :on {kit_running.term})
+(defwidget kit-app [icon name cmd ?on]
+  (button :class "k-app" :tooltip name :onclick "setsid -f ${cmd}"
+    (box :orientation "v" :space-evenly false
+      (label :show-truncated false :class "k-appicon" :text icon)
+      (label :show-truncated false :class {on == true ? "k-dot on" : "k-dot"} :text "●"))))
+
+;; (kit-apps)  or  (kit-apps :vertical true)       the 6 usual apps, dot when running
+(defwidget kit-apps [?vertical]
+  (box :orientation {vertical == true ? "v" : "h"} :space-evenly false :spacing 6 :halign "center"
+    (kit-app :icon "◈" :name "Applications" :cmd "xfce4-popup-whiskermenu")
+    (kit-app :icon "›_" :name "Terminal" :cmd "xfce4-terminal" :on {kit_running.term})
+    (kit-app :icon "◎" :name "Browser" :cmd "exo-open --launch WebBrowser" :on {kit_running.web})
+    (kit-app :icon "▤" :name "Files" :cmd "thunar" :on {kit_running.files})
+    (kit-app :icon "✎" :name "Editor" :cmd "mousepad" :on {kit_running.edit})
+    (kit-app :icon "≋" :name "Monitor" :cmd "xfce4-taskmanager" :on {kit_running.mon})
+    (kit-app :icon "⚙" :name "Settings" :cmd "xfce4-settings-manager" :on {kit_running.set})))
+
+;; (kit-launch :icon "›_" :name "TERMINAL" :sub "shell" :cmd "xfce4-terminal")   big launch card
+(defwidget kit-launch [icon name cmd ?sub]
+  (button :class "k-launch" :onclick "setsid -f ${cmd}"
+    (box :orientation "v" :space-evenly false :spacing 2
+      (label :show-truncated false :class "k-launchicon" :xalign 0 :text icon)
+      (label :show-truncated false :class "k-launchname" :xalign 0 :text name)
+      (label :show-truncated false :class "k-small" :xalign 0 :text {sub ?: ""}))))

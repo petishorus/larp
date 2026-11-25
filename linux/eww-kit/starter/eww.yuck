@@ -1,0 +1,54 @@
+;; =============================================================================
+;;  Widgets of this rice — built from the WSL Desktop eww kit (kit/KIT.md lists every block)
+;;  Windows opened by rice.toml: [eww] open = ["topbar", "dock", "left", "right"]
+;;  Edit live: rice dev <id>, then save this file or eww.scss.
+;; =============================================================================
+(include "./kit/kit.yuck")
+
+;; ---- Top bar: three floating pills ------------------------------------------------
+(defwindow topbar
+  :monitor 0
+  :geometry (geometry :x "0px" :y "0px" :width "100%" :height "40px" :anchor "top center")
+  :stacking "fg"
+  :windowtype "dock"
+  :reserve (struts :side "top" :distance "40px")
+  :wm-ignore false
+  (centerbox :class "bar-row"
+    (box :halign "start" :space-evenly false :spacing 8
+      (kit-pill (kit-menu) (kit-workspaces)))
+    (box :halign "center" :space-evenly false
+      (kit-pill (kit-clock)))
+    (box :halign "end" :space-evenly false :spacing 8
+      (kit-pill (kit-sysline))
+      (kit-pill (kit-power-button)))))
+
+;; ---- Dock at the bottom -----------------------------------------------------------
+(defwindow dock
+  :monitor 0
+  :geometry (geometry :x "0px" :y "8px" :width "430px" :height "60px" :anchor "bottom center")
+  :stacking "fg"
+  :windowtype "dock"
+  :reserve (struts :side "bottom" :distance "70px")
+  :wm-ignore false
+  (box :class "dock-box" (kit-apps)))
+
+;; ---- Desktop widgets (stay under the windows) ----------------------------------------
+(defwindow left
+  :monitor 0
+  :geometry (geometry :x "20px" :y "56px" :width "340px" :height "420px" :anchor "top left")
+  :stacking "bg"
+  :windowtype "desktop"
+  :wm-ignore false
+  (box :orientation "v" :space-evenly false :spacing 14
+    (kit-card :title "TIME" (kit-bigclock))
+    (kit-card :title "SYSTEM" :sub kit_user (kit-rings))))
+
+(defwindow right
+  :monitor 0
+  :geometry (geometry :x "0px" :y "56px" :width "380px" :height "440px" :anchor "top right")
+  :stacking "bg"
+  :windowtype "desktop"
+  :wm-ignore false
+  (box :class "right-col" :orientation "v" :space-evenly false :spacing 14
+    (kit-card :title "WEATHER" :sub {kit_weather.time} (kit-weather))
+    (kit-card :title "CALENDAR" :sub kit_month (kit-calendar))))
