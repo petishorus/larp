@@ -220,7 +220,8 @@ case "${1:-help}" in
       cp -r "$WSLD_ROOT/rices/_template" "$dst"
       sed -i "s/__ID__/$2/g; s/__AUTHOR__/$author/" "$dst/rice.toml"
       if [ -n "$widgets" ]; then
-        mkdir -p "$dst/assets/eww"; cp "$WSLD_ROOT/linux/eww-kit/starter/"* "$dst/assets/eww/"
+        mkdir -p "$dst/assets/eww"; cp "$WSLD_ROOT/linux/eww-kit/starter/eww.yuck" "$WSLD_ROOT/linux/eww-kit/starter/eww.scss" "$dst/assets/eww/"
+        cp "$WSLD_ROOT/linux/eww-kit/starter/apply.sh" "$dst/apply.sh"
         kit_copy "$dst"
         sed -i '/^tags /a\
 \

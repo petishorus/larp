@@ -10,7 +10,7 @@ Follow the recipe that matches the request, one step at a time. After every edit
    widgets ("simple" = bar + dock, "rich" = cards on the desktop too).
 2. If `assets/eww/` does not exist and they want widgets, tell them to run, in the desktop terminal:
    `rice kit <id>` (or start over with `rice new <id> --widgets`). Then copy
-   `~/.local/share/wsl-desktop/linux/eww-kit/starter/eww.yuck` and `eww.scss` into `assets/eww/`
+   `~/.local/share/wsl-desktop/linux/eww-kit/starter/eww.yuck` and `eww.scss` into `assets/eww/` and `starter/apply.sh` into the rice (it hides the XFCE panel and the Plank dock)
    and add to rice.toml: `requires = ["eww"]`, `[eww] open = ["topbar", "dock", "left", "right"]`,
    `[packages] apt = ["wmctrl", "x11-utils", "i3lock"]`.
 3. The user runs `rice apply <id>` once, then keeps `rice dev <id>` open.
