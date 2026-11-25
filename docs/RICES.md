@@ -42,6 +42,22 @@ Code connected to the WSL Desktop distro (*WSL: Connect to WSL using Distro…*)
 my-rice`. The folder contains a `CLAUDE.md` explaining the format, rules and test loop. Keep
 `rice dev my-rice` running in the desktop, describe the look you want, tell it what you see, iterate.
 
+### Claude Desktop working on your rice (recommended: `rice connect`)
+
+```bash
+rice connect                 # once: adds the WSL Desktop tools to Claude Desktop on Windows
+```
+
+Quit Claude Desktop completely and reopen it; in a new chat, `+` › *Connectors* lists
+**wsl-desktop**. Then just ask, e.g. *"Use wsl-desktop: make me a cyberpunk rice with a vertical
+bar"*. Claude reads the documentation, creates or edits any file of your rice, checks it after each
+change, reads the errors (`rice apply`, eww), sees which themes, icons and fonts are installed,
+checks packages and downloads wallpapers — any model (Sonnet or Opus). Keep `rice dev <id>`
+running in the desktop and tell it what you see (or paste a screenshot). It cannot drive the
+desktop: you run `rice apply`, `rice dev` and `rice shot` yourself. Built-in rices are read-only:
+it makes your own copy. Not listed after a restart? Your account may not allow local connectors:
+use the chat way below.
+
 ### With any AI, even a free account (plain chat, no file access)
 
 A chat on claude.ai (any model, Sonnet on a free account included) cannot open your files or run
