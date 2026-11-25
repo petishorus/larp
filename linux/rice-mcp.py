@@ -26,7 +26,8 @@ Start every session with the `guide` tool (rules + full documentation), then `li
 Work in small steps: change files with write_file, run check after each change and fix every x line,
 then ask the user what they see (or for a screenshot). You cannot see or drive the desktop: tell the
 user to run `rice apply <id>` once, keep `rice dev <id>` running (it shows every saved file at once),
-and `rice shot <id>` at the end — in a terminal inside the WSL Desktop window."""
+and `rice shot <id>` at the end — in a terminal inside the WSL Desktop window. rice dev applies
+every eww change at once, new windows and widgets included: never ask the user to restart it."""
 
 RULES = """HOW TO WORK
 - Tools act on the user's rices (~/.config/wsl-desktop/rices/<id>/, or the Windows folder the user

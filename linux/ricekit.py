@@ -246,6 +246,8 @@ def check_eww(rdir, d, E, W):
             E(f"eww.scss line {line}: negative margin disables the whole file — use :geometry or smaller padding")
         elif re.search(r"#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{4}\b", val):
             E(f"eww.scss line {line}: '{val}' — GTK3 knows only #rrggbb; use rgba(r, g, b, alpha)")
+        elif "`" in val:
+            E(f"eww.scss line {line}: backticks in '{val}' (a chat app added them?) — remove them")
         elif "var(--" in val:
             E(f"eww.scss line {line}: CSS variables var(--…) are not GTK3 — use SCSS variables ($name: value;)")
         if prop == "letter-spacing":
@@ -850,10 +852,14 @@ describe it or to paste a screenshot (Win+Shift+S, then Ctrl+V in the chat).
 
 HOW TO ANSWER — I apply your answer with a command, so follow this format exactly:
 - To create or change a file, give its COMPLETE new content (never a diff, never "…rest unchanged…")
-  between these two lines:
+  INSIDE A CODE BLOCK (three backticks), between these two marker lines:
 === FILE: assets/eww/eww.scss ===
+```
 (full content of the file)
+```
 === END FILE ===
+  The code block is mandatory: outside of one, the chat app rewrites the text (indentation lost,
+  backticks added) and the file breaks.
 - To delete a file, one line:   === DELETE: assets/old.txt ===
 - Paths are relative to the rice folder. Files you do not change: no block. Explanations go outside
   the blocks. You can write any text file of the rice: rice.toml, apply.sh, eww.yuck, eww.scss,
@@ -1014,8 +1020,21 @@ def _apt_missing(names):
     return [n for n in names if n not in known]
 
 
+def strict_ok(rel, lines):
+    """Content given outside a code block: accept it only if the chat app cannot have damaged it."""
+    text = "\n".join(lines)
+    ext = os.path.splitext(rel)[1].lower()
+    if re.search(r"`#[0-9a-fA-F]{3,8}`", text):            # colors turned into inline code
+        return False
+    if ext in (".yuck", ".scss", ".css", ".sh", ".py", ".toml", ".rasi", ".conf", ".json", ".jsonc", ".lua"):
+        body = [l for l in lines if l.strip()]
+        if len(body) > 8 and not any(l[:1] in (" ", "\t") for l in body):   # all indentation gone
+            return False
+    return True
+
+
 def take(rdir, text, backup_dir):
-    files, dels, cur, buf = {}, [], None, []
+    files, dels, damaged, cur, buf = {}, [], [], None, []
     for ln in text.replace("\r\n", "\n").split("\n"):
         m = FILE_RE.match(ln.strip())
         if cur is None and DEL_RE.match(ln.strip()):
@@ -1023,12 +1042,22 @@ def take(rdir, text, backup_dir):
         if m:
             cur, buf = m.group(1).strip().strip("`"), []
         elif cur is not None and END_RE.match(ln.strip()):
-            while buf and re.match(r"^\s*```", buf[0]): buf.pop(0)
-            while buf and re.match(r"^\s*```\s*$", buf[-1]): buf.pop()
+            while buf and not buf[0].strip(): buf.pop(0)
+            while buf and not buf[-1].strip(): buf.pop()
+            fenced = bool(buf) and re.match(r"^\s*```", buf[0]) and re.match(r"^\s*```\s*$", buf[-1])
+            if fenced:
+                buf = buf[1:-1]
+            elif not strict_ok(cur, buf):
+                damaged.append(cur); cur = None; continue
             files[cur] = "\n".join(buf).rstrip("\n") + "\n"; cur = None
         elif cur is not None:
             buf.append(ln)
+    for rel in damaged:
+        print(f"   x {rel}: not written — it was not in a code block and the chat app changed it "
+              "(indentation lost or backticks added). Tell the assistant: put every file in a ``` code block.")
     if not files and not dels:
+        if damaged:
+            sys.exit(1)
         die("No file found. The answer must contain blocks like:\n  === FILE: assets/eww/eww.scss ===\n"
             "  …full content…\n  === END FILE ===\nCopy the WHOLE answer of the assistant, then run rice take again.")
     root = os.path.realpath(rdir)
