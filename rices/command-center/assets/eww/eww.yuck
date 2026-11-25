@@ -27,12 +27,12 @@
   (bar))
 
 (defwidget bar []
-  (centerbox :class "bar"
+  (centerbox :class "topbar"
     (box :halign "start" :space-evenly false :spacing 10
       (button :class "menu" :onclick "setsid -f xfce4-popup-whiskermenu" :tooltip "Applications (Alt+Space)" "◆")
       (workspaces))
     (box :halign "center" :space-evenly false
-      (label :class "bar-clock" :width 360 :text "${day}  ·  ${clock}"))
+      (label :class "bar-clock" :show-truncated false :width 360 :text "${day}  ·  ${clock}"))
     (box :halign "end" :space-evenly false :spacing 16
       (label :class "m red" :text "CPU ${stats.cpu}%")
       (label :class "m purple" :text "MEM ${stats.mem}%")
@@ -54,17 +54,17 @@
   (dash))
 
 (defwidget dash []
-  (box :class "dash" :space-evenly false :spacing 26
+  (box :class "dash-box" :space-evenly false :spacing 26
     ;; left column: clock + telemetry
     (box :orientation "v" :space-evenly false :spacing 22 :width 520
       (box :class "panel hero" :orientation "v" :space-evenly false
-        (label :class "kicker" :xalign 0 :text "WSL // COMMAND INTERFACE")
+        (label :class "kicker" :show-truncated false :xalign 0 :text "WSL // COMMAND INTERFACE")
         (box :space-evenly false :spacing 10
-          (label :class "big" :text clock)
+          (label :class "big" :show-truncated false :text clock)
           (label :class "secs" :valign "end" :text secs))
-        (label :class "date" :xalign 0 :text day))
+        (label :class "date" :show-truncated false :xalign 0 :text day))
       (box :class "panel" :orientation "v" :space-evenly false :spacing 14
-        (label :class "title" :xalign 0 :text "LIVE TELEMETRY")
+        (label :class "title" :show-truncated false :xalign 0 :text "LIVE TELEMETRY")
         (gauge :name "CPU" :value {stats.cpu} :tone "red" :info "${stats.cpu}%")
         (gauge :name "MEMORY" :value {stats.mem} :tone "purple" :info "${stats.memused} / ${stats.memtotal}")
         (gauge :name "STORAGE" :value {stats.disk} :tone "green" :info "${stats.disk}%")
@@ -81,7 +81,7 @@
           (card :code "MON-05" :name "MONITOR" :sub "PROCESS TABLE" :icon "≋" :cmd "xfce4-taskmanager")
           (card :code "CFG-06" :name "SETTINGS" :sub "SYSTEM CONFIG" :icon "⚙" :cmd "xfce4-settings-manager")))
       (box :class "panel term" :orientation "v" :space-evenly false :spacing 6 :vexpand true
-        (box (label :class "title" :xalign 0 :text "SYSTEM TERMINAL")
+        (box (label :class "title" :show-truncated false :xalign 0 :text "SYSTEM TERMINAL")
              (label :class "unit" :xalign 1 :text "UNIT-01"))
         (info :k "SYSTEM" :v {sysinfo.os})
         (info :k "KERNEL" :v {sysinfo.kernel})
@@ -102,7 +102,7 @@
   (button :class "card" :onclick "setsid -f ${cmd}"
     (box :orientation "v" :space-evenly false :spacing 2
       (box (label :class "code" :xalign 0 :text code) (label :class "icon" :xalign 1 :text icon))
-      (label :class "cname" :xalign 0 :text name)
+      (label :class "cname" :show-truncated false :xalign 0 :text name)
       (label :class "csub" :xalign 0 :text sub))))
 
 (defwidget info [k v]

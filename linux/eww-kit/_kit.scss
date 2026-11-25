@@ -1,0 +1,106 @@
+// =============================================================================
+//  WSL Desktop eww kit — styles of the kit widgets (GTK3 CSS through SCSS)
+//  In your eww.scss, set the colors you want to change, THEN import:
+//      $kit-accent: #ff7a45;
+//      @import "kit/kit";
+//  Every variable has a default, so `@import "kit/kit";` alone already works.
+// =============================================================================
+$kit-glass:   rgba(16, 22, 32, 0.62) !default;   // bars, pills, dock
+$kit-card:    rgba(16, 22, 32, 0.66) !default;   // cards
+$kit-line:    rgba(111, 168, 245, 0.35) !default; // thin borders
+$kit-text:    #dbe4f0 !default;
+$kit-dim:     #8a9ab3 !default;
+$kit-accent:  #6fa8f5 !default;   // tone "a1"
+$kit-accent2: #e8b45a !default;   // tone "a2"
+$kit-accent3: #e0605a !default;   // tone "a3"
+$kit-on-accent: #0f1520 !default; // text drawn on the accent color
+$kit-radius:  14px !default;
+$kit-font:    "Inter" !default;
+$kit-mono:    "JetBrains Mono" !default;
+
+// containers
+.k-pill { background-color: $kit-glass; border: 1px solid $kit-line; border-radius: $kit-radius;
+          padding: 3px 12px; min-height: 22px; }
+.k-card { background-color: $kit-card; border: 1px solid $kit-line; border-radius: $kit-radius;
+          padding: 16px 18px; }
+.k-title { font-family: $kit-font; font-size: 11px; font-weight: 800; letter-spacing: 3px; color: $kit-accent; }
+.k-sub   { font-family: $kit-font; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: $kit-dim; }
+
+// text helpers
+.k-mono  { font-family: $kit-mono; font-size: 11px; font-weight: 700; color: $kit-text; }
+.k-small { font-family: $kit-mono; font-size: 10px; color: $kit-dim; }
+.k-key   { font-family: $kit-mono; font-size: 11px; color: $kit-accent; }
+.k-dim   { color: $kit-dim; }
+.k-a1 { color: $kit-accent; } .k-a2 { color: $kit-accent2; } .k-a3 { color: $kit-accent3; }
+
+// bar pieces
+.k-menu { font-size: 15px; color: $kit-accent; padding: 0 6px; }
+.k-menu:hover { color: $kit-accent2; }
+.k-w { min-width: 20px; padding: 1px 6px; border-radius: 10px; color: $kit-dim;
+       font-family: $kit-mono; font-weight: 700; }
+.k-w.active { background-color: $kit-accent; color: $kit-on-accent; }
+.k-w:hover { color: $kit-text; }
+.k-cdate { font-family: $kit-font; font-weight: 700; font-size: 11px; color: $kit-dim; letter-spacing: 1px; }
+.k-ctime { font-family: $kit-font; font-weight: 800; letter-spacing: 1px; color: $kit-text; }
+.k-iconbtn { font-size: 14px; padding: 2px 8px; border-radius: 10px; color: $kit-accent; }
+.k-iconbtn:hover { background-color: rgba(255, 255, 255, 0.10); }
+.k-pwr:hover { color: $kit-accent3; }
+
+// power menu
+.k-powercard { background-color: rgb(14, 17, 25); }
+.k-pbtn { padding: 7px 10px; border-radius: 10px; }
+.k-pbtn:hover { background-color: rgba(255, 255, 255, 0.08); }
+.k-pbtn.armed { background-color: rgba(224, 96, 90, 0.35); }
+.k-picon { font-size: 15px; color: $kit-accent; min-width: 18px; }
+.k-pname { font-family: $kit-font; font-size: 12px; font-weight: 600; color: $kit-text; }
+
+// gauges
+.k-ring { background-color: rgba(255, 255, 255, 0.08); }
+.k-ring.k-a1 { color: $kit-accent; } .k-ring.k-a2 { color: $kit-accent2; } .k-ring.k-a3 { color: $kit-accent3; }
+.k-ringval  { font-family: $kit-mono; font-size: 13px; font-weight: 800; color: $kit-text; }
+.k-ringname { font-family: $kit-font; font-size: 9px; font-weight: 800; letter-spacing: 1px; color: $kit-dim; }
+.k-gname { font-family: $kit-font; font-size: 10px; font-weight: 800; letter-spacing: 2px; color: $kit-dim; }
+.k-ginfo { font-family: $kit-mono; font-size: 10px; color: $kit-text; }
+.k-pg { min-height: 6px; }
+.k-pg trough { background-color: rgba(255, 255, 255, 0.08); border-radius: 4px; min-height: 6px; }
+.k-pg progress { border-radius: 4px; min-height: 6px; background-color: $kit-accent; }
+.k-pg.k-a2 progress { background-color: $kit-accent2; }
+.k-pg.k-a3 progress { background-color: $kit-accent3; }
+
+// big clock
+.k-big  { font-family: $kit-font; font-size: 96px; font-weight: 900; color: $kit-text;
+          text-shadow: 0 3px 18px rgba(0, 0, 0, 0.6); }
+.k-secs { font-family: $kit-mono; font-size: 24px; color: $kit-accent; margin-bottom: 18px; }
+.k-date { font-family: $kit-font; font-size: 13px; font-weight: 700; letter-spacing: 3px; color: $kit-dim; }
+
+// weather
+.k-wicon { font-size: 36px; }
+.k-wtemp { font-family: $kit-font; font-size: 30px; font-weight: 300; color: $kit-text; }
+.k-wdesc { font-family: $kit-font; font-size: 11px; font-weight: 700; color: $kit-accent2; }
+.k-tile { background-color: rgba(255, 255, 255, 0.05); border: 1px solid $kit-line; border-radius: 10px; padding: 6px 4px; }
+.k-tilename { font-family: $kit-font; font-size: 10px; font-weight: 800; letter-spacing: 2px; color: $kit-accent; }
+.k-tileicon { font-size: 20px; }
+
+// calendar
+.k-cal { color: $kit-text; font-size: 10px; padding: 0; }
+.k-cal.header { color: $kit-dim; }
+.k-cal:selected { background-color: $kit-accent; color: $kit-on-accent; border-radius: 8px; font-weight: 800; }
+.k-cal:indeterminate { color: rgba(138, 154, 179, 0.40); }
+
+// launchers / dock
+.k-app { min-width: 46px; padding: 4px 2px 0 2px; border-radius: 12px; }
+.k-app:hover { background-color: rgba(255, 255, 255, 0.10); }
+.k-appicon { font-family: $kit-mono; font-size: 19px; font-weight: 700; color: $kit-accent; }
+.k-app:hover .k-appicon { color: $kit-accent2; }
+.k-dot { font-size: 5px; color: transparent; }
+.k-dot.on { color: $kit-accent2; }
+.k-launch { background-color: $kit-card; border: 1px solid $kit-line; border-radius: $kit-radius;
+            padding: 14px 16px; min-width: 120px; min-height: 90px; }
+.k-launch:hover { border-color: $kit-accent; }
+.k-launchicon { font-family: $kit-mono; font-size: 22px; color: $kit-accent; }
+.k-launchname { font-family: $kit-font; font-size: 16px; font-weight: 900; letter-spacing: 1px;
+                color: $kit-text; margin-top: 12px; }
+
+// tooltips
+tooltip { background-color: rgba(10, 12, 18, 0.95); border: 1px solid $kit-line; border-radius: 8px; }
+tooltip label { color: $kit-text; padding: 4px 8px; }

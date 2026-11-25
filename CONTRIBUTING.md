@@ -38,7 +38,7 @@ If forking is possible for you (button *Fork*, top right of the repository page)
 2. **Copy your rice** into `rices/my-rice/` and update the gallery:
    ```bash
    cp -r ~/.config/wsl-desktop/rices/my-rice rices/
-   rm -f rices/my-rice/.source rices/my-rice/CLAUDE.md
+   rm -f rices/my-rice/.source rices/my-rice/.from rices/my-rice/CLAUDE.md rices/my-rice/RECIPES.md
    python3 linux/ricekit.py check rices/my-rice
    python3 linux/ricekit.py gallery          # adds it to the README
    ```
