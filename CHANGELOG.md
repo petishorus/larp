@@ -11,9 +11,15 @@ Rich rices made easy — for everyone, with any AI (free accounts included).
 - **`rice get <name> <url> <assets/…/>`** downloads an image, font or config into a rice (type and size checked, credits template printed); **`rice sha <url>`** gives the sha256 for `[[download]]`.
 - **`rice check` lints eww**: CSS properties GTK3 rejects (which disable the whole `eww.scss`), `#rrggbbaa`, negative margins, labels cut by letter-spacing, window names clashing with CSS classes, unbalanced parentheses, windows of `[eww] open` that do not exist, missing scripts, includes and imports.
 - Rice template: a short step-by-step `CLAUDE.md` and **`RECIPES.md`** (palette, wallpapers, a new card, a vertical bar, themes and fonts, prompt, what-I-see → fix table), so smaller models follow exact steps.
+- **`rice dev`** shows exactly the windows of `[eww] open` after every save — new, renamed or removed windows included, no restart, no leftover window — and follows changes of that list in `rice.toml`.
+- Kit details from the first real tests: the `--widgets` starter hides the XFCE panel and the Plank dock and keeps windows clear of the bar and dock; `kit-clock :vertical true` for side bars; opaque power menu.
+- `rice take` and `check` while you work: a missing preview is a note, not a failure (still required to share). `rice take --as <path>` writes a single copied code block; chat answers are read however the app copied them, and damaged ones are refused.
 - `rices/command-center`: fixed the issues the new lint found (cut labels, window/class clashes).
+- Docs: README "With an AI" (three ways), docs/RICES.md, CLAUDE.md, CONTRIBUTING, `/new-rice`, rice template; `rice` help lists every option.
 - Default picom: no shadow or rounded corner on dock / desktop windows (eww bars and cards draw their own).
 - `tools/probe-hyprland.sh`: experimental test of Hyprland nested in WSLg, for a throwaway Ubuntu 26.04 instance.
+
+Tested end to end on Windows 11 with Claude Desktop (Sonnet, via `rice connect`) and claude.ai (Sonnet, via `rice ask` / `rice take`).
 
 ## 1.3.3 — 2026-11-22
 

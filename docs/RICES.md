@@ -37,10 +37,10 @@ rice new my-rice          # creates ~/.config/wsl-desktop/rices/my-rice from the
 `rice apply`, `rice dev` and `rice shot` act on the desktop: run them in a terminal **inside** the
 WSL Desktop window (`Alt` + `Enter`), not in VS Code or Windows Terminal — they refuse to run there.
 
-**With an AI assistant** (Claude Code, Copilot…): open the rice folder in the assistant — e.g. VS
-Code connected to the WSL Desktop distro (*WSL: Connect to WSL using Distro…*), or `rice edit
-my-rice`. The folder contains a `CLAUDE.md` explaining the format, rules and test loop. Keep
-`rice dev my-rice` running in the desktop, describe the look you want, tell it what you see, iterate.
+**With an AI** — three ways, below: Claude Desktop connected to your rices (`rice connect`), any
+plain chat (`rice ask` / `rice take`), or an assistant opened in the rice folder (Claude Code, VS
+Code connected to the WSL Desktop distro, `rice edit my-rice`): the folder's `CLAUDE.md` and
+`RECIPES.md` explain the format, the rules, the test loop and step-by-step recipes.
 
 ### Claude Desktop working on your rice (recommended: `rice connect`)
 
@@ -227,7 +227,7 @@ Every file you save is shown at once, without restarting:
 | You save | You see |
 |---|---|
 | `rice.toml` | theme, icons, fonts, terminal colors, wallpaper, window title bar colors |
-| `assets/eww/*` | eww widgets reloaded (and the `[eww] open` windows opened) |
+| `assets/eww/*` | eww widgets reloaded: exactly the `[eww] open` windows, new or renamed ones included |
 | `assets/wallpapers/*` | wallpaper |
 | `*.css` | GTK style reloaded |
 | `picom.conf` | effects restarted |
@@ -264,8 +264,9 @@ windows of `[eww] open` start with the desktop. Complete example: **`rices/comma
 (top bar, giant clock, telemetry gauges, launch cards, system panel). eww documentation:
 <https://elkowar.github.io/eww/>.
 
-Hyprland, Quickshell and other Wayland-only tools do not run inside WSL Desktop. Their configs
-often translate well to eww. Heavy blur and animations cost more here than on a native GPU desktop.
+Hyprland, Quickshell and other Wayland-only tools do not run in this X11 desktop (an experimental
+test of Hyprland in WSL is in `tools/probe-hyprland.sh`). Their looks translate well to eww: the
+kit's vertical bar and cards are a good start for a Caelestia-like rice. Heavy blur and animations cost more here than on a native GPU desktop.
 
 ## apply.sh: going further
 
@@ -328,6 +329,11 @@ be shareable (credits and licenses).
 - a file is over 4 MB, the rice is over 15 MB, or contains binaries / archives / links;
 - images or fonts are in `assets/` without `[[credits]]`;
 - a `[[download]]` is not https, has no `sha256`, no license, or writes outside `assets/`;
-- `apply.sh` has a syntax error, calls `rice_begin`/`rice_end`, or wipes a home or system folder.
+- `apply.sh` has a syntax error, calls `rice_begin`/`rice_end`, or wipes a home or system folder;
+- eww: `eww.yuck` has unbalanced parentheses, a window of `[eww] open` does not exist, a script,
+  include or import is missing, or `eww.scss` uses CSS that GTK3 rejects (which would disable the
+  whole file: `line-height`, `display`, `gap`, `width`, `transform`, negative margins, `#rrggbbaa`…).
 
-It warns (without refusing) when `apply.sh` pipes a download straight into a shell.
+It warns (without refusing) when `apply.sh` pipes a download straight into a shell, when an eww
+label with `letter-spacing` lacks `:show-truncated false` (it would be cut with "…"), and when an
+eww window name is also a CSS class (the style would apply to the whole window).

@@ -269,7 +269,7 @@ def check_eww(rdir, d, E, W):
           f"window too (double frame). Rename the class, e.g. .{w}-box")
 
 
-def check(rdir, quiet=False):
+def check(rdir, quiet=False, draft=False):
     errs, warns = [], []
     E, W = errs.append, warns.append
     name = os.path.basename(os.path.abspath(rdir))
@@ -385,7 +385,9 @@ def check(rdir, quiet=False):
 
     # Files: preview, sizes, types
     pv = preview_of(rdir)
-    if not pv:
+    if not pv and draft:
+        W("no preview yet: normal while you work — at the end, rice shot " + name + " (required to share)")
+    elif not pv:
         E("preview.jpg (or .png / .webp) is required — create it with: rice shot " + name)
     else:
         pp = os.path.join(rdir, pv)
@@ -1003,8 +1005,8 @@ def bundle(rdir, mode="full", extra=()):
     import io, contextlib
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
-        check(rdir)
-    out.append("=== CURRENT `rice check` RESULT (a missing preview is normal until the end) ===\n" + buf.getvalue().strip())
+        check(rdir, draft=True)
+    out.append("=== CURRENT `rice check` RESULT ===\n" + buf.getvalue().strip())
     out.append("=== WHAT I WANT NOW ===\n(write it here)")
     print("\n\n".join(out))
 
@@ -1144,8 +1146,8 @@ def take(rdir, text, backup_dir, as_path=None):
             reapply = True
     if reapply:
         print(f"Next: run  rice apply {rid}  (packages, downloads, theme or apply.sh changed), then rice dev {rid} again.")
-    if not check(rdir):
-        print("Copy the lines with x above into the chat (ignore a missing preview): the assistant fixes them.")
+    if not check(rdir, draft=True):
+        print("Copy the lines with x above into the chat: the assistant fixes them.")
 
 
 def untake(rdir, backup_dir):

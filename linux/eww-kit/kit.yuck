@@ -23,6 +23,8 @@
 (defpoll kit_clock :interval "1s" `date +%H:%M`)
 (defpoll kit_secs :interval "1s" `date +%S`)
 (defpoll kit_date :interval "30s" `date '+%a %d %b'`)
+(defpoll kit_wday :interval "30s" `date +%a`)
+(defpoll kit_dmon :interval "30s" `date '+%d %b'`)
 (defpoll kit_day :interval "30s" `date +%A`)
 (defpoll kit_fulldate :interval "30s" `date '+%d %B %Y'`)
 (defpoll kit_month :interval "600s" `date '+%B %Y'`)
@@ -63,10 +65,14 @@
     (label :show-truncated false :class "k-mono k-a3" :text "DSK ${kit_stats.disk}%")))
 
 ;; (kit-clock)                            Wed 25 Nov  14:53
-(defwidget kit-clock []
-  (box :space-evenly false :spacing 8
-    (label :show-truncated false :class "k-cdate" :text kit_date)
-    (label :show-truncated false :class "k-ctime" :text kit_clock)))
+;; (kit-clock :vertical true)             14:53 / Wed / 25 Nov — for a vertical bar
+(defwidget kit-clock [?vertical]
+  (box :orientation {vertical == true ? "v" : "h"} :space-evenly false :spacing {vertical == true ? 1 : 8}
+    :halign "center"
+    (label :show-truncated false :class "k-ctime" :text kit_clock :visible {vertical == true})
+    (label :show-truncated false :class "k-cdate" :text {vertical == true ? kit_wday : kit_date})
+    (label :show-truncated false :class "k-cdate" :text kit_dmon :visible {vertical == true})
+    (label :show-truncated false :class "k-ctime" :text kit_clock :visible {vertical != true})))
 
 ;; (kit-wallpaper-button)                 next wallpaper (rices with a wallpaper folder)
 (defwidget kit-wallpaper-button [?icon]

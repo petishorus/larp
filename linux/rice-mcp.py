@@ -165,8 +165,8 @@ def t_undo(a):
 
 
 def t_check(a):
-    text, ok = out_of(rk.check, rice_dir(a.get("rice")))
-    return text + ("\n(a missing preview is normal until the user runs rice shot)" if "preview" in text else ""), True
+    text, ok = out_of(rk.check, rice_dir(a.get("rice")), draft=True)
+    return text, True
 
 
 def t_system(a):

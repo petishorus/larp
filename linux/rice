@@ -9,12 +9,13 @@
 #    rice install <source>     install a shared rice: owner/repo, a GitHub link or a folder
 #    rice update <name>        re-install an installed rice from where it came from
 #    rice remove <name>        delete an installed rice
-#    rice new <name> [--like <rice>]  create your own rice (~/.config/wsl-desktop/rices/<name>),
+#    rice new <name> [--widgets | --like <rice>]  create your own rice (~/.config/wsl-desktop/rices/<name>),
 #                              empty, with ready-made widgets (--widgets), or as a copy of an
 #                              existing one (--like command-center)
 #    rice ask <name>           copy a message for an AI chat (claude.ai…): rules + your rice files
 #    rice ask <name> --update | --file <path>…   resync the chat / send files it asked for
-#    rice take <name> [--undo] write the files of the AI answer you copied (backup kept: --undo)
+#    rice take <name> [--undo | --as <path>]  write the files of the AI answer you copied (backup
+#                              kept: --undo; --as: you copied one code block, it is that file)
 #    rice get <name> <url> <assets/…/>  download an image (or font, config) into the rice
 #    rice connect              let Claude Desktop work on your rices directly (any account that allows
 #                              local MCP servers): it reads, writes, checks, sees logs and installed themes
@@ -346,5 +347,5 @@ open = ["topbar", "dock", "left", "right"]   # windows defined in assets/eww/eww
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
     python3 "$KIT" check "$d" ;;
   log) cat "$LOG" 2>/dev/null || echo "No log yet." ;;
-  *) sed -n '3,20p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '3,/reopens by itself/p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac
