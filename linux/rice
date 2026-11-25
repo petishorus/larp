@@ -258,20 +258,24 @@ open = ["topbar", "dock", "left", "right"]   # windows defined in assets/eww/eww
         *) echo "  1. Start a NEW chat (claude.ai…), paste it, replace the last line by what you want, send."
            echo "     Next messages in that chat: just write, or paste  rice ask $name --update  to resync." ;;
       esac
-      echo "  Then copy the WHOLE answer (copy button under it) and run:  rice take $name"
+      echo "  Then copy the WHOLE answer (the copy icon at the bottom of the message, not on a code block)"
+      echo "  and run:  rice take $name"
     else
       echo "Could not use the clipboard: open this file and copy all of it: $out"
     fi ;;
   take)
-    [ -n "${2:-}" ] || { echo "Usage: rice take <name> [--undo | <file>]   (writes the files of the AI answer you copied)"; exit 1; }
+    [ -n "${2:-}" ] || { echo "Usage: rice take <name> [--undo | --as <path> | <file>]   (writes the files of the AI answer you copied)"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
     d=$(edit_dir "$d")
     bk="$HOME/.cache/wsl-desktop/take-backup/$(basename "$d")"
     if [ "${3:-}" = "--undo" ]; then python3 "$KIT" take "$d" "$bk" --undo; exit $?; fi
-    if [ -n "${3:-}" ]; then src="$3"
-    else src=$(mktemp); from_clipboard > "$src" || { echo "Could not read the clipboard: save the answer in a file, then: rice take $2 <file>"; exit 1; }
+    as=(); src=""
+    if [ "${3:-}" = "--as" ]; then [ -n "${4:-}" ] || { echo "Usage: rice take <name> --as <path in the rice>"; exit 1; }; as=(--as "$4"); src="${5:-}"
+    else src="${3:-}"; fi
+    if [ -z "$src" ]; then
+      src=$(mktemp); from_clipboard > "$src" || { echo "Could not read the clipboard: save the answer in a file, then: rice take $2 <file>"; exit 1; }
     fi
-    python3 "$KIT" take "$d" "$bk" "$src"
+    python3 "$KIT" take "$d" "$bk" "$src" "${as[@]}"
     echo "With rice dev $2 running, the changes are already on screen." ;;
   get)
     [ -n "${4:-}" ] || { echo "Usage: rice get <name> <https url> <assets/folder/ or assets/file>   (download an image… into the rice)"; exit 1; }

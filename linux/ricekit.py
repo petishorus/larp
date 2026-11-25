@@ -868,7 +868,8 @@ HOW TO ANSWER — I apply your answer with a command, so follow this format exac
   the blocks. You can write any text file of the rice: rice.toml, apply.sh, eww.yuck, eww.scss,
   scripts (sh/py), gtk.css, picom.conf, rofi .rasi, dunst/conky/polybar configs, README.md…
 - Never write files of assets/eww/kit/ (shared kit, updated by `rice kit`).
-- I copy your WHOLE answer and run `rice take <id>`: it writes the files, checks them and tells me
+- I copy your WHOLE answer (copy icon at the bottom of the message) and run `rice take <id>`: it
+  writes the files, checks them and tells me
   what to run next. If it prints lines starting with x, I paste them to you: fix them.
 - When you need something you do not have, tell me the exact command to run in the desktop terminal
   and I paste you the output, for instance:
@@ -1036,7 +1037,16 @@ def strict_ok(rel, lines):
     return True
 
 
-def take(rdir, text, backup_dir):
+def guess_file(text):
+    t = text.lstrip()
+    if re.match(r"(;;|\(def|\(include)", t): return "assets/eww/eww.yuck"
+    if re.search(r"^\s*\$kit-|^\s*\*\s*\{|@import", t, re.M): return "assets/eww/eww.scss"
+    if re.search(r"^schema\s*=", t, re.M): return "rice.toml"
+    if t.startswith("#!") and "bash" in t.split("\n")[0]: return "apply.sh"
+    return None
+
+
+def take(rdir, text, backup_dir, as_path=None):
     files, dels, damaged, cur, buf = {}, [], [], None, []
     text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\u00a0", " ").replace("\u202f", " ").lstrip("\ufeff")
     try:
@@ -1061,12 +1071,22 @@ def take(rdir, text, backup_dir):
             files[cur] = "\n".join(buf).rstrip("\n") + "\n"; cur = None
         elif cur is not None:
             buf.append(ln)
+    if not files and not dels and not damaged and as_path:     # rice take <id> --as <path>: one bare file
+        body = text.strip("\n").split("\n")
+        if body and re.match(r"^\s*```", body[0]) and re.match(r"^\s*```\s*$", body[-1]):
+            body = body[1:-1]
+        files[as_path] = "\n".join(body).rstrip("\n") + "\n"
     for rel in damaged:
         print(f"   x {rel}: not written — it was not in a code block and the chat app changed it "
               "(indentation lost or backticks added). Tell the assistant: put every file in a ``` code block.")
     if not files and not dels:
         if damaged:
             sys.exit(1)
+        g = guess_file(text)
+        if text.strip() and g:
+            die(f"You copied ONE code block, not the whole answer (it has no === FILE === lines).\n"
+                f"  Either copy the whole answer: the copy icon at the BOTTOM of the message, not the one on a code block,\n"
+                f"  or, if it is the content of {g}:  rice take {os.path.basename(os.path.normpath(rdir))} --as {g}")
         die(f"No file found (what was read: {backup_dir}.last-answer.txt). The answer must contain blocks like:\n  === FILE: assets/eww/eww.scss ===\n"
             "  …full content…\n  === END FILE ===\nCopy the WHOLE answer of the assistant, then run rice take again.")
     root = os.path.realpath(rdir)
@@ -1248,7 +1268,9 @@ def main(a):
     if cmd == "take":
         if "--undo" in a:
             return untake(a[1], a[2])
-        return take(a[1], open(a[3], encoding="utf-8", errors="replace").read() if len(a) > 3 else sys.stdin.read(), a[2])
+        as_path = a[a.index("--as") + 1] if "--as" in a else None
+        rest = [x for i, x in enumerate(a[3:], 3) if x != "--as" and a[i - 1] != "--as"]
+        return take(a[1], open(rest[0], encoding="utf-8", errors="replace").read() if rest else sys.stdin.read(), a[2], as_path)
     if cmd == "gallery":
         repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         return gallery(repo, "--check" in a)
