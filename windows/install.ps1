@@ -183,6 +183,12 @@ Remove-Item (Join-Path $env:LOCALAPPDATA "UbuntuDesktop"), (Join-Path $env:LOCAL
 New-Item $AppDir -ItemType Directory -Force | Out-Null
 Remove-Item (Join-Path $AppDir "frame.cs"), (Join-Path $AppDir "toggle") -ErrorAction SilentlyContinue   # leftovers
 Copy-Item (Join-Path $Root "assets\wsl-desktop.ico") $AppDir -Force
+# Shortcut icon under a name that changes with its content: Windows caches shortcut icons by
+# path, so a new icon under the same name would keep showing the old one.
+$icoHash = (Get-FileHash (Join-Path $AppDir "wsl-desktop.ico") -Algorithm SHA256).Hash.Substring(0, 8).ToLower()
+$LnkIcon = Join-Path $AppDir "larp-$icoHash.ico"
+Get-ChildItem $AppDir -Filter "larp-*.ico" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne $LnkIcon } | Remove-Item -Force -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $AppDir "wsl-desktop.ico") $LnkIcon -Force
 Copy-Item (Join-Path $Root "windows\launch.ps1")     $AppDir -Force
 # --- 6b. Transport: WSLg (default) or Remote Desktop ------------------------------------------
 if (-not $Transport) { $Transport = if ($prev -and $prev.Transport) { $prev.Transport } else { "wslg" } }
@@ -235,7 +241,7 @@ function New-Shortcut([string]$path, [string]$extra, [string]$desc) {
   $lnk = $wsh.CreateShortcut($path)
   $lnk.TargetPath       = "$env:windir\System32\WindowsPowerShell\v1.0\powershell.exe"
   $lnk.Arguments        = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$AppDir\launch.ps1`" $extra"
-  $lnk.IconLocation     = "$AppDir\wsl-desktop.ico"
+  $lnk.IconLocation     = "$LnkIcon,0"
   $lnk.WorkingDirectory = $AppDir
   $lnk.Description      = $desc
   $lnk.Save()
