@@ -31,8 +31,8 @@ If forking is possible for you (button *Fork*, top right of the repository page)
 
 1. Fork, then clone your fork:
    ```bash
-   git clone https://github.com/<you>/wsl-desktop-larp.git
-   cd wsl-desktop-larp
+   git clone https://github.com/<you>/larp.git
+   cd larp
    git checkout -b rice/my-rice
    ```
 2. **Copy your rice** into `rices/my-rice/` and update the gallery:

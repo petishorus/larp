@@ -6,7 +6,7 @@ author      = "petishorus"
 description = "Red tactical dashboard: giant clock, live telemetry, launch cards, system terminal (eww widgets)"
 license     = "MIT"
 tags        = ["dark", "red", "dashboard", "eww", "showcase"]
-homepage    = "https://github.com/petishorus/wsl-desktop-larp"
+homepage    = "https://github.com/petishorus/larp"
 
 # Showcase of what a rice can do: the whole interface is eww widgets (assets/eww/).
 # Edit live: rice dev command-center — then save eww.yuck / eww.scss / this file.

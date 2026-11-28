@@ -41,7 +41,7 @@ rice dev my-rice              # …and see every saved change at once
 
 | | |
 |:-:|---|
-| **1** | **Install** — in PowerShell: `git clone https://github.com/petishorus/wsl-desktop-larp.git`, then `cd wsl-desktop-larp`, `Set-ExecutionPolicy -Scope Process Bypass`, `.\windows\install.ps1` ([details](#install)) |
+| **1** | **Install** — in PowerShell: `git clone https://github.com/petishorus/larp.git`, then `cd larp`, `Set-ExecutionPolicy -Scope Process Bypass`, `.\windows\install.ps1` ([details](#install)) |
 | **2** | **Open** *LARP Lite* from the Start menu. `Ctrl` + `Alt` + `F` toggles full screen. |
 | **3** | **Rice it** — `rice apply command-center`, or make your own with `rice new my-rice --widgets`, alone or with an AI ([how](#make-your-own-rice)). |
 
@@ -83,7 +83,7 @@ The desktop shares everything with your usual WSL: same files, same tools, same 
 
 1. **Get the project**
    - Click **Code › Download ZIP** on GitHub and extract it, **or**
-   - `git clone https://github.com/petishorus/wsl-desktop-larp.git`
+   - `git clone https://github.com/petishorus/larp.git`
 
 2. **Open PowerShell in the project folder** (right-click the folder › *Open in Terminal*) and run:
 
@@ -222,9 +222,9 @@ The project is meant to be edited and tested directly on your own PC.
 
 1. **Clone** the repository into a Windows folder ([Git for Windows](https://git-scm.com/download/win) or `winget install Git.Git`):
    ```powershell
-   git clone https://github.com/petishorus/wsl-desktop-larp.git C:\Users\<you>\Projects\wsl-desktop-larp
+   git clone https://github.com/petishorus/larp.git C:\Users\<you>\Projects\larp
    ```
-2. **Edit** the files (e.g. `code C:\Users\<you>\Projects\wsl-desktop-larp`).
+2. **Edit** the files (e.g. `code C:\Users\<you>\Projects\larp`).
 3. **Test** your change:
 
    | You changed… | Test with |
@@ -243,7 +243,7 @@ Every install copies the repository into Ubuntu (`~/.local/share/wsl-desktop`), 
 ### Project layout
 
 ```
-wsl-desktop-larp/
+larp/
 ├── windows/
 │   ├── install.ps1      install or update (entry point)
 │   ├── update.ps1       git pull + install, keeps your setup
@@ -265,8 +265,9 @@ wsl-desktop-larp/
 │   ├── hacker/          example: XFCE panel, theme, terminal (rice.toml + apply.sh)
 │   └── command-center/  example: eww dashboard and bar
 ├── tools/check.sh       checks to run before committing (same as the CI)
+├── tools/make-icon.py, make-banner.py   the logo, app icon and README banner
 ├── ROADMAP.md           what comes next
-├── assets/              icon + default wallpaper
+├── assets/              LARP logo, app icon, default wallpaper
 ├── docs/                RICES.md (rice guide), decisions/ (why), HISTORY.md, README images
 ├── tools/hyprland/      the probes behind "Hyprland in WSL" (decision 0008)
 ├── .github/             CI checks, pull request and issue templates

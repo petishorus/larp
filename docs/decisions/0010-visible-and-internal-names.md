@@ -13,7 +13,9 @@ The project became LARP ([0001](0001-purpose-and-name.md)). Existing installs us
 - **Renamed (what people see)**: README and docs, window title and taskbar name **LARP Lite**,
   Windows shortcuts **LARP Lite** (the installer removes the old "WSL Desktop" ones), installer and
   `rice` messages, the Claude Desktop connector **larp** (`rice connect` replaces the old
-  `wsl-desktop` entry).
+  `wsl-desktop` entry), the app icon (the LARP logo, still stored as `assets/wsl-desktop.ico/.png`),
+  and the GitHub repository: `petishorus/wsl-desktop-larp` → `petishorus/larp` (GitHub redirects
+  old links and clones; `update.ps1` updates the clone's `origin`).
 - **Kept (internal)**: the distro name `WSL-Desktop`, the `wsl-desktop` folders, `wsld-*` helpers,
   the `rice` command and the rice format. Changing them would break every install and every shared
   rice for no visible gain.
