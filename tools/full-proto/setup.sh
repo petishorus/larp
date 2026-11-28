@@ -16,7 +16,7 @@ say "Guest: $PRETTY_NAME, kernel $(uname -r)"
 
 say "Packages"
 sudo apt-get update -qq
-want=(open-vm-tools open-vm-tools-desktop hyprland niri kitty waybar swaybg wofi wl-clipboard
+want=(open-vm-tools open-vm-tools-desktop hyprland hyprland-guiutils niri kitty waybar swaybg wofi wl-clipboard
       mesa-utils mesa-utils-bin vulkan-tools glmark2-es2-wayland glmark2-wayland
       fonts-inter fonts-jetbrains-mono xdg-desktop-portal-hyprland grim fastfetch)
 have=()
@@ -38,7 +38,9 @@ cp "$HERE/report.sh" ~/.local/bin/larp-report && chmod +x ~/.local/bin/larp-repo
 cat > ~/.local/bin/larp-full <<'EOF'
 #!/bin/sh
 # Starts Hyprland from the console (tty1) and keeps its log in ~/hyprland.log
+# (start-hyprland is Hyprland's recommended launcher; plain Hyprland if it is missing)
 cd ~ || exit 1
+if command -v start-hyprland >/dev/null; then exec start-hyprland > ~/hyprland.log 2>&1; fi
 exec Hyprland > ~/hyprland.log 2>&1
 EOF
 chmod +x ~/.local/bin/larp-full
