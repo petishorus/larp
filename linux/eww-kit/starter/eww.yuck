@@ -1,5 +1,5 @@
 ;; =============================================================================
-;;  Widgets of this rice — built from the WSL Desktop eww kit (kit/KIT.md lists every block)
+;;  Widgets of this rice — built from the LARP eww kit (kit/KIT.md lists every block)
 ;;  Windows opened by rice.toml: [eww] open = ["topbar", "dock", "left", "right"]
 ;;  Edit live: rice dev <id>, then save this file or eww.scss.
 ;; =============================================================================

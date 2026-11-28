@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WSL Desktop — WSLg transport: share the clipboard (text) between the desktop (Xephyr display,
+# LARP Lite — WSLg transport: share the clipboard (text) between the desktop (Xephyr display,
 # its own clipboard) and Windows.
 #   desktop -> Windows : through WSLg's display, which WSLg syncs with Windows
 #   Windows -> desktop : read from Windows itself (a small PowerShell watcher), because WSLg

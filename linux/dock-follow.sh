@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WSL Desktop — the dock (Plank) and eww widgets do not follow screen size changes (window
+# LARP Lite — the dock (Plank) and eww widgets do not follow screen size changes (window
 # resized, full screen): restart / reload them when the size changes. Started by ~/.xsession.
 # Also makes sure the clipboard sync runs for this session.
 # Clipboard shared with Windows: (re)start it with each session if it is not running

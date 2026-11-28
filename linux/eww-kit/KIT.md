@@ -1,6 +1,6 @@
-# WSL Desktop eww kit — ready-made widgets
+# LARP eww kit — ready-made widgets
 
-Blocks that already work (tested on WSL Desktop), so a rice is **assembled**, not written from
+Blocks that already work (tested on LARP Lite), so a rice is **assembled**, not written from
 scratch. Any assistant, even a small model, can build a rich rice by combining them and changing
 colors.
 

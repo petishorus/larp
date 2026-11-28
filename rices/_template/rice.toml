@@ -1,4 +1,4 @@
-# WSL Desktop rice — format v2. Full reference: docs/RICES.md
+# LARP rice — format v2. Full reference: docs/RICES.md
 # Everything below [look] is optional: remove what you don't need.
 schema      = 2
 id          = "__ID__"              # folder name: lowercase letters, digits, "-"
@@ -23,7 +23,7 @@ tags        = ["dark"]
 path     = "assets/wallpapers"      # one image, or a folder (random rotation)
 interval = 30                       # minutes between changes (0 = never)
 
-[window]                            # title bar of the WSL Desktop window
+[window]                            # title bar of the LARP Lite window
 bar    = "#16161e"
 text   = "#c0caf5"
 accent = "#7aa2f7"
@@ -49,6 +49,6 @@ apt = []                            # Ubuntu packages, e.g. ["arc-theme", "cmatr
 # One block per image, font or theme you did not make yourself (required for images in assets/)
 [[credits]]
 what    = "Wallpaper wsl-dark.jpg (replace it with yours)"
-author  = "WSL Desktop"
+author  = "LARP"
 license = "MIT"
 # source = "https://…"

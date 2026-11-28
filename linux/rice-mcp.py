@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WSL Desktop — MCP server for Claude Desktop (and any MCP client): make rices with an AI.
+"""LARP Lite — MCP server for Claude Desktop (and any MCP client): make rices with an AI.
 
 Claude Desktop runs it on Windows through WSL (set up by `rice connect`):
     wsl.exe -d <distro> -- python3 ~/.local/share/wsl-desktop/linux/rice-mcp.py
@@ -21,12 +21,13 @@ BACKUPS = os.path.expanduser("~/.cache/wsl-desktop/take-backup")
 RICE_CMD = os.path.join(HERE, "rice")
 VERSION = open(os.path.join(ROOT, "VERSION")).read().strip() if os.path.isfile(os.path.join(ROOT, "VERSION")) else "?"
 
-INSTRUCTIONS = """WSL Desktop rices: an XFCE desktop (X11) in WSL whose whole look is a "rice" folder.
+INSTRUCTIONS = """LARP (Linux Aesthetic Rice Playground) — LARP Lite: an XFCE desktop (X11) in WSL whose whole look is
+a "rice" folder.
 Start every session with the `guide` tool (rules + full documentation), then `list_rices`.
 Work in small steps: change files with write_file, run check after each change and fix every x line,
 then ask the user what they see (or for a screenshot). You cannot see or drive the desktop: tell the
 user to run `rice apply <id>` once, keep `rice dev <id>` running (it shows every saved file at once),
-and `rice shot <id>` at the end — in a terminal inside the WSL Desktop window. rice dev applies
+and `rice shot <id>` at the end — in a terminal inside the LARP Lite window. rice dev applies
 every eww change at once, new windows and widgets included: never ask the user to restart it."""
 
 RULES = """HOW TO WORK
@@ -210,7 +211,7 @@ S = lambda **p: {"type": "object", "properties": p, "required": [k for k in p if
 STR = lambda desc, opt=False: {"type": "string", "description": desc, **({"_opt": True} if opt else {})}
 RICE = lambda: STR("rice id, e.g. my-rice")
 TOOLS = {
-    "guide": (t_guide, "Rules and FULL documentation of WSL Desktop rices (format, eww kit, recipes, "
+    "guide": (t_guide, "Rules and FULL documentation of LARP Lite rices (format, eww kit, recipes, "
               "components, example). Call it first.", S()),
     "list_rices": (t_list, "The user's rices and the built-in ones, and the active rice.", S()),
     "new_rice": (t_new, "Create a rice for the user (by default with the ready-made eww widgets; "
@@ -267,7 +268,7 @@ def main():
         if method == "initialize":
             res = {"protocolVersion": params.get("protocolVersion", "2025-06-18"),
                    "capabilities": {"tools": {}},
-                   "serverInfo": {"name": "wsl-desktop", "version": VERSION},
+                   "serverInfo": {"name": "larp", "version": VERSION},
                    "instructions": INSTRUCTIONS}
         elif method == "tools/list":
             res = {"tools": [{"name": n, "description": d, "inputSchema": s} for n, (_, d, s) in TOOLS.items()]}

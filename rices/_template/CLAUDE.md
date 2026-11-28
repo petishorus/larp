@@ -1,6 +1,6 @@
-# This folder is a WSL Desktop rice — notes for AI assistants
+# This folder is a LARP Lite rice — notes for AI assistants
 
-You help the user make a **rice** (a complete look) for WSL Desktop: an XFCE desktop (X11) in WSL.
+You help the user make a **rice** (a complete look) for LARP Lite: an XFCE desktop (X11) in WSL.
 Edit only this folder. Work in small steps and follow **`RECIPES.md`** (exact steps for the usual
 requests). Widgets: use the ready-made blocks of **`assets/eww/kit/KIT.md`** instead of writing
 new ones (no kit yet: the user runs `rice kit <id>`).
@@ -15,7 +15,7 @@ new ones (no kit yet: the user runs `rice kit <id>`).
 4. Finished: the user runs `rice shot <id>`; `rice check <id>` must print `[ok]`.
 
 **You cannot see the desktop and must never drive it:** never run `rice apply`, `rice dev`,
-`rice shot` or `rice reset` yourself — ask the user to run them in a terminal inside the WSL Desktop
+`rice shot` or `rice reset` yourself — ask the user to run them in a terminal inside the LARP Lite
 window. You may run `rice check`, `rice info`, `rice log`, `eww logs` and read files.
 Windows copy of the rice (Claude Desktop cannot open `\\wsl…`): the user adds `--from <that folder>`
 to `rice apply` and `rice dev`.

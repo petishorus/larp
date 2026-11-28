@@ -1,5 +1,5 @@
 ﻿<#
-  WSL Desktop — windows/update.ps1
+  LARP Lite — windows/update.ps1
   Gets the latest version of the repository (git pull), then re-runs the installer,
   which keeps everything (active rice, window, saved login).
   Usage : powershell -ExecutionPolicy Bypass -File .\windows\update.ps1 [-Quick] [same options as install.ps1]
@@ -16,6 +16,8 @@ if (Test-Path (Join-Path $Root ".git")) {
     # No Git for Windows: use the one in Ubuntu
     if ($Root -match '^([A-Za-z]):\\(.*)$') { $p = "/mnt/" + $matches[1].ToLower() + "/" + ($matches[2] -replace '\\', '/') }
     else { $p = (& wsl.exe -d $distro -e /usr/bin/wslpath -a ($Root -replace '\\', '/')).Trim() }
+    $origin = (& wsl.exe -d $distro -e /usr/bin/git -c safe.directory='*' -C $p remote get-url origin 2>$null)
+    if ($origin -match 'wsl-desktop-larp') { & wsl.exe -d $distro -e /usr/bin/git -c safe.directory='*' -C $p remote set-url origin ($origin -replace 'wsl-desktop-larp', 'larp') }
     & wsl.exe -d $distro -e /usr/bin/git -c core.fileMode=false -c safe.directory='*' -C $p pull --ff-only
   }
   if ($LASTEXITCODE -ne 0) {

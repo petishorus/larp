@@ -6,11 +6,11 @@ author      = "petishorus"
 description = "Black and neon green, Kali-style bar, glowing terminal, rotating matrix wallpapers"
 license     = "MIT"
 tags        = ["dark", "green", "terminal", "kali"]
-homepage    = "https://github.com/petishorus/wsl-desktop-larp"
+homepage    = "https://github.com/petishorus/larp"
 
 # Theme, fonts, bar and wallpapers are installed by apply.sh (they are built or downloaded there).
 
-[window]                  # title bar of the WSL Desktop window
+[window]                  # title bar of the LARP Lite window
 bar    = "#05080a"
 text   = "#c5ffd0"
 accent = "#39ff14"
