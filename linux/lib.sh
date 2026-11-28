@@ -177,8 +177,8 @@ apply_base() {
       <property name="icon-size" type="uint" value="16"/>
       <property name="background-style" type="uint" value="1"/>
       <property name="background-rgba" type="array">
-        <value type="double" value="0.08"/><value type="double" value="0.08"/>
-        <value type="double" value="0.10"/><value type="double" value="0.72"/>
+        <value type="double" value="0.04"/><value type="double" value="0.06"/>
+        <value type="double" value="0.16"/><value type="double" value="0.72"/>
       </property>
       <property name="plugin-ids" type="array">
         <value type="int" value="1"/><value type="int" value="2"/><value type="int" value="3"/>
@@ -240,10 +240,10 @@ PANEL
   <property name="font-use-system" type="bool" value="false"/>
   <property name="font-name" type="string" value="JetBrains Mono 11"/>
   <property name="color-use-theme" type="bool" value="false"/>
-  <property name="color-foreground" type="string" value="#e6e6ef"/>
-  <property name="color-background" type="string" value="#16161e"/>
-  <property name="color-cursor" type="string" value="#a9b1ff"/>
-  <property name="color-palette" type="string" value="#2a2a37;#ff6b81;#7ee0a1;#ffd479;#7aa2f7;#c3a6ff;#7dd3e8;#d6d6e0;#4a4a5a;#ff8fa1;#9cf0bb;#ffe199;#9bb8ff;#d6c2ff;#9fe3f0;#ffffff"/>
+  <property name="color-foreground" type="string" value="#d9dee9"/>
+  <property name="color-background" type="string" value="#0d1330"/>
+  <property name="color-cursor" type="string" value="#d7b46a"/>
+  <property name="color-palette" type="string" value="#1a2350;#e8788a;#5dbba6;#d7b46a;#4a8fe7;#9b93e8;#4cc6ee;#d9dee9;#3a4677;#f29ba8;#a6dcbc;#f2dca0;#8cc4ff;#c2bcf5;#a9f0f4;#eef3f8"/>
   <property name="background-mode" type="string" value="TERMINAL_BACKGROUND_TRANSPARENT"/>
   <property name="background-darkness" type="double" value="0.94"/>
   <property name="misc-menubar-default" type="bool" value="false"/>
@@ -276,7 +276,7 @@ DESK
 
   # Wallpaper
   mkdir -p "$CFG/wallpapers/wsl-desktop"; cp "$WSLD_ROOT/assets/wallpapers/"* "$CFG/wallpapers/wsl-desktop/"; managed "$CFG/wallpapers/wsl-desktop"
-  set_wallpaper "$CFG/wallpapers/wsl-desktop/wsl-dark.jpg"
+  set_wallpaper "$CFG/wallpapers/wsl-desktop/larp-jade-tide.jpg"
 
   # First time the desktop opens: wallpaper, dock, Alt shortcuts
   on_first_session desktop "$WSLD_ROOT/linux/base/firstrun.sh"

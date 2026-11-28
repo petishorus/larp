@@ -17,6 +17,7 @@ be justified, questioned, or revisited with the facts that led to it.
 | [0009](0009-larp-full-vm.md) | LARP Full: a VMware virtual machine made to feel like a Windows app | proposed — prototype pending |
 | [0010](0010-visible-and-internal-names.md) | Rename what users see, keep internal names (`wsl-desktop` paths, `rice`) | accepted |
 | [0011](0011-ubuntu-26-04.md) | Move LARP Lite to Ubuntu 26.04 LTS | proposed |
+| [0012](0012-visual-identity.md) | Visual identity "Jade & Tide", drawn from code | accepted |
 
 The story in order is in [docs/HISTORY.md](../HISTORY.md); what comes next in
 [ROADMAP.md](../../ROADMAP.md).

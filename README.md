@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.png" alt="LARP — Linux Aesthetic Rice Playground" width="100%">
+  <img src="docs/banner.jpg" alt="LARP — Linux Aesthetic Rice Playground" width="100%">
 </p>
 
 <p align="center">
@@ -265,10 +265,10 @@ larp/
 │   ├── hacker/          example: XFCE panel, theme, terminal (rice.toml + apply.sh)
 │   └── command-center/  example: eww dashboard and bar
 ├── tools/check.sh       checks to run before committing (same as the CI)
-├── tools/make-icon.py, make-banner.py   the logo, app icon and README banner
+├── tools/brand.py, make-*.py   the Jade & Tide identity: logo, icon, wallpapers, banner (docs/BRAND.md)
 ├── ROADMAP.md           what comes next
-├── assets/              LARP logo, app icon, default wallpaper
-├── docs/                RICES.md (rice guide), decisions/ (why), HISTORY.md, README images
+├── assets/              LARP logo, app icon, wallpapers
+├── docs/                RICES.md (rice guide), BRAND.md (identity), decisions/ (why), HISTORY.md, images
 ├── tools/hyprland/      the probes behind "Hyprland in WSL" (decision 0008)
 ├── .github/             CI checks, pull request and issue templates
 └── VERSION
@@ -305,6 +305,7 @@ LARP keeps a written record of every important choice — context, decision, alt
 | [0008](docs/decisions/0008-hyprland-on-wsl.md) | Why Hyprland cannot run properly in WSL (four probes) |
 | [0009](docs/decisions/0009-larp-full-vm.md) | LARP Full: a VMware VM that feels like a Windows app (proposed) |
 | [0010](docs/decisions/0010-visible-and-internal-names.md) · [0011](docs/decisions/0011-ubuntu-26-04.md) | Names kept for compatibility · Ubuntu 26.04 |
+| [0012](docs/decisions/0012-visual-identity.md) | The "Jade & Tide" visual identity, drawn from code ([BRAND.md](docs/BRAND.md)) |
 
 ## Troubleshooting
 
