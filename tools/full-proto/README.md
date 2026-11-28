@@ -26,7 +26,7 @@ sudo mkdir -p /mnt/hgfs && sudo vmhgfs-fuse .host:/ /mnt/hgfs -o allow_other
 bash /mnt/hgfs/larp/tools/full-proto/setup.sh
 ```
 
-Log out, log in, type `larp-full`. In Hyprland: Super (or Alt) + Enter opens a terminal; run
+Log out, log in, type `larp-full` (Hyprland), or `larp-niri` to compare with niri. In Hyprland: Super (or Alt) + Enter opens a terminal; run
 `larp-report` and keep the output.
 
 ## 3. What to look at
