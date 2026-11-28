@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WSL Desktop — the window that holds the desktop (WSLg transport).
+"""LARP Lite — the window that holds the desktop (WSLg transport).
 
 One WSLg window, drawn by us with GTK: a slim dark title bar (icon, title, minimize,
 full screen, close) above the desktop, which is a Xephyr server embedded with -parent.
@@ -29,13 +29,13 @@ gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0"); gi.require_v
 from gi.repository import Gtk, Gdk, GdkX11, GLib  # noqa: F401  (GdkX11 needed for get_xid)
 from Xlib import display as xdisplay, X
 
-TITLE = "WSL Desktop"
+TITLE = "LARP Lite"
 ICON = os.path.expanduser("~/.local/share/icons/hicolor/256x256/apps/wsl-desktop.png")
 BAR, EDGE = 32, 5                      # logical px
 GEOFILE = os.path.expanduser("~/.config/wsl-desktop/window.geometry")
 GLib.set_prgname("wsl-desktop")      # WM_CLASS: WSLg takes the taskbar icon from wsl-desktop.desktop
 
-# Colors of the title bar: from the active rice (rice.toml [window] -> frame.conf), else neutral dark.
+# Colors of the title bar: from the active rice (rice.toml [window] -> frame.conf), else the LARP night blue with gold.
 # Re-read when the file changes ("rice dev" shows color edits live).
 FRAMECONF = os.path.expanduser("~/.config/wsl-desktop/frame.conf")
 
@@ -46,7 +46,7 @@ def mix(c1, c2, t):
 
 
 def build_css():
-    col = {"bar": "#0d1117", "text": "#c9d1d9", "accent": "#58a6ff"}
+    col = {"bar": "#0b1230", "text": "#d9dee9", "accent": "#d7b46a"}  # Jade & Tide (docs/BRAND.md)
     try:
         for line in open(FRAMECONF):
             k, _, v = line.strip().partition("=")

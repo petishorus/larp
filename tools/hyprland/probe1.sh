@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# WSL Desktop — Hyprland probe (experimental, read-mostly).
-# Run inside a FRESH, throwaway Ubuntu 26.04 instance (never your daily distro):
-#   bash /mnt/c/Users/<you>/Projets/wsl-desktop-larp/tools/probe-hyprland.sh
+# LARP — Hyprland probe 1/4 (experimental). Why: docs/decisions/0008-hyprland-on-wsl.md
+# Run inside a FRESH, throwaway Ubuntu 26.04 WSL instance (never your daily distro):
+#   bash tools/hyprland/probe1.sh
 # It installs hyprland + kitty + mesa-utils, then tries to start Hyprland nested
 # in WSLg for 20 seconds and writes a report to ~/hypr-probe.txt.
 set -u

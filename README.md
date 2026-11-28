@@ -1,41 +1,48 @@
 <p align="center">
-  <img src="docs/banner.png" alt="WSL Desktop" width="100%">
+  <img src="docs/banner.jpg" alt="LARP — Linux Aesthetic Rice Playground" width="100%">
 </p>
 
 <p align="center">
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white">
-  <img alt="WSL 2" src="https://img.shields.io/badge/WSL-2-4E9A06?logo=linux&logoColor=white">
+  <img alt="LARP Lite: WSL 2" src="https://img.shields.io/badge/LARP%20Lite-WSL%202-4E9A06?logo=linux&logoColor=white">
+  <img alt="LARP Full: VM, in progress" src="https://img.shields.io/badge/LARP%20Full-VM%20·%20in%20progress-8A2BE2">
   <img alt="Ubuntu 24.04" src="https://img.shields.io/badge/Ubuntu-24.04-E95420?logo=ubuntu&logoColor=white">
-  <img alt="XFCE" src="https://img.shields.io/badge/Desktop-XFCE-2284F2?logo=xfce&logoColor=white">
   <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-yellow">
 </p>
 
 <p align="center">
-  <b>A real Linux desktop inside Windows, one click away — then rice it however you like.</b><br>
-  <sub>No dual boot · no virtual machine · no login screen · your other WSL distros untouched</sub>
+  <b>LARP — Linux Aesthetic Rice Playground.</b><br>
+  A real Linux desktop one click away from Windows, made to be <i>riced</i>: try looks, build your own with any AI, share them.<br>
+  <sub>Look the part · no dual boot · no login screen · your other WSL distros untouched</sub>
 </p>
 
 <p align="center">
   <img src="docs/showcase.jpg" alt="Three rices: base, command-center, hacker" width="100%">
 </p>
 
-WSL Desktop installs an **XFCE** desktop in its own **WSL (Ubuntu 24.04)** instance and opens it from Windows in a clean, resizable window — sharp text, smooth, copy-paste and sound included. Windows stays your main system; Linux is one click away.
+**LARP** gives you a Linux desktop whose whole look — theme, bars, widgets, dock, terminal, wallpapers — is a **rice** you apply, edit live and share with one command. Make your own alone or with an AI (Claude Sonnet or Opus, free accounts included), keep it in your own GitHub repository, install other people's.
 
-Then change the whole look with **rices**: complete themes (colors, bars, widgets, dock, terminal, wallpapers…) you apply, edit live and share with a single command.
+| Engine | What it is | For |
+|---|---|---|
+| **LARP Lite** — available | XFCE (X11) in its own **WSL** instance, in a clean resizable window. Nothing else to install. | most rices: eww widgets, picom effects, GTK themes, tiling WMs (i3, bspwm), rofi, polybar… |
+| **LARP Full** — in progress | A Linux virtual machine with real 3D acceleration, disguised as a Windows app. | GPU-based tools WSL cannot run: Hyprland, Quickshell, shaders, fluid animations ([why](docs/decisions/0008-hyprland-on-wsl.md)) |
 
 ```bash
 rice list                     # show available rices
 rice apply command-center     # apply one (the desktop reopens with the new look)
-rice new my-rice              # start your own…
+rice new my-rice --widgets    # start your own with ready-made widgets…
 rice dev my-rice              # …and see every saved change at once
 ```
+
+**Why it is built this way:** every technical choice, with the alternatives that lost, is in
+[docs/decisions/](docs/decisions/README.md); the story of the project in [docs/HISTORY.md](docs/HISTORY.md); what comes next in [ROADMAP.md](ROADMAP.md).
 
 ## Get started
 
 | | |
 |:-:|---|
-| **1** | **Install** — in PowerShell: `git clone https://github.com/petishorus/wsl-desktop-larp.git`, then `cd wsl-desktop-larp`, `Set-ExecutionPolicy -Scope Process Bypass`, `.\windows\install.ps1` ([details](#install)) |
-| **2** | **Open** *WSL Desktop* from the Start menu. `Ctrl` + `Alt` + `F` toggles full screen. |
+| **1** | **Install** — in PowerShell: `git clone https://github.com/petishorus/larp.git`, then `cd larp`, `Set-ExecutionPolicy -Scope Process Bypass`, `.\windows\install.ps1` ([details](#install)) |
+| **2** | **Open** *LARP Lite* from the Start menu. `Ctrl` + `Alt` + `F` toggles full screen. |
 | **3** | **Rice it** — `rice apply command-center`, or make your own with `rice new my-rice --widgets`, alone or with an AI ([how](#make-your-own-rice)). |
 
 ---
@@ -51,6 +58,7 @@ rice dev my-rice              # …and see every saved change at once
 - [Make your own rice](#make-your-own-rice)
 - [Develop and test](#develop-and-test)
 - [How it works](#how-it-works)
+- [Why it is built this way](#why-it-is-built-this-way)
 - [Troubleshooting](#troubleshooting)
 - [Uninstall](#uninstall)
 
@@ -60,7 +68,7 @@ rice dev my-rice              # …and see every saved change at once
 |---|---|
 | **Default look** | Clean, macOS-like desktop: slim top bar (app menu, clock), centered dock with zoom, window buttons on the left, rounded corners and soft shadows, dark WhiteSur theme, Papirus icons, Inter font, custom wallpaper. |
 | **`hacker` rice** (example) | Black + neon green, Kali-style top bar (`root`, *recon / exploit / dev / misc* workspaces, CPU · RAM · IP), neon glow, Kali-style prompt, fastfetch, rotating matrix wallpapers, `cmatrix` / `hollywood`. |
-| **Windows integration** | A **WSL Desktop** icon on your desktop and Start menu. Opens straight into Linux, keeps WSL running while the window is open, releases it when you close it. Links open in your Windows browser. |
+| **Windows integration** | A **LARP Lite** icon on your desktop and Start menu. Opens straight into Linux, keeps WSL running while the window is open, releases it when you close it. Links open in your Windows browser. |
 
 The desktop shares everything with your usual WSL: same files, same tools, same terminal and VS Code environment. Your Windows drives are under `/mnt/c`, `/mnt/d`…
 
@@ -75,7 +83,7 @@ The desktop shares everything with your usual WSL: same files, same tools, same 
 
 1. **Get the project**
    - Click **Code › Download ZIP** on GitHub and extract it, **or**
-   - `git clone https://github.com/petishorus/wsl-desktop-larp.git`
+   - `git clone https://github.com/petishorus/larp.git`
 
 2. **Open PowerShell in the project folder** (right-click the folder › *Open in Terminal*) and run:
 
@@ -91,7 +99,7 @@ The desktop shares everything with your usual WSL: same files, same tools, same 
    - If Ubuntu is created, you choose a **Linux username and password**.
    - Your Linux password is asked for `sudo` during the install, and once more at the end to enable automatic login.
 
-4. **Open "WSL Desktop"** from your desktop or Start menu.
+4. **Open "LARP Lite"** from your desktop or Start menu.
 
 ### Install options
 
@@ -106,7 +114,7 @@ The desktop shares everything with your usual WSL: same files, same tools, same 
 | `-Firefox` | Also install Firefox inside the desktop (Mozilla's packages; links still open in your Windows browser). Later: `wsld-firefox`, remove with `wsld-firefox --remove` |
 | `-Quick` | Skip package installation (used for updates and testing) |
 
-**Your existing WSL distros are never modified.** WSL Desktop creates its own dedicated instance, `WSL-Desktop` (Ubuntu 24.04), next to them. Re-running the installer detects that instance and your previous settings and reuses them. If another distro is running its own Remote Desktop server (which would block port 3390), the installer asks before touching it.
+**Your existing WSL distros are never modified.** LARP Lite creates its own dedicated instance, `WSL-Desktop` (Ubuntu 24.04; the name is kept from the project's first name, see [0010](docs/decisions/0010-visible-and-internal-names.md)), next to them. Re-running the installer detects that instance and your previous settings and reuses them. If another distro is running its own Remote Desktop server (which would block port 3390), the installer asks before touching it.
 
 Display scaling (100 %, 150 %, 200 %…) and window size are detected from Windows.
 
@@ -133,10 +141,10 @@ Downloaded the ZIP instead of cloning? Download the new ZIP and run `.\windows\i
 
 > The desktop runs in a window, so Windows keeps the ⊞ key for itself. That's why shortcuts use `Alt`.
 
-**The window.** WSL Desktop opens in its own window, with a slim dark title bar:
+**The window.** LARP Lite opens in its own window, with a slim dark title bar:
 - **move** it by dragging the bar; **resize** it from the left, right and bottom edges;
 - **full screen**: the bar's button, a double-click on the bar, or `Ctrl` + `Alt` + `F`. In full screen, bring the mouse to the top of the screen for an **Exit full screen** button;
-- its size and position are remembered. The Start menu also has **WSL Desktop (Full screen)** and **WSL Desktop (Window)**; the default is set with `install.ps1 -Fullscreen` or `-Windowed`.
+- its size and position are remembered. The Start menu also has **LARP Lite (Full screen)** and **LARP Lite (Window)**; the default is set with `install.ps1 -Fullscreen` or `-Windowed`.
 
 **Copy and paste** work between Windows and the desktop (text). In the terminal: `Ctrl` + `V` pastes, `Ctrl` + `Shift` + `C` copies (`Ctrl` + `C` stops the running program, as usual on Linux).
 
@@ -149,7 +157,7 @@ A *rice* is a complete look for the desktop: theme, icons, fonts, wallpapers, ba
 <!-- gallery:start (generated by: python3 linux/ricekit.py gallery) -->
 | Preview | Rice |
 |---|---|
-| <img src="rices/base/preview.jpg" width="360" alt="Base"> | **Base**<br>The clean macOS-like default look: slim top bar, centered dock, dark WhiteSur theme<br><sub>by WSL Desktop · MIT</sub><br>default look |
+| <img src="rices/base/preview.jpg" width="360" alt="Base"> | **Base**<br>The clean macOS-like default look: slim top bar, centered dock, dark WhiteSur theme<br><sub>by LARP · MIT</sub><br>default look |
 | <img src="rices/command-center/preview.jpg" width="360" alt="Command Center"> | **Command Center**<br>Red tactical dashboard: giant clock, live telemetry, launch cards, system terminal (eww widgets)<br><sub>by petishorus · MIT</sub><br><code>rice apply command-center</code> |
 | <img src="rices/hacker/preview.jpg" width="360" alt="Hacker"> | **Hacker**<br>Black and neon green, Kali-style bar, glowing terminal, rotating matrix wallpapers<br><sub>by petishorus · MIT</sub><br><code>rice apply hacker</code> |
 <!-- gallery:end -->
@@ -200,13 +208,13 @@ Say what you want ("a cyberpunk rice with a vertical bar"), keep `rice dev my-ri
 
 | Your setup | Do once | Then |
 |---|---|---|
-| **Claude Desktop** (any account that allows local MCP servers) | `rice connect`, then quit and reopen Claude Desktop | Ask in any chat: *"Use wsl-desktop: …"*. It edits any file of your rice, checks its work, reads the errors and what is installed, downloads wallpapers. |
+| **Claude Desktop** (any account that allows local MCP servers) | `rice connect`, then quit and reopen Claude Desktop | Ask in any chat: *"Use larp: …"*. It edits any file of your rice, checks its work, reads the errors and what is installed, downloads wallpapers. |
 | **Any chat** (claude.ai on the web, free account) | — | `rice ask my-rice` copies the rules, the docs, what is installed and your files: paste them in a new chat. Copy the whole answer, `rice take my-rice` applies it (`--undo` to go back). |
-| **Claude Code / VS Code** connected to the WSL Desktop distro | — | Open the rice folder: it reads its `CLAUDE.md` and `RECIPES.md`. In a clone of this repository, `/new-rice <id> <description>` also exists. |
+| **Claude Code / VS Code** connected to the LARP Lite distro (`WSL-Desktop`) | — | Open the rice folder: it reads its `CLAUDE.md` and `RECIPES.md`. In a clone of this repository, `/new-rice <id> <description>` also exists. |
 
 Details: [docs/RICES.md](docs/RICES.md#claude-desktop-working-on-your-rice-recommended-rice-connect). To keep the rice in a Windows folder (its own GitHub repository), use `--from` — see [docs/RICES.md](docs/RICES.md#your-rice--your-github-repository-recommended).
 
-> Wayland-only tools (Hyprland, Quickshell, waybar) do not run in this X11 desktop; their looks are reproducible with eww + picom (the kit's vertical bar and cards are a good start). A Hyprland-in-WSL experiment is under way: `tools/probe-hyprland.sh`.
+> Hyprland, Quickshell and other GPU-based Wayland tools cannot run properly in WSL — investigated in depth in [docs/decisions/0008](docs/decisions/0008-hyprland-on-wsl.md). In LARP Lite their looks are reproducible with eww + picom (the kit's vertical bar and cards are a good start); the real tools are the reason for **LARP Full**.
 
 ## Develop and test
 
@@ -214,9 +222,9 @@ The project is meant to be edited and tested directly on your own PC.
 
 1. **Clone** the repository into a Windows folder ([Git for Windows](https://git-scm.com/download/win) or `winget install Git.Git`):
    ```powershell
-   git clone https://github.com/petishorus/wsl-desktop-larp.git C:\Users\<you>\Projects\wsl-desktop-larp
+   git clone https://github.com/petishorus/larp.git C:\Users\<you>\Projects\larp
    ```
-2. **Edit** the files (e.g. `code C:\Users\<you>\Projects\wsl-desktop-larp`).
+2. **Edit** the files (e.g. `code C:\Users\<you>\Projects\larp`).
 3. **Test** your change:
 
    | You changed… | Test with |
@@ -226,7 +234,7 @@ The project is meant to be edited and tested directly on your own PC.
    | packages or `linux/install.sh` | `.\windows\install.ps1` (full) |
    | `windows/…` | `.\windows\install.ps1 -Quick` |
 
-   Then reopen **WSL Desktop**. From a terminal of the WSL Desktop distro itself (not another distro), the equivalent is `bash linux/install.sh --quick` run from the repo folder (via `/mnt/c/...`).
+   Then reopen **LARP Lite**. From a terminal of the LARP Lite distro itself (not another distro), the equivalent is `bash linux/install.sh --quick` run from the repo folder (via `/mnt/c/...`).
 4. **Check** before committing: `bash tools/check.sh` — syntax, ShellCheck, Python, PowerShell encoding, every rice, the gallery, and a test of the `rice` commands. The CI runs the same on every push.
 5. **Commit and push**: `git add -A`, `git commit -m "…"`, `git push`. Others get your change with `update.ps1`.
 
@@ -235,7 +243,7 @@ Every install copies the repository into Ubuntu (`~/.local/share/wsl-desktop`), 
 ### Project layout
 
 ```
-wsl-desktop-larp/
+larp/
 ├── windows/
 │   ├── install.ps1      install or update (entry point)
 │   ├── update.ps1       git pull + install, keeps your setup
@@ -257,8 +265,11 @@ wsl-desktop-larp/
 │   ├── hacker/          example: XFCE panel, theme, terminal (rice.toml + apply.sh)
 │   └── command-center/  example: eww dashboard and bar
 ├── tools/check.sh       checks to run before committing (same as the CI)
-├── assets/              icon + default wallpaper
-├── docs/                RICES.md (rice guide) + README images
+├── tools/brand.py, make-*.py   the Jade & Tide identity: logo, icon, wallpapers, banner (docs/BRAND.md)
+├── ROADMAP.md           what comes next
+├── assets/              LARP logo, app icon, wallpapers
+├── docs/                RICES.md (rice guide), BRAND.md (identity), decisions/ (why), HISTORY.md, images
+├── tools/hyprland/      the probes behind "Hyprland in WSL" (decision 0008)
 ├── .github/             CI checks, pull request and issue templates
 └── VERSION
 ```
@@ -266,7 +277,7 @@ wsl-desktop-larp/
 ## How it works
 
 ```
-WSL Desktop icon ─► launch.ps1 ─► starts the WSL-Desktop instance and keeps it running
+LARP Lite icon ─► launch.ps1 ─► starts the WSL-Desktop instance and keeps it running
                                 └► wsld-xephyr-session (Linux)
                                      ├► wsld-frame.py : the window, shown by WSLg (title bar, move, resize, full screen)
                                      │     └► Xephyr : an X server drawn inside that window
@@ -278,14 +289,30 @@ WSL Desktop icon ─► launch.ps1 ─► starts the WSL-Desktop instance and ke
 - **Clipboard**: text is synced between the desktop and WSLg, which syncs it with Windows.
 - `~/.xsession` forces XFCE to use **X11** (otherwise it tries WSLg's Wayland display: black screen).
 
-**Remote Desktop fallback** (`install.ps1 -Transport rdp`, or the Start menu entry *WSL Desktop (Remote Desktop)*): the same session through xrdp on port **3390** (3389 stays free for Windows' own Remote Desktop), opened with `mstsc`; your Linux password is stored in the **Windows Credential Manager** to skip the login screen. Always sharp, a bit less smooth.
+**Remote Desktop fallback** (`install.ps1 -Transport rdp`, or the Start menu entry *LARP Lite (Remote Desktop)*): the same session through xrdp on port **3390** (3389 stays free for Windows' own Remote Desktop), opened with `mstsc`; your Linux password is stored in the **Windows Credential Manager** to skip the login screen. Always sharp, a bit less smooth.
+
+## Why it is built this way
+
+LARP keeps a written record of every important choice — context, decision, alternatives, evidence — in **[docs/decisions/](docs/decisions/README.md)**:
+
+| | |
+|---|---|
+| [0001](docs/decisions/0001-purpose-and-name.md) | Purpose and name (from *WSL Desktop* to *LARP*) |
+| [0002](docs/decisions/0002-lite-engine-wsl-xephyr-x11.md) | LARP Lite: XFCE on X11 in a dedicated WSL instance, through WSLg + Xephyr |
+| [0003](docs/decisions/0003-rice-format.md) · [0004](docs/decisions/0004-sharing-rices.md) | The rice format, and one GitHub repository per rice |
+| [0005](docs/decisions/0005-clipboard.md) | Clipboard with Windows |
+| [0006](docs/decisions/0006-eww-kit-and-lint.md) · [0007](docs/decisions/0007-working-with-ai.md) | Widgets kit + lint, and making rices with any AI |
+| [0008](docs/decisions/0008-hyprland-on-wsl.md) | Why Hyprland cannot run properly in WSL (four probes) |
+| [0009](docs/decisions/0009-larp-full-vm.md) | LARP Full: a VMware VM that feels like a Windows app (proposed) |
+| [0010](docs/decisions/0010-visible-and-internal-names.md) · [0011](docs/decisions/0011-ubuntu-26-04.md) | Names kept for compatibility · Ubuntu 26.04 |
+| [0012](docs/decisions/0012-visual-identity.md) | The "Jade & Tide" visual identity, drawn from code ([BRAND.md](docs/BRAND.md)) |
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
 | Which distro is the desktop? | `wsl -l -v` in PowerShell. A fresh install creates **WSL-Desktop**; an older install may reuse the distro it was first installed in (it is remembered). Replace `WSL-Desktop` below by that name. |
-| `rice dev` / `rice shot`: "must run INSIDE the WSL Desktop window" | They act on the desktop: run them in a terminal opened *in* the desktop (`Alt` + `Enter`), not in VS Code or Windows Terminal. |
+| `rice dev` / `rice shot`: "must run INSIDE the LARP Lite window" | They act on the desktop: run them in a terminal opened *in* the desktop (`Alt` + `Enter`), not in VS Code or Windows Terminal. |
 | The window opens and closes right away | In PowerShell: `wsl -d WSL-Desktop -e bash -lc "cat /tmp/wsld-frame.log /tmp/wsld-xephyr-session.log"`. Re-running `install.ps1` (without `-Quick`) installs missing packages. |
 | Desktop blurry on a 150 %/200 % screen | `install.ps1 -Sharp`, then `wsl --shutdown`. |
 | Remote Desktop: "login failed for user …" or xrdp fails to start | Another WSL distro is already serving port 3390 (all distros share the network). Run `wsl -d <other-distro> -u root -e /usr/bin/systemctl disable --now xrdp` and `wsl --terminate <other-distro>` (its graphical session also holds the shared X display), then re-run `install.ps1` (it does this automatically for running distros). |

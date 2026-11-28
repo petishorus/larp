@@ -1,5 +1,5 @@
 ;; =============================================================================
-;;  WSL Desktop eww kit — ready-made widgets for rices (eww 0.6, X11)
+;;  LARP eww kit — ready-made widgets for rices (eww 0.6, X11)
 ;;  Copied into a rice by:  rice kit <rice>   (→ assets/eww/kit/, do not edit: re-run to update)
 ;;  Use in eww.yuck:        (include "./kit/kit.yuck")
 ;;  Use in eww.scss:        set your $kit-… colors, then  @import "kit/kit";

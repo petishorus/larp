@@ -1,8 +1,15 @@
-# WSL Desktop — notes for AI assistants (Claude, Copilot, Cursor…)
+# LARP — notes for AI assistants (Claude, Copilot, Cursor…)
 
-WSL Desktop installs an XFCE desktop in a dedicated WSL instance (Ubuntu 24.04) and opens it from
-Windows in its own window (WSLg + Xephyr). Its look is changed with **rices**. Most contributions
-are new rices: read the rice section first.
+**LARP — Linux Aesthetic Rice Playground**: a Linux desktop one click away from Windows, made to be
+riced. Two engines: **LARP Lite** (available) installs an XFCE desktop in a dedicated WSL instance
+(Ubuntu 24.04) and opens it in its own window (WSLg + Xephyr); **LARP Full** (in progress) will be a
+VMware VM for GPU-based tools. The look is changed with **rices**. Most contributions are new rices:
+read the rice section first.
+
+**Why things are the way they are**: `docs/decisions/` (one record per choice, with alternatives and
+evidence), `docs/HISTORY.md`, `ROADMAP.md`. Read the relevant record before changing a design choice;
+when you make a new important choice, add a record (next number) and link it in the index. Internal
+names (`WSL-Desktop` distro, `wsl-desktop` folders, `wsld-*`) are kept on purpose (record 0010).
 
 ## Making a rice (the usual task)
 
@@ -53,7 +60,7 @@ Rules (enforced by `python3 linux/ricekit.py check rices/<id>` and the CI):
   wallpaper; readable contrast; works at 100 % and 200 % scaling (`$SCALE`).
 
 How people work with an AI on a rice (the commands do the plumbing, keep them in mind when helping):
-- **Claude Desktop + `rice connect`** (best): the `wsl-desktop` MCP server (`linux/rice-mcp.py`) gives
+- **Claude Desktop + `rice connect`** (best): the `larp` MCP server (`linux/rice-mcp.py`) gives
   any model tools on the user's rices — guide, files, check, logs, installed themes, apt, downloads.
 - **Plain chat** (claude.ai, free accounts): `rice ask <id>` copies rules + docs + files to paste,
   `rice take <id>` applies the answer (each file as a FULL copy in a code block between
@@ -74,11 +81,11 @@ python3 linux/ricekit.py check rices/<id> && python3 linux/ricekit.py gallery
 ```
 **You cannot see the desktop, and you must not drive it.** `rice apply/dev/shot/reset` act on the
 user's live desktop and refuse to run outside it (WSLg sets `DISPLAY=:0` in every terminal, the
-desktop is another display): ask the user to run them in a terminal inside the WSL Desktop window.
+desktop is another display): ask the user to run them in a terminal inside the LARP Lite window.
 You may run `rice check`, `rice info`, `rice log`, `eww logs`, `bash tools/check.sh`. Ask the user
 to keep `rice dev <id>` running and describe or screenshot what they see, then iterate in small steps.
 
-## Changing WSL Desktop itself
+## Changing LARP itself
 
 - `windows/` PowerShell 5.1 (install, update, launcher). Files must be UTF-8 **with BOM** and
   **CRLF**; messages in English.
@@ -90,4 +97,4 @@ to keep `rice dev <id>` running and describe or screenshot what they see, then i
   gallery, `rice` command smoke test) — the CI runs the same script.
 - The dedicated distro is `WSL-Desktop` on fresh installs; older installs may reuse another one
   (`~/.config/wsl-desktop` exists there). Never touch the user's other distros.
-- Test: `.\windows\install.ps1 -Quick` from Windows, then reopen WSL Desktop.
+- Test: `.\windows\install.ps1 -Quick` from Windows, then reopen LARP Lite.

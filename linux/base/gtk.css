@@ -1,11 +1,13 @@
-/* WSL Desktop default look: rounded, discreet menus and a clean app menu */
-@define-color wsld_bg #1c1c24;
-@define-color wsld_fg #e6e6ef;
-@define-color wsld_accent #8b9cff;
+/* LARP Lite default look: rounded, discreet menus and a clean app menu */
+/* Jade & Tide colors (docs/BRAND.md) */
+@define-color wsld_bg #10183a;
+@define-color wsld_fg #e6ebf5;
+@define-color wsld_accent #3479d0;
+@define-color wsld_gold #d7b46a;
 
 menu, .menu, .context-menu {
   background-color: alpha(@wsld_bg, 0.97);
-  border: 1px solid alpha(white, 0.08);
+  border: 1px solid alpha(@wsld_gold, 0.28);
   border-radius: 10px;
   padding: 5px;
 }
@@ -16,7 +18,7 @@ tooltip, tooltip.background { background-color: @wsld_bg; border-radius: 6px; co
 
 #whiskermenu-window {
   background-color: alpha(@wsld_bg, 0.97);
-  border: 1px solid alpha(white, 0.08);
+  border: 1px solid alpha(@wsld_gold, 0.28);
   border-radius: 14px;
 }
 #whiskermenu-window entry {

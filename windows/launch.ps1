@@ -1,5 +1,5 @@
 ﻿<#
-  WSL Desktop — launcher (used by the WSL Desktop icon)
+  LARP Lite — launcher (used by the LARP Lite icon)
   Transports:
     wslg (default)  the desktop runs in a window shown by WSLg (smooth)
     rdp             the desktop runs through Remote Desktop (fallback)
@@ -44,7 +44,7 @@ public static class WsldWin {
 $ico        = Join-Path $PSScriptRoot "wsl-desktop.ico"
 $iconBig    = [WsldWin]::LoadImage([IntPtr]::Zero, $ico, 1, 256, 256, 0x10)
 $iconSmall  = [WsldWin]::LoadImage([IntPtr]::Zero, $ico, 1, 32, 32, 0x10)
-$title      = "WSL Desktop"
+$title      = "LARP Lite"
 $toggleFile = Join-Path $PSScriptRoot "toggle"
 Remove-Item $toggleFile -Force -ErrorAction SilentlyContinue
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WSL Desktop — adapts the desktop scale to the transport, just before the session starts.
+# LARP Lite — adapts the desktop scale to the transport, just before the session starts.
 #   Remote Desktop: the desktop draws at the Windows scale (e.g. x2).
 #   WSLg: WSLg already scales the window by the Windows scale, so the desktop draws at x1,
 #   unless WSLg scaling was turned off in .wslgconfig (then it draws at the Windows scale: sharp).

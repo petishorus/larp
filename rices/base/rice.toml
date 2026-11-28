@@ -2,12 +2,12 @@ schema      = 2
 id          = "base"
 name        = "Base"
 version     = "1.1.0"
-author      = "WSL Desktop"
+author      = "LARP"
 description = "The clean macOS-like default look: slim top bar, centered dock, dark WhiteSur theme"
 license     = "MIT"
 tags        = ["default", "dark", "macos", "minimal"]
 
-# The default look is built into WSL Desktop (linux/lib.sh: apply_base).
+# The default look is built into LARP Lite (linux/lib.sh: apply_base).
 # "rice apply base" is the same as "rice reset". This folder exists for the gallery.
 
 [[credits]]
