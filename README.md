@@ -270,6 +270,7 @@ larp/
 ├── assets/              LARP logo, app icon, wallpapers
 ├── docs/                RICES.md (rice guide), BRAND.md (identity), decisions/ (why), HISTORY.md, images
 ├── tools/hyprland/      the probes behind "Hyprland in WSL" (decision 0008)
+├── tools/full-proto/    the LARP Full prototype: Hyprland in a VMware VM (decision 0009)
 ├── .github/             CI checks, pull request and issue templates
 └── VERSION
 ```
