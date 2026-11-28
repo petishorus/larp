@@ -38,5 +38,10 @@ client Windows. VMware is the closest.
 2. Hyprland + a terminal + blur and animations: measure fluidity on the author's G14
    (Ryzen AI, Radeon 890M, RTX 5060).
 3. Clipboard, shared folder, resize, full screen with `vmware-kvm.exe`, suspend / resume time.
+4. Same tests with **niri** (blur, custom-shader animations, often described as more stable than
+   Hyprland), and with the integrated Radeon vs the RTX forced: the compositor becomes a rice
+   setting, with Quickshell as the common base for shells, if both behave.
+
+Scripts and steps: [tools/full-proto/](../../tools/full-proto/README.md).
 
 If it is fluid enough → build LARP Full. If not → GPU rices stay on native Linux, documented here.
