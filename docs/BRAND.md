@@ -100,6 +100,7 @@ python3 tools/make-icon.py        # assets/larp.png, assets/wsl-desktop.png, ass
 python3 tools/make-wallpaper.py   # assets/wallpapers/larp-jade-tide.jpg, larp-tide.jpg, larp-jade.jpg
 python3 tools/make-banner.py      # docs/banner.jpg (README)
 python3 tools/make-board.py       # docs/brand-board.jpg (this page)
+python3 tools/make-showcase.py    # docs/showcase.jpg (README), from the rices' preview.jpg
 ```
 
 `python3 tools/make-wallpaper.py tide 0.5 /tmp/t.jpg` renders one wallpaper at half size for a
