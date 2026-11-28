@@ -265,7 +265,7 @@ larp/
 │   ├── hacker/          example: XFCE panel, theme, terminal (rice.toml + apply.sh)
 │   └── command-center/  example: eww dashboard and bar
 ├── tools/check.sh       checks to run before committing (same as the CI)
-├── tools/brand.py, make-*.py   the Jade & Tide identity: logo, icon, wallpapers, banner (docs/BRAND.md)
+├── tools/brand.py, make-*.py   the Jade & Tide identity: logo, icon, wallpapers, banner, showcase (docs/BRAND.md)
 ├── ROADMAP.md           what comes next
 ├── assets/              LARP logo, app icon, wallpapers
 ├── docs/                RICES.md (rice guide), BRAND.md (identity), decisions/ (why), HISTORY.md, images
