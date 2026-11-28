@@ -1,0 +1,6 @@
+* { font-family: "Inter", sans-serif; font-size: 13px; border: none; min-height: 0; }
+window#waybar { background: rgba(10, 16, 41, 0.72); border: 1px solid rgba(215, 180, 106, 0.45); border-radius: 14px; color: #d9dee9; }
+#workspaces button { color: #8a97b3; padding: 0 8px; }
+#workspaces button.active { color: #f2dca0; }
+#clock { color: #eef3f8; font-weight: 600; }
+#cpu, #memory { color: #a6dcbc; padding: 0 10px; }

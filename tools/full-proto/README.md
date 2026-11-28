@@ -1,0 +1,41 @@
+# LARP Full — prototype
+
+The test behind [docs/decisions/0009-larp-full-vm.md](../../docs/decisions/0009-larp-full-vm.md):
+is Hyprland in a VMware virtual machine fluid enough to build LARP Full on it?
+
+## 1. On Windows
+
+1. **VMware Workstation Pro** (free, no license key): Broadcom support portal → My Downloads →
+   VMware Workstation Pro → latest release for Windows. During setup, leave the license key empty.
+2. **Ubuntu Server 26.04 LTS** ISO from ubuntu.com.
+3. Laptop with two GPUs: *Settings → System → Display → Graphics*, add
+   `C:\Program Files (x86)\VMware\VMware Workstation\x64\vmware-vmx.exe` → **High performance**.
+4. New VM (Typical): the ISO, *Linux / Ubuntu 64-bit*, 60 GB disk, then **Customize hardware**:
+   4–8 CPU cores, 8 GB RAM, Display → **Accelerate 3D graphics** on, graphics memory **8 GB**
+   (maximum), monitor *Use host setting*.
+5. VM → Settings → Options → Shared Folders → Always enabled → add the repository folder
+   (e.g. `C:\Users\you\Projets\larp`) under the name **larp**.
+
+## 2. In the VM
+
+Install Ubuntu Server with the defaults (OpenSSH optional), log in, then:
+
+```bash
+sudo apt install -y open-vm-tools
+sudo mkdir -p /mnt/hgfs && sudo vmhgfs-fuse .host:/ /mnt/hgfs -o allow_other
+bash /mnt/hgfs/larp/tools/full-proto/setup.sh
+```
+
+Log out, log in, type `larp-full`. In Hyprland: Super (or Alt) + Enter opens a terminal; run
+`larp-report` and keep the output.
+
+## 3. What to look at
+
+- Renderer: **SVGA3D** (hardware), not `llvmpipe` (software).
+- Fluidity: moving and resizing windows with blur, workspace slides, glmark2 FPS.
+- Resizing the VM window, full screen (`vmware-kvm.exe --preferences` / Ctrl+Alt+Enter).
+- Clipboard both ways, shared folder, suspend / resume time.
+- WSL is installed on the same PC, so VMware runs on the Windows hypervisor (Hyper-V mode); note
+  whether VMware warns about it.
+
+Results go in decision 0009, which then becomes *accepted* or *rejected*.

@@ -6,6 +6,7 @@ What comes next, in order. Each item links to the decision that explains it.
 
 - [ ] **LARP Full prototype** — VMware Workstation Pro + Ubuntu 26.04 + Hyprland on real hardware:
       fluidity, clipboard, shared folder, full screen as an app, suspend / resume.
+      Scripts and steps: `tools/full-proto/`.
       → [0009](docs/decisions/0009-larp-full-vm.md)
 - [ ] **LARP Lite on Ubuntu 26.04** — install in a fresh instance, fix differences, then default.
       → [0011](docs/decisions/0011-ubuntu-26-04.md)
