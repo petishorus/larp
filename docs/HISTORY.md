@@ -64,3 +64,7 @@ disguised as a Windows app. WSL is no longer the point, so the project becomes *
 Aesthetic Rice Playground**, with **LARP Lite** (WSL, today) and **LARP Full** (VM, prototype
 next). → [0001](decisions/0001-purpose-and-name.md), [0009](decisions/0009-larp-full-vm.md),
 [0010](decisions/0010-visible-and-internal-names.md)
+
+A worked visual identity followed the same day: **Jade & Tide** — night tide and jade mist joined
+by a thread of gold — with a new logo, three wallpapers, the banner and default desktop colors, all
+drawn from code. → [0012](decisions/0012-visual-identity.md), [BRAND.md](BRAND.md)

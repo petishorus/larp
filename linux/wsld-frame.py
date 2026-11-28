@@ -35,7 +35,7 @@ BAR, EDGE = 32, 5                      # logical px
 GEOFILE = os.path.expanduser("~/.config/wsl-desktop/window.geometry")
 GLib.set_prgname("wsl-desktop")      # WM_CLASS: WSLg takes the taskbar icon from wsl-desktop.desktop
 
-# Colors of the title bar: from the active rice (rice.toml [window] -> frame.conf), else neutral dark.
+# Colors of the title bar: from the active rice (rice.toml [window] -> frame.conf), else the LARP night blue with gold.
 # Re-read when the file changes ("rice dev" shows color edits live).
 FRAMECONF = os.path.expanduser("~/.config/wsl-desktop/frame.conf")
 
@@ -46,7 +46,7 @@ def mix(c1, c2, t):
 
 
 def build_css():
-    col = {"bar": "#0d1117", "text": "#c9d1d9", "accent": "#58a6ff"}
+    col = {"bar": "#0b1230", "text": "#d9dee9", "accent": "#d7b46a"}  # Jade & Tide (docs/BRAND.md)
     try:
         for line in open(FRAMECONF):
             k, _, v = line.strip().partition("=")
