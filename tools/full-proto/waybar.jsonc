@@ -1,0 +1,12 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 32,
+  "margin": "8 14 0 14",
+  "modules-left": ["hyprland/workspaces"],
+  "modules-center": ["clock"],
+  "modules-right": ["cpu", "memory"],
+  "clock": { "format": "{:%a %d %b  %H:%M}" },
+  "cpu": { "format": "cpu {usage}%" },
+  "memory": { "format": "mem {percentage}%" }
+}
