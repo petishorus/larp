@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  rice — manage the look of WSL Desktop
+#  rice — manage the look of LARP Lite
 #    rice list                 available rices (* = active)
 #    rice info <name>          details: author, packages, downloads, script
 #    rice apply <name> [--from <folder>]  apply a rice (--from: copy it from that folder first)
@@ -45,7 +45,7 @@ find_rice() {
   return 1
 }
 
-# True in a terminal of the WSL Desktop session. WSLg sets DISPLAY=:0 in every terminal
+# True in a terminal of the LARP Lite session. WSLg sets DISPLAY=:0 in every terminal
 # (VS Code, Windows Terminal…), so DISPLAY alone does not tell.
 # The folder to edit: the Windows folder of `rice apply/dev --from`, if any (rice dev copies it in)
 edit_dir() {
@@ -74,7 +74,7 @@ in_desktop() {
   [ -n "${XRDP_SESSION:-}${WSLD_TRANSPORT:-}" ] && [ -n "${DISPLAY:-}" ] && [ "$DISPLAY" != "${WSLD_HOST_DISPLAY:-none}" ]
 }
 need_desktop() {
-  in_desktop || { echo "'rice $1' must run in a terminal INSIDE the WSL Desktop window (not VS Code, not Windows Terminal)."; exit 1; }
+  in_desktop || { echo "'rice $1' must run in a terminal INSIDE the LARP Lite window (not VS Code, not Windows Terminal)."; exit 1; }
 }
 
 # --from <folder>: copy a rice edited elsewhere (a Windows folder…) into your rices. Prints its name.
@@ -295,8 +295,8 @@ open = ["topbar", "dock", "left", "right"]   # windows defined in assets/eww/eww
     echo "Done. Claude Desktop rewrites this file while it runs: if it was open, quit it completely now, run rice connect again, then open it."
     echo "Then:"
     echo "  1. Quit Claude Desktop completely (right-click its icon near the clock > Quit) and open it again."
-    echo "  2. In a new chat, + > Connectors: \"wsl-desktop\" must be listed and enabled."
-    echo "  3. Say for instance: \"Use wsl-desktop: make me a rice <your idea>\". Claude edits your rice,"
+    echo "  2. In a new chat, + > Connectors: \"larp\" must be listed and enabled."
+    echo "  3. Say for instance: \"Use larp: make me a rice <your idea>\". Claude edits your rice,"
     echo "     you keep  rice dev <id>  running in the desktop and tell it what you see."
     echo "  Not listed? Settings > Desktop app > Extensions > Local MCP servers shows its status;"
     echo "  if wsl-desktop is missing there, send its \"Edit config\" file path to the project."

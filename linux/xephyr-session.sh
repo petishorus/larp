@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  WSL Desktop — WSLg transport: the desktop runs inside a Xephyr window shown by
+#  LARP Lite — WSLg transport: the desktop runs inside a Xephyr window shown by
 #  WSLg (Windows' built-in Linux GUI support). Smoother than Remote Desktop.
 #  Usage: wsld-xephyr-session WIDTHxHEIGHT [full]
 #  The window (title bar, move, resize, full screen) is wsld-frame.py; Xephyr is

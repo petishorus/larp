@@ -1,6 +1,6 @@
 # Making a rice
 
-A **rice** is a complete look for WSL Desktop: theme, icons, fonts, wallpapers, bar, terminal,
+A **rice** is a complete look for LARP (today: LARP Lite, the XFCE desktop in WSL): theme, icons, fonts, wallpapers, bar, terminal,
 colors of the window. Anyone can make one, try it in a minute, and share it — no access to this
 repository is needed.
 
@@ -35,21 +35,21 @@ rice new my-rice          # creates ~/.config/wsl-desktop/rices/my-rice from the
    preview: that is normal).
 
 `rice apply`, `rice dev` and `rice shot` act on the desktop: run them in a terminal **inside** the
-WSL Desktop window (`Alt` + `Enter`), not in VS Code or Windows Terminal — they refuse to run there.
+LARP Lite window (`Alt` + `Enter`), not in VS Code or Windows Terminal — they refuse to run there.
 
 **With an AI** — three ways, below: Claude Desktop connected to your rices (`rice connect`), any
 plain chat (`rice ask` / `rice take`), or an assistant opened in the rice folder (Claude Code, VS
-Code connected to the WSL Desktop distro, `rice edit my-rice`): the folder's `CLAUDE.md` and
+Code connected to the LARP Lite distro (`WSL-Desktop`), `rice edit my-rice`): the folder's `CLAUDE.md` and
 `RECIPES.md` explain the format, the rules, the test loop and step-by-step recipes.
 
 ### Claude Desktop working on your rice (recommended: `rice connect`)
 
 ```bash
-rice connect                 # once: adds the WSL Desktop tools to Claude Desktop on Windows
+rice connect                 # once: adds the LARP Lite tools to Claude Desktop on Windows
 ```
 
 Quit Claude Desktop completely and reopen it; in a new chat, `+` › *Connectors* lists
-**wsl-desktop**. Then just ask, e.g. *"Use wsl-desktop: make me a cyberpunk rice with a vertical
+**larp**. Then just ask, e.g. *"Use larp: make me a cyberpunk rice with a vertical
 bar"*. Claude reads the documentation, creates or edits any file of your rice, checks it after each
 change, reads the errors (`rice apply`, eww), sees which themes, icons and fonts are installed,
 checks packages and downloads wallpapers — any model (Sonnet or Opus). Keep `rice dev <id>`
@@ -134,7 +134,7 @@ buttons      = "CHM|"              # C close, H minimize, M maximize, O menu, S 
 path     = "assets/wallpapers"     # an image, or a folder (random rotation)
 interval = 30                      # minutes (0 = no rotation)
 
-[window]                           # the title bar of the WSL Desktop window
+[window]                           # the title bar of the LARP Lite window
 bar    = "#1e1e2e"
 text   = "#cdd6f4"
 accent = "#89b4fa"
@@ -238,7 +238,7 @@ Every file you save is shown at once, without restarting:
 ## Widgets, tiling and components
 
 The look of famous setups (dashboards, big clocks, gauges, custom bars, like on r/unixporn) comes
-from **widgets**. WSL Desktop runs X11, so the tools are the X11 ones:
+from **widgets**. LARP Lite runs X11, so the tools are the X11 ones:
 
 | Component (`requires`) | For |
 |---|---|
@@ -316,7 +316,7 @@ subfolder works too: `rice install https://github.com/you/repo/tree/main/rices/m
 `rice update <id>` fetches the latest version, `rice remove <id>` deletes it.
 
 **Option 2 — the official gallery (reviewed).** Open a *Propose a rice* issue with the link of your
-repository, or a pull request; once accepted, it ships with WSL Desktop and appears in the README
+repository, or a pull request; once accepted, it ships with LARP Lite and appears in the README
 gallery. See [CONTRIBUTING.md](../CONTRIBUTING.md#add-your-rice-to-the-gallery). Everything in it must
 be shareable (credits and licenses).
 

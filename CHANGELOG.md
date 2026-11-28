@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.5.0 — 2026-11-28
+
+**WSL Desktop becomes LARP — Linux Aesthetic Rice Playground**, with two engines: **LARP Lite** (this
+desktop, in WSL) and **LARP Full** (a virtual machine for GPU-based tools, in progress). Why: see
+[docs/decisions/0001](docs/decisions/0001-purpose-and-name.md).
+
+- **The reasons behind the project, written down**: [docs/decisions/](docs/decisions/README.md) — one
+  record per important choice (engine, transport, rice format, sharing, clipboard, widgets, AI
+  workflows, Hyprland in WSL, LARP Full, names, Ubuntu 26.04) with context, alternatives and
+  evidence; [docs/HISTORY.md](docs/HISTORY.md), the story in order; [ROADMAP.md](ROADMAP.md).
+- **Hyprland in WSL investigated**: four probes (`tools/hyprland/`) show why Hyprland and other
+  GPU-based tools cannot run properly in WSL (no GPU buffer sharing, placeholder render device,
+  Wayland features missing in WSLg; containers inherit the same limits) —
+  [0008](docs/decisions/0008-hyprland-on-wsl.md).
+- **New name everywhere people see it**: README, banner (`tools/make-banner.py`), docs, window title
+  and taskbar name **LARP Lite**, shortcuts **LARP Lite** (the old "WSL Desktop" ones are removed),
+  installer and `rice` messages. The Claude Desktop connector is now **larp**: run `rice connect`
+  again (it replaces the old `wsl-desktop` entry). Internal names are kept so nothing breaks
+  (`WSL-Desktop` distro, `wsl-desktop` folders, `rice`) — [0010](docs/decisions/0010-visible-and-internal-names.md).
+- CONTRIBUTING: a design change comes with a decision record.
+
 ## 1.4.0 — 2026-11-25
 
 Rich rices made easy — for everyone, with any AI (free accounts included).

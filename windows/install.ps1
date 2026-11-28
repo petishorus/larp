@@ -1,7 +1,7 @@
 ﻿<#
 =============================================================================
-  WSL Desktop — windows/install.ps1
-  Installs OR updates WSL Desktop. Safe to re-run: what already exists
+  LARP Lite — windows/install.ps1
+  Installs OR updates LARP Lite. Safe to re-run: what already exists
   is detected and kept (distro, active rice, window size, saved login);
   only the project files and settings are re-applied.
 
@@ -51,7 +51,7 @@ function To-WslPath([string]$p) {
   return (WslRun $Distro @("/usr/bin/wslpath", "-a", ($p -replace '\\', '/'))).Trim()
 }
 
-Write-Host "WSL Desktop $Version" -ForegroundColor Cyan
+Write-Host "LARP Lite $Version" -ForegroundColor Cyan
 $prev = $null
 if (Test-Path $CfgFile) { $prev = Get-Content $CfgFile -Raw | ConvertFrom-Json; Info "Existing installation found: updating." }
 
@@ -125,7 +125,7 @@ $running = (& wsl.exe -l --running -q) -replace "`0", "" | ForEach-Object { $_.T
 foreach ($other in $running) {
   $enabled = ((WslRun $other @("/bin/sh", "-c", "systemctl is-enabled xrdp 2>/dev/null") "root") -join "").Trim()
   if ($enabled -eq "enabled") {
-    Warn "Distro '$other' also runs a Remote Desktop server (xrdp): it will block WSL Desktop."
+    Warn "Distro '$other' also runs a Remote Desktop server (xrdp): it will block LARP Lite."
     $ans = Read-Host "Disable xrdp in '$other' and stop that distro now? Nothing else is changed (y/N)"
     if ($ans -match '^(o|oui|y|yes)$') {
       WslRun $other @("/usr/bin/systemctl", "disable", "--now", "xrdp") "root" *> $null
@@ -205,10 +205,10 @@ elseif ($Transport -eq "wslg" -and $scale -gt 1 -and -not $sharpOn -and -not ($p
 if ($wantSharp -ne $null -and $wantSharp -ne $sharpOn) {
   $c = if (Test-Path $wslgCfg) { Get-Content $wslgCfg -Raw } else { "" }
   # remove our block and any loose copy of the same settings
-  $c = [regex]::Replace($c, '(?s)# WSL Desktop \(begin\).*?# WSL Desktop \(end\)\r?\n?', '')
+  $c = [regex]::Replace($c, '(?s)# (WSL Desktop|LARP) \(begin\).*?# (WSL Desktop|LARP) \(end\)\r?\n?', '')
   $c = [regex]::Replace($c, '(?mi)^\s*WESTON_RDP_(HI_DPI_SCALING|FRACTIONAL_HI_DPI_SCALING|DEBUG_DESKTOP_SCALING_FACTOR)\s*=.*\r?\n?', '')
   if ($wantSharp) {
-    $block = "# WSL Desktop (begin)`r`nWESTON_RDP_HI_DPI_SCALING=false`r`nWESTON_RDP_FRACTIONAL_HI_DPI_SCALING=false`r`nWESTON_RDP_DEBUG_DESKTOP_SCALING_FACTOR=100`r`n# WSL Desktop (end)`r`n"
+    $block = "# LARP (begin)`r`nWESTON_RDP_HI_DPI_SCALING=false`r`nWESTON_RDP_FRACTIONAL_HI_DPI_SCALING=false`r`nWESTON_RDP_DEBUG_DESKTOP_SCALING_FACTOR=100`r`n# LARP (end)`r`n"
     if ($c -match '(?m)^\[system-distro-env\]') { $c = $c -replace '(?m)^\[system-distro-env\]\r?\n', "[system-distro-env]`r`n$block" }
     else { $c = $c.TrimEnd() + "`r`n[system-distro-env]`r`n$block" }
   }
@@ -240,11 +240,14 @@ function New-Shortcut([string]$path, [string]$extra, [string]$desc) {
   $lnk.Description      = $desc
   $lnk.Save()
 }
-foreach ($d in @($desk, $start)) { New-Shortcut (Join-Path $d "WSL Desktop.lnk") "" "Linux desktop (WSL)" }
-New-Shortcut (Join-Path $start "WSL Desktop (Full screen).lnk") "-Fullscreen" "Linux desktop (WSL), full screen"
-New-Shortcut (Join-Path $start "WSL Desktop (Window).lnk")      "-Windowed"   "Linux desktop (WSL), in a window"
-New-Shortcut (Join-Path $start "WSL Desktop (Remote Desktop).lnk") "-Transport rdp" "Linux desktop (WSL) through Remote Desktop (fallback)"
-Remove-Item (Join-Path $start "WSL Desktop (WSLg, experimental).lnk") -ErrorAction SilentlyContinue
+foreach ($d in @($desk, $start)) { New-Shortcut (Join-Path $d "LARP Lite.lnk") "" "LARP Lite — Linux rice playground (WSL)" }
+New-Shortcut (Join-Path $start "LARP Lite (Full screen).lnk") "-Fullscreen" "Linux desktop (WSL), full screen"
+New-Shortcut (Join-Path $start "LARP Lite (Window).lnk")      "-Windowed"   "Linux desktop (WSL), in a window"
+New-Shortcut (Join-Path $start "LARP Lite (Remote Desktop).lnk") "-Transport rdp" "Linux desktop (WSL) through Remote Desktop (fallback)"
+# Shortcuts of the former name (WSL Desktop, before 1.5)
+foreach ($n in @("WSL Desktop.lnk", "WSL Desktop (Full screen).lnk", "WSL Desktop (Window).lnk", "WSL Desktop (Remote Desktop).lnk", "WSL Desktop (WSLg, experimental).lnk")) {
+  foreach ($d in @($desk, $start)) { Remove-Item (Join-Path $d $n) -ErrorAction SilentlyContinue }
+}
 & "$env:windir\System32\ie4uinit.exe" -show 2>$null   # refresh Windows' icon cache
 
 # --- 8. Saved login for the Remote Desktop fallback (only if missing) -----------------------------------------------
@@ -258,6 +261,6 @@ if ($cred -match [regex]::Escape($LinuxUser)) {
   & cmdkey.exe /generic:TERMSRV/localhost /user:$LinuxUser /pass
 }
 
-Say "Done! WSL Desktop $Version is ready: open 'WSL Desktop' (desktop or Start menu)."
+Say "Done! LARP Lite $Version is ready: open 'LARP Lite' (desktop or Start menu)."
 Write-Host "    Look: rice list / rice apply <name> / rice reset (in a Linux terminal)"
 Write-Host "    Update: .\windows\update.ps1"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WSL Desktop — ricekit: reads, checks, installs and presents rices (format v2).
+"""LARP Lite — ricekit: reads, checks, installs and presents rices (format v2).
 
 Used by the `rice` command and by the CI. Standard library only (Python 3.11+).
 
@@ -472,7 +472,7 @@ def env(rdir):
 
 
 def write(rdir, state, xfdir):
-    """frame.conf (title bar colors of the WSL Desktop window) and the terminal settings."""
+    """frame.conf (title bar colors of the LARP Lite window) and the terminal settings."""
     d = load(rdir)
     w = d.get("window", {})
     if w:
@@ -746,7 +746,7 @@ def export(rdir, dst):
     gi = os.path.join(dst, ".gitignore")
     if not os.path.exists(gi):
         with open(gi, "w") as f:
-            f.write("# WSL Desktop rice\n.source\n.from\n*.part\n*~\n")
+            f.write("# LARP rice\n.source\n.from\n*.part\n*~\n")
     repo = github_of(dst)
     src = repo or "<your-github-name>/<this-repo>"
     readme = os.path.join(dst, "README.md")
@@ -754,8 +754,8 @@ def export(rdir, dst):
         name = d.get("name", rid)
         with open(readme, "w", encoding="utf-8") as f:
             f.write(f"# {name}\n\n{d.get('description', '')}\n\n![{name}](preview.jpg)\n\n"
-                    f"A rice for [WSL Desktop](https://github.com/petishorus/wsl-desktop-larp), by {d.get('author', '?')}.\n\n"
-                    f"## Install\n\nIn a terminal inside WSL Desktop:\n\n```bash\nrice install {src}\nrice apply {rid}\n```\n\n"
+                    f"A rice for [LARP](https://github.com/petishorus/wsl-desktop-larp), by {d.get('author', '?')}.\n\n"
+                    f"## Install\n\nIn a terminal inside LARP Lite:\n\n```bash\nrice install {src}\nrice apply {rid}\n```\n\n"
                     f"Update later with `rice update {rid}`. Private repository: you need access to it, and to be "
                     f"signed in to GitHub in Git for Windows.\n")
     print(f"Exported '{rid}' to {dst}")
@@ -773,7 +773,7 @@ def shot(rdir):
     in_desktop = (os.environ.get("XRDP_SESSION") or os.environ.get("WSLD_TRANSPORT")) and disp \
         and disp != os.environ.get("WSLD_HOST_DISPLAY")
     if not in_desktop:
-        die("Run it from a terminal INSIDE the WSL Desktop window (not VS Code, not Windows Terminal).")
+        die("Run it from a terminal INSIDE the LARP Lite window (not VS Code, not Windows Terminal).")
     tmp = tempfile.mktemp(suffix=".png")
     # Hide the windows (this terminal too) so the preview shows the desktop of the rice
     hidden = bool(shutil.which("wmctrl")) and subprocess.run(["wmctrl", "-k", "on"]).returncode == 0
@@ -849,7 +849,7 @@ FILE_RE = re.compile(_M + r"FILE\s*:\s*`?(.+?)`?\s*(?:\\?=){2,}[\s*_`]*$", re.I)
 DEL_RE = re.compile(_M + r"DELETE\s*:\s*`?(.+?)`?\s*(?:\\?=){2,}[\s*_`]*$", re.I)
 END_RE = re.compile(_M + r"END\s+FILE\s*(?:\\?=){2,}[\s*_`]*$", re.I)
 
-ASK_RULES = """You are helping me make a rice (a complete look) for WSL Desktop: an XFCE desktop (X11) in WSL
+ASK_RULES = """You are helping me make a rice (a complete look) for LARP Lite: an XFCE desktop (X11) in WSL
 (Ubuntu), with eww 0.6 widgets, picom, GTK themes, and optional rofi, dunst, conky, polybar, i3, bspwm.
 You have NO access to my computer: everything you need is in this message (rules, full documentation,
 facts about my system, recent logs, every file of my rice). You cannot see my screen: ask me to
@@ -1206,7 +1206,7 @@ def get(rdir, url, dest):
 
 
 def connect(distro, user, script, *configs):
-    """Add the WSL Desktop MCP server to Claude Desktop's config files (other servers kept)."""
+    """Add the LARP MCP server to Claude Desktop's config files (other servers kept)."""
     entry = {"command": "wsl.exe", "args": ["-d", distro, "-u", user, "--", "python3", script]}
     done = []
     for cfg in configs:
@@ -1221,7 +1221,9 @@ def connect(distro, user, script, *configs):
                 print(f"   ! {cfg}: not valid JSON, left untouched — fix it or delete it, then run rice connect again")
                 continue
             shutil.copy2(cfg, cfg + ".bak")
-        data.setdefault("mcpServers", {})["wsl-desktop"] = entry
+        servers = data.setdefault("mcpServers", {})
+        servers.pop("wsl-desktop", None)          # name before 1.5
+        servers["larp"] = entry
         with open(cfg, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
         done.append(cfg)
@@ -1261,7 +1263,7 @@ def main(a):
         return get(a[1], a[2], a[3])
     if cmd == "sha":
         import hashlib as _h
-        req = urllib.request.Request(a[1], headers={"User-Agent": "wsl-desktop"})
+        req = urllib.request.Request(a[1], headers={"User-Agent": "larp"})
         h = _h.sha256()
         with urllib.request.urlopen(req, timeout=60) as r:
             for chunk in iter(lambda: r.read(1 << 16), b""):

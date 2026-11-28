@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash disable=SC2034
 # =============================================================================
-#  "hacker" rice: a complete WSL Desktop rice example
+#  "hacker" rice: a complete LARP Lite rice example
 #  Tokyonight Green/Black theme, green Papirus, JetBrainsMono Nerd Font, Kali-style
 #  bar (root, recon/exploit/dev/misc workspaces, CPU/RAM/IP), Plank dock,
 #  neon glow (picom), restyled menus, neon terminal + Kali prompt + fastfetch,

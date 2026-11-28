@@ -87,7 +87,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   python3 - "$T/mcp.out" <<'PY'
 import json, sys
 r = {m["id"]: m["result"] for m in map(json.loads, open(sys.argv[1]))}
-assert r[1]["serverInfo"]["name"] == "wsl-desktop" and len(r[2]["tools"]) >= 10
+assert r[1]["serverInfo"]["name"] == "larp" and len(r[2]["tools"]) >= 10
 assert not r[3]["isError"] and r[4]["isError"] and not r[5]["isError"]
 PY
   test ! -e "$R/kitdemo/notes.txt"

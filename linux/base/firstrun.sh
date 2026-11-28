@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WSL Desktop: settings applied the first time the desktop opens (needs the live session):
+# LARP Lite: settings applied the first time the desktop opens (needs the live session):
 # wallpaper (~/.config/wsl-desktop/wallpaper.conf), Plank dock, Alt shortcuts.
 "$HOME/.local/share/wsl-desktop/linux/base/wallpaper.sh"
 

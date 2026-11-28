@@ -1,0 +1,25 @@
+# Decision records
+
+Why LARP is built the way it is. Each record keeps the **context**, the **decision**, the
+**alternatives** that were considered and why they lost, and the **consequences** — so a choice can
+be justified, questioned, or revisited with the facts that led to it.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-purpose-and-name.md) | Purpose of the project and its name: LARP — Linux Aesthetic Rice Playground | accepted |
+| [0002](0002-lite-engine-wsl-xephyr-x11.md) | LARP Lite: XFCE on X11, in a dedicated WSL instance, shown by WSLg through Xephyr | accepted |
+| [0003](0003-rice-format.md) | Rice format v2: `rice.toml` first, `apply.sh` for the rest, checked by `rice check` | accepted |
+| [0004](0004-sharing-rices.md) | Each rice lives in its own GitHub repository (private allowed) | accepted |
+| [0005](0005-clipboard.md) | Clipboard: read Windows directly, watch its change counter | accepted |
+| [0006](0006-eww-kit-and-lint.md) | Widgets: a tested eww kit to assemble, and an eww lint in `rice check` | accepted |
+| [0007](0007-working-with-ai.md) | Making rices with any AI: `rice connect` (MCP), `rice ask`/`take`, rice `CLAUDE.md` | accepted |
+| [0008](0008-hyprland-on-wsl.md) | Hyprland and GPU-based tools cannot run properly in WSL (investigation) | accepted |
+| [0009](0009-larp-full-vm.md) | LARP Full: a VMware virtual machine made to feel like a Windows app | proposed — prototype pending |
+| [0010](0010-visible-and-internal-names.md) | Rename what users see, keep internal names (`wsl-desktop` paths, `rice`) | accepted |
+| [0011](0011-ubuntu-26-04.md) | Move LARP Lite to Ubuntu 26.04 LTS | proposed |
+
+The story in order is in [docs/HISTORY.md](../HISTORY.md); what comes next in
+[ROADMAP.md](../../ROADMAP.md).
+
+New record: copy the structure of an existing one, next number, add it to the table. A record is
+not rewritten when a decision changes: a new record supersedes it, and the old one says so.
