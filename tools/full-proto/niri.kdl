@@ -1,0 +1,40 @@
+// LARP Full prototype — niri test config (Jade & Tide), to compare with Hyprland.
+input {
+    keyboard { xkb { layout "fr"; } }
+}
+
+layout {
+    gaps 14
+    focus-ring {
+        width 2
+        active-gradient from="#d7b46a" to="#5dbba6" angle=45
+        inactive-color "#1a2350"
+    }
+    border { off; }
+    shadow { on; }
+}
+
+prefer-no-csd
+
+spawn-at-startup "swaybg" "-i" "/home/USER/Pictures/larp.jpg" "-m" "fill"
+spawn-at-startup "waybar"
+
+window-rule {
+    geometry-corner-radius 14
+    clip-to-geometry true
+}
+
+binds {
+    Mod+Return { spawn "kitty"; }
+    Alt+Return { spawn "kitty"; }
+    Mod+D { spawn "wofi" "--show" "drun"; }
+    Alt+D { spawn "wofi" "--show" "drun"; }
+    Mod+Q { close-window; }
+    Alt+Q { close-window; }
+    Mod+Left { focus-column-left; }
+    Mod+Right { focus-column-right; }
+    Mod+Up { focus-workspace-up; }
+    Mod+Down { focus-workspace-down; }
+    Mod+F { maximize-column; }
+    Mod+M { quit skip-confirmation=true; }
+}
