@@ -754,7 +754,7 @@ def export(rdir, dst):
         name = d.get("name", rid)
         with open(readme, "w", encoding="utf-8") as f:
             f.write(f"# {name}\n\n{d.get('description', '')}\n\n![{name}](preview.jpg)\n\n"
-                    f"A rice for [LARP](https://github.com/petishorus/wsl-desktop-larp), by {d.get('author', '?')}.\n\n"
+                    f"A rice for [LARP](https://github.com/petishorus/larp), by {d.get('author', '?')}.\n\n"
                     f"## Install\n\nIn a terminal inside LARP Lite:\n\n```bash\nrice install {src}\nrice apply {rid}\n```\n\n"
                     f"Update later with `rice update {rid}`. Private repository: you need access to it, and to be "
                     f"signed in to GitHub in Git for Windows.\n")

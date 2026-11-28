@@ -39,8 +39,11 @@ ImageDraw.Draw(glow).ellipse((60, 70, 760, 330), fill=(140, 90, 255, 70))
 img.paste(glow.filter(ImageFilter.GaussianBlur(70)), (0, 0), glow.filter(ImageFilter.GaussianBlur(70)))
 d = ImageDraw.Draw(img, "RGBA")
 
-# title + subtitle
-d.text((100, 108), "LARP", font=font("Black", 150), fill=(255, 255, 255))
+# logo + title + subtitle
+logo = Image.open("assets/larp.png").convert("RGBA").resize((150, 150), Image.LANCZOS)
+img.paste(logo, (104, 118), logo)
+d = ImageDraw.Draw(img, "RGBA")
+d.text((282, 108), "LARP", font=font("Black", 150), fill=(255, 255, 255))
 d.text((106, 282), "Linux Aesthetic Rice Playground", font=font("SemiBold", 38), fill=(222, 214, 255))
 d.text((106, 338), "A Linux desktop one click away from Windows, made to be riced.",
        font=font("Regular", 25), fill=(196, 190, 230))

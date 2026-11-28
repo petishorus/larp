@@ -19,6 +19,11 @@ desktop, in WSL) and **LARP Full** (a virtual machine for GPU-based tools, in pr
   installer and `rice` messages. The Claude Desktop connector is now **larp**: run `rice connect`
   again (it replaces the old `wsl-desktop` entry). Internal names are kept so nothing breaks
   (`WSL-Desktop` distro, `wsl-desktop` folders, `rice`) — [0010](docs/decisions/0010-visible-and-internal-names.md).
+- **Visual identity**: the LARP logo — a white "L" whose foot is a pink terminal cursor, with a
+  prompt `>`, on the navy → violet → crimson gradient — as the app icon (shortcuts, window, taskbar),
+  in the banner and the README (`tools/make-icon.py`, `tools/make-banner.py`).
+- **Repository renamed `petishorus/larp`** (GitHub redirects old links and clones; `update.ps1` also
+  points existing clones at the new name).
 - CONTRIBUTING: a design change comes with a decision record.
 
 ## 1.4.0 — 2026-11-25
