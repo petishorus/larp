@@ -1,5 +1,5 @@
 ﻿<#
-  WSL Desktop — windows/update.ps1
+  LARP Lite — windows/update.ps1
   Gets the latest version of the repository (git pull), then re-runs the installer,
   which keeps everything (active rice, window, saved login).
   Usage : powershell -ExecutionPolicy Bypass -File .\windows\update.ps1 [-Quick] [same options as install.ps1]

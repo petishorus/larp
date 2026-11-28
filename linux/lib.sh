@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  WSL Desktop — linux/lib.sh
+#  LARP Lite — linux/lib.sh
 #  Helpers shared by the installer, the default look and the rices.
 #  A rice does:  source "$WSLD_ROOT/linux/lib.sh"; rice_begin <nom>; ...; rice_end
 # =============================================================================
@@ -144,7 +144,7 @@ shell_rc() { cat > "$STATE/shell.sh"; managed "$STATE/shell.sh"; }
 
 # --- Default look: clean macOS-like desktop ------------------------------------------------
 # Slim top bar (menu, clock), centered dock, window buttons on the left,
-# rounded corners and soft shadows, dark WhiteSur theme, WSL Desktop wallpaper.
+# rounded corners and soft shadows, dark WhiteSur theme, LARP Lite wallpaper.
 base_gtk_theme() {
   local t
   t=$(ls "$HOME/.themes" 2>/dev/null | grep -E '^WhiteSur-Dark$' | head -1)
@@ -302,7 +302,7 @@ rice_begin() {
 }
 
 rice_end() {
-  say "Rice '$(cat "$STATE/current")' applied. Reopen the desktop with the WSL Desktop icon."
+  say "Rice '$(cat "$STATE/current")' applied. Reopen the desktop with the LARP Lite icon."
   if in_session; then
     echo "Closing the desktop in 5 seconds… it will reopen by itself."
     touch "$STATE/reopen"   # read by the Windows launcher, which reopens the desktop

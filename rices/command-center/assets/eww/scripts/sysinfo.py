@@ -9,5 +9,5 @@ print(json.dumps({
     "cpu": f"{cpu} ({os.cpu_count()})",
     "host": f"{os.environ.get('USER', '?')}@{platform.node()}",
     "shell": os.path.basename(os.environ.get("SHELL", "sh")),
-    "desktop": "XFCE · WSL Desktop · eww",
+    "desktop": "XFCE · LARP Lite · eww",
 }))

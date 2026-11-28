@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WSL Desktop: shows the wallpaper of ~/.config/wsl-desktop/wallpaper.conf (live session needed).
+# LARP Lite: shows the wallpaper of ~/.config/wsl-desktop/wallpaper.conf (live session needed).
 # WP = image or folder (random rotation every CYCLE minutes when CYCLE > 0).
 STATE="$HOME/.config/wsl-desktop"
 WP=""; CYCLE=0

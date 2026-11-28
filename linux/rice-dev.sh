@@ -18,7 +18,7 @@ STATE="$HOME/.config/wsl-desktop"
 EWW="$HOME/.local/bin/eww"
 # Inside the desktop only: WSLg sets DISPLAY=:0 in every terminal (VS Code too), the desktop is elsewhere
 if [ -z "${XRDP_SESSION:-}${WSLD_TRANSPORT:-}" ] || [ -z "${DISPLAY:-}" ] || [ "${DISPLAY:-}" = "${WSLD_HOST_DISPLAY:-none}" ]; then
-  echo "rice dev must run in a terminal INSIDE the WSL Desktop window (not VS Code, not Windows Terminal)."; exit 1
+  echo "rice dev must run in a terminal INSIDE the LARP Lite window (not VS Code, not Windows Terminal)."; exit 1
 fi
 command -v inotifywait >/dev/null || { echo "Missing inotify-tools: sudo apt install inotify-tools"; exit 1; }
 [ -f "$D/rice.toml" ] || { echo "Live mode needs a rice.toml (format v2)."; exit 1; }

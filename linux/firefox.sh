@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WSL Desktop — optional: Firefox inside the desktop (Mozilla's own .deb packages).
+# LARP Lite — optional: Firefox inside the desktop (Mozilla's own .deb packages).
 # Ubuntu's "firefox" package is a snap, which works badly in WSL: this uses Mozilla's
 # apt repository instead and pins it above Ubuntu's snap wrapper.
 # Run: wsld-firefox        (or install.ps1 -Firefox). Remove: wsld-firefox --remove

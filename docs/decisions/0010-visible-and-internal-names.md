@@ -1,0 +1,24 @@
+# 0010 — Rename what users see, keep internal names
+
+**Status:** accepted (1.5.0, 2026-11-28)
+
+## Context
+
+The project became LARP ([0001](0001-purpose-and-name.md)). Existing installs use the distro
+`WSL-Desktop`, the folders `~/.local/share/wsl-desktop` and `~/.config/wsl-desktop`, helper names
+`wsld-*`, and the `rice` command; rices installed by others rely on these paths.
+
+## Decision
+
+- **Renamed (what people see)**: README and docs, window title and taskbar name **LARP Lite**,
+  Windows shortcuts **LARP Lite** (the installer removes the old "WSL Desktop" ones), installer and
+  `rice` messages, the Claude Desktop connector **larp** (`rice connect` replaces the old
+  `wsl-desktop` entry).
+- **Kept (internal)**: the distro name `WSL-Desktop`, the `wsl-desktop` folders, `wsld-*` helpers,
+  the `rice` command and the rice format. Changing them would break every install and every shared
+  rice for no visible gain.
+
+## Consequences
+
+- Updating is just `update.ps1`; nothing to migrate by hand.
+- The internal names are documented here so the mismatch is understood, not "fixed" by accident.

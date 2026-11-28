@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  WSL Desktop — linux/install.sh
+#  LARP Lite — linux/install.sh
 #  Installs the base: XFCE desktop + Remote Desktop server (xrdp, port 3390),
 #  the "rice" command, then applies the default look (or the requested rice).
 #
@@ -113,7 +113,7 @@ say "rice command"
 chmod +x "$WSLD_ROOT/linux/rice" "$WSLD_ROOT"/rices/*/apply.sh 2>/dev/null
 ln -sf "$WSLD_ROOT/linux/rice" "$BIN/rice"
 chmod +x "$WSLD_ROOT/linux/xephyr-session.sh"; ln -sf "$WSLD_ROOT/linux/xephyr-session.sh" "$BIN/wsld-xephyr-session"
-# Remove blocks from older versions, then add the WSL Desktop block
+# Remove blocks from older versions, then add the LARP Lite block
 sed -i '/# --- ajouts setup-omarchy-wsl ---/,+4d; /# --- rice-hacker ---/,/# --- fin rice-hacker ---/d; /# --- wsl-cyber-desktop ---/,/# --- fin wsl-cyber-desktop ---/d; /# --- wsl-desktop ---/,/# --- fin wsl-desktop ---/d' "$HOME/.bashrc"
 cat >> "$HOME/.bashrc" <<'EOF'
 # --- wsl-desktop ---
@@ -168,7 +168,7 @@ rm -f "$HOME/.local/share/applications/Xephyr.desktop"
 cat > "$HOME/.local/share/applications/wsl-desktop.desktop" <<DESK
 [Desktop Entry]
 Type=Application
-Name=WSL Desktop
+Name=LARP Lite
 Exec=$HOME/.local/bin/wsld-xephyr-session
 Icon=$HOME/.local/share/icons/hicolor/256x256/apps/wsl-desktop.png
 StartupWMClass=wsl-desktop
@@ -179,7 +179,7 @@ DESK
 X=/etc/xrdp/xrdp.ini
 sudo sed -i "s/^port=3389$/port=$RDP_PORT/" "$X"
 if grep -q '^autorun=' "$X"; then sudo sed -i 's/^autorun=.*/autorun=Xorg/' "$X"; else sudo sed -i '/^\[Globals\]/a autorun=Xorg' "$X"; fi
-sudo sed -i 's/^ls_title=.*/ls_title=WSL Desktop/; s/^ls_top_window_bg_color=.*/ls_top_window_bg_color=1e1e2e/; s/^ls_bg_color=.*/ls_bg_color=2a2a3a/' "$X"
+sudo sed -i 's/^ls_title=.*/ls_title=LARP Lite/; s/^ls_top_window_bg_color=.*/ls_top_window_bg_color=1e1e2e/; s/^ls_bg_color=.*/ls_bg_color=2a2a3a/' "$X"
 sudo mkdir -p /etc/polkit-1/rules.d
 printf '%s\n' 'polkit.addRule(function(action, subject) {' \
   '  if (action.id.indexOf("org.freedesktop.color-manager.") == 0) { return polkit.Result.YES; }' '});' \
@@ -197,4 +197,4 @@ if [ "$QUICK" -eq 0 ]; then
 fi
 [ "$FIREFOX" = 1 ] && { "$WSLD_ROOT/linux/firefox.sh" || echo "[!] Firefox could not be installed (see above)."; }
 printf '%s\n%s\n' "$NEW" "$(date -Iseconds)" > "$STATE/installed"
-say "WSL Desktop $NEW ready (rice: $(cat "$STATE/current")). Look: rice list / rice apply <name> / rice reset"
+say "LARP Lite $NEW ready (rice: $(cat "$STATE/current")). Look: rice list / rice apply <name> / rice reset"
