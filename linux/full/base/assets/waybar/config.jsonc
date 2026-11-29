@@ -1,19 +1,25 @@
 {
-  // Jade & Tide bar. Buttons: LARP menu, terminal, files, web, then workspaces; clock; system,
-  // full screen, power. Icons: Symbols Nerd Font (ttf-nerd-fonts-symbols).
+  // Jade & Tide bar. Buttons: LARP menu, terminal, files, web, arrange the windows, then the
+  // workspaces (one dot each); clock; hidden windows, system, full screen, power.
+  // Icons: Symbols Nerd Font (ttf-nerd-fonts-symbols).
   "layer": "top",
   "position": "top",
   "height": 34,
   "margin": "8 14 0 14",
   "spacing": 2,
-  "modules-left": ["custom/larp", "custom/terminal", "custom/files", "custom/web", "hyprland/workspaces"],
+  "modules-left": ["custom/larp", "custom/terminal", "custom/files", "custom/web", "custom/arrange", "hyprland/workspaces"],
   "modules-center": ["clock"],
   "modules-right": ["custom/hidden", "cpu", "memory", "custom/fullscreen", "custom/power"],
   "custom/larp":       { "format": "", "tooltip-format": "LARP menu (Super+Escape)", "on-click": "~/.local/bin/larp-menu" },
   "custom/terminal":   { "format": "", "tooltip-format": "Terminal (Super+Enter)", "on-click": "~/.local/bin/larp-run terminal" },
   "custom/files":      { "format": "", "tooltip-format": "Files", "on-click": "~/.local/bin/larp-run files" },
   "custom/web":        { "format": "", "tooltip-format": "Web browser", "on-click": "~/.local/bin/larp-run browser" },
-  "hyprland/workspaces": { "format": "{id}" },
+  "custom/arrange":    { "format": "󰕰", "tooltip-format": "Arrange the windows side by side (Super+G)\nRight click: free or tiled windows (Super+T)",
+                         "on-click": "~/.local/bin/larp-windows arrange", "on-click-right": "~/.local/bin/larp-windows mode toggle" },
+  // Workspaces (virtual desktops): one dot each, the current one filled. Super+1…9 to change.
+  "hyprland/workspaces": { "format": "{icon}", "format-icons": { "active": "●", "default": "○" },
+                           "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
+                           "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'" },
   "clock": { "format": "{:%a %d %b  %H:%M}", "tooltip-format": "{:%A %d %B %Y}" },
   "cpu": { "format": "cpu {usage}%", "interval": 5 },
   "memory": { "format": "mem {percentage}%", "interval": 5 },

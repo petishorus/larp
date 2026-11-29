@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  LARP Full — larp-menu: the LARP menu (Super+Escape, or the LARP button of the bar)
-#    larp-menu            apps, change the look, settings, full screen, restart, shut down
+#    larp-menu            a start menu: apps, windows, change the look, settings, full screen, power
 #    larp-menu power      only restart / shut down
 #    larp-menu rices      only the list of rices
 #    larp-menu keys       the keyboard shortcuts
@@ -11,44 +11,67 @@
 set -u
 BIN="$HOME/.local/bin"
 # A second click on the button (or Super+Escape again) closes the menu
-if pgrep -x wofi >/dev/null; then pkill -x wofi; exit 0; fi
+if pgrep -x rofi >/dev/null || pgrep -x wofi >/dev/null; then pkill -x rofi; pkill -x wofi; exit 0; fi
 SETTINGS="$HOME/.config/wsl-desktop/full/settings.lua"
+THEME="$HOME/.local/share/wsl-desktop/linux/full/menu.rasi"
+RICE_THEME="$HOME/.config/rofi/larp-menu.rasi"          # a rice's own (assets/rofi/larp-menu.rasi)
+[ -f "$RICE_THEME" ] && THEME="$RICE_THEME"
 
-pick() { # pick <prompt> <lines…>: the chosen line (empty if cancelled)
-  local prompt="$1"; shift
-  printf '%s\n' "$@" | wofi --dmenu --insensitive --prompt "$prompt" --width 420 --lines $(( $# + 1 )) 2>/dev/null
+# grid <prompt> <columns> <lines> <label|icon>…: a grid of icons, prints the chosen label
+grid() {
+  local prompt="$1" cols="$2" lines="$3" e; shift 3
+  if command -v rofi >/dev/null; then
+    for e in "$@"; do printf '%s\0icon\x1f%s\n' "${e%%|*}" "${e#*|}"; done |
+      rofi -dmenu -i -show-icons -p "$prompt" -theme "$THEME" \
+           -theme-str "listview { columns: $cols; lines: $lines; }" 2>/dev/null
+  else
+    for e in "$@"; do printf '%s\n' "${e%%|*}"; done | wofi --dmenu --insensitive --prompt "$prompt" 2>/dev/null
+  fi
+}
+# list <prompt> <width>: one line of stdin, as a plain list
+list() {
+  if command -v rofi >/dev/null; then
+    rofi -dmenu -i -p "$1" -theme "$THEME" -theme-str "window { width: $2px; } listview { columns: 1; lines: 12; }
+      element { orientation: horizontal; padding: 7px 10px; } element-text { horizontal-align: 0; }" 2>/dev/null
+  else wofi --dmenu --insensitive --prompt "$1" --width "$2" 2>/dev/null; fi
 }
 
 in_terminal() { # a command in a terminal that stays open (to read what it did)
-  kitty --title "LARP" sh -c "$1; echo; echo 'Press Enter to close.'; read -r _" >/dev/null 2>&1 &
+  local cmd="$1; echo; echo 'Press Enter to close.'; read -r _"
+  if command -v ghostty >/dev/null; then ghostty --title=LARP -e sh -c "$cmd" >/dev/null 2>&1 &
+  else kitty --title "LARP" sh -c "$cmd" >/dev/null 2>&1 & fi
 }
 
 keys() {
-  pick "Keyboard shortcuts (Alt works for Enter, D, F11)" \
-    "Super+Enter        terminal" \
-    "Super+D            apps" \
-    "Super+Escape       LARP menu" \
-    "Super+Q            close the window" \
-    "Super+H            hide the window     Super+Shift+H   bring a hidden window back" \
-    "Super+T            free (floating) or tiled windows" \
-    "Super+C            clipboard history" \
-    "Print              screenshot of a zone (Shift+Print: whole screen) into Pictures" \
-    "Super+V            this window free or tiled" \
-    "Super+F11          full screen of LARP Full on/off" \
-    "Super+arrows       move the focus" \
-    "Super+1…9          workspace 1…9" \
-    "Super+Shift+1…9    send the window to workspace 1…9" \
-    "Super+left mouse   move a window      Super+right mouse   resize it" \
-    "Window edges       drag them to resize" \
-    "Ctrl+C / Ctrl+V    copy / paste in the terminal (shared with Windows)" \
-    "Super+M            leave Hyprland (it starts again)" >/dev/null
+  printf '%s\n' \
+    "Super+Enter          terminal" \
+    "Super+D              apps" \
+    "Super+Escape         this menu" \
+    "Title bar            drag: move · double-click: maximize · buttons: hide, maximize, close" \
+    "Window edges         drag them to resize" \
+    "Super+Left / Right   window on the left / right half of the screen" \
+    "Super+Up             maximize (again: back)" \
+    "Super+Down           back to its size, else hide it" \
+    "Super+G              arrange the windows side by side / in a grid" \
+    "Super+Q              close the window" \
+    "Super+H              hide the window · Super+Shift+H: bring one back" \
+    "Super+T              free (floating) or tiled windows" \
+    "Super+V              this window free or tiled" \
+    "Super+Tab            next window" \
+    "Super+C              clipboard history" \
+    "Print                screenshot of a zone (Shift+Print: whole screen) into Pictures" \
+    "Super+F11            full screen of LARP Full on/off" \
+    "Super+1…9            workspace 1…9 · Super+Shift+1…9: send the window there" \
+    "Super+mouse          left: move a window · right: resize it" \
+    "Ctrl+C / Ctrl+V      copy / paste in the terminal (shared with Windows)" \
+    "Super+M              leave Hyprland (it starts again)" \
+    "(Alt works instead of Super for Enter, D, Escape and F11)" | list "Keyboard shortcuts" 760 >/dev/null
 }
 
 rices() {
-  local list choice id
-  mapfile -t list < <(bash "$BIN/rice" list 2>/dev/null | sed 's/^\* /● /; s/^  /  /')
-  [ ${#list[@]} -gt 0 ] || return
-  choice=$(pick "Look of the desktop (● = current)" "${list[@]}" "  New rice…  (in a terminal)")
+  local choice id
+  choice=$( { bash "$BIN/rice" list 2>/dev/null | sed 's/^\* /● /'; echo "  New rice…  (in a terminal)"; } |
+            list "Look of the desktop (● = current)" 640)
   [ -n "$choice" ] || return
   case "$choice" in
     *"New rice…"*) in_terminal "echo 'rice new <name>   then   rice apply <name>   (docs: ~/.local/share/wsl-desktop/docs/RICES-FULL.md)'; exec bash" ;;
@@ -58,16 +81,17 @@ rices() {
 }
 
 power() {
-  case "$(pick "LARP Full" "Restart the desktop" "Restart the VM" "Shut down the VM (closes LARP Full)")" in
+  case "$(grid "LARP Full" 3 1 "Restart the desktop|view-refresh" "Restart the VM|system-reboot" \
+               "Shut down|system-shutdown")" in
     "Restart the desktop") hyprctl dispatch 'hl.dsp.exit()' >/dev/null ;;
     "Restart the VM") systemctl reboot ;;
-    "Shut down"*) systemctl poweroff ;;
+    "Shut down") systemctl poweroff ;;
   esac
 }
 
 clipboard() {
   local choice
-  choice=$(cliphist list 2>/dev/null | wofi --dmenu --insensitive --prompt "Clipboard history" --width 640 2>/dev/null)
+  choice=$(cliphist list 2>/dev/null | list "Clipboard history" 720)
   [ -n "$choice" ] && printf '%s' "$choice" | cliphist decode | wl-copy
 }
 
@@ -78,24 +102,27 @@ case "${1:-}" in
   keys) keys; exit ;;
 esac
 
-case "$(pick "LARP" "Apps" "Terminal" "Files" "Web browser" "Text editor" \
-             "Hidden windows" "Windows: free or tiled" "Clipboard history" "Screenshot of a zone" "Pick a color" \
-             "Change the look (rices)" "Appearance of apps (GTK theme, fonts)" "Keyboard layout" \
-             "Keyboard shortcuts" "Full screen on/off" "Restart or shut down…")" in
+case "$(grid "LARP" 4 5 \
+    "Apps|view-app-grid" "Terminal|utilities-terminal" "Files|system-file-manager" "Web browser|firefox" \
+    "Text editor|accessories-text-editor" "Arrange windows|view-grid" "Hidden windows|window-restore" "Free or tiled|preferences-system-windows" \
+    "Clipboard|edit-paste" "Screenshot|applets-screenshooter" "Pick a color|color-select" "Change the look|preferences-desktop-theme" \
+    "Appearance of apps|preferences-desktop-appearance" "Keyboard layout|preferences-desktop-keyboard" "Shortcuts|preferences-desktop-keyboard-shortcuts" "Full screen|view-fullscreen" \
+    "Restart or shut down|system-shutdown")" in
   "Apps") exec "$BIN/larp-run" launcher ;;
   "Terminal") exec "$BIN/larp-run" terminal ;;
   "Files") exec "$BIN/larp-run" files ;;
   "Web browser") exec "$BIN/larp-run" browser ;;
   "Text editor") exec "$BIN/larp-run" editor ;;
+  "Arrange windows") exec "$BIN/larp-windows" arrange ;;
   "Hidden windows") exec "$BIN/larp-windows" restore ;;
-  "Windows: free or tiled") exec "$BIN/larp-windows" mode toggle ;;
-  "Clipboard history") clipboard ;;
-  "Screenshot of a zone") sleep 0.3; exec hyprshot -m region -o "$HOME/Pictures" ;;
+  "Free or tiled") exec "$BIN/larp-windows" mode toggle ;;
+  "Clipboard") clipboard ;;
+  "Screenshot") sleep 0.3; exec hyprshot -m region -o "$HOME/Pictures" ;;
   "Pick a color") sleep 0.3; c=$(hyprpicker -a 2>/dev/null) && notify-send -a LARP "Color copied" "$c" ;;
-  "Change the look"*) rices ;;
-  "Appearance of apps"*) exec nwg-look ;;
+  "Change the look") rices ;;
+  "Appearance of apps") exec nwg-look ;;
   "Keyboard layout") exec "$BIN/larp-run" editor "$SETTINGS" ;;
-  "Keyboard shortcuts") keys ;;
-  "Full screen on/off") "$BIN/larp-bridge" notify fullscreen >/dev/null ;;
-  "Restart or shut down…") power ;;
+  "Shortcuts") keys ;;
+  "Full screen") "$BIN/larp-bridge" notify fullscreen >/dev/null ;;
+  "Restart or shut down") power ;;
 esac

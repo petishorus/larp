@@ -33,9 +33,9 @@ fi
 cleanup
 # setup-arch.sh warns and goes on when a package fails: check that what LARP Full needs is there.
 missing=""
-for c in Hyprland kitty waybar wl-paste vmware-rpctool python3; do command -v "$c" >/dev/null || missing="$missing $c"; done
+for c in Hyprland kitty ghostty waybar rofi wl-paste vmware-rpctool python3; do command -v "$c" >/dev/null || missing="$missing $c"; done
 home="$(getent passwd "$USERNAME" | cut -d: -f6)"
-for f in larp-full larp-autofit larp-bridge larp-clipboard; do [ -x "$home/.local/bin/$f" ] || missing="$missing $f"; done
+for f in larp-full larp-autofit larp-bridge larp-clipboard larp-session larp-run larp-menu larp-windows larp-plugins; do [ -x "$home/.local/bin/$f" ] || missing="$missing $f"; done
 [ -f "$home/.local/lib/drmclose-shim.so" ] || missing="$missing drmclose-shim"
 if [ -n "$missing" ]; then
     step "error: missing after setup:$missing (see /var/log/larp-firstboot.log in the VM)"

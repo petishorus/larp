@@ -37,7 +37,7 @@ blur            = true
 shadow          = true
 animations      = "default"          # default, fast or none
 terminal        = "ghostty"          # Super+Enter (has a title bar; kitty has none here)
-launcher        = "wofi --show drun --allow-images --insensitive"   # Super+D
+# launcher      = "rofi -show drun"   # Super+D (default: rofi with the look of the LARP menu)
 
 [window]                             # title bar of the LARP Full window on Windows
 bar    = "#16161e"

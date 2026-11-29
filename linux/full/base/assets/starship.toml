@@ -1,0 +1,48 @@
+# Jade & Tide prompt (starship), for the LARP Full rice "base". Docs: https://starship.rs/config/
+add_newline = true
+format = """
+[╭─](#3a4677)$username[@](#8f9abd)$hostname $directory$git_branch$git_status$python$cmd_duration
+[╰─](#3a4677)$character"""
+
+[username]
+show_always = true
+style_user = "bold #d7b46a"
+style_root = "bold #e8788a"
+format = "[$user]($style)"
+
+[hostname]
+ssh_only = false
+style = "#5dbba6"
+format = "[$hostname]($style)"
+
+[directory]
+style = "bold #8cc4ff"
+read_only = " 󰌾"
+read_only_style = "#e8788a"
+truncation_length = 3
+truncation_symbol = "…/"
+home_symbol = "~"
+format = "[ $path]($style)[$read_only]($read_only_style) "
+
+[git_branch]
+symbol = " "
+style = "#9b93e8"
+format = "[$symbol$branch]($style) "
+
+[git_status]
+style = "#e8788a"
+format = "([$all_status$ahead_behind]($style) )"
+
+[python]
+symbol = " "
+style = "#f2dca0"
+format = "[$symbol$virtualenv]($style) "
+
+[cmd_duration]
+min_time = 2000
+style = "#8f9abd"
+format = "[󱎫 $duration]($style) "
+
+[character]
+success_symbol = "[❯](bold #d7b46a)"
+error_symbol = "[❯](bold #e8788a)"

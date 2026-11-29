@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # LARP Full — larp-run terminal | launcher | files | browser | editor [args…]: the program the rice
 # chose for the base shortcuts and the LARP menu ([hyprland] terminal / launcher in rice.toml,
-# written to apps.conf), else Ghostty, wofi, Thunar, Firefox, Mousepad.
+# written to apps.conf), else Ghostty, rofi (wofi if missing), Thunar, Firefox, Mousepad.
 APPS="$HOME/.config/wsl-desktop/full/apps.conf"
 TERMINAL=ghostty
-LAUNCHER="wofi --show drun --allow-images --insensitive"
+LAUNCHER="rofi -show drun -show-icons"   # the rice's ~/.config/rofi, else the LARP menu's look
+[ -f "$HOME/.config/rofi/config.rasi" ] || LAUNCHER="$LAUNCHER -theme $HOME/.local/share/wsl-desktop/linux/full/menu.rasi"
+command -v rofi >/dev/null || LAUNCHER="wofi --show drun --allow-images --insensitive"
 FILES=thunar
 BROWSER=firefox
 EDITOR_APP=mousepad
