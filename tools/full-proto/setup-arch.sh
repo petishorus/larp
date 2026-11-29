@@ -37,7 +37,7 @@ fi
 
 say "Config"
 mkdir -p ~/.config/hypr ~/.config/niri ~/.config/waybar ~/.config/kitty ~/.local/bin ~/Pictures
-cp "$HERE/hyprland.conf" ~/.config/hypr/hyprland.conf
+cp "$HERE/hyprland.lua" ~/.config/hypr/hyprland.lua   # Hyprland 0.57+ reads Lua
 sed "s|/home/USER|$HOME|" "$HERE/niri.kdl" > ~/.config/niri/config.kdl
 cp "$HERE/waybar.jsonc" ~/.config/waybar/config.jsonc
 cp "$HERE/waybar.css" ~/.config/waybar/style.css
@@ -48,8 +48,8 @@ cat > ~/.local/bin/larp-full <<'EOF'
 #!/bin/sh
 # Hyprland from the console (tty), with our test config; log in ~/hyprland.log
 cd ~ || exit 1
-if command -v start-hyprland >/dev/null; then exec start-hyprland -- -c ~/.config/hypr/hyprland.conf > ~/hyprland.log 2>&1; fi
-exec Hyprland -c ~/.config/hypr/hyprland.conf > ~/hyprland.log 2>&1
+if command -v start-hyprland >/dev/null; then exec start-hyprland > ~/hyprland.log 2>&1; fi
+exec Hyprland > ~/hyprland.log 2>&1
 EOF
 cat > ~/.local/bin/larp-niri <<'EOF'
 #!/bin/sh
