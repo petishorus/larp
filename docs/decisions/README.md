@@ -14,7 +14,7 @@ be justified, questioned, or revisited with the facts that led to it.
 | [0006](0006-eww-kit-and-lint.md) | Widgets: a tested eww kit to assemble, and an eww lint in `rice check` | accepted |
 | [0007](0007-working-with-ai.md) | Making rices with any AI: `rice connect` (MCP), `rice ask`/`take`, rice `CLAUDE.md` | accepted |
 | [0008](0008-hyprland-on-wsl.md) | Hyprland and GPU-based tools cannot run properly in WSL (investigation) | accepted |
-| [0009](0009-larp-full-vm.md) | LARP Full: a VMware virtual machine made to feel like a Windows app | proposed — prototype pending |
+| [0009](0009-larp-full-vm.md) | LARP Full: a VMware virtual machine made to feel like a Windows app | proposed — prototype: niri fluid, Hyprland stalls |
 | [0010](0010-visible-and-internal-names.md) | Rename what users see, keep internal names (`wsl-desktop` paths, `rice`) | accepted |
 | [0011](0011-ubuntu-26-04.md) | Move LARP Lite to Ubuntu 26.04 LTS | proposed |
 | [0012](0012-visual-identity.md) | Visual identity "Jade & Tide", drawn from code | accepted |
