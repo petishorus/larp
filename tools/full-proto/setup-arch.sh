@@ -36,6 +36,14 @@ if ! grep -q vmhgfs-fuse /etc/fstab; then
 fi
 
 say "Config"
+# The guest follows the VMware window size (with View > Autosize > Autofit guest): open-vm-tools
+# passes each size to the kernel through its resolutionKMS plugin, off by default on Arch.
+sudo mkdir -p /etc/vmware-tools
+if ! grep -q '^\[resolutionKMS\]' /etc/vmware-tools/tools.conf 2>/dev/null; then
+    printf '[resolutionKMS]\nenable=true\n' | sudo tee -a /etc/vmware-tools/tools.conf >/dev/null
+    sudo systemctl restart vmtoolsd
+fi
+
 mkdir -p ~/.config/hypr ~/.config/niri ~/.config/waybar ~/.config/kitty ~/.local/bin ~/Pictures
 cp "$HERE/hyprland.lua" ~/.config/hypr/hyprland.lua   # Hyprland 0.57+ reads Lua
 sed "s|/home/USER|$HOME|" "$HERE/niri.kdl" > ~/.config/niri/config.kdl
@@ -44,6 +52,7 @@ cp "$HERE/waybar.css" ~/.config/waybar/style.css
 cp "$HERE/kitty.conf" ~/.config/kitty/kitty.conf
 cp "$REPO/assets/wallpapers/larp-jade-tide.jpg" ~/Pictures/larp.jpg 2>/dev/null || warn "wallpaper not found"
 cp "$HERE/report.sh" ~/.local/bin/larp-report && chmod +x ~/.local/bin/larp-report
+cp "$HERE/autofit.sh" ~/.local/bin/larp-autofit && chmod +x ~/.local/bin/larp-autofit
 mkdir -p ~/.local/lib
 gcc -shared -fPIC -O2 -o ~/.local/lib/drmclose-shim.so "$HERE/drmclose-shim.c" -ldl || warn "could not build drmclose-shim"
 cat > ~/.local/bin/larp-full <<'EOF'
