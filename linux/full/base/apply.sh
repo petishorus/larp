@@ -39,13 +39,24 @@ jade_tide_css() {
 @define-color shade_color rgba(0, 0, 0, 0.36);
 CSS
 }
+jade_tide_gtk3() {   # GTK 3 only: selections in jade (Thunar's side bar and files, lists)
+  cat <<'CSS'
+placessidebar row:selected, placessidebar row:selected:backdrop,
+treeview.view:selected, treeview.view:selected:backdrop, iconview:selected, .view:selected,
+list row:selected { background-color: rgba(93, 187, 166, 0.28); color: #eef3f8; }
+placessidebar row:hover { background-color: rgba(76, 198, 238, 0.10); }
+entry:focus, .location-bar entry:focus { box-shadow: inset 0 0 0 1px #d7b46a; }
+CSS
+}
 for v in gtk-3.0 gtk-4.0; do
   mkdir -p "$CFG/$v"
-  jade_tide_css > "$CFG/$v/gtk.css"
+  { jade_tide_css; [ "$v" = gtk-3.0 ] && jade_tide_gtk3; } > "$CFG/$v/gtk.css"
   managed "$CFG/$v/gtk.css"
 done
 
 # The prompt of the terminal: starship, Jade & Tide (assets/starship.toml, live with rice dev)
+# Ghostty: a soft glow around bright text (LARP_NO_GLOW=1 in the environment of rice apply: none)
+[ -n "${LARP_NO_GLOW:-}" ] || echo "custom-shader = $HERE/assets/ghostty/glow.glsl" >> "$FULL/ghostty.conf"
 ln -sfn "$HERE/assets/fastfetch/logo.txt" "$FULL/fastfetch-logo.txt"   # fastfetch wants a fixed path
 managed "$FULL/fastfetch-logo.txt"
 # The prompt (starship pills), a greeting (fastfetch), and a window title that says what it is

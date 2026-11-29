@@ -115,6 +115,10 @@ hl.on("window.minimize", function (w, minimized)   -- also the taskbar of the ba
     if minimized == false then return end
     pcall(hide, w)
 end)
+-- The desktop dots of the bar follow the desktops and their windows (waybar signal 8)
+for _, ev in ipairs({ "workspace.active", "window.open", "window.close", "window.move_to_workspace" }) do
+    pcall(hl.on, ev, function () hl.exec_cmd("pkill -RTMIN+8 waybar") end)
+end
 -- A hidden window that gets activated (taskbar, another app) comes back to the current workspace
 local function wsname(w)
     local ws = w and w.workspace

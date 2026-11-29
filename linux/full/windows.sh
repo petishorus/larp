@@ -9,6 +9,8 @@
 #    larp-windows close            close the active window
 #    larp-windows close-all        close every window (the apps may still ask to save)
 #    larp-windows desktop          hide the windows of the workspace; again: bring them back
+#    larp-windows ws N | ws-go N | ws-send N   desktop N for the bar (JSON) / go there / send the
+#                                  active window there (the bar's desktop dots)
 #    … --cursor                    (last) first focus the window under the pointer: title bar buttons
 #    larp-windows snap left|right|top|bottom|max|restore   place the active window like on Windows:
 #                                  a half of the screen, maximized, or back to its size (Super+arrows)
@@ -232,6 +234,22 @@ print("\n".join(c["address"] for c in json.load(sys.stdin) if (c.get("workspace"
     a=""; [ -n "$n" ] && a="${rows[$n]%%$'\t'*}"
     [ -n "$a" ] && bring_back "$a" ;;
   bring) [ -n "${2:-}" ] && bring_back "$2" ;;
+  ws)
+    N="${2:-1}" A="$(hyprctl activeworkspace -j)" C="$(hyprctl clients -j)" python3 -c '
+import json, os
+n = int(os.environ["N"])
+try:
+    active = json.loads(os.environ["A"]).get("id")
+    count = sum(1 for c in json.loads(os.environ["C"]) if (c.get("workspace") or {}).get("id") == n)
+except ValueError:
+    active, count = None, 0
+state = "active" if active == n else ("busy" if count else "empty")
+text = "\u25cf" if state != "empty" else "\u25cb"
+tip = f"Desktop {n}: " + (f"{count} window" + ("s" if count != 1 else "") if count else "empty")
+tip += "\nClick: go there · right click: send the active window there"
+print(json.dumps({"text": text, "class": state, "tooltip": tip}))' ;;
+  ws-go) d "hl.dsp.focus({ workspace = ${2:-1} })"; pkill -RTMIN+8 waybar 2>/dev/null ;;
+  ws-send) d "hl.dsp.window.move({ workspace = ${2:-1}, follow = false })"; pkill -RTMIN+8 waybar 2>/dev/null ;;
   restore-all)
     while IFS=$'\t' read -r a _; do [ -n "$a" ] && bring_back "$a"; done < <(hidden) ;;
   bar)
@@ -255,5 +273,5 @@ print("\n".join(c["address"] for c in json.load(sys.stdin) if (c.get("workspace"
     mkdir -p "$FULL"; echo "$new" > "$FULL/windows"
     hyprctl reload >/dev/null
     notify-send -a LARP "Windows: $new" "$([ "$new" = free ] && echo 'New windows open floating and centered.' || echo 'New windows are tiled side by side.')" 2>/dev/null ;;
-  *) sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
