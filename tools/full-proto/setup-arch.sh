@@ -30,14 +30,31 @@ sudo systemctl enable --now vmtoolsd.service vmware-vmblock-fuse.service 2>/dev/
 sudo usermod -aG video,render,input "$USER"
 
 say "Shared folder at boot"
-# Mounted on first access (systemd automount): a plain fstab mount ran before VMware Tools were up.
-hgfs='.host:/ /mnt/hgfs fuse.vmhgfs-fuse allow_other,nofail,x-systemd.automount,x-systemd.after=vmtoolsd.service 0 0'
-if ! grep -qxF "$hgfs" /etc/fstab; then
-  sudo mkdir -p /mnt/hgfs
+# A service runs vmhgfs-fuse at boot, after VMware Tools (the command that works by hand). The fstab
+# routes failed: too early at boot, then "No such device" (no mount.fuse helper for this type).
+if grep -q vmhgfs-fuse /etc/fstab; then
   sudo sed -i '/vmhgfs-fuse/d' /etc/fstab
-  echo "$hgfs" | sudo tee -a /etc/fstab >/dev/null
-  sudo systemctl daemon-reload
+  sudo systemctl daemon-reload   # the old automount goes away at the next boot (this script may run from it)
 fi
+sudo mkdir -p /mnt/hgfs
+sudo tee /etc/systemd/system/larp-hgfs.service >/dev/null <<'UNIT'
+[Unit]
+Description=LARP Full: VMware shared folders at /mnt/hgfs
+After=vmtoolsd.service
+Wants=vmtoolsd.service
+
+[Service]
+Type=simple
+ExecStart=/bin/sh -c 'mountpoint -q /mnt/hgfs || exec /usr/bin/vmhgfs-fuse .host:/ /mnt/hgfs -o allow_other -f'
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+sudo systemctl daemon-reload
+sudo systemctl enable larp-hgfs.service
+mountpoint -q /mnt/hgfs || sudo systemctl start larp-hgfs.service
 
 say "Config"
 # The guest follows the VMware window size (with View > Autosize > Autofit guest): open-vm-tools
