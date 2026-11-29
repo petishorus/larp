@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""larp-bridge: fast channel between the LARP Full window (Windows) and the guest.
+
+The window connects over the VM's private NAT network (TCP port 47811, guest address from
+vmrun getGuestIPAddress) and keeps the connection open. Each round trip takes milliseconds, where a
+vmrun call takes about half a second. Protocol, one line each way:
+    size <w> <h>   ->  applied <w>x<h>    give Hyprland this size (rounded to the scale step)
+    ping           ->  pong
+The size is also stored in guestinfo.larp.size so larp-autofit (the vmrun-based fallback, which
+checks it every second) agrees. Started by hyprland.lua. Scale: LARP_SCALE (default 2).
+"""
+import os
+import socketserver
+import subprocess
+import threading
+import time
+from fractions import Fraction
+
+PORT = 47811
+SCALE = os.environ.get("LARP_SCALE", "2")
+STEP = Fraction(round(float(SCALE) * 120), 120).numerator
+LOCK = threading.Lock()
+
+
+def run(*args):
+    return subprocess.run(args, capture_output=True, timeout=10).returncode == 0
+
+
+def apply_size(w, h):
+    rw, rh = w // STEP * STEP, h // STEP * STEP
+    run("vmware-rpctool", f"info-set guestinfo.larp.size {w}x{h}")
+    rule = f'hl.monitor({{output="Virtual-1",mode="{rw}x{rh}@60",position="0x0",scale={SCALE}}})'
+    ok = run("hyprctl", "eval", rule)
+    run("vmware-rpctool", f"info-set guestinfo.larp.applied {w}x{h}")
+    return ok
+
+
+class Handler(socketserver.StreamRequestHandler):
+    def reply(self, text):
+        self.wfile.write((text + "\n").encode())
+        self.wfile.flush()
+
+    def handle(self):
+        for raw in self.rfile:
+            parts = raw.decode(errors="replace").split()
+            if not parts:
+                continue
+            if parts[0] == "size" and len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit():
+                w, h = int(parts[1]), int(parts[2])
+                if w >= 320 and h >= 200:
+                    with LOCK:
+                        apply_size(w, h)
+                    self.reply(f"applied {w}x{h}")
+            elif parts[0] == "ping":
+                self.reply("pong")
+
+
+class Server(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+def stop_older_instances():
+    """A Hyprland restart starts a new bridge; the old one holds the port with a stale session."""
+    me = os.getpid()
+    out = subprocess.run(["pgrep", "-f", "larp-bridge"], capture_output=True, text=True).stdout
+    for pid in out.split():
+        if int(pid) != me:
+            try:
+                os.kill(int(pid), 15)
+            except OSError:
+                pass
+
+
+if __name__ == "__main__":
+    stop_older_instances()
+    for attempt in range(20):
+        try:
+            server = Server(("0.0.0.0", PORT), Handler)
+            break
+        except OSError:
+            time.sleep(0.25)
+    else:
+        raise SystemExit("larp-bridge: port %d busy" % PORT)
+    server.serve_forever()

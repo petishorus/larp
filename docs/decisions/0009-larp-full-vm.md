@@ -119,6 +119,11 @@ resume time, RTX forced vs integrated GPU.
   (`msg.autoAnswer`). Suspending 8 GB of guest memory took ~2 min, so closing the window pauses
   the VM (instant) and the app waits hidden: reopening within 15 min is instant; after that, or at
   Windows shutdown, the VM is suspended and the app exits.
+- **Resize**: a snapshot of the desktop, captured when Windows announces the size change
+  (`WM_WINDOWPOSCHANGING`, before other windows show through), is shown stretched over the view
+  until the guest reports the new size. Each `vmrun` call costs about half a second, so the size
+  goes through `larp-bridge` (guest, TCP 47811 on the VM's NAT address, one line each way,
+  milliseconds); `vmrun` guest variables stay the fallback.
 - **Clipboard**: VMware Tools share it with X11 desktops only. `larp-clipboard` (guest) stores each
   Wayland clipboard change in `guestinfo.larp.clip` and copies `guestinfo.larp.hostclip`; the
   LARP Full window reads the first when it loses focus and writes the second when it regains it

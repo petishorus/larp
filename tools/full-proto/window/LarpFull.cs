@@ -22,6 +22,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.IO;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -75,6 +76,8 @@ namespace Larp
         }
 
         public struct RECT { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)]
+        public struct WINDOWPOS { public IntPtr hwnd, after; public int x, y, cx, cy; public uint flags; }
 
         public const int GWL_STYLE = -16;
         public const long WS_CHILD = 0x40000000L, WS_POPUP = 0x80000000L, WS_VISIBLE = 0x10000000L;
@@ -440,6 +443,79 @@ namespace Larp
         }
     }
 
+    // Fast channel to the guest (larp-bridge, TCP 47811 on the VM's NAT address): one line each
+    // way, milliseconds per round trip instead of half a second for a vmrun call. Connects in the
+    // background and reconnects; Lines arrive on a background thread.
+    class Bridge
+    {
+        const int Port = 47811;
+        readonly Vmrun vm;
+        readonly object gate = new object();
+        StreamWriter writer;
+        string ip;
+        public volatile bool Stop;
+        public event Action<string> Line;
+
+        public Bridge(Vmrun vm) { this.vm = vm; }
+        public bool Connected { get { lock (gate) return writer != null; } }
+
+        public void Start()
+        {
+            var t = new Thread(Loop);
+            t.IsBackground = true; t.Start();
+        }
+
+        void Loop()
+        {
+            int failures = 0;
+            while (!Stop)
+            {
+                try
+                {
+                    if (ip == null || failures > 3)
+                    {
+                        string o = vm.Run("getGuestIPAddress " + vm.Q(vm.Vmx), 20000);
+                        System.Net.IPAddress parsed;
+                        ip = System.Net.IPAddress.TryParse(o, out parsed) ? o : null;
+                        failures = 0;
+                        if (ip == null) { Thread.Sleep(2000); continue; }
+                    }
+                    using (var client = new TcpClient())
+                    {
+                        IAsyncResult ar = client.BeginConnect(ip, Port, null, null);
+                        if (!ar.AsyncWaitHandle.WaitOne(1500)) { failures++; Thread.Sleep(1000); continue; }
+                        client.EndConnect(ar);
+                        client.NoDelay = true;
+                        var stream = client.GetStream();
+                        var reader = new StreamReader(stream);
+                        lock (gate) writer = new StreamWriter(stream) { AutoFlush = true, NewLine = "\n" };
+                        Log.Write("bridge connected to " + ip);
+                        failures = 0;
+                        string line;
+                        while (!Stop && (line = reader.ReadLine()) != null)
+                        {
+                            var h = Line;
+                            if (h != null) h(line);
+                        }
+                    }
+                }
+                catch (Exception) { failures++; }
+                lock (gate) writer = null;
+                if (!Stop) Thread.Sleep(1000);
+            }
+        }
+
+        public bool Send(string line)
+        {
+            lock (gate)
+            {
+                if (writer == null) return false;
+                try { writer.WriteLine(line); return true; }
+                catch { writer = null; return false; }
+            }
+        }
+    }
+
     // While the window changes size the guest needs a moment to take the new resolution; meanwhile
     // VMware would show the old picture with black bands or scrollbars. This borderless window,
     // owned by the main one and placed over the VM view, shows a snapshot of the desktop stretched
@@ -478,6 +554,9 @@ namespace Larp
         readonly StartScreen start = new StartScreen();
         readonly Panel stage = new Panel();
         readonly Snapshot snap = new Snapshot();
+        Bridge bridge;
+        Bitmap pendingPicture;          // captured just before a size change, shown once it happened
+        DateTime pendingAt;
         DateTime snapSince, snapHideAt = DateTime.MaxValue;
         Process appliedProbe;   // hosts the VM view; never recreated (unlike the form's own frame styles)
         readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer();
@@ -805,7 +884,9 @@ namespace Larp
                     readyProbe = null;
                 }
                 if (readyProbe == null && !ready) readyProbe = vm.Read("larp.ready");
-                bool sized = sentSize == wantSize && sentSize != "" && sizeWriter == null && lastSizeError == "" && (DateTime.Now - sizeSentAt).TotalMilliseconds > 800;
+                bool sized = bridge != null && bridge.Connected
+                    ? appliedSize == wantSize && sentSize == wantSize
+                    : sentSize == wantSize && sentSize != "" && sizeWriter == null && lastSizeError == "" && (DateTime.Now - sizeSentAt).TotalMilliseconds > 800;
                 if (view != IntPtr.Zero && ((ready && sized) || waited > 120))
                 {
                     if (!ready) Log.Write("desktop not reported ready after 120 s, showing it anyway");
@@ -831,6 +912,15 @@ namespace Larp
             N.SetWindowPos(f, IntPtr.Zero, 0, 0, stage.ClientSize.Width, stage.ClientSize.Height, N.SWP_FRAMECHANGED | N.SWP_NOACTIVATE | N.SWP_NOZORDER);
             start.SetStatus("Starting the desktop");
             Log.Write("Workstation window taken");
+            if (bridge == null)
+            {
+                bridge = new Bridge(vm);
+                bridge.Line += delegate(string line)
+                {
+                    try { BeginInvoke(new MethodInvoker(delegate { OnBridgeLine(line); })); } catch { }
+                };
+                bridge.Start();
+            }
             ReadGuestClipboard();                 // first read only primes (see WatchClipReader)
         }
 
@@ -875,8 +965,15 @@ namespace Larp
             }
             if (WindowState == FormWindowState.Minimized) return;
             string size = stage.ClientSize.Width + "x" + stage.ClientSize.Height;
-            if (size != wantSize) { wantSize = size; sizeSince = DateTime.Now; return; }
-            if (size == sentSize || !Vmrun.Done(sizeWriter)) return;
+            if (size != wantSize) { wantSize = size; sizeSince = DateTime.Now; if (bridge == null || !bridge.Connected) return; }
+            if (size == sentSize) return;
+            // Through the bridge at once (it is fast); through vmrun once the size is stable.
+            if (bridge != null && bridge.Connected && bridge.Send("size " + stage.ClientSize.Width + " " + stage.ClientSize.Height))
+            {
+                sentSize = size; sizeSentAt = DateTime.Now; lastSizeError = "";
+                return;
+            }
+            if (!Vmrun.Done(sizeWriter)) return;
             if ((DateTime.Now - sizeSince).TotalMilliseconds < 150) return;
             sizeWriter = vm.Write("larp.size", size);
             sentSize = size;
@@ -886,18 +983,43 @@ namespace Larp
         protected override void OnResize(EventArgs e) { base.OnResize(e); if (!closing) { BeginTransition(); Fit(); } }
         protected override void OnMove(EventArgs e) { base.OnMove(e); if (!closing) { if (snap.Visible) PlaceSnap(); Fit(); } }
 
-        // Snapshot of the desktop as it is now, shown stretched over the view while the guest resizes.
+        // Windows announces a size change before doing it: capture the desktop then, while the screen
+        // still shows it at its old size (after the change it may show other windows instead).
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x0046 /* WM_WINDOWPOSCHANGING */ && !closing && !snap.Visible)
+            {
+                if (pendingPicture != null && (DateTime.Now - pendingAt).TotalSeconds > 1) { pendingPicture.Dispose(); pendingPicture = null; }
+                var wp = (N.WINDOWPOS)Marshal.PtrToStructure(m.LParam, typeof(N.WINDOWPOS));
+                if (pendingPicture == null && (wp.flags & N.SWP_NOSIZE) == 0 && (wp.cx != Width || wp.cy != Height))
+                {
+                    pendingPicture = CaptureView();
+                    pendingAt = DateTime.Now;
+                }
+            }
+            base.WndProc(ref m);
+        }
+
+        Bitmap CaptureView()
+        {
+            if (!IsHandleCreated || start.Visible || dormant || view == IntPtr.Zero || WindowState == FormWindowState.Minimized) return null;
+            N.RECT r; N.GetWindowRect(view, out r);
+            int w = r.Right - r.Left, h = r.Bottom - r.Top;
+            if (w < 16 || h < 16) return null;
+            var bmp = new Bitmap(w, h);
+            try { using (Graphics g = Graphics.FromImage(bmp)) g.CopyFromScreen(r.Left, r.Top, 0, 0, new Size(w, h)); }
+            catch { bmp.Dispose(); return null; }
+            return bmp;
+        }
+
+        // The snapshot, stretched over the view while the guest takes the new size.
         void BeginTransition()
         {
-            if (!IsHandleCreated || start.Visible || dormant || view == IntPtr.Zero || WindowState == FormWindowState.Minimized) return;
             if (!snap.Visible)
             {
-                N.RECT r; N.GetWindowRect(view, out r);
-                int w = r.Right - r.Left, h = r.Bottom - r.Top;
-                if (w < 16 || h < 16) return;
-                var bmp = new Bitmap(w, h);
-                try { using (Graphics g = Graphics.FromImage(bmp)) g.CopyFromScreen(r.Left, r.Top, 0, 0, new Size(w, h)); }
-                catch { bmp.Dispose(); return; }
+                Bitmap bmp = pendingPicture;
+                pendingPicture = null;
+                if (bmp == null || start.Visible || dormant || WindowState == FormWindowState.Minimized) { if (bmp != null) bmp.Dispose(); return; }
                 if (snap.Picture != null) snap.Picture.Dispose();
                 snap.Picture = bmp;
                 PlaceSnap();
@@ -922,12 +1044,28 @@ namespace Larp
             snapHideAt = DateTime.MaxValue;
         }
 
+        string appliedSize = "";
+
+        void OnBridgeLine(string line)
+        {
+            if (line.StartsWith("applied "))
+            {
+                appliedSize = line.Substring(8).Trim();
+                if (snap.Visible && appliedSize == wantSize) snapHideAt = DateTime.Now.AddMilliseconds(120);
+            }
+        }
+
         // Lift the snapshot once the guest reports the size we sent (3 s at most).
         void StepTransition()
         {
             if (!snap.Visible) return;
             if ((DateTime.Now - snapSince).TotalSeconds > 3 || DateTime.Now >= snapHideAt) { EndTransition(); return; }
             if (snapHideAt != DateTime.MaxValue) return;
+            if (bridge != null && bridge.Connected)
+            {
+                if (appliedSize == wantSize && sentSize == wantSize) snapHideAt = DateTime.Now.AddMilliseconds(120);
+                return;
+            }
             if (appliedProbe != null && Vmrun.Done(appliedProbe))
             {
                 string applied = Vmrun.Output(appliedProbe);
@@ -1156,6 +1294,7 @@ namespace Larp
         {
             if (hook != IntPtr.Zero) N.UnhookWinEvent(hook);
             if (hook2 != IntPtr.Zero) N.UnhookWinEvent(hook2);
+            if (bridge != null) bridge.Stop = true;
             Log.Write("closed");
             base.OnFormClosed(e);
         }
