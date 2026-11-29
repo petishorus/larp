@@ -99,12 +99,12 @@ layout           = "dwindle"       # dwindle or master
 terminal         = "kitty"         # opened by Super+Enter
 launcher         = "rofi -show drun"   # opened by Super+D
 
-[window]                           # title bar of the LARP Full window on Windows
+[window]                           # title bar of the LARP Full window on Windows, and of every window
 bar    = "#1a1b26"
 text   = "#c0caf5"
 accent = "#7aa2f7"
 
-[terminal]                         # kitty
+[terminal]                         # Ghostty and kitty (more Ghostty settings: assets/ghostty/config)
 font       = "JetBrains Mono 11"
 foreground = "#c0caf5"
 background = "#1a1b26"

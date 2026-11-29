@@ -46,10 +46,16 @@ for v in gtk-3.0 gtk-4.0; do
 done
 
 # The prompt of the terminal: starship, Jade & Tide (assets/starship.toml, live with rice dev)
-# The window title says what it is and where: "Terminal — ~/projects"
+# The prompt (starship pills), a greeting (fastfetch), and a window title that says what it is
+# and where: "Terminal — ~/projects"
 {
   printf 'export STARSHIP_CONFIG=%q\n' "$HERE/assets/starship.toml"
+  printf 'LARP_FASTFETCH=%q\n' "$HERE/assets/fastfetch/config.jsonc"
   cat <<'RC'
+# A greeting in each new terminal window (not in the shells started inside it)
+if [ -z "${LARP_NO_GREETING:-}" ] && [ "${SHLVL:-1}" -le 1 ] && [ -n "${WAYLAND_DISPLAY:-}" ] && command -v fastfetch >/dev/null; then
+  fastfetch --config "$LARP_FASTFETCH" 2>/dev/null
+fi
 larp_title() { printf '\033]0;Terminal — %s\007' "${PWD/#$HOME/\~}"; }
 if command -v starship >/dev/null; then
   starship_precmd_user_func=larp_title
