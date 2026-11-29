@@ -152,6 +152,11 @@ if [ ! -f ~/.config/wsl-desktop/full/settings.lua ]; then
 fi
 grep -q 'wsl-desktop/shell.sh' ~/.bashrc 2>/dev/null || \
     echo '[ -f "$HOME/.config/wsl-desktop/shell.sh" ] && . "$HOME/.config/wsl-desktop/shell.sh"   # prompt of the rice' >> ~/.bashrc
+# Before rices, the prototype config started waybar and swaybg itself: those copies would stay on
+# screen next to the rice's (larp-session tracks only its own).
+if [ ! -f ~/.cache/wsl-desktop/full/pids ]; then
+    pkill -u "$USER" -x waybar 2>/dev/null; pkill -u "$USER" -x swaybg 2>/dev/null
+fi
 # The current rice again (base the first time): its settings are rebuilt for this version
 cur=$(cat ~/.config/wsl-desktop/current 2>/dev/null || echo base)
 if [ "$cur" = base ] || ! bash "$W/linux/rice" apply "$cur"; then bash "$W/linux/rice" reset || warn "the default look could not be applied (rice log)"; fi
