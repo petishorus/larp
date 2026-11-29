@@ -1120,8 +1120,9 @@ namespace Larp
             }
         }
 
-        // The guest has drawn the new size: none of the view's four edges is mostly black (VMware
-        // shows black while the mode changes and bands while the size does not match yet).
+        // The guest has drawn the new size: none of the view's four edges is mostly black or light grey
+        // (VMware shows black while the mode changes, black bands while the guest is smaller than the
+        // view and light scrollbars while it is larger).
         bool ViewLooksReady()
         {
             if (view == IntPtr.Zero) return true;
@@ -1149,6 +1150,7 @@ namespace Larp
                             Color c = horizontal ? bmp.GetPixel(i, t / 2) : bmp.GetPixel(t / 2, i);
                             total++;
                             if (c.R < 6 && c.G < 6 && c.B < 6) black++;
+                            else if (c.R > 150 && c.G > 150 && c.B > 150) black++;   // VMware scrollbars: old, larger size
                         }
                         if (black * 2 > total) return false;
                     }

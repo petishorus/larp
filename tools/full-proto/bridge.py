@@ -45,6 +45,15 @@ def apply_size(w, h):
     run("vmware-rpctool", f"info-set guestinfo.larp.size {w}x{h}")
     rule = f'hl.monitor({{output="Virtual-1",mode="{rw}x{rh}@60",position="0x0",scale={SCALE}}})'
     ok = run("hyprctl", "eval", rule)
+    # The mode change is applied on Hyprland's next frames, not when hyprctl returns: answer only
+    # once the monitor really runs the new mode (the window lifts its snapshot on the answer).
+    want = f"{rw}x{rh}@"
+    for _ in range(40):
+        out = subprocess.run(["hyprctl", "monitors"], capture_output=True, text=True, timeout=5).stdout
+        if want in out:
+            break
+        time.sleep(0.02)
+    time.sleep(0.05)
     run("vmware-rpctool", f"info-set guestinfo.larp.applied {w}x{h}")
 
     def restore():
