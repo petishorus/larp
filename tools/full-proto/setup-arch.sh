@@ -16,7 +16,7 @@ say "Guest: $(uname -r)"
 
 say "Packages"
 sudo pacman -Syu --noconfirm --needed archlinux-keyring >/dev/null || warn "system update failed"
-want=(gcc python open-vm-tools gtkmm3 mesa mesa-utils vulkan-tools
+want=(gcc python efibootmgr open-vm-tools gtkmm3 mesa mesa-utils vulkan-tools
       hyprland hyprpaper xdg-desktop-portal-hyprland hyprland-guiutils
       niri xwayland-satellite
       kitty foot waybar swaybg wofi wl-clipboard grim
@@ -140,6 +140,18 @@ if [ -f /etc/default/grub ]; then
     grep -q '^GRUB_TIMEOUT_STYLE=' /etc/default/grub || echo 'GRUB_TIMEOUT_STYLE=hidden' | sudo tee -a /etc/default/grub >/dev/null
     sudo grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && echo "GRUB: timeout 0" || warn "grub-mkconfig failed"
     boot_done=1
+fi
+# The firmware tries its boot entries in order (network boot first can cost seconds): the entry
+# that booted this system goes first.
+if command -v efibootmgr >/dev/null && [ -d /sys/firmware/efi ]; then
+    cur=$(sudo efibootmgr | awk '/^BootCurrent/{print $2}')
+    order=$(sudo efibootmgr | awk '/^BootOrder/{print $2}')
+    if [ -n "$cur" ] && [ "${order%%,*}" != "$cur" ]; then
+        rest=$(echo "$order" | tr ',' '\n' | grep -v "^$cur$" | paste -sd, -)
+        sudo efibootmgr -q -o "$cur${rest:+,$rest}" && echo "EFI boot order: $cur first (was $order)"
+    else
+        echo "EFI boot order: $order (current entry $cur already first)"
+    fi
 fi
 if [ "$boot_done" = 0 ]; then
     warn "boot loader not found; what the firmware sees:"
