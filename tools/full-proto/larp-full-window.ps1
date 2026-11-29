@@ -4,7 +4,8 @@
 # Workstation window into a LARP Full window and shifts it so that only the VM screen shows (menus,
 # tabs and status bar sit outside the visible area; VMware draws the VM in a child window owned by
 # vmware-vmx, so it keeps its native, GPU-accelerated display). Resizing keeps autofit working.
-# Closing the window suspends the VM (fast resume next time) and closes Workstation.
+# A start screen covers everything until the guest reports the desktop ready (guestinfo.larp.ready,
+# set by larp-autofit). Closing the window suspends the VM and closes Workstation.
 #
 # Use:  powershell -ExecutionPolicy Bypass -File tools\full-proto\larp-full-window.ps1
 #       ... -InstallShortcut    adds "LARP Full" to the Start menu and the desktop
@@ -66,14 +67,19 @@ public static class LarpHost {
         }, IntPtr.Zero);
         return found != IntPtr.Zero ? found : (count == 1 ? any : IntPtr.Zero);
     }
-    // The visible VMware.GuestWindow: the area that shows the VM screen.
-    public static IntPtr FindGuest(IntPtr frame) {
-        IntPtr found = IntPtr.Zero;
+    // The VM view: the container of VMware.GuestWindow. Its size follows the Workstation layout
+    // only; the guest window inside follows the guest resolution, so it must not be measured.
+    [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint flags);
+    public static IntPtr FindView(IntPtr frame) {
+        IntPtr visible = IntPtr.Zero, any = IntPtr.Zero;
         EnumChildWindows(frame, (h, l) => {
-            if (Cls(h) == "VMware.GuestWindow" && IsWindowVisible(h)) { found = h; return false; }
+            if (Cls(h) != "VMware.GuestWindow") return true;
+            if (any == IntPtr.Zero) any = h;
+            if (IsWindowVisible(h)) { visible = h; return false; }
             return true;
         }, IntPtr.Zero);
-        return found;
+        IntPtr g = visible != IntPtr.Zero ? visible : any;
+        return g == IntPtr.Zero ? IntPtr.Zero : GetAncestor(g, 1);
     }
     public static void Dwm(IntPtr h, int attr, int value) { DwmSetWindowAttribute(h, attr, ref value, 4); }
 }
@@ -102,17 +108,33 @@ $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.StartPosition = "Manual"
 $form.Size = New-Object System.Drawing.Size ([int]($area.Width * 0.7)), ([int]($area.Height * 0.75))
 $form.Location = New-Object System.Drawing.Point ($area.Left + [int]($area.Width * 0.15)), ($area.Top + [int]($area.Height * 0.12))
-$splash = New-Object System.Windows.Forms.Label
-$splash.Dock = "Fill"; $splash.TextAlign = "MiddleCenter"
-$splash.ForeColor = [System.Drawing.Color]::FromArgb(0xd9, 0xde, 0xe9); $splash.BackColor = $bg
-$splash.Font = New-Object System.Drawing.Font "Segoe UI", 14
-$splash.Text = "LARP Full is starting…"
+# Start screen: LARP logo and a line of text, over the (still loading) VM.
+$splash = New-Object System.Windows.Forms.Panel
+$splash.Dock = "Fill"; $splash.BackColor = $bg
+$logoPath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\..\assets\larp.png"))
+$script:logo = if (Test-Path $logoPath) { [System.Drawing.Image]::FromFile($logoPath) } else { $null }
+$script:status = "Starting LARP Full"
+$splashFont = New-Object System.Drawing.Font "Segoe UI", 13
+$splashBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(0xd9, 0xde, 0xe9))
+$splash.Add_Paint({
+    param($sender, $e)
+    $gfx = $e.Graphics
+    $gfx.InterpolationMode = "HighQualityBicubic"; $gfx.TextRenderingHint = "AntiAliasGridFit"
+    $size = [int]([Math]::Min($splash.Width, $splash.Height) * 0.18)
+    $cx = [int]($splash.Width / 2); $cy = [int]($splash.Height / 2)
+    if ($script:logo) { $gfx.DrawImage($script:logo, $cx - [int]($size / 2), $cy - $size, $size, $size) }
+    $fmt = New-Object System.Drawing.StringFormat; $fmt.Alignment = "Center"
+    $dots = "." * (1 + ([int]((Get-Date).TimeOfDay.TotalMilliseconds / 400) % 3))
+    $gfx.DrawString($script:status + $dots, $splashFont, $splashBrush, [System.Drawing.PointF]::new($cx, $cy + 24), $fmt)
+})
 $form.Controls.Add($splash)
 
 $script:frame = [IntPtr]::Zero
 $script:origStyle = 0L
 $script:closing = $false
 $script:startedAt = Get-Date
+$script:ready = $false
+$script:probe = $null
 
 function Attach {
     $f = $script:frame
@@ -121,10 +143,14 @@ function Attach {
     $style = ($script:origStyle -band -bnot ($WS_CAPTION -bor $WS_THICKFRAME -bor $WS_SYSMENU -bor $WS_MINMAX -bor $WS_POPUP)) -bor $WS_CHILD
     [void][LarpHost]::SetWindowLongPtr($f, $GWL_STYLE, [IntPtr]$style)
     [void][LarpHost]::SetParent($f, $form.Handle)
-    [void][LarpHost]::SetWindowPos($f, [IntPtr]::Zero, 0, 0, $form.ClientSize.Width, $form.ClientSize.Height, ($SWP_NOZORDER -bor $SWP_FRAMECHANGED -bor $SWP_SHOWWINDOW))
+    # Below the start screen until the desktop is ready.
+    $below = if ($splash.Visible) { $splash.Handle } else { [IntPtr]::Zero }
+    [void][LarpHost]::SetWindowPos($f, $below, 0, 0, $form.ClientSize.Width, $form.ClientSize.Height, ($SWP_FRAMECHANGED -bor $SWP_SHOWWINDOW))
 }
 
-# Shift and grow the Workstation window so that its VM screen covers the whole client area.
+# Shift and grow the Workstation window so that its VM view covers the whole client area. The view
+# depends only on the Workstation window size, so this converges (measuring the guest window
+# itself fed back into autofit and made the desktop resize endlessly).
 function Fit {
     $f = $script:frame
     if ($f -eq [IntPtr]::Zero) { return $false }
@@ -132,7 +158,7 @@ function Fit {
     if ($cw -lt 50 -or $ch -lt 50) { return $false }
     $origin = $form.PointToScreen((New-Object System.Drawing.Point 0, 0))
     for ($i = 0; $i -lt 3; $i++) {
-        $guest = [LarpHost]::FindGuest($f)
+        $guest = [LarpHost]::FindView($f)
         if ($guest -eq [IntPtr]::Zero) { return $false }
         $fr = New-Object LarpHost+RECT; $g = New-Object LarpHost+RECT
         [void][LarpHost]::GetWindowRect($f, [ref]$fr); [void][LarpHost]::GetWindowRect($guest, [ref]$g)
@@ -166,9 +192,25 @@ $timer.Add_Tick({
         return
     }
     if (-not [LarpHost]::IsWindow($script:frame)) { $timer.Stop(); $script:closing = $true; $form.Close(); return }
-    if (Fit) {
-        if ($splash.Visible) { $splash.Visible = $false }
-        $timer.Interval = 250
+    $fitted = Fit
+    if ($splash.Visible) {
+        $splash.Invalidate()
+        # Ask the guest whether the desktop is ready (vmrun runs apart, read when it is done).
+        if ($script:probe -and $script:probe.HasExited) {
+            if ($script:probe.StandardOutput.ReadToEnd().Trim() -eq "1") { $script:ready = $true }
+            $script:probe.Dispose(); $script:probe = $null
+        }
+        if (-not $script:probe -and -not $script:ready) {
+            $psi = New-Object System.Diagnostics.ProcessStartInfo $vmrun, "-T ws readVariable `"$Vmx`" guestVar larp.ready"
+            $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true; $psi.RedirectStandardOutput = $true
+            $script:probe = [System.Diagnostics.Process]::Start($psi)
+        }
+        $waited = ((Get-Date) - $script:startedAt).TotalSeconds
+        if ($script:frame -ne [IntPtr]::Zero) { $script:status = "Starting the desktop" }
+        if ($fitted -and ($script:ready -or $waited -gt 120)) {
+            $splash.Visible = $false
+            $timer.Interval = 250
+        }
     }
 })
 $timer.Start()

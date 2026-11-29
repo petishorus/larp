@@ -97,6 +97,14 @@ resume time, RTX forced vs integrated GPU.
   applies the new preferred mode with `hyprctl eval`. Tested: 1434x1562, 2878x1577, 2880x1800.
   To report upstream with the dmabuf issue.
 
+- **LARP Full window** (Windows): the VM screen is a `MKSEmbedded` child window owned by
+  `vmware-vmx`, embedded in Workstation. `larp-full-window.ps1` starts or resumes the VM with
+  `vmrun`, hosts the Workstation window in its own window shifted so only the VM view shows, keeps
+  a start screen up until the guest sets `guestinfo.larp.ready` (VMware Tools), and suspends the VM
+  on close. Measure the view container, not the guest window: the latter follows the guest
+  resolution and fed back into autofit (endless resizing). `vmware-kvm.exe` (full screen only, hard
+  to leave) was rejected.
+
 **Direction**: LARP Full = VMware + Arch guest + Hyprland (with the dmabuf workaround until fixed
 upstream) and niri, both offered by rices. Next: report the vmwgfx dmabuf issue upstream, measure
 (glmark2, resume time, clipboard, RTX vs integrated GPU), then automate the VM (archinstall JSON).

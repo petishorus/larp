@@ -22,6 +22,10 @@ apply() {
     hyprctl eval "hl.monitor({output=\"Virtual-1\",mode=\"${w}x${h}@60\",position=\"0x0\",scale=$scale})" >/dev/null && last=$m
 }
 apply "$(current)"
+# Desktop ready: the LARP Full window (Windows, larp-full-window.ps1) reads this through VMware
+# Tools and only then lifts its start screen.
+sleep 0.5
+vmware-rpctool "info-set guestinfo.larp.ready 1" >/dev/null 2>&1
 # The new size reaches sysfs once aquamarine has re-probed, a few ms after the event: poll briefly
 # (every 20 ms, at most 2 s) and apply as soon as it changes.
 udevadm monitor --kernel --subsystem-match=drm | while read -r line; do
