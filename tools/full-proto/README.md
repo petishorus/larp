@@ -3,6 +3,24 @@
 The test behind [docs/decisions/0009-larp-full-vm.md](../../docs/decisions/0009-larp-full-vm.md):
 is Hyprland in a VMware virtual machine fluid enough to build LARP Full on it?
 
+## 0. Automatic install (Arch guest, recommended)
+
+With VMware Workstation installed (step 1 below), from the repository folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\full-proto\install-full.ps1
+```
+
+It asks for a user name and password, downloads the Arch ISO (checksum verified), creates the VM
+*LARP Full Arch* in `Documents\Virtual Machines` (EFI, 3D with 8 GB graphics memory, NAT, shared
+folder **larp** = this repository), lets the ISO install Arch on its own (`install-arch.sh`, started
+by cloud-init from a small `CIDATA` seed disk that holds the settings and is deleted right after),
+runs `setup-arch.sh` as the user at first boot (`firstboot.sh`), then builds `LARP Full.exe`.
+About 10–20 minutes, progress shown in the console. Options: `-MemoryGB`, `-Cpus`, `-DiskGB`,
+`-User`, `-Name`, `-NoBuild`. An existing VM with the same name is never touched.
+
+The manual steps below remain for the record and for other guests.
+
 ## 1. On Windows
 
 1. **VMware Workstation Pro** (free, no license key): Broadcom support portal → My Downloads →
