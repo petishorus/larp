@@ -1,0 +1,37 @@
+/* Jade & Tide — Firefox's window (tabs, toolbars, menus). Written by the LARP Full rice "base";
+ * removed when another rice is applied. Firefox already follows the GTK colors (gtk.css): this
+ * adds the navy glass, the gold accent and rounder shapes. */
+:root {
+  --toolbar-bgcolor: #0d1330 !important;
+  --toolbar-color: #d9dee9 !important;
+  --toolbar-field-background-color: #141c45 !important;
+  --toolbar-field-focus-background-color: #141c45 !important;
+  --toolbar-field-color: #d9dee9 !important;
+  --toolbar-field-focus-color: #eef3f8 !important;
+  --toolbar-field-focus-border-color: #d7b46a !important;
+  --focus-outline-color: #d7b46a !important;
+  --tab-selected-bgcolor: #1a2350 !important;
+  --tab-selected-textcolor: #f2dca0 !important;
+  --arrowpanel-background: #141c45 !important;
+  --arrowpanel-color: #d9dee9 !important;
+  --arrowpanel-border-color: #2a3466 !important;
+  --toolbarbutton-icon-fill: #d9dee9 !important;
+  --toolbarbutton-hover-background: rgba(215, 180, 106, 0.16) !important;
+  --toolbarbutton-active-background: rgba(215, 180, 106, 0.26) !important;
+  --urlbarView-highlight-background: rgba(93, 187, 166, 0.22) !important;
+  --urlbarView-highlight-color: #f2dca0 !important;
+}
+#navigator-toolbox {
+  background-color: #0b1230 !important;
+  border-bottom: 1px solid #1a2350 !important;
+}
+#TabsToolbar { background: transparent !important; }
+.tab-background { border-radius: 10px !important; }
+.tab-background:is([selected], [multiselected]) {
+  background: #1a2350 !important;
+  box-shadow: inset 0 -2px 0 #d7b46a, 0 0 0 1px rgba(215, 180, 106, 0.35) !important;
+}
+.tabbrowser-tab:not([selected]):hover .tab-background { background: rgba(93, 187, 166, 0.12) !important; }
+#urlbar-background, #searchbar { border-radius: 10px !important; }
+#urlbar[focused] > #urlbar-background { box-shadow: 0 0 0 1px #d7b46a !important; }
+menupopup, panel { --panel-border-radius: 10px !important; }

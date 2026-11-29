@@ -44,3 +44,48 @@ for v in gtk-3.0 gtk-4.0; do
   jade_tide_css > "$CFG/$v/gtk.css"
   managed "$CFG/$v/gtk.css"
 done
+
+# The prompt of the terminal: starship, Jade & Tide (assets/starship.toml, live with rice dev)
+shell_rc <<RC
+export STARSHIP_CONFIG="$HERE/assets/starship.toml"
+command -v starship >/dev/null && eval "\$(starship init bash)"
+RC
+
+# Firefox in Jade & Tide: its window (userChrome.css) and its own pages (userContent.css), in every
+# profile. A first profile is made if Firefox never ran. A user.js of your own is left alone.
+firefox_theme() {
+  local roots=("$HOME/.mozilla/firefox" "$CFG/mozilla/firefox") root p profiles=() js
+  command -v firefox >/dev/null || return 0
+  if [ ! -f "${roots[0]}/profiles.ini" ] && [ ! -f "${roots[1]}/profiles.ini" ] && ! pgrep -x firefox >/dev/null; then
+    say "Firefox: first profile"
+    timeout 40 firefox --headless --screenshot /tmp/larp-firefox.png about:blank >/dev/null 2>&1; rm -f /tmp/larp-firefox.png
+  fi
+  for root in "${roots[@]}"; do
+    [ -f "$root/profiles.ini" ] || continue
+    while IFS= read -r p; do
+      case "$p" in /*) ;; *) p="$root/$p" ;; esac
+      [ -d "$p" ] && profiles+=("$p")
+    done < <(sed -n 's/^Path=//p' "$root/profiles.ini")
+  done
+  for p in "${profiles[@]}"; do
+    mkdir -p "$p/chrome"
+    cp "$HERE/assets/firefox/userChrome.css" "$HERE/assets/firefox/userContent.css" "$p/chrome/"
+    managed "$p/chrome/userChrome.css" "$p/chrome/userContent.css"
+    js="$p/user.js"
+    if [ ! -e "$js" ] || grep -q 'LARP rice base' "$js"; then
+      cat > "$js" <<'JS'
+// Written by the LARP rice base (Jade & Tide); removed when another rice is applied.
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);  // userChrome.css
+user_pref("browser.tabs.inTitlebar", 0);          // the title bar is LARP's (hide, maximize, close)
+user_pref("ui.systemUsesDarkTheme", 1);
+user_pref("browser.theme.toolbar-theme", 0);
+user_pref("browser.theme.content-theme", 0);
+user_pref("browser.aboutwelcome.enabled", false);
+JS
+      managed "$js"
+    fi
+  done
+  [ ${#profiles[@]} -gt 0 ] && say "Firefox: Jade & Tide in ${#profiles[@]} profile(s) (restart Firefox to see it)"
+  return 0
+}
+firefox_theme

@@ -1,0 +1,12 @@
+/* Jade & Tide — Firefox's own pages (new tab, home, private window). Written by the LARP Full rice
+ * "base"; removed when another rice is applied. Websites are not changed. */
+@-moz-document url("about:newtab"), url("about:home"), url("about:privatebrowsing"), url("about:blank") {
+  :root, body {
+    --newtab-background-color: #0b1230 !important;
+    --newtab-background-color-secondary: #141c45 !important;
+    --newtab-text-primary-color: #d9dee9 !important;
+    --newtab-primary-action-background: #d7b46a !important;
+    --newtab-element-hover-color: rgba(93, 187, 166, 0.16) !important;
+    background-color: #0b1230 !important;
+  }
+}
