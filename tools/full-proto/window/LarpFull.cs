@@ -1019,7 +1019,7 @@ namespace Larp
                 }
                 else lastSizeError = "";
             }
-            if (WindowState == FormWindowState.Minimized) return;
+            if (WindowState == FormWindowState.Minimized || inSizeMove) return;
             string size = stage.ClientSize.Width + "x" + stage.ClientSize.Height;
             if (size != wantSize) { wantSize = size; sizeSince = DateTime.Now; if (bridge == null || !bridge.Connected) return; }
             if (size == sentSize) return;
@@ -1041,8 +1041,18 @@ namespace Larp
 
         // Windows announces a size change before doing it: capture the desktop then, while the screen
         // still shows it at its old size (after the change it may show other windows instead).
+        // While the user drags an edge the size changes continuously and the guest cannot keep up:
+        // the snapshot taken at the start covers the whole drag, the guest gets only the final size.
+        bool inSizeMove;
+
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == 0x0231 /* WM_ENTERSIZEMOVE */) inSizeMove = true;
+            if (m.Msg == 0x0232 /* WM_EXITSIZEMOVE */)
+            {
+                inSizeMove = false;
+                snapSince = DateTime.Now;      // wait for the guest's answer to the final size
+            }
             if (m.Msg == 0x0046 /* WM_WINDOWPOSCHANGING */ && !closing && (!snap.Visible || snap.Fading))
             {
                 if (pendingPicture != null && (DateTime.Now - pendingAt).TotalSeconds > 1) { pendingPicture.Dispose(); pendingPicture = null; }
@@ -1153,6 +1163,7 @@ namespace Larp
         void StepTransition()
         {
             if (!snap.Visible) return;
+            if (inSizeMove) { snapSince = DateTime.Now; return; }
             if (snap.Fading) return;
             if ((DateTime.Now - snapSince).TotalSeconds > 3 || DateTime.Now >= snapHideAt) { snap.FadeOut(); snapHideAt = DateTime.MaxValue; return; }
             if (snapHideAt != DateTime.MaxValue) return;
