@@ -145,6 +145,8 @@ for i, c in enumerate(wins):
 
 bring_back() { # bring_back <address>
   local ws
+  # the special workspace may be shown (a hidden window was activated): close it first
+  hyprctl monitors -j | grep -q '"special:hidden"' && hyprctl dispatch 'hl.dsp.workspace.toggle_special("hidden")' >/dev/null 2>&1
   ws=$(hyprctl activeworkspace -j | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])')
   hyprctl dispatch "hl.dsp.window.move({ workspace = $ws, window = \"address:$1\" })" >/dev/null
   hyprctl dispatch "hl.dsp.window.tag({ tag = \"-hidden\", window = \"address:$1\" })" >/dev/null
@@ -162,6 +164,7 @@ case "${1:-}" in
         pick "Hidden windows")
     a=""; [ -n "$n" ] && a="${rows[$n]%%$'\t'*}"
     [ -n "$a" ] && bring_back "$a" ;;
+  bring) [ -n "${2:-}" ] && bring_back "$2" ;;
   restore-all)
     while IFS=$'\t' read -r a _; do [ -n "$a" ] && bring_back "$a"; done < <(hidden) ;;
   bar)

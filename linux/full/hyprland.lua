@@ -99,9 +99,22 @@ local function hide(w)
     hl.dispatch(hl.dsp.window.tag({ tag = "+hidden", window = target }))
     hl.dispatch(hl.dsp.window.move({ workspace = "special:hidden", follow = false, window = target }))
 end
-hl.on("window.minimize", function (w, minimized)
+hl.on("window.minimize", function (w, minimized)   -- also the taskbar of the bar (click the active window)
     if minimized == false then return end
     pcall(hide, w)
+end)
+-- A hidden window that gets activated (taskbar, another app) comes back to the current workspace
+local function wsname(w)
+    local ws = w and w.workspace
+    if type(ws) == "table" then return ws.name end
+    return ws
+end
+hl.on("window.active", function (w)
+    if not (w and w.address) or wsname(w) ~= "special:hidden" then return end
+    -- only when the hidden workspace is shown (an activation), not while a window is being hidden
+    local sp = hl.get_active_special_workspace()
+    if not (sp and wsname({ workspace = sp }) == "special:hidden") then return end
+    hl.exec_cmd(home .. "/.local/bin/larp-windows bring " .. w.address)
 end)
 
 -- Title bars (hyprbars, loaded by larp-plugins): colors of the rice's [window] (the LARP Full
@@ -120,7 +133,7 @@ local function bars()
         bar_height = 24, bar_color = bg, bar_text_font = "Inter", bar_text_size = 10,
         bar_text_weight = "medium", bar_text_align = "center", bar_padding = 8, bar_button_padding = 7,
         bar_part_of_window = true, bar_precedence_over_border = true, bar_blur = true,
-        inactive_button_color = "rgba(00000000)", icon_on_hover = false,
+        inactive_button_color = "rgba(3a4677ff)", icon_on_hover = false,   -- grey buttons: not the active window
         on_double_click = home .. "/.local/bin/larp-windows snap max",
     }
     for k, v in pairs(opts) do   -- one by one: a setting this version lacks must not stop the others
