@@ -137,6 +137,7 @@ install -m 755 "$W/linux/full/run.sh" ~/.local/bin/larp-run
 install -m 755 "$W/linux/full/menu.sh" ~/.local/bin/larp-menu
 install -m 755 "$W/linux/full/windows.sh" ~/.local/bin/larp-windows
 install -m 755 "$W/linux/full/plugins.sh" ~/.local/bin/larp-plugins
+install -m 755 "$W/linux/full/edges.py" ~/.local/bin/larp-edges
 # The app launcher shows apps, not the helpers that come with them (servers, test tools, settings
 # reached from elsewhere): hidden by a local copy of their entry (delete it to show one again)
 mkdir -p ~/.local/share/applications

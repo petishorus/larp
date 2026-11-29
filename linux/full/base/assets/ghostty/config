@@ -1,12 +1,18 @@
 # Jade & Tide — Ghostty details beyond [terminal] of rice.toml (loaded after it, live with rice dev)
+font-feature = calt
+font-feature = liga
+adjust-cell-height = 10%
 cursor-style = bar
 cursor-style-blink = true
+cursor-opacity = 0.9
 selection-background = #2b5f57
 selection-foreground = #eef3f8
-adjust-cell-height = 8%
-window-padding-x = 14
-window-padding-y = 8
-window-padding-balance = true
-window-padding-color = extend
 bold-is-bright = false
 minimum-contrast = 1.1
+window-padding-x = 16
+window-padding-y = 10
+mouse-hide-while-typing = true
+resize-overlay = never
+window-inherit-working-directory = true
+# LARP sets the title ("Terminal — ~/folder") and the bar cursor itself
+shell-integration-features = no-title,no-cursor
