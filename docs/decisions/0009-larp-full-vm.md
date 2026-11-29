@@ -1,6 +1,6 @@
 # 0009 — LARP Full: a VMware virtual machine made to feel like a Windows app
 
-**Status:** proposed (2026-11-28) — decided after a prototype on real hardware
+**Status:** proposed (2026-11-28) — prototype running; first results below (2026-11-29)
 
 ## Context
 
@@ -45,3 +45,29 @@ client Windows. VMware is the closest.
 Scripts and steps: [tools/full-proto/](../../tools/full-proto/README.md).
 
 If it is fluid enough → build LARP Full. If not → GPU rices stay on native Linux, documented here.
+
+## Prototype results (2026-11-29, first session)
+
+Host: ASUS Zephyrus G14 (Ryzen AI, Radeon 890M, RTX 5060), Windows 11 with WSL installed (so
+VMware runs on the Windows hypervisor), VMware Workstation Pro 26H1. Guest: Ubuntu Server 26.04.1,
+kernel 7.0, Mesa 26.0, vmwgfx 2.21, 6 vCPU, 8 GB, 3D on. GPU left to Windows' choice (not forced).
+
+- **3D works**: `/dev/dri/renderD128` present, renderer `SVGA3D` (hardware), shader model 5.1.
+  GLES 3.2 contexts are refused (`EGL_BAD_MATCH`); compositors fall back to GLES 3.0.
+- **Hyprland (Ubuntu 26.04 package) is not usable**: it starts and draws the wallpaper, then stalls
+  — `drm: Cannot commit when a page-flip is awaiting`, input events dropped (`SYN_DROPPED`), IPC
+  unresponsive. Same with `AQ_NO_ATOMIC=1`, without any effect, and with VMware's Hyper-V
+  side-channel mitigations disabled. Not a performance limit: a page-flip completion problem
+  between Hyprland's backend (aquamarine) and vmwgfx.
+- **niri 26.04 (PPA avengemedia/danklinux) is fluid**: same SVGA3D path, live background blur behind
+  terminals, rounded corners, gradient focus ring, shadows, animated overview and column scrolling,
+  smooth pointer. Its log shows why it copes: `running faster than expected, throttling vblanks …
+  got vblank after 1.284ms` — vmwgfx signals vblanks early and niri throttles them.
+- Practical notes: the text console has no clipboard (use SSH); the shared folder must be remounted
+  after a reboot unless added to `/etc/fstab`; niri is not in Ubuntu's archive.
+
+**Direction**: LARP Full can be built on VMware with **niri** as the default compositor; Hyprland
+stays a rice option, to retest with a newer release and to report upstream with these logs.
+Still to measure: glmark2 numbers, clipboard, resize and full screen (`vmware-kvm.exe`), suspend /
+resume time, RTX forced vs integrated GPU.
+
