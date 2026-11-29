@@ -75,7 +75,8 @@ cp "$REPO/assets/wallpapers/larp-jade-tide.jpg" ~/Pictures/larp.jpg 2>/dev/null 
 cp "$HERE/report.sh" ~/.local/bin/larp-report && chmod +x ~/.local/bin/larp-report
 cp "$HERE/autofit.sh" ~/.local/bin/larp-autofit && chmod +x ~/.local/bin/larp-autofit
 mkdir -p ~/.local/lib
-gcc -shared -fPIC -O2 -I/usr/include/libdrm -o ~/.local/lib/drmclose-shim.so "$HERE/drmclose-shim.c" -ldl -ldrm || warn "could not build drmclose-shim"
+gcc -shared -fPIC -O2 -I/usr/include/libdrm -o ~/.local/lib/drmclose-shim.so "$HERE/drmclose-shim.c" -ldl -ldrm \
+    || { warn "could not build drmclose-shim: Hyprland would leak GPU memory, stopping"; exit 1; }
 cat > ~/.local/bin/larp-full <<'EOF'
 #!/bin/sh
 # Hyprland from the console (tty); log in ~/hyprland.log. The preload works around Hyprland
@@ -104,10 +105,13 @@ if [ "${LARP_NO_AUTOSTART:-0}" != 1 ]; then
     printf '[Service]\nExecStart=\nExecStart=-/sbin/agetty -o "-p -f -- \\\\u" --noclear --autologin %s %%I $TERM\n' "$USER" \
         | sudo tee /etc/systemd/system/getty@tty1.service.d/autologin.conf >/dev/null
     sudo systemctl daemon-reload
-    grep -q 'larp-full autostart' ~/.bash_profile 2>/dev/null || cat >> ~/.bash_profile <<'EOF'
+    # The desktop comes back if Hyprland stops (Super+M, crash): the LARP Full window would
+    # otherwise wait on a text console. Shell on tty1: touch ~/.larp-no-autostart, then Super+M.
+    sed -i '/# larp-full autostart/,/^fi$/d' ~/.bash_profile 2>/dev/null || true
+    cat >> ~/.bash_profile <<'EOF'
 # larp-full autostart (LARP Full prototype)
-if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = /dev/tty1 ] && [ ! -e "$HOME/.larp-no-autostart" ]; then
-    "$HOME/.local/bin/larp-full"
+if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = /dev/tty1 ]; then
+    while [ ! -e "$HOME/.larp-no-autostart" ]; do "$HOME/.local/bin/larp-full"; sleep 1; done
 fi
 EOF
 fi

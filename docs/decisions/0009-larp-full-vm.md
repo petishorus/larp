@@ -88,6 +88,8 @@ resume time, RTX forced vs integrated GPU.
      The import returns a TTM *surface* handle (`ttm_prime_fd_to_handle`, one reference per
      check), not a GEM handle: only reporting success leaked every checked buffer (guest out of
      memory under glmark2, 3 GB shmem). The shim now drops it with `DRM_VMW_UNREF_SURFACE`.
+     Measured after the fix: guest memory steady (~1.2 GB used, 4 MB shmem, was 7.7 GB and
+     3 GB); glmark2-es2-wayland 563-735 FPS per scene (score 407 while leaking).
 - **Guest distribution: Arch Linux** (owner's choice after this run). Hyprland 0.57.2 and niri 26.04
   come from the official repositories in minutes; on Ubuntu 26.04 Hyprland is 0.53 and the current
   release had to be compiled for an hour (hyprbuntu). Arch also matches most community rices.
