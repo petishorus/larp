@@ -95,7 +95,6 @@ resume time, RTX forced vs integrated GPU.
   each size to vmwgfx, which raises a drm change event; aquamarine re-probes but keeps the old mode
   list of a connector that stays connected, so `larp-autofit` (`tools/full-proto/autofit.sh`)
   applies the new preferred mode with `hyprctl eval`. Tested: 1434x1562, 2878x1577, 2880x1800.
-  To report upstream with the dmabuf issue.
 
 - **LARP Full window** (Windows): the VM screen is a `MKSEmbedded` child window owned by
   `vmware-vmx`, embedded in Workstation. `larp-full-window.ps1` starts or resumes the VM with
@@ -110,7 +109,8 @@ resume time, RTX forced vs integrated GPU.
   fallback for a plain Workstation window). `vmware-kvm.exe` (full screen only, hard
   to leave) was rejected.
 
-**Direction**: LARP Full = VMware + Arch guest + Hyprland (with the dmabuf workaround until fixed
-upstream) and niri, both offered by rices. Next: report the vmwgfx dmabuf issue upstream, measure
-(glmark2, resume time, clipboard, RTX vs integrated GPU), then automate the VM (archinstall JSON).
+**Direction**: LARP Full = VMware + Arch guest + Hyprland (with our dmabuf and autofit
+workarounds; no upstream report planned) and niri, both offered by rices, shown in the LARP Full
+window. Next: measure (glmark2, resume time, clipboard, RTX vs integrated GPU), a native LARP Full
+launcher instead of the PowerShell prototype, then automate the VM (archinstall JSON).
 
