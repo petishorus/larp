@@ -32,9 +32,9 @@ stop_session() {
 }
 
 # --- Files managed by a rice (removed by "rice reset") ----------------
-managed() { for p in "$@"; do grep -qxF "$p" "$MANIFEST" || echo "$p" >> "$MANIFEST"; done; }
+managed() { local p; for p in "$@"; do grep -qxF "$p" "$MANIFEST" || echo "$p" >> "$MANIFEST"; done; }
 clean_managed() {
-  while IFS= read -r p; do [ -n "$p" ] && rm -rf -- "$p"; done < "$MANIFEST"
+  local p; while IFS= read -r p; do [ -n "$p" ] && rm -rf -- "$p"; done < "$MANIFEST"
   : > "$MANIFEST"
 }
 

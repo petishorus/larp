@@ -43,6 +43,8 @@ listview {
     fixed-height: false;
     fixed-columns: true;
     scrollbar: false;
+    flow: horizontal;
+    border: 0;
 }
 element {
     orientation: vertical;
@@ -53,7 +55,9 @@ element {
     border-color: transparent;
     cursor: pointer;
 }
-element normal.normal, element alternate.normal { background-color: transparent; }
+element normal.normal, element alternate.normal, element normal.active, element alternate.active,
+element normal.urgent, element alternate.urgent { background-color: transparent; text-color: @fg; }
+element-text, element-icon { background-color: transparent; text-color: inherit; }
 element selected.normal {
     background-color: #5dbba62e;
     border-color: #5dbba68c;
@@ -64,6 +68,6 @@ element-text {
     vertical-align: 0.5;
     cursor: inherit;
 }
-element selected.normal element-text { text-color: #f2dca0; }
+element selected.normal, element selected.active { text-color: #f2dca0; }
 message { background-color: @bg-alt; border-radius: 10px; padding: 8px 12px; }
 textbox { text-color: @fg-dim; }

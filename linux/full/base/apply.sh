@@ -81,6 +81,10 @@ user_pref("ui.systemUsesDarkTheme", 1);
 user_pref("browser.theme.toolbar-theme", 0);
 user_pref("browser.theme.content-theme", 0);
 user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);   // a calm new tab
+user_pref("browser.newtabpage.activity-stream.showSponsored", false);
+user_pref("browser.newtabpage.activity-stream.showWeather", false);
+user_pref("browser.toolbars.bookmarks.visibility", "never");
 JS
       managed "$js"
     fi
