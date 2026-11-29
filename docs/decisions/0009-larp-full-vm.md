@@ -85,6 +85,9 @@ resume time, RTX forced vs integrated GPU.
      (`LinuxDMABUF.cpp`, `commence()`); the close fails on vmwgfx, so valid buffers are refused.
      Same on 0.53 and 0.57.2. niri skips that check. Confirmed with a preload library that reports
      the close as successful (`tools/full-proto/drmclose-shim.c`): kitty runs, with live blur.
+     The import returns a TTM *surface* handle (`ttm_prime_fd_to_handle`, one reference per
+     check), not a GEM handle: only reporting success leaked every checked buffer (guest out of
+     memory under glmark2, 3 GB shmem). The shim now drops it with `DRM_VMW_UNREF_SURFACE`.
 - **Guest distribution: Arch Linux** (owner's choice after this run). Hyprland 0.57.2 and niri 26.04
   come from the official repositories in minutes; on Ubuntu 26.04 Hyprland is 0.53 and the current
   release had to be compiled for an hour (hyprbuntu). Arch also matches most community rices.
