@@ -1,6 +1,11 @@
 // LARP Full prototype — niri test config (Jade & Tide), to compare with Hyprland.
+// Check it with: niri validate -c ~/.config/niri/config.kdl  (niri reloads it live when saved)
 input {
-    keyboard { xkb { layout "fr"; } }
+    keyboard {
+        xkb {
+            layout "fr"
+        }
+    }
 }
 
 layout {
@@ -10,8 +15,12 @@ layout {
         active-gradient from="#d7b46a" to="#5dbba6" angle=45
         inactive-color "#1a2350"
     }
-    border { off; }
-    shadow { on; }
+    border {
+        off
+    }
+    shadow {
+        on
+    }
 }
 
 prefer-no-csd
@@ -24,9 +33,17 @@ window-rule {
     clip-to-geometry true
 }
 
+window-rule {
+    match app-id="^kitty$"
+    background-effect {
+        blur true
+    }
+}
+
 binds {
     Mod+Return { spawn "kitty"; }
     Alt+Return { spawn "kitty"; }
+    Mod+T { spawn "kitty"; }
     Mod+D { spawn "wofi" "--show" "drun"; }
     Alt+D { spawn "wofi" "--show" "drun"; }
     Mod+Q { close-window; }
@@ -36,5 +53,6 @@ binds {
     Mod+Up { focus-workspace-up; }
     Mod+Down { focus-workspace-down; }
     Mod+F { maximize-column; }
-    Mod+M { quit skip-confirmation=true; }
+    Mod+O { toggle-overview; }
+    Mod+Shift+E { quit skip-confirmation=true; }
 }
