@@ -59,16 +59,23 @@ public static class LarpHost {
     public struct RECT { public int Left, Top, Right, Bottom; }
     public static string Cls(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
     static string Txt(IntPtr h) { var s = new StringBuilder(512); GetWindowText(h, s, 512); return s.ToString(); }
-    // The Workstation window of the VM: title containing its name, else the only one open.
-    public static IntPtr FindFrame(string title) {
-        IntPtr found = IntPtr.Zero, any = IntPtr.Zero; int count = 0;
-        EnumWindows((h, l) => {
-            if (Cls(h) != "VMUIFrame") return true;
-            count++; any = h;
-            if (Txt(h).IndexOf(title, StringComparison.OrdinalIgnoreCase) >= 0) { found = h; return false; }
+    // Visible Workstation windows (several may exist: one left over from an earlier session).
+    public static System.Collections.Generic.List<IntPtr> Frames() {
+        var l = new System.Collections.Generic.List<IntPtr>();
+        EnumWindows((h, x) => { if (Cls(h) == "VMUIFrame" && IsWindowVisible(h)) l.Add(h); return true; }, IntPtr.Zero);
+        return l;
+    }
+    public static bool TitleHas(IntPtr h, string title) {
+        return Txt(h).IndexOf(title, StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+    // True when the window shows a running VM: a visible guest window holding vmware-vmx's display.
+    public static bool ShowsGuest(IntPtr frame) {
+        bool found = false;
+        EnumChildWindows(frame, (h, l) => {
+            if (Cls(h) == "MKSEmbedded" && IsWindowVisible(h) && Cls(GetAncestor(h, 1)) == "VMware.GuestWindow") { found = true; return false; }
             return true;
         }, IntPtr.Zero);
-        return found != IntPtr.Zero ? found : (count == 1 ? any : IntPtr.Zero);
+        return found;
     }
     // The VM view: the ActiveX host (AtlAxWin*) that contains VMware.GuestWindow. Resizing it is
     // what Workstation's layout does, so the view, the guest window and autofit follow.
@@ -135,6 +142,7 @@ $splash.Add_Paint({
 $form.Controls.Add($splash)
 
 $script:frame = [IntPtr]::Zero
+$script:parked = @{}     # Workstation windows moved off screen while we wait: handle -> original rect
 $script:view = [IntPtr]::Zero
 $script:viewParent = [IntPtr]::Zero
 $script:closing = $false
@@ -156,6 +164,17 @@ function Hide-Frame {
     [void][LarpHost]::SetWindowLongPtr($f, $GWL_STYLE, [IntPtr]$style)
     [void][LarpHost]::SetParent($f, $form.Handle)
     [void][LarpHost]::SetWindowPos($f, $HWND_BOTTOM, 0, 0, $form.ClientSize.Width, $form.ClientSize.Height, ($SWP_FRAMECHANGED -bor $SWP_NOACTIVATE))
+}
+
+# Put the parked Workstation windows we did not take back where they were.
+function Restore-Parked {
+    foreach ($o in @($script:parked.Keys)) {
+        if ($o -ne $script:frame -and [LarpHost]::IsWindow($o)) {
+            $r = $script:parked[$o]
+            [void][LarpHost]::SetWindowPos($o, [IntPtr]::Zero, $r.Left, $r.Top, 0, 0, ($SWP_NOSIZE -bor $SWP_NOZORDER -bor $SWP_NOACTIVATE))
+        }
+    }
+    $script:parked = @{}
 }
 
 function Take-View {
@@ -217,9 +236,23 @@ $timer.Add_Tick({
     if ($script:closing) { return }
     $waited = ((Get-Date) - $script:startedAt).TotalSeconds
     if ($script:frame -eq [IntPtr]::Zero) {
-        $f = [LarpHost]::FindFrame($VmName)
-        if ($f -ne [IntPtr]::Zero) { $script:frame = $f; Hide-Frame; $script:status = "Starting the desktop" }
-        elseif ($waited -gt 60) { $timer.Stop(); Fail "VMware Workstation did not open the VM." }
+        # Park every Workstation window off screen as soon as it appears (nothing flashes), then
+        # take the one that actually shows the VM; the others go back where they were.
+        foreach ($f in [LarpHost]::Frames()) {
+            if (-not $script:parked.ContainsKey($f)) {
+                $r = New-Object LarpHost+RECT; [void][LarpHost]::GetWindowRect($f, [ref]$r)
+                $script:parked[$f] = $r
+                [void][LarpHost]::SetWindowPos($f, [IntPtr]::Zero, -32000, -32000, 0, 0, ($SWP_NOSIZE -bor $SWP_NOZORDER -bor $SWP_NOACTIVATE))
+            }
+            if ([LarpHost]::TitleHas($f, $VmName) -and [LarpHost]::ShowsGuest($f)) {
+                $script:frame = $f
+                Restore-Parked
+                Hide-Frame
+                $script:status = "Starting the desktop"
+                break
+            }
+        }
+        if ($script:frame -eq [IntPtr]::Zero -and $waited -gt 90) { $timer.Stop(); Restore-Parked; Fail "VMware Workstation did not show the VM." }
     } elseif (-not [LarpHost]::IsWindow($script:frame)) {
         $timer.Stop(); $script:closing = $true; $form.Close(); return
     } elseif ($script:view -eq [IntPtr]::Zero) {
@@ -254,6 +287,7 @@ $form.Add_FormClosing({
     if ($script:closing) { return }
     $script:closing = $true
     $timer.Stop()
+    Restore-Parked
     $form.Hide()
     # Hand the size back to Workstation's autofit (if the VM is later opened there), then suspend.
     & $vmrun -T ws writeVariable "$Vmx" guestVar larp.size "none" 2>$null | Out-Null
