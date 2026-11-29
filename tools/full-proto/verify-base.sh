@@ -12,6 +12,7 @@ for d in $(ls -t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null); do
 done
 hyprctl version >/dev/null 2>&1 || { echo "Hyprland not reachable"; exit 1; }
 exec > >(tee "$OUT/base.txt") 2>&1
+trap "sleep 0.2" EXIT   # let tee finish before the prompt comes back
 
 echo "== Windows (workspace, hidden?)"
 hyprctl clients -j | jq -r '.[] | "  \(.class)  ws=\(.workspace.name)  tags=\(.tags|join(","))  at=\(.at)  size=\(.size)  mapped=\(.mapped) hidden=\(.hidden)"'
