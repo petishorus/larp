@@ -13,7 +13,9 @@ names (`WSL-Desktop` distro, `wsl-desktop` folders, `wsld-*`) are kept on purpos
 
 ## Making a rice (the usual task)
 
-Full reference: `docs/RICES.md`. Template: `rices/_template/`. Examples: `rices/hacker/` (XFCE
+Full reference: `docs/RICES.md`. Template: `rices/_template/`. **LARP Full rices** (Hyprland in the
+VM, `engine = "full"`): `docs/RICES-FULL.md`, template `rices/_template-full/`, default look
+`linux/full/base/`, engine code `linux/full/` (decision 0013). Examples: `rices/hacker/` (XFCE
 panel, theme build, terminal), `rices/command-center/` (eww dashboard + bar, the reference for
 "unixporn"-style rices).
 

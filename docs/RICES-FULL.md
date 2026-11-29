@@ -1,0 +1,244 @@
+# Making a rice for LARP Full (Hyprland)
+
+LARP Full is Hyprland on Arch Linux in a VMware VM shown as a Windows app
+([decision 0009](decisions/0009-larp-full-vm.md)). Its rices are the same folders as LARP Lite rices
+([RICES.md](RICES.md)) with `engine = "full"`, Hyprland settings instead of XFCE ones, Arch
+packages and Wayland components ([decision 0013](decisions/0013-rices-on-larp-full.md)).
+
+- [Quick start](#quick-start)
+- [Folder layout](#folder-layout)
+- [rice.toml reference](#ricetoml-reference)
+- [The protected base](#the-protected-base)
+- [Live mode: rice dev](#live-mode-rice-dev)
+- [Components](#components)
+- [apply.sh](#applysh)
+- [Working with an AI](#working-with-an-ai)
+- [Editing from Windows](#editing-from-windows)
+- [Sharing your rice](#sharing-your-rice)
+
+## Quick start
+
+In a terminal of the LARP Full desktop (Super+Enter), or over SSH into the VM:
+
+```bash
+rice new my-rice              # from the template (waybar, Tokyo-Night-like colors)
+# or: rice new my-rice --like base      a copy of the default look (Jade & Tide)
+rice apply my-rice            # installs what it needs and shows it (no desktop restart)
+rice dev my-rice              # live mode: every saved file is shown at once
+rice shot my-rice             # its preview (arrange the desktop the way it should be shown)
+rice check my-rice            # ready to share
+```
+
+`rice reset` brings back the default look, `rice list` shows the LARP Full rices, `rice log` what
+the last apply did. Errors in the Hyprland settings show at the top of the screen;
+`hyprctl configerrors` prints them.
+
+## Folder layout
+
+```
+my-rice/
+├── rice.toml               required   description and settings (engine = "full")
+├── preview.jpg             required   what it looks like (rice shot makes it)
+├── assets/
+│   ├── hypr/rice.lua       optional   Hyprland settings rice.toml does not cover (Lua)
+│   ├── waybar/             optional   configuration of a component (one folder each)
+│   └── wallpapers/         optional   images
+├── apply.sh                optional   extra steps in bash
+└── README.md               optional
+```
+
+## rice.toml reference
+
+Only `schema`, `id`, `name`, `version`, `author`, `description`, `license` and `engine = "full"`
+are required. A rice changes only what it sets.
+
+```toml
+schema      = 2
+id          = "my-rice"
+name        = "My Rice"
+version     = "1.0.0"
+author      = "your-github-name"
+description = "One line, under 120 characters"
+license     = "MIT"
+tags        = ["dark", "blue"]
+engine      = "full"
+
+requires = ["waybar", "mako"]      # components (below)
+
+[packages]
+pacman = ["papirus-icon-theme"]    # official Arch packages (pacman -Si <name>); no AUR
+
+[look]                             # GTK apps
+gtk_theme    = "Adwaita-dark"
+icon_theme   = "Papirus-Dark"
+cursor_theme = "Adwaita"
+font         = "Inter 11"
+mono_font    = "JetBrains Mono 11"
+
+[wallpaper]
+path     = "assets/wallpapers"     # an image, or a folder (random rotation)
+interval = 30                      # minutes (0 = no rotation)
+
+[hyprland]
+gaps_in          = 5               # between windows (0-100)
+gaps_out         = 12              # screen edges (0-200)
+border_size      = 2               # 0-20
+active_border    = ["#7aa2f7", "#bb9af7"]   # a color, or 2 to 4 for a gradient (#rrggbb or #rrggbbaa)
+border_angle     = 45              # gradient angle
+inactive_border  = "#24283b"
+rounding         = 10              # 0-60
+active_opacity   = 0.96            # 0.3-1 (below 1: the blur shows through)
+inactive_opacity = 0.9
+blur             = true
+blur_size        = 8               # 1-30
+blur_passes      = 3               # 1-6
+shadow           = true
+shadow_color     = "#05081acc"
+animations       = "default"       # default, fast or none (curves and styles: assets/hypr/rice.lua)
+layout           = "dwindle"       # dwindle or master
+terminal         = "kitty"         # opened by Super+Enter
+launcher         = "rofi -show drun"   # opened by Super+D
+
+[window]                           # title bar of the LARP Full window on Windows
+bar    = "#1a1b26"
+text   = "#c0caf5"
+accent = "#7aa2f7"
+
+[terminal]                         # kitty
+font       = "JetBrains Mono 11"
+foreground = "#c0caf5"
+background = "#1a1b26"
+cursor     = "#7aa2f7"
+opacity    = 0.9
+palette    = ["#15161e", "#f7768e", "#9ece6a", "#e0af68", "#7aa2f7", "#bb9af7", "#7dcfff", "#a9b1d6",
+              "#414868", "#f7768e", "#9ece6a", "#e0af68", "#7aa2f7", "#bb9af7", "#7dcfff", "#c0caf5"]
+
+[eww]                              # with requires = ["eww"]
+open = ["bar"]
+
+[[download]]                       # big / third-party files, as on LARP Lite
+url     = "https://github.com/owner/pack/releases/download/v1.0/walls.tar.xz"
+sha256  = "…"
+dest    = "assets/wallpapers/"
+license = "CC-BY-4.0"
+
+[[credits]]                        # one per image, font or theme you did not make
+what    = "Mountain wallpaper"
+author  = "Jane Doe"
+license = "CC-BY-4.0"
+source  = "https://unsplash.com/…"
+```
+
+Everything else goes in **`assets/hypr/rice.lua`**, plain Hyprland 0.57 Lua (`hl.config`,
+`hl.bind`, `hl.curve`, `hl.animation`…; reference: <https://wiki.hypr.land>). Example: the default
+look, `linux/full/base/`.
+
+What `rice apply` does, in order: packages → components (installed, configuration linked) →
+downloads → GTK look → wallpaper → Hyprland settings, terminal, window colors → `apply.sh` → reload
+of Hyprland and restart of the rice's programs. Nothing closes: the desktop changes in place.
+
+## The protected base
+
+`~/.config/hypr/hyprland.lua` belongs to LARP (`linux/full/hyprland.lua`). It keeps working
+whatever the rice does: the screen that follows the LARP Full window, the clipboard shared with
+Windows, the bridge to the window, the keyboard layout, and these shortcuts:
+
+| Keys | Action |
+|---|---|
+| Super+Enter | terminal (`[hyprland] terminal`) |
+| Super+D | launcher (`[hyprland] launcher`) |
+| Super+Q / Super+V | close / float the window |
+| Super+F11 | full screen of the LARP Full window on Windows |
+| Super+arrows | focus |
+| Super+1…9 / Super+Shift+1…9 | workspace / move the window there |
+| Super+M | leave Hyprland |
+| Super+mouse left / right | drag / resize |
+
+Enter, D and F11 also work with Alt (Windows may keep the Super key). The base then loads your
+settings (`~/.config/wsl-desktop/full/settings.lua`: keyboard layout…) and the rice. A rice never
+sets `hl.monitor` or `kb_layout` and puts its own shortcuts on other keys; `rice check` refuses the
+first and warns about the second. An error in the rice's Lua leaves the base working.
+
+## Live mode: rice dev
+
+```bash
+rice dev my-rice        # leave it running (Ctrl+C stops it)
+```
+
+| You save | You see |
+|---|---|
+| `rice.toml` | Hyprland settings, terminal colors, GTK look, wallpaper, window title bar colors |
+| `assets/hypr/*.lua` | Hyprland reloads by itself |
+| `assets/waybar/*` | waybar reloads |
+| `assets/quickshell/*` | quickshell reloads by itself |
+| `assets/eww/*` | eww reloads |
+| `assets/mako/*`, `swaync`, `dunst` | notifications reload |
+| `assets/wallpapers/*` | wallpaper |
+| packages, components or downloads in `rice.toml` | the whole rice is applied again |
+| `apply.sh` | not live: `rice apply my-rice` |
+
+## Components
+
+`requires = [...]`: `waybar`, `quickshell`, `eww`, `rofi`, `fuzzel`, `wofi`, `mako`, `swaync`,
+`dunst` — details and the configuration file each one needs: `linux/full/components/README.md`.
+A component's configuration is the folder `assets/<component>/` of the rice, linked as
+`~/.config/<component>`. Bars, widgets and notifications start with the desktop and are restarted
+when the rice changes (logs: `~/.cache/wsl-desktop/full/<name>.log`).
+
+eww is not in Arch's official repositories: LARP builds it from its source the first time (about
+5 minutes). It is the Wayland build: windows use `:exclusive`, `:focusable`, `:stacking`, not the
+X11 `:windowtype` of LARP Lite (the eww kit of LARP Lite is X11 only).
+
+## apply.sh
+
+Run after `rice.toml`, on every apply (keep it idempotent; no `rice_begin`/`rice_end`). Helpers
+(`linux/full/lib.sh`):
+
+| Helper | Effect |
+|---|---|
+| `autostart <name> <command>` | a program started with the desktop, restarted when the rice changes |
+| `set_wallpaper <image\|folder> [minutes]` | wallpaper |
+| `shell_rc <<'EOF' … EOF` | terminal prompt and aliases |
+| `link_config <component> "$HERE"` | link `assets/<component>/` as `~/.config/<component>` |
+| `pacman_install <pkg…>` | install packages |
+| `managed <path…>` | a file to remove when the rice is changed or reset |
+
+Variables: `$HERE` (the rice folder), `$RICE_DATA` (copy of `assets/` and downloads), `$CFG`
+(`~/.config`), `$BIN` (`~/.local/bin`), `$FULL` (`~/.config/wsl-desktop/full`).
+
+## Working with an AI
+
+The same three ways as on LARP Lite ([decision 0007](decisions/0007-working-with-ai.md)):
+
+- **Claude Desktop** (`rice connect`): on Windows, in the LARP folder,
+  `powershell -ExecutionPolicy Bypass -File tools\full-proto\connect-claude.ps1` once. It creates
+  an SSH key for the VM (your VM password is asked once) and adds the **larp-full** tools to Claude
+  Desktop. Quit Claude Desktop completely and open it again, then: *"Use larp-full: make me a rice
+  …"*. Keep `rice dev <id>` running and tell it what you see.
+- **Any chat** (claude.ai, free accounts): `rice ask <id>` / `rice take <id>`, as on LARP Lite (the
+  clipboard is shared with Windows).
+- **An assistant opened in the rice folder**: it reads the rice's `CLAUDE.md` and `RECIPES.md`.
+
+## Editing from Windows
+
+The VM sees your Windows folder `%USERPROFILE%\LARP\rices` as `/mnt/hgfs/rices` (a VMware shared
+folder made by the installer). Keep a rice there (ideally the clone of its GitHub repository), edit
+it with any Windows tool, and in the VM:
+
+```bash
+rice apply my-rice --from 'C:\Users\you\LARP\rices\my-rice'     # or /mnt/hgfs/rices/my-rice
+rice dev my-rice --from 'C:\Users\you\LARP\rices\my-rice'
+```
+
+Every save on Windows is copied into the VM within a second and shown. `rice shot` copies the
+preview back to that folder.
+
+## Sharing your rice
+
+As on LARP Lite ([RICES.md, sharing](RICES.md#sharing-your-rice)): push the folder to a GitHub
+repository; others install it **in LARP Full** with `rice install <owner>/<repo>` (LARP Lite
+refuses LARP Full rices, and the other way round). `rice check` (and the CI) apply the same rules
+as on LARP Lite, plus: `engine` is `lite` or `full`; `[packages] pacman` only on LARP Full and
+`apt` only on LARP Lite; `[hyprland]` values in range; `assets/hypr/rice.lua` must be valid Lua
+(when `luac` is installed) and must not set `hl.monitor` or start LARP's helpers; a component's
+configuration must exist (`assets/waybar/config.jsonc`, `assets/quickshell/shell.qml`).

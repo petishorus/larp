@@ -1,8 +1,11 @@
 # Making a rice
 
-A **rice** is a complete look for LARP (today: LARP Lite, the XFCE desktop in WSL): theme, icons, fonts, wallpapers, bar, terminal,
+A **rice** is a complete look for LARP: theme, icons, fonts, wallpapers, bar, terminal,
 colors of the window. Anyone can make one, try it in a minute, and share it — no access to this
 repository is needed.
+
+This page is about **LARP Lite** (XFCE in WSL). Rices for **LARP Full** (Hyprland in the VMware VM)
+use the same format with `engine = "full"`: see [RICES-FULL.md](RICES-FULL.md).
 
 - [Quick start](#quick-start)
 - [Folder layout](#folder-layout)

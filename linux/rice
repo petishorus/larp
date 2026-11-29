@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  rice — manage the look of LARP Lite
+#  rice — manage the look of LARP Lite (and LARP Full: linux/full/rice-full.sh)
 #    rice list                 available rices (* = active)
 #    rice info <name>          details: author, packages, downloads, script
 #    rice apply <name> [--from <folder>]  apply a rice (--from: copy it from that folder first)
@@ -32,6 +32,13 @@
 # =============================================================================
 set -uo pipefail
 export WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
+# LARP Full (the VMware VM, Hyprland): its own apply / reset / dev / shot / new / list (decision 0013)
+if [ "$(cat "$HOME/.config/wsl-desktop/engine" 2>/dev/null)" = full ]; then
+  case "${1:-}" in
+    apply|reset|dev|shot|new|list|ls|connect|kit) exec bash "$WSLD_ROOT/linux/full/rice-full.sh" "$@" ;;
+    info) [ "${2:-}" = base ] && exec bash "$WSLD_ROOT/linux/full/rice-full.sh" "$@" ;;
+  esac
+fi
 USER_RICES="$HOME/.config/wsl-desktop/rices"
 LOG="$HOME/.cache/wsl-desktop/rice.log"
 KIT="$WSLD_ROOT/linux/ricekit.py"
@@ -39,6 +46,9 @@ KIT="$WSLD_ROOT/linux/ricekit.py"
 # Folder of a rice: your own / installed ones first, then the bundled ones. A path also works.
 find_rice() {
   case "$1" in */*|.) [ -d "$1" ] && { (cd "$1" && pwd); return 0; } ;; esac
+  if [ "$1" = base ] && [ "$(cat "$HOME/.config/wsl-desktop/engine" 2>/dev/null)" = full ]; then
+    echo "$WSLD_ROOT/linux/full/base"; return 0
+  fi
   for d in "$USER_RICES/$1" "$WSLD_ROOT/rices/$1"; do
     if [ -f "$d/rice.toml" ] || [ -f "$d/apply.sh" ]; then echo "$d"; return 0; fi
   done
@@ -61,13 +71,24 @@ kit_copy() {
 }
 
 # Windows clipboard (works from any terminal, inside the desktop or not)
+# LARP Full: through larp-bridge, the LARP Full window sets / reads the Windows clipboard (any size)
 to_clipboard() {
-  command -v powershell.exe >/dev/null 2>&1 || return 1
-  powershell.exe -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath '$(wslpath -w "$1")' | Set-Clipboard" >/dev/null 2>&1
+  if command -v powershell.exe >/dev/null 2>&1; then
+    powershell.exe -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath '$(wslpath -w "$1")' | Set-Clipboard" >/dev/null 2>&1
+  elif [ -x "$HOME/.local/bin/larp-bridge" ]; then
+    "$HOME/.local/bin/larp-bridge" clip-set < "$1"
+  else
+    return 1
+  fi
 }
 from_clipboard() {
-  command -v powershell.exe >/dev/null 2>&1 || return 1
-  powershell.exe -NoProfile -Command "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-Clipboard -Raw" 2>/dev/null | tr -d '\r'
+  if command -v powershell.exe >/dev/null 2>&1; then
+    powershell.exe -NoProfile -Command "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-Clipboard -Raw" 2>/dev/null | tr -d '\r'
+  elif [ -x "$HOME/.local/bin/larp-bridge" ]; then
+    "$HOME/.local/bin/larp-bridge" clip-get | tr -d '\r'
+  else
+    return 1
+  fi
 }
 
 in_desktop() {

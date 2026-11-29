@@ -526,6 +526,8 @@ namespace Larp
             }
         }
 
+        public string Ip { get { return ip; } }
+
         public bool Send(string line)
         {
             lock (gate)
@@ -724,13 +726,22 @@ namespace Larp
             N.Dwm(Handle, 13, 0);
         }
 
+        // Title bar colours (Windows 11; ignored elsewhere): Jade & Tide until the rice sends its own
+        // ([window] bar / text / accent, through larp-bridge). COLORREF = 0x00BBGGRR.
+        int titleBar = 0x0030120b, titleText = 0x00e9ded9, titleAccent = 0x006ab4d7;
+
         void TitleColours()
         {
-            // Title bar in the Jade & Tide colours (Windows 11; ignored elsewhere). COLORREF = 0x00BBGGRR.
             N.Dwm(Handle, 20, 1);
-            N.Dwm(Handle, 35, 0x0030120b);
-            N.Dwm(Handle, 36, 0x00e9ded9);
-            N.Dwm(Handle, 34, 0x006ab4d7);
+            N.Dwm(Handle, 35, titleBar);
+            N.Dwm(Handle, 36, titleText);
+            N.Dwm(Handle, 34, titleAccent);
+        }
+
+        static int ColorRef(string hex)
+        {
+            int rgb = Convert.ToInt32(hex.TrimStart('#'), 16);
+            return ((rgb & 0xff) << 16) | (rgb & 0xff00) | ((rgb >> 16) & 0xff);
         }
 
         protected override void OnShown(EventArgs e)
@@ -918,9 +929,55 @@ namespace Larp
                     if (at < 0) { lines.Add(line); changed = true; }
                     else if (lines[at] != line) { lines[at] = line; changed = true; }
                 }
+                changed |= AddRicesShare(lines);
                 if (changed) { File.WriteAllLines(vm.Vmx, lines.ToArray(), new UTF8Encoding(false)); Log.Write("vmx settings updated"); }
             }
             catch (Exception e) { Log.Write("vmx settings: " + e.Message); }
+        }
+
+        // %USERPROFILE%\LARP\rices shared with the VM as /mnt/hgfs/rices: rices edited on Windows
+        // (rice dev --from), decision 0013.
+        static bool AddRicesShare(List<string> lines)
+        {
+            Func<string, string> val = delegate(string key)
+            {
+                foreach (string l in lines)
+                {
+                    int eq = l.IndexOf('=');
+                    if (eq > 0 && l.Substring(0, eq).Trim().Equals(key, StringComparison.OrdinalIgnoreCase))
+                        return l.Substring(eq + 1).Trim().Trim('"');
+                }
+                return null;
+            };
+            int free = -1;
+            for (int i = 0; i < 16; i++)
+            {
+                string present = val("sharedFolder" + i + ".present");
+                if (present == null) { if (free < 0) free = i; continue; }
+                if ("rices".Equals(val("sharedFolder" + i + ".guestName"), StringComparison.OrdinalIgnoreCase)) return false;
+            }
+            if (free < 0) return false;
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @"LARP\rices");
+            try { Directory.CreateDirectory(dir); } catch { return false; }
+            string k = "sharedFolder" + free + ".";
+            lines.RemoveAll(delegate(string l) { return l.TrimStart().StartsWith(k, StringComparison.OrdinalIgnoreCase); });
+            lines.Add(k + "present = \"TRUE\"");
+            lines.Add(k + "enabled = \"TRUE\"");
+            lines.Add(k + "readAccess = \"TRUE\"");
+            lines.Add(k + "writeAccess = \"TRUE\"");
+            lines.Add(k + "hostPath = \"" + dir + "\"");
+            lines.Add(k + "guestName = \"rices\"");
+            lines.Add(k + "expiration = \"never\"");
+            int max;
+            string m = val("sharedFolder.maxNum");
+            if (m == null || !int.TryParse(m, out max) || max < free + 1)
+            {
+                lines.RemoveAll(delegate(string l) { return l.TrimStart().StartsWith("sharedFolder.maxNum", StringComparison.OrdinalIgnoreCase); });
+                lines.Add("sharedFolder.maxNum = \"" + (free + 1) + "\"");
+            }
+            if (val("isolation.tools.hgfs.disable") == null) lines.Add("isolation.tools.hgfs.disable = \"FALSE\"");
+            Log.Write("shared folder rices added: " + dir);
+            return true;
         }
 
         void Fail(string message)
@@ -1093,6 +1150,7 @@ namespace Larp
                 bridge.Connected2 += delegate
                 {
                     try { BeginInvoke(new MethodInvoker(delegate { sentSize = ""; })); } catch { }
+                    UpdateSshConfig(bridge.Ip);
                 };
                 bridge.Start();
             }
@@ -1254,9 +1312,72 @@ namespace Larp
 
         DateTime appliedAt = DateTime.MinValue;
 
+        // Claude Desktop reaches the VM over SSH (connect-claude.ps1 wrote this file): keep its address.
+        static void UpdateSshConfig(string ip)
+        {
+            try
+            {
+                string path = Path.Combine(Path.GetDirectoryName(Log.Path), "ssh_config");
+                if (string.IsNullOrEmpty(ip) || !File.Exists(path)) return;
+                string[] lines = File.ReadAllLines(path);
+                bool changed = false;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string t = lines[i].TrimStart();
+                    if (t.StartsWith("HostName ", StringComparison.OrdinalIgnoreCase) && t.Substring(9).Trim() != ip)
+                    {
+                        lines[i] = lines[i].Substring(0, lines[i].Length - t.Length) + "HostName " + ip;
+                        changed = true;
+                    }
+                }
+                if (changed) { File.WriteAllLines(path, lines); Log.Write("ssh_config: VM address now " + ip); }
+            }
+            catch (Exception e) { Log.Write("ssh_config: " + e.Message); }
+        }
+
         void OnBridgeLine(string line)
         {
             if (line == "fullscreen") { if (!closing && !dormant) ToggleFullscreen(); return; }
+            if (line.StartsWith("frame "))
+            {
+                string[] c = line.Substring(6).Split(' ');
+                try
+                {
+                    if (c.Length == 3)
+                    {
+                        titleBar = ColorRef(c[0]); titleText = ColorRef(c[1]); titleAccent = ColorRef(c[2]);
+                        if (IsHandleCreated) TitleColours();
+                    }
+                }
+                catch (FormatException) { }
+                return;
+            }
+            if (line.StartsWith("clip "))
+            {
+                // rice ask in the VM: a text of any size for the Windows clipboard
+                try
+                {
+                    string text = Encoding.UTF8.GetString(Convert.FromBase64String(line.Substring(5).Trim()));
+                    clipFromGuest = text;
+                    Clipboard.SetText(text);
+                    clipSeq = N.GetClipboardSequenceNumber();
+                }
+                catch (Exception e) { Log.Write("clip: " + e.Message); }
+                return;
+            }
+            if (line == "clip-get")
+            {
+                // rice take in the VM: the answer the user copied on Windows
+                string data = "-";
+                try
+                {
+                    string text = Clipboard.ContainsText() ? Clipboard.GetText() : null;
+                    if (!string.IsNullOrEmpty(text)) data = Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
+                }
+                catch (Exception e) { Log.Write("clip-get: " + e.Message); }
+                if (bridge != null) bridge.Send("clip-data " + data);
+                return;
+            }
             if (line.StartsWith("applied "))
             {
                 appliedSize = line.Substring(8).Trim();

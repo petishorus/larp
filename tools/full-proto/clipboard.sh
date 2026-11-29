@@ -8,7 +8,7 @@
 #     paste in Windows) and puts it on the Windows clipboard.
 #   - Windows -> guest: when the LARP Full window gets focus back, it writes the Windows clipboard
 #     to guestinfo.larp.hostclip if it changed; this script polls it and copies it with wl-copy.
-# Text only, up to 48 KB per copy. Started by hyprland.lua.
+# Text only, up to 48 KB per copy. Started by the protected Hyprland base (linux/full/hyprland.lua).
 #   larp-clipboard          run both directions
 #   larp-clipboard --out    (internal) called by wl-paste --watch with the clipboard on stdin
 MAX=49152
