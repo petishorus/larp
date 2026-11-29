@@ -137,6 +137,16 @@ install -m 755 "$W/linux/full/run.sh" ~/.local/bin/larp-run
 install -m 755 "$W/linux/full/menu.sh" ~/.local/bin/larp-menu
 install -m 755 "$W/linux/full/windows.sh" ~/.local/bin/larp-windows
 install -m 755 "$W/linux/full/plugins.sh" ~/.local/bin/larp-plugins
+# The app launcher shows apps, not the helpers that come with them (servers, test tools, settings
+# reached from elsewhere): hidden by a local copy of their entry (delete it to show one again)
+mkdir -p ~/.local/share/applications
+for app in foot foot-server footclient qv4l2 qvidcap xgps xgpsspeed cmake-gui rofi rofi-theme-selector \
+           thunar-bulk-rename thunar-settings qt6ct avahi-discover bssh bvnc lstopo jconsole-java-openjdk \
+           jshell-java-openjdk electron uuctl vim; do
+    [ -f "/usr/share/applications/$app.desktop" ] || continue
+    printf '[Desktop Entry]\nType=Application\nName=%s\nHidden=true\n# hidden from the launcher by LARP\n' "$app" \
+        > ~/.local/share/applications/"$app.desktop"
+done
 # Title bars of the windows (hyprbars), built for this Hyprland: about 20 s, then kept until the
 # next Hyprland update (larp-plugins load builds it again then)
 if [ "$(cat ~/.local/lib/larp/hyprbars.version 2>/dev/null)" = "$(pacman -Q hyprland | awk '{ sub(/-[0-9]+$/, "", $2); print $2 }')" ]; then
