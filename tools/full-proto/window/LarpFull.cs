@@ -70,6 +70,7 @@ namespace Larp
         [DllImport("user32.dll")] public static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEventProc proc, uint pid, uint tid, uint flags);
         [DllImport("user32.dll")] public static extern bool UnhookWinEvent(IntPtr hook);
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int size);
+        [DllImport("dwmapi.dll")] public static extern int DwmFlush();
         [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
         public static float ScaleOf(IntPtr h)
         {
@@ -1071,10 +1072,32 @@ namespace Larp
             {
                 if (pendingPicture != null && (DateTime.Now - pendingAt).TotalSeconds > 1) { pendingPicture.Dispose(); pendingPicture = null; }
                 var wp = (N.WINDOWPOS)Marshal.PtrToStructure(m.LParam, typeof(N.WINDOWPOS));
-                if (pendingPicture == null && (wp.flags & N.SWP_NOSIZE) == 0 && (wp.cx != Width || wp.cy != Height))
+                if (pendingPicture == null && (wp.flags & N.SWP_NOSIZE) == 0 && (wp.cx != Width || wp.cy != Height) && wp.x > -30000)
                 {
                     pendingPicture = CaptureView();
                     pendingAt = DateTime.Now;
+                    // Cover the view where it will be before Windows resizes the window, and let the
+                    // compositor show the cover first: no frame of the resized, not yet redrawn view.
+                    if (pendingPicture != null && WindowState != FormWindowState.Minimized)
+                    {
+                        Point o = stage.PointToScreen(Point.Empty);
+                        Rectangle wr = Bounds;
+                        int left = o.X - wr.X, top = o.Y - wr.Y;
+                        int right = wr.Right - (o.X + stage.ClientSize.Width), bottom = wr.Bottom - (o.Y + stage.ClientSize.Height);
+                        int x = (wp.flags & N.SWP_NOMOVE) == 0 ? wp.x : wr.X, y = (wp.flags & N.SWP_NOMOVE) == 0 ? wp.y : wr.Y;
+                        var to = new Rectangle(x + left, y + top, wp.cx - left - right, wp.cy - top - bottom);
+                        if (to.Width > 50 && to.Height > 50)
+                        {
+                            Bitmap bmp = pendingPicture;
+                            pendingPicture = null;
+                            if (snap.Owner != this) snap.Owner = this;
+                            snap.ShowPicture(bmp, to);
+                            snapSince = DateTime.Now;
+                            snapHideAt = DateTime.MaxValue;
+                            readyStreak = 0; recovering = false; vmrunApplied = false;
+                            try { N.DwmFlush(); } catch { }
+                        }
+                    }
                 }
             }
             base.WndProc(ref m);
@@ -1106,6 +1129,7 @@ namespace Larp
             else PlaceSnap();
             snapSince = DateTime.Now;
             snapHideAt = DateTime.MaxValue;
+            readyStreak = 0; recovering = false; vmrunApplied = false;
         }
 
         void PlaceSnap()
@@ -1117,6 +1141,7 @@ namespace Larp
 
         void EndTransition()
         {
+            if (goodPicture != null) { goodPicture.Dispose(); goodPicture = null; }
             snap.HideNow();
             snapHideAt = DateTime.MaxValue;
         }
@@ -1175,32 +1200,67 @@ namespace Larp
         }
 
 
-        // Lift the snapshot once the guest reports the size we sent (3 s at most).
+        // Lift the snapshot once the guest reports the size we sent and the view has looked ready on
+        // three checks in a row (3 s at most). For a moment after, the view is still watched: if it
+        // turns black again (VMware redrawing late), the last good picture covers it once more.
+        int readyStreak;
+        bool recovering;
+        Bitmap goodPicture;
+        DateTime liftedAt = DateTime.MinValue;
+
+        void Lift()
+        {
+            if (goodPicture != null) goodPicture.Dispose();
+            goodPicture = CaptureView();
+            liftedAt = DateTime.Now;
+            snap.FadeOut();
+            snapHideAt = DateTime.MaxValue;
+            recovering = false;
+        }
+
         void StepTransition()
         {
-            if (!snap.Visible) return;
-            if (inSizeMove) { snapSince = DateTime.Now; return; }
-            if (snap.Fading) return;
-            if ((DateTime.Now - snapSince).TotalSeconds > 3 || DateTime.Now >= snapHideAt) { snap.FadeOut(); snapHideAt = DateTime.MaxValue; return; }
-            if (snapHideAt != DateTime.MaxValue) return;
-            if (bridge != null && bridge.Connected)
+            if (!snap.Visible)
             {
-                if (appliedSize == wantSize && sentSize == wantSize && appliedAt > snapSince)
-                {
-                    double since = (DateTime.Now - appliedAt).TotalMilliseconds;
-                    if ((since > 60 && ViewLooksReady()) || since > 1500) snapHideAt = DateTime.Now.AddMilliseconds(40);
-                }
+                if (goodPicture == null || inSizeMove || start.Visible || dormant || WindowState == FormWindowState.Minimized) return;
+                if ((DateTime.Now - liftedAt).TotalMilliseconds > 800) { goodPicture.Dispose(); goodPicture = null; return; }
+                if (ViewLooksReady()) return;
+                Log.Write("view went dark after the transition: covered again");
+                if (snap.Owner != this) snap.Owner = this;
+                Bitmap bmp = goodPicture; goodPicture = null;
+                snap.ShowPicture(bmp, new Rectangle(stage.PointToScreen(Point.Empty), stage.ClientSize));
+                snapSince = DateTime.Now; snapHideAt = DateTime.MaxValue;
+                readyStreak = 0; recovering = true;
                 return;
             }
-            if (appliedProbe != null && Vmrun.Done(appliedProbe))
+            if (inSizeMove) { snapSince = DateTime.Now; readyStreak = 0; return; }
+            if (snap.Fading) return;
+            if ((DateTime.Now - snapSince).TotalSeconds > 3) { Log.Write("transition: lifted after 3 s"); Lift(); return; }
+            bool answered;
+            if (recovering) answered = true;
+            else if (bridge != null && bridge.Connected)
+                answered = appliedSize == wantSize && sentSize == wantSize && appliedAt > snapSince;
+            else
             {
-                string applied = Vmrun.Output(appliedProbe);
-                appliedProbe = null;
-                if (applied == sentSize && sentSize == wantSize) { snapHideAt = DateTime.Now.AddMilliseconds(220); return; }
+                if (appliedProbe != null && Vmrun.Done(appliedProbe))
+                {
+                    string applied = Vmrun.Output(appliedProbe);
+                    appliedProbe = null;
+                    if (applied == sentSize && sentSize == wantSize) vmrunApplied = true;
+                }
+                if (!vmrunApplied && appliedProbe == null && sentSize == wantSize && sizeWriter == null && lastSizeError == "")
+                    appliedProbe = vm.Read("larp.applied");
+                answered = vmrunApplied;
+                if (answered && appliedAt < snapSince) appliedAt = DateTime.Now;
             }
-            if (appliedProbe == null && sentSize == wantSize && sizeWriter == null && lastSizeError == "")
-                appliedProbe = vm.Read("larp.applied");
+            if (!answered) { readyStreak = 0; return; }
+            double since = (DateTime.Now - (recovering ? snapSince : appliedAt)).TotalMilliseconds;
+            if (since < 50) return;
+            readyStreak = ViewLooksReady() ? readyStreak + 1 : 0;
+            if (readyStreak >= 3 || since > 1500) { if (readyStreak < 3) Log.Write("transition: lifted without a ready view"); Lift(); }
         }
+
+        bool vmrunApplied;
 
         // Clipboard: Windows -> guest when this window gets focus, guest -> Windows when it loses it.
         protected override void OnActivated(EventArgs e)
