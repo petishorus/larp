@@ -455,6 +455,7 @@ namespace Larp
         string ip;
         public volatile bool Stop;
         public event Action<string> Line;
+        public event Action Connected2;
 
         public Bridge(Vmrun vm) { this.vm = vm; }
         public bool Connected { get { lock (gate) return writer != null; } }
@@ -491,6 +492,8 @@ namespace Larp
                         lock (gate) writer = new StreamWriter(stream) { AutoFlush = true, NewLine = "\n" };
                         Log.Write("bridge connected to " + ip);
                         failures = 0;
+                        var c = Connected2;
+                        if (c != null) c();
                         string line;
                         while (!Stop && (line = reader.ReadLine()) != null)
                         {
@@ -922,9 +925,9 @@ namespace Larp
                     readyProbe = null;
                 }
                 if (readyProbe == null && !ready) readyProbe = vm.Read("larp.ready");
-                bool sized = bridge != null && bridge.Connected
-                    ? appliedSize == wantSize && sentSize == wantSize
-                    : sentSize == wantSize && sentSize != "" && sizeWriter == null && lastSizeError == "" && (DateTime.Now - sizeSentAt).TotalMilliseconds > 800;
+                bool sized = (appliedSize == wantSize && sentSize == wantSize)
+                    || (sentSize == wantSize && sentSize != "" && sizeWriter == null && lastSizeError == "" && (DateTime.Now - sizeSentAt).TotalMilliseconds > 800
+                        && (bridge == null || !bridge.Connected || (DateTime.Now - sizeSentAt).TotalSeconds > 2));
                 if (view != IntPtr.Zero && ((ready && sized) || waited > 120))
                 {
                     if (!ready) Log.Write("desktop not reported ready after 120 s, showing it anyway");
@@ -956,6 +959,12 @@ namespace Larp
                 bridge.Line += delegate(string line)
                 {
                     try { BeginInvoke(new MethodInvoker(delegate { OnBridgeLine(line); })); } catch { }
+                };
+                // Connected: send the size again through it (a size sent earlier through vmrun is
+                // never confirmed, and the start screen waits for a confirmation).
+                bridge.Connected2 += delegate
+                {
+                    try { BeginInvoke(new MethodInvoker(delegate { sentSize = ""; })); } catch { }
                 };
                 bridge.Start();
             }
