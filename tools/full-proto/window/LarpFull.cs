@@ -454,6 +454,8 @@ namespace Larp
         Stopwatch since = new Stopwatch();
         Thread startThread;
         bool reopened;
+        Process listProbe;
+        DateTime lastListCheck = DateTime.MinValue;
         Process readyProbe, sizeWriter, clipReader;
         string wantSize = "", sentSize = "", clipFromGuest = "";
         DateTime sizeSince = DateTime.Now, sizeSentAt = DateTime.MinValue;
@@ -576,6 +578,19 @@ namespace Larp
 
         const uint EVENT_OBJECT_SHOW = 0x8002, EVENT_OBJECT_LOCATIONCHANGE = 0x800B;
 
+        // The texts of a dialog's controls (message and buttons), for the log.
+        static string DialogText(IntPtr h)
+        {
+            var parts = new List<string>();
+            N.EnumChildWindows(h, delegate(IntPtr c, IntPtr l)
+            {
+                string t = N.Txt(c).Replace("\r", " ").Replace("\n", " ").Trim();
+                if (t.Length > 0 && parts.Count < 12) parts.Add(t);
+                return true;
+            }, IntPtr.Zero);
+            return parts.Count == 0 ? "" : " [" + string.Join(" | ", parts.ToArray()) + "]";
+        }
+
         void OnWinEvent(IntPtr h, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
         {
             if (idObject != 0 || hwnd == IntPtr.Zero || closing || hwnd == frame) return;
@@ -596,7 +611,7 @@ namespace Larp
             if (cls == "tooltips_class32" || cls == "ToolTipWndImpl" || cls.StartsWith("#32768")) return;   // tooltips, menus
             N.MakeInvisible(hwnd);
             N.SetWindowPos(hwnd, IntPtr.Zero, -32000, -32000, 0, 0, N.SWP_NOSIZE | N.SWP_NOZORDER | N.SWP_NOACTIVATE);
-            if (movedAway.Add(hwnd)) Log.Write("Workstation window kept off screen: " + cls + " '" + N.Txt(hwnd) + "'");
+            if (movedAway.Add(hwnd)) Log.Write("Workstation window kept off screen: " + cls + " '" + N.Txt(hwnd) + "'" + DialogText(hwnd));
         }
 
         // A Workstation window waiting to be taken: hidden and off screen, nothing appears.
@@ -727,6 +742,28 @@ namespace Larp
 
             if (start.Visible && !resuming)
             {
+                // The VM may stop under us (a suspend still finishing from an earlier session):
+                // every 5 s check that it runs, and start (resume) it again if not.
+                if (listProbe != null && Vmrun.Done(listProbe))
+                {
+                    string list = Vmrun.Output(listProbe);
+                    listProbe = null;
+                    if (list.IndexOf(vm.Vmx, StringComparison.OrdinalIgnoreCase) < 0 && (startThread == null || !startThread.IsAlive))
+                    {
+                        Log.Write("VM not running, starting it again");
+                        startThread = new Thread(delegate()
+                        {
+                            string o = vm.Run("start " + vm.Q(vm.Vmx) + " gui", 120000);
+                            if (o.Length > 0) Log.Write("vmrun start: " + o);
+                        });
+                        startThread.IsBackground = true; startThread.Start();
+                    }
+                }
+                if (listProbe == null && (DateTime.Now - lastListCheck).TotalSeconds > 5)
+                {
+                    lastListCheck = DateTime.Now;
+                    listProbe = vm.Start("list");
+                }
                 if (readyProbe != null && Vmrun.Done(readyProbe))
                 {
                     if (Vmrun.Output(readyProbe) == "1") ready = true;
