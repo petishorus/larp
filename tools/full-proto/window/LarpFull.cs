@@ -946,7 +946,30 @@ namespace Larp
                 if (frame == IntPtr.Zero && waited > 90) Fail("VMware did not start the LARP Full virtual machine.\nSee the log in %LOCALAPPDATA%\\LARP.");
                 return;
             }
-            if (!N.IsWindow(frame)) { Log.Write("Workstation window gone"); frame = IntPtr.Zero; view = IntPtr.Zero; Fail("The virtual machine window closed."); return; }
+            if (!N.IsWindow(frame))
+            {
+                // Shut down from inside (poweroff, Super+M then poweroff...): LARP Full closes with it.
+                // Otherwise Workstation closed the window on its own: an error with Retry.
+                Log.Write("Workstation window gone");
+                frame = IntPtr.Zero; view = IntPtr.Zero;
+                tick.Stop();
+                var t = new Thread(delegate()
+                {
+                    bool running = vm.Run("list", 20000).IndexOf(vm.Vmx, StringComparison.OrdinalIgnoreCase) >= 0;
+                    BeginInvoke(new MethodInvoker(delegate
+                    {
+                        if (closing) return;
+                        if (running) { Fail("The virtual machine window closed."); return; }
+                        Log.Write("the VM was shut down: closing");
+                        SaveWindow();
+                        Unpark();
+                        finished = true;
+                        Close();
+                    }));
+                });
+                t.IsBackground = true; t.Start();
+                return;
+            }
             // Workstation shows its window again on some actions (opening the VM, state changes).
             if (N.HasVisibleStyle(frame)) N.ShowWindow(frame, 0);
             if (view == IntPtr.Zero) TakeView(); else Fit();
