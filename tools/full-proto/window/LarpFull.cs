@@ -52,6 +52,7 @@ namespace Larp
         [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] public static extern uint GetClipboardSequenceNumber();
+        [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] public static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEventProc proc, uint pid, uint tid, uint flags);
         [DllImport("user32.dll")] public static extern bool UnhookWinEvent(IntPtr hook);
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int size);
@@ -173,6 +174,31 @@ namespace Larp
         }
         public Process Write(string name, string value) { return Start("writeVariable " + Q(Vmx) + " guestVar " + name + " " + value); }
         public Process Read(string name) { return Start("readVariable " + Q(Vmx) + " guestVar " + name); }
+
+        // vmware.exe (the Workstation UI) next to vmrun.exe.
+        public string Workstation { get { return System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Exe), "vmware.exe"); } }
+
+        // Workstation UIs left without a window (a LARP Full that was killed took the window with
+        // it): they keep the VM "open" and stop a new window from appearing. Closing such a UI does
+        // not stop the VM, which runs in vmware-vmx.
+        public static void EndOrphans()
+        {
+            var withFrame = new HashSet<uint>();
+            foreach (IntPtr f in N.Frames())
+            {
+                uint pid; N.GetWindowThreadProcessId(f, out pid);
+                if (N.HasVisibleStyle(f)) withFrame.Add(pid);
+            }
+            foreach (Process p in Process.GetProcessesByName("vmware"))
+            {
+                try
+                {
+                    if (!withFrame.Contains((uint)p.Id)) { Log.Write("ending Workstation UI without a window, pid " + p.Id); p.Kill(); p.WaitForExit(5000); }
+                }
+                catch (Exception e) { Log.Write("could not end pid " + p.Id + ": " + e.Message); }
+                finally { p.Dispose(); }
+            }
+        }
 
         public static string Find()
         {
@@ -415,6 +441,7 @@ namespace Larp
         IntPtr frame = IntPtr.Zero, view = IntPtr.Zero, viewParent = IntPtr.Zero;
         Stopwatch since = new Stopwatch();
         Thread startThread;
+        bool reopened;
         Process readyProbe, sizeWriter, clipReader;
         string wantSize = "", sentSize = "", clipFromGuest = "";
         DateTime sizeSince = DateTime.Now;
@@ -539,8 +566,10 @@ namespace Larp
             since.Restart();
             start.Visible = true; start.BringToFront();
             start.SetStatus("Starting the virtual machine");
-            foreach (IntPtr f in N.Frames()) Park(f);
+            reopened = false;
             Log.Write("start " + vm.Vmx);
+            Vmrun.EndOrphans();
+            foreach (IntPtr f in N.Frames()) Park(f);
             startThread = new Thread(delegate()
             {
                 PrepareVmx();
@@ -595,6 +624,20 @@ namespace Larp
                 {
                     Park(f);
                     if (N.Txt(f).IndexOf(vmName, StringComparison.OrdinalIgnoreCase) >= 0 && N.ShowsGuest(f)) { Take(f); break; }
+                }
+                // VM running but no Workstation window for it (vmrun reported it already running):
+                // ask Workstation for one, once.
+                if (frame == IntPtr.Zero && !reopened && waited > 10 && (startThread == null || !startThread.IsAlive))
+                {
+                    reopened = true;
+                    Log.Write("no Workstation window yet, opening the VM in Workstation");
+                    try
+                    {
+                        var psi = new ProcessStartInfo(vm.Workstation, vm.Q(vm.Vmx));
+                        psi.UseShellExecute = false;
+                        Process.Start(psi).Dispose();
+                    }
+                    catch (Exception e) { Log.Write("vmware.exe: " + e.Message); }
                 }
                 if (frame == IntPtr.Zero && waited > 90) Fail("VMware did not start the LARP Full virtual machine.\nSee the log in %LOCALAPPDATA%\\LARP.");
                 return;
