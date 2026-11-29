@@ -113,6 +113,12 @@ resume time, RTX forced vs integrated GPU.
   Workstation's autofit follows its own (now hidden) window, so the LARP Full window writes its
   view size to `guestinfo.larp.size` and `larp-autofit` applies it (VMware autofit stays the
   fallback for a plain Workstation window).
+- **LARP Full.exe** (`tools/full-proto/window/`): the window as a real program, built on the PC
+  with the .NET Framework's `csc` (C# 5, no SDK). Workstation windows are caught by a WinEvent hook
+  as they are created and never shown; VMware questions are answered by default
+  (`msg.autoAnswer`). Suspending 8 GB of guest memory took ~2 min, so closing the window pauses
+  the VM (instant) and the app waits hidden: reopening within 15 min is instant; after that, or at
+  Windows shutdown, the VM is suspended and the app exits.
 - **Clipboard**: VMware Tools share it with X11 desktops only. `larp-clipboard` (guest) stores each
   Wayland clipboard change in `guestinfo.larp.clip` and copies `guestinfo.larp.hostclip`; the
   LARP Full window reads the first when it loses focus and writes the second when it regains it
