@@ -440,12 +440,46 @@ namespace Larp
         }
     }
 
+    // While the window changes size the guest needs a moment to take the new resolution; meanwhile
+    // VMware would show the old picture with black bands or scrollbars. This borderless window,
+    // owned by the main one and placed over the VM view, shows a snapshot of the desktop stretched
+    // to the new size until the guest reports the new size applied.
+    class Snapshot : Form
+    {
+        public Bitmap Picture;
+        public Snapshot()
+        {
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.Manual;
+            AutoScaleMode = AutoScaleMode.None;
+            BackColor = Color.FromArgb(0x0b, 0x12, 0x30);
+            MinimumSize = new Size(1, 1);
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+        }
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override CreateParams CreateParams
+        {
+            get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 /* NOACTIVATE */ | 0x80 /* TOOLWINDOW */; return cp; }
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (Picture == null) { e.Graphics.Clear(BackColor); return; }
+            e.Graphics.InterpolationMode = InterpolationMode.HighQualityBilinear;
+            e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
+            e.Graphics.DrawImage(Picture, ClientRectangle);
+        }
+    }
+
     class FullWindow : Form
     {
         readonly Vmrun vm;
         readonly string vmName;
         readonly StartScreen start = new StartScreen();
-        readonly Panel stage = new Panel();   // hosts the VM view; never recreated (unlike the form's own frame styles)
+        readonly Panel stage = new Panel();
+        readonly Snapshot snap = new Snapshot();
+        DateTime snapSince, snapHideAt = DateTime.MaxValue;
+        Process appliedProbe;   // hosts the VM view; never recreated (unlike the form's own frame styles)
         readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer();
         readonly Dictionary<IntPtr, N.RECT> parked = new Dictionary<IntPtr, N.RECT>();
         readonly N.WinEventProc hookProc;
@@ -739,6 +773,7 @@ namespace Larp
             if (N.HasVisibleStyle(frame)) N.ShowWindow(frame, 0);
             if (view == IntPtr.Zero) TakeView(); else Fit();
             SendSize();
+            StepTransition();
 
             if (start.Visible && !resuming)
             {
@@ -848,8 +883,60 @@ namespace Larp
             sizeSentAt = DateTime.Now;
         }
 
-        protected override void OnResize(EventArgs e) { base.OnResize(e); if (!closing) Fit(); }
-        protected override void OnMove(EventArgs e) { base.OnMove(e); if (!closing) Fit(); }
+        protected override void OnResize(EventArgs e) { base.OnResize(e); if (!closing) { BeginTransition(); Fit(); } }
+        protected override void OnMove(EventArgs e) { base.OnMove(e); if (!closing) { if (snap.Visible) PlaceSnap(); Fit(); } }
+
+        // Snapshot of the desktop as it is now, shown stretched over the view while the guest resizes.
+        void BeginTransition()
+        {
+            if (!IsHandleCreated || start.Visible || dormant || view == IntPtr.Zero || WindowState == FormWindowState.Minimized) return;
+            if (!snap.Visible)
+            {
+                N.RECT r; N.GetWindowRect(view, out r);
+                int w = r.Right - r.Left, h = r.Bottom - r.Top;
+                if (w < 16 || h < 16) return;
+                var bmp = new Bitmap(w, h);
+                try { using (Graphics g = Graphics.FromImage(bmp)) g.CopyFromScreen(r.Left, r.Top, 0, 0, new Size(w, h)); }
+                catch { bmp.Dispose(); return; }
+                if (snap.Picture != null) snap.Picture.Dispose();
+                snap.Picture = bmp;
+                PlaceSnap();
+                if (snap.Owner != this) snap.Owner = this;
+                snap.Show();
+            }
+            else PlaceSnap();
+            snapSince = DateTime.Now;
+            snapHideAt = DateTime.MaxValue;
+        }
+
+        void PlaceSnap()
+        {
+            Point o = stage.PointToScreen(Point.Empty);
+            snap.Bounds = new Rectangle(o, stage.ClientSize);
+            snap.Invalidate();
+        }
+
+        void EndTransition()
+        {
+            snap.Hide();
+            snapHideAt = DateTime.MaxValue;
+        }
+
+        // Lift the snapshot once the guest reports the size we sent (3 s at most).
+        void StepTransition()
+        {
+            if (!snap.Visible) return;
+            if ((DateTime.Now - snapSince).TotalSeconds > 3 || DateTime.Now >= snapHideAt) { EndTransition(); return; }
+            if (snapHideAt != DateTime.MaxValue) return;
+            if (appliedProbe != null && Vmrun.Done(appliedProbe))
+            {
+                string applied = Vmrun.Output(appliedProbe);
+                appliedProbe = null;
+                if (applied == sentSize && sentSize == wantSize) { snapHideAt = DateTime.Now.AddMilliseconds(150); return; }
+            }
+            if (appliedProbe == null && sentSize == wantSize && sizeWriter == null && lastSizeError == "")
+                appliedProbe = vm.Read("larp.applied");
+        }
 
         // Clipboard: Windows -> guest when this window gets focus, guest -> Windows when it loses it.
         protected override void OnActivated(EventArgs e)
@@ -958,6 +1045,7 @@ namespace Larp
         {
             SaveWindow();
             dormant = true;
+            EndTransition();
             Hide();
             Log.Write("closed: VM paused, waiting " + DormantMinutes + " min before suspending it");
             RunApart("pause " + vm.Q(vm.Vmx));
@@ -1026,6 +1114,7 @@ namespace Larp
             if (!dormant) SaveWindow();
             bool wasPaused = dormant;
             tick.Stop();
+            EndTransition();
             Hide();
             Log.Write("closing");
             IntPtr f = frame, v = view, vp = viewParent;
