@@ -66,6 +66,13 @@ kernel 7.0, Mesa 26.0, vmwgfx 2.21, 6 vCPU, 8 GB, 3D on. GPU left to Windows' ch
 - Practical notes: the text console has no clipboard (use SSH); the shared folder must be remounted
   after a reboot unless added to `/etc/fstab`; niri is not in Ubuntu's archive.
 
+- **Window size follows VMware** (resize, maximize, full screen) on Hyprland 0.57: open-vm-tools
+  `resolutionKMS` plugin (off by default on Arch, enabled in `/etc/vmware-tools/tools.conf`) passes
+  each size to vmwgfx, which raises a drm change event; aquamarine re-probes but keeps the old mode
+  list of a connector that stays connected, so `larp-autofit` (`tools/full-proto/autofit.sh`)
+  applies the new preferred mode with `hyprctl eval`. Tested: 1434x1562, 2878x1577, 2880x1800.
+  To report upstream with the dmabuf issue.
+
 **Direction**: LARP Full can be built on VMware with **niri** as the default compositor; Hyprland
 stays a rice option, to retest with a newer release and to report upstream with these logs.
 Still to measure: glmark2 numbers, clipboard, resize and full screen (`vmware-kvm.exe`), suspend /
@@ -89,6 +96,13 @@ resume time, RTX forced vs integrated GPU.
   come from the official repositories in minutes; on Ubuntu 26.04 Hyprland is 0.53 and the current
   release had to be compiled for an hour (hyprbuntu). Arch also matches most community rices.
 - Hyprland 0.57 configures in **Lua** (`hyprland.lua`); the old `.conf` puts it in emergency mode.
+
+- **Window size follows VMware** (resize, maximize, full screen) on Hyprland 0.57: open-vm-tools
+  `resolutionKMS` plugin (off by default on Arch, enabled in `/etc/vmware-tools/tools.conf`) passes
+  each size to vmwgfx, which raises a drm change event; aquamarine re-probes but keeps the old mode
+  list of a connector that stays connected, so `larp-autofit` (`tools/full-proto/autofit.sh`)
+  applies the new preferred mode with `hyprctl eval`. Tested: 1434x1562, 2878x1577, 2880x1800.
+  To report upstream with the dmabuf issue.
 
 **Direction**: LARP Full = VMware + Arch guest + Hyprland (with the dmabuf workaround until fixed
 upstream) and niri, both offered by rices. Next: report the vmwgfx dmabuf issue upstream, measure

@@ -1,8 +1,8 @@
 -- LARP Full prototype — Hyprland 0.57+ test config (Lua), Jade & Tide look. Heavy on purpose:
 -- blur, shadows, rounded corners and animations, to see whether the VM keeps up.
--- VMware notes (decision 0009): keep VMware's "autofit guest" OFF and do not run vmware-user here:
--- resolution changes during a page flip stall Hyprland's DRM backend. vfr renders only on change
--- (vmwgfx reports vblanks after ~1 ms, a forced redraw loop floods the virtual GPU).
+-- VMware notes (decision 0009): do not run vmware-user here (X11 resizing stalled Hyprland 0.53).
+-- Window size: VMware "Autofit guest" ON + larp-autofit (started below) applies each new size.
+-- Rendering only on change is the default (vmwgfx reports vblanks after ~1 ms).
 
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 
@@ -12,6 +12,8 @@ local menu = "wofi --show drun"
 hl.on("hyprland.start", function ()
     hl.exec_cmd("swaybg -i " .. os.getenv("HOME") .. "/Pictures/larp.jpg -m fill")
     hl.exec_cmd("waybar")
+    -- follow the VMware window size (see tools/full-proto/autofit.sh)
+    hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/larp-autofit")
 end)
 
 hl.env("XCURSOR_SIZE", "24")
