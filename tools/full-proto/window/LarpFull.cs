@@ -56,6 +56,7 @@ namespace Larp
         [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(uint pid);
         [DllImport("user32.dll")] public static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
+        [DllImport("user32.dll")] public static extern bool SetWindowDisplayAffinity(IntPtr h, uint affinity);
         public const int GWL_EXSTYLE = -20;
         public const long WS_EX_LAYERED = 0x00080000L;
 
@@ -528,7 +529,7 @@ namespace Larp
         public Bitmap Picture;
         readonly System.Windows.Forms.Timer fade = new System.Windows.Forms.Timer { Interval = 15 };
         Stopwatch fadeClock;
-        const double FadeMs = 160;
+        const double FadeMs = 60;
         public bool Fading { get { return fadeClock != null; } }
         public Snapshot()
         {
@@ -548,6 +549,14 @@ namespace Larp
             };
         }
         protected override bool ShowWithoutActivation { get { return true; } }
+
+        // Left out of screen captures, so the window can look at the VM view behind it.
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try { N.SetWindowDisplayAffinity(Handle, 0x11 /* WDA_EXCLUDEFROMCAPTURE */); } catch { }
+        }
+
         protected override CreateParams CreateParams
         {
             // Layered (opacity), click-through, never activated, no taskbar button.
@@ -1090,14 +1099,55 @@ namespace Larp
 
         string appliedSize = "";
 
+        DateTime appliedAt = DateTime.MinValue;
+
         void OnBridgeLine(string line)
         {
             if (line.StartsWith("applied "))
             {
                 appliedSize = line.Substring(8).Trim();
-                if (snap.Visible && appliedSize == wantSize) snapHideAt = DateTime.Now.AddMilliseconds(220);
+                appliedAt = DateTime.Now;
             }
         }
+
+        // The guest has drawn the new size: none of the view's four edges is mostly black (VMware
+        // shows black while the mode changes and bands while the size does not match yet).
+        bool ViewLooksReady()
+        {
+            if (view == IntPtr.Zero) return true;
+            N.RECT r; N.GetWindowRect(view, out r);
+            int w = r.Right - r.Left, h = r.Bottom - r.Top;
+            if (w < 64 || h < 64) return true;
+            const int t = 4;
+            var strips = new[]
+            {
+                new Rectangle(r.Left, r.Top + 2, w, t), new Rectangle(r.Left, r.Bottom - 2 - t, w, t),
+                new Rectangle(r.Left + 2, r.Top, t, h), new Rectangle(r.Right - 2 - t, r.Top, t, h),
+            };
+            try
+            {
+                foreach (Rectangle st in strips)
+                {
+                    using (var bmp = new Bitmap(st.Width, st.Height))
+                    {
+                        using (Graphics g = Graphics.FromImage(bmp)) g.CopyFromScreen(st.Location, Point.Empty, st.Size);
+                        int black = 0, total = 0;
+                        bool horizontal = st.Width > st.Height;
+                        int len = horizontal ? st.Width : st.Height;
+                        for (int i = 0; i < len; i += 6)
+                        {
+                            Color c = horizontal ? bmp.GetPixel(i, t / 2) : bmp.GetPixel(t / 2, i);
+                            total++;
+                            if (c.R < 6 && c.G < 6 && c.B < 6) black++;
+                        }
+                        if (black * 2 > total) return false;
+                    }
+                }
+            }
+            catch { return true; }
+            return true;
+        }
+
 
         // Lift the snapshot once the guest reports the size we sent (3 s at most).
         void StepTransition()
@@ -1108,7 +1158,11 @@ namespace Larp
             if (snapHideAt != DateTime.MaxValue) return;
             if (bridge != null && bridge.Connected)
             {
-                if (appliedSize == wantSize && sentSize == wantSize) snapHideAt = DateTime.Now.AddMilliseconds(220);
+                if (appliedSize == wantSize && sentSize == wantSize && appliedAt > snapSince)
+                {
+                    double since = (DateTime.Now - appliedAt).TotalMilliseconds;
+                    if ((since > 60 && ViewLooksReady()) || since > 1500) snapHideAt = DateTime.Now.AddMilliseconds(40);
+                }
                 return;
             }
             if (appliedProbe != null && Vmrun.Done(appliedProbe))
