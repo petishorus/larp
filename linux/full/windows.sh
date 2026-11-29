@@ -14,11 +14,30 @@
 set -u
 FULL="$HOME/.config/wsl-desktop/full"
 
-hidden() { # address<TAB>class<TAB>title of each hidden window
-  hyprctl clients -j 2>/dev/null | python3 -c 'import json, sys
+hidden() { # address<TAB>app name<TAB>title<TAB>icon of each hidden window
+  hyprctl clients -j 2>/dev/null | python3 -c 'import glob, json, os, sys
+apps = {}   # window class (lower case) -> (name, icon), from the apps menu entries
+for d in ("/usr/share/applications", os.path.expanduser("~/.local/share/applications")):
+    for f in glob.glob(d + "/*.desktop"):
+        e = {}
+        try:
+            for line in open(f, encoding="utf-8", errors="replace"):
+                if line.startswith("[") and line.strip() != "[Desktop Entry]" and e:
+                    break
+                k, _, v = line.strip().partition("=")
+                e.setdefault(k, v)
+        except OSError:
+            continue
+        if e.get("Hidden") == "true" or "Name" not in e:
+            continue
+        for key in (os.path.basename(f)[:-8], e.get("StartupWMClass", "")):
+            if key:
+                apps.setdefault(key.lower(), (e["Name"], e.get("Icon", "")))
 for c in json.load(sys.stdin):
     if c.get("workspace", {}).get("name") == "special:hidden":
-        print(c["address"], c.get("class", ""), (c.get("title") or "").replace("\t", " "), sep="\t")'
+        cls = c.get("class", "")
+        name, icon = apps.get(cls.lower(), (cls, cls.lower()))
+        print(c["address"], name, (c.get("title") or "").replace("\t", " "), icon, sep="\t")'
 }
 
 GEOM="$HOME/.cache/wsl-desktop/full/geometry"   # size and place of a window before it was snapped
@@ -137,8 +156,9 @@ case "${1:-}" in
     mapfile -t rows < <(hidden)
     [ ${#rows[@]} -gt 0 ] || { notify-send -a LARP "No hidden window" 2>/dev/null; exit 0; }
     if [ ${#rows[@]} -eq 1 ]; then bring_back "${rows[0]%%$'\t'*}"; exit 0; fi
-    n=$(for r in "${rows[@]}"; do IFS=$'\t' read -r a c t <<< "$r"
-          printf '%s   ·   %s\0icon\x1f%s\n' "${t:-$c}" "$c" "$(printf '%s' "$c" | tr '[:upper:]' '[:lower:]')"; done |
+    n=$(for r in "${rows[@]}"; do IFS=$'\t' read -r a c t i <<< "$r"
+          if [ -n "$t" ] && [ "$t" != "$c" ]; then printf '%s   —   %s\0icon\x1f%s\n' "$c" "$t" "$i"
+          else printf '%s\0icon\x1f%s\n' "$c" "$i"; fi; done |
         pick "Hidden windows")
     a=""; [ -n "$n" ] && a="${rows[$n]%%$'\t'*}"
     [ -n "$a" ] && bring_back "$a" ;;
@@ -147,7 +167,7 @@ case "${1:-}" in
   bar)
     n=$(hidden | grep -c . )
     if [ "$n" -gt 0 ]; then
-      tip=$(hidden | cut -f3 | head -n 10 | sed 's/"/\\"/g' | paste -sd '|' - | sed 's/|/\\n/g')
+      tip=$(hidden | cut -f2,3 | sed 's/\t/ — /' | head -n 10 | sed 's/"/\\"/g' | paste -sd '|' - | sed 's/|/\\n/g')
       printf '{"text": "\\uf2d0 %s", "tooltip": "Hidden windows (click to bring one back):\\n%s", "class": "hidden"}\n' "$n" "$tip"
     else
       printf '{"text": "", "tooltip": "", "class": "none"}\n'

@@ -112,14 +112,14 @@ case "${1:-}" in
 esac
 
 case "$(grid "LARP" 4 5 \
-    "Apps|$(icon xfce4-appfinder applications-all start-here)" "Terminal|$(icon utilities-terminal)" \
+    "Apps|$(icon appgrid xfce4-appfinder)" "Terminal|$(icon utilities-terminal)" \
     "Files|$(icon system-file-manager org.xfce.thunar)" "Web browser|$(icon firefox web-browser)" \
-    "Text editor|$(icon org.xfce.mousepad accessories-text-editor)" "Arrange windows|$(icon preferences-system-windows kwin)" \
-    "Hidden windows|$(icon preferences-system-windows-actions window-duplicate kwin)" "Free or tiled|$(icon preferences-desktop-display kscreen preferences-system-windows)" \
-    "Clipboard|$(icon clipit diodon gpaste edit-paste)" "Screenshot|$(icon applets-screenshooter org.xfce.screenshooter)" \
-    "Pick a color|$(icon gcolor3 kcolorchooser color-picker color-select)" "Change the look|$(icon preferences-desktop-theme)" \
-    "App theme|$(icon nwg-look preferences-desktop-color gtk-theme-config preferences-desktop-theme)" "Keyboard layout|$(icon preferences-desktop-keyboard)" \
-    "Shortcuts|$(icon preferences-desktop-keyboard-shortcuts)" "Full screen|$(icon view-fullscreen preferences-desktop-display)" \
+    "Text editor|$(icon org.xfce.mousepad accessories-text-editor)" "Arrange windows|$(icon x-tile mosaic preferences-system-windows)" \
+    "Hidden windows|$(icon multitasking-view deepin-multitasking-view window_list)" "Free or tiled|$(icon preferences-system-windows kwin)" \
+    "Clipboard|$(icon clipit xfce4-clipman-plugin gpaste)" "Screenshot|$(icon applets-screenshooter org.xfce.screenshooter)" \
+    "Pick a color|$(icon gcolor3 kcolorchooser colorpicker)" "Change the look|$(icon preferences-desktop-theme-global preferences-desktop-theme)" \
+    "App theme|$(icon preferences-desktop-theme-applications gtk-theme-config)" "Keyboard layout|$(icon org.xfce.settings.keyboard preferences-desktop-keyboard)" \
+    "Shortcuts|$(icon khotkeys key_bindings preferences-desktop-keyboard-shortcuts)" "Full screen|$(icon preferences-desktop-display display)" \
     "Power|$(icon system-shutdown)")" in
   "Apps") exec "$BIN/larp-run" launcher ;;
   "Terminal") exec "$BIN/larp-run" terminal ;;
