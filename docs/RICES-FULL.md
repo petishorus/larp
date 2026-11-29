@@ -174,7 +174,9 @@ bar** from LARP (the official hyprbars plugin, built for the installed Hyprland 
 buttons hide, maximize, close; drag it to move the window, double-click it to maximize), their
 edges resize them, they stick to the screen edges and to each other while dragged, and may go
 partly out of the screen. The title bars take the colors of the rice's `[window]` (the LARP Full
-window's own title bar); the apps' own buttons are turned off (`gtk-decoration-layout`). Super+T (or
+window's own title bar); the apps' own buttons are turned off (`gtk-decoration-layout`). A hidden
+window comes back when it is activated (the taskbar of the bar, `larp-windows bring <address>`):
+`wlr/taskbar` with `"on-click": "minimize-raise"` works like the Windows taskbar. Super+T (or
 the LARP menu) switches new windows to tiling; the choice is the user's
 (`~/.config/wsl-desktop/full/windows`), not the rice's. Hidden windows wait in the special
 workspace `hidden`; `larp-windows bar` is a waybar module that lists them.

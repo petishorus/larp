@@ -46,10 +46,77 @@ for v in gtk-3.0 gtk-4.0; do
 done
 
 # The prompt of the terminal: starship, Jade & Tide (assets/starship.toml, live with rice dev)
-shell_rc <<RC
-export STARSHIP_CONFIG="$HERE/assets/starship.toml"
-command -v starship >/dev/null && eval "\$(starship init bash)"
+# The window title says what it is and where: "Terminal — ~/projects"
+{
+  printf 'export STARSHIP_CONFIG=%q\n' "$HERE/assets/starship.toml"
+  cat <<'RC'
+larp_title() { printf '\033]0;Terminal — %s\007' "${PWD/#$HOME/\~}"; }
+if command -v starship >/dev/null; then
+  starship_precmd_user_func=larp_title
+  eval "$(starship init bash)"
+else
+  PROMPT_COMMAND="larp_title${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+fi
 RC
+} | shell_rc
+
+# Qt apps in the same colors (qt6ct, Fusion style; QT_QPA_PLATFORMTHEME=qt6ct is set by LARP)
+mkdir -p "$CFG/qt6ct/colors"
+qc() { printf '#ff%s, ' "$@" | sed 's/, $//'; }   # Qt order: WindowText Button Light Midlight Dark Mid Text BrightText ButtonText Base Window Shadow Highlight HighlightedText Link LinkVisited AlternateBase NoRole ToolTipBase ToolTipText PlaceholderText
+on=$(qc d9dee9 1a2350 2a3466 1f2a5a 070b20 141c45 d9dee9 ffffff d9dee9 0b1230 0d1330 000000 d7b46a 0b1230 8cc4ff 9b93e8 141c45 000000 141c45 d9dee9 8f9abd)
+off=$(qc 6b7599 141c45 2a3466 1f2a5a 070b20 141c45 6b7599 ffffff 6b7599 0b1230 0d1330 000000 3a4677 8f9abd 8cc4ff 9b93e8 141c45 000000 141c45 d9dee9 6b7599)
+printf '[ColorScheme]\nactive_colors=%s\ndisabled_colors=%s\ninactive_colors=%s\n' "$on" "$off" "$on" > "$CFG/qt6ct/colors/jade-tide.conf"
+cat > "$CFG/qt6ct/qt6ct.conf" <<QT
+[Appearance]
+color_scheme_path=$CFG/qt6ct/colors/jade-tide.conf
+custom_palette=true
+icon_theme=Papirus-Dark
+standard_dialogs=gtk3
+style=Fusion
+
+[Fonts]
+fixed="JetBrains Mono,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+general="Inter,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+QT
+managed "$CFG/qt6ct/qt6ct.conf" "$CFG/qt6ct/colors/jade-tide.conf"
+
+# Jade folders: a small icon theme of our own on top of Papirus-Dark (its teal folders)
+jade_icons() {
+  local src=/usr/share/icons/Papirus dst="$HOME/.local/share/icons/Papirus-Jade"
+  [ -f "$src/index.theme" ] || return 0
+  rm -rf "$dst"; mkdir -p "$dst"
+  python3 - "$src" "$dst" <<'PY'
+import configparser, os, re, sys
+src, dst = sys.argv[1:]
+idx = configparser.ConfigParser(interpolation=None, strict=False)
+idx.optionxform = str
+idx.read(os.path.join(src, "index.theme"))
+dirs = []
+for d in idx["Icon Theme"]["Directories"].split(","):
+    d = d.strip()
+    if not d.endswith("/places") or not os.path.isdir(os.path.join(src, d)):
+        continue
+    made = 0
+    for f in os.listdir(os.path.join(src, d)):
+        m = re.match(r"^(folder|user)-teal(-.*)?\.svg$", f)
+        if not m:
+            continue
+        os.makedirs(os.path.join(dst, d), exist_ok=True)
+        os.symlink(os.path.join(src, d, f), os.path.join(dst, d, m.group(1) + (m.group(2) or "") + ".svg"))
+        made += 1
+    if made:
+        dirs.append(d)
+with open(os.path.join(dst, "index.theme"), "w") as out:
+    out.write("[Icon Theme]\nName=Papirus-Jade\nComment=Papirus-Dark with jade (teal) folders, by LARP\n")
+    out.write("Inherits=Papirus-Dark,Papirus,breeze-dark,hicolor\nDirectories=" + ",".join(dirs) + "\n")
+    for d in dirs:
+        out.write("\n[" + d + "]\n" + "".join(f"{k}={v}\n" for k, v in idx[d].items()))
+PY
+  managed "$dst"
+  gsettings set org.gnome.desktop.interface icon-theme Papirus-Jade 2>/dev/null
+  sed -i 's/^gtk-icon-theme-name=.*/gtk-icon-theme-name=Papirus-Jade/' "$CFG/gtk-3.0/settings.ini" "$CFG/gtk-4.0/settings.ini" 2>/dev/null
+}
+jade_icons
 
 # Firefox in Jade & Tide: its window (userChrome.css) and its own pages (userContent.css), in every
 # profile. A first profile is made if Firefox never ran. A user.js of your own is left alone.

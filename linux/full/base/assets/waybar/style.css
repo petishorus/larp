@@ -11,3 +11,11 @@ window#waybar { background: rgba(10, 16, 41, 0.72); border: 1px solid rgba(215, 
 #clock { color: #eef3f8; font-weight: 600; }
 #cpu, #memory { color: #a6dcbc; padding: 0 10px; }
 #custom-hidden { color: #f2dca0; }
+#taskbar { margin-left: 6px; }
+#taskbar button { padding: 0 6px; margin: 3px 1px; border-radius: 9px; border-bottom: 2px solid transparent; }
+#taskbar button:hover { background: rgba(93, 187, 166, 0.16); }
+#taskbar button.active { background: rgba(215, 180, 106, 0.16); border-bottom: 2px solid #d7b46a; }
+#tray { padding: 0 8px; }
+#language { color: #f2dca0; padding: 0 8px; font-weight: 600; }
+tooltip { background: #0b1230; border: 1px solid rgba(215, 180, 106, 0.55); border-radius: 10px; }
+tooltip label { color: #d9dee9; }
