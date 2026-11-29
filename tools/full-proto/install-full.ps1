@@ -316,4 +316,5 @@ if (-not $NoBuild) {
     & (Join-Path $here "window\build-window.ps1") -Vmx $vmx
 }
 Say "Done"
-Write-Host "Open LARP Full from the Start menu or the desktop."
+if ($NoBuild) { Write-Host "VM ready: $vmx (LARP Full.exe not built: -NoBuild)." }
+else { Write-Host "Open LARP Full from the Start menu or the desktop." }
