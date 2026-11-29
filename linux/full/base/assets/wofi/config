@@ -1,0 +1,7 @@
+allow_images=true
+image_size=28
+insensitive=true
+width=560
+lines=10
+prompt=Search
+gtk_dark=true
