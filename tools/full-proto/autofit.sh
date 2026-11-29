@@ -14,6 +14,8 @@
 # of 3): at most a few pixels of border. Started by hyprland.lua; sets guestinfo.larp.ready once
 # the desktop has its size (the LARP Full window lifts its start screen then) and
 # guestinfo.larp.applied after each change (it lifts its resize snapshot then).
+# A Hyprland restart starts new copies: stop the ones left from the previous session.
+for p in $(pgrep -f larp-autofit); do [ "$p" != "$$" ] && kill "$p" 2>/dev/null; done
 conn=$(ls -d /sys/class/drm/card*-Virtual-1 2>/dev/null | head -n 1)
 [ -n "$conn" ] || { echo "larp-autofit: no Virtual-1 connector (not VMware?)" >&2; exit 0; }
 scale=${LARP_SCALE:-2}

@@ -16,7 +16,7 @@ say "Guest: $(uname -r)"
 
 say "Packages"
 sudo pacman -Syu --noconfirm --needed archlinux-keyring >/dev/null || warn "system update failed"
-want=(gcc open-vm-tools gtkmm3 mesa mesa-utils vulkan-tools
+want=(gcc python open-vm-tools gtkmm3 mesa mesa-utils vulkan-tools
       hyprland hyprpaper xdg-desktop-portal-hyprland hyprland-guiutils
       niri xwayland-satellite
       kitty foot waybar swaybg wofi wl-clipboard grim
@@ -75,6 +75,7 @@ cp "$REPO/assets/wallpapers/larp-jade-tide.jpg" ~/Pictures/larp.jpg 2>/dev/null 
 cp "$HERE/report.sh" ~/.local/bin/larp-report && chmod +x ~/.local/bin/larp-report
 cp "$HERE/autofit.sh" ~/.local/bin/larp-autofit && chmod +x ~/.local/bin/larp-autofit
 cp "$HERE/clipboard.sh" ~/.local/bin/larp-clipboard && chmod +x ~/.local/bin/larp-clipboard
+cp "$HERE/bridge.py" ~/.local/bin/larp-bridge && chmod +x ~/.local/bin/larp-bridge
 mkdir -p ~/.local/lib
 gcc -shared -fPIC -O2 -I/usr/include/libdrm -o ~/.local/lib/drmclose-shim.so "$HERE/drmclose-shim.c" -ldl -ldrm \
     || { warn "could not build drmclose-shim: Hyprland would leak GPU memory, stopping"; exit 1; }

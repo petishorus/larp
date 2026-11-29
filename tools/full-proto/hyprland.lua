@@ -16,6 +16,8 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/larp-autofit")
     -- clipboard shared with Windows (see tools/full-proto/clipboard.sh)
     hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/larp-clipboard")
+    -- fast channel to the LARP Full window (see tools/full-proto/bridge.py)
+    hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/larp-bridge")
 end)
 
 hl.env("XCURSOR_SIZE", "24")
