@@ -7,7 +7,10 @@
 # the VM powers off when done. At the first boot, larp-firstboot runs setup-arch.sh as the user
 # (from the shared folder), then reboots into Hyprland.
 set -euo pipefail
+# Started from the shared folder mounted at /run/larp-src (not under /mnt: the new system is
+# mounted there and would hide it).
 HERE="$(cd "$(dirname "$0")" && pwd)"
+case "$HERE" in /mnt/*) echo "run from outside /mnt (see install-full.ps1)" >&2; exit 1 ;; esac
 LOG=/root/larp-install.log
 
 step() { echo "==> $*"; vmware-rpctool "info-set guestinfo.larp.install $*" >/dev/null 2>&1 || true; }
