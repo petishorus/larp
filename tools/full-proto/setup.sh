@@ -15,6 +15,10 @@ warn() { printf '\033[1;33m[!] %s\033[0m\n' "$*"; }
 say "Guest: $PRETTY_NAME, kernel $(uname -r)"
 
 say "Packages"
+# niri is not in Ubuntu's own archive: its documented source for Ubuntu 25.10+ is a third-party PPA
+if ! apt-cache show niri >/dev/null 2>&1; then
+  sudo add-apt-repository -y ppa:avengemedia/danklinux >/dev/null 2>&1 || warn "could not add the niri PPA"
+fi
 sudo apt-get update -qq
 want=(open-vm-tools open-vm-tools-desktop hyprland hyprland-guiutils niri kitty waybar swaybg wofi wl-clipboard
       mesa-utils mesa-utils-bin vulkan-tools glmark2-es2-wayland glmark2-wayland
@@ -48,7 +52,7 @@ cat > ~/.local/bin/larp-niri <<'EOF'
 #!/bin/sh
 # Starts niri from the console (tty1), log in ~/niri.log, for comparison with Hyprland
 cd ~ || exit 1
-exec niri --session > ~/niri.log 2>&1
+exec niri > ~/niri.log 2>&1
 EOF
 chmod +x ~/.local/bin/larp-niri
 grep -q 'larp-full' ~/.profile 2>/dev/null || cat >> ~/.profile <<'EOF'
