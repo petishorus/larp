@@ -10,7 +10,7 @@ right_format = "$cmd_duration$status$time"
 show_always = true
 style_user = "bg:#d7b46a fg:#0b1230 bold"
 style_root = "bg:#e8788a fg:#0b1230 bold"
-format = "[](fg:#d7b46a)[󰣇 $user]($style)[](fg:#d7b46a) "
+format = "[](fg:#d7b46a)[󰣇 $user]($style)[](fg:#d7b46a) "
 
 [directory]
 style = "bg:#1a2350 fg:#8cc4ff bold"
@@ -19,19 +19,19 @@ read_only_style = "bg:#1a2350 fg:#e8788a"
 truncation_length = 3
 truncation_symbol = "…/"
 home_symbol = "~"
-format = "[](fg:#1a2350)[ $path]($style)[$read_only]($read_only_style)[](fg:#1a2350) "
+format = "[](fg:#1a2350)[ $path]($style)[$read_only]($read_only_style)[](fg:#1a2350) "
 
 [git_branch]
-symbol = ""
+symbol = ""
 style = "bg:#5dbba6 fg:#0b1230 bold"
-format = "[](fg:#5dbba6)[$symbol $branch]($style)"
+format = "[](fg:#5dbba6)[$symbol $branch]($style)"
 
 [git_status]
 style = "bg:#5dbba6 fg:#0b1230"
-format = "[( $all_status$ahead_behind)]($style)[](fg:#5dbba6) "
+format = "[( $all_status$ahead_behind)]($style)[](fg:#5dbba6) "
 
 [python]
-symbol = ""
+symbol = ""
 style = "fg:#f2dca0"
 format = "[$symbol $version( \\($virtualenv\\))]($style) "
 

@@ -6,10 +6,17 @@
 #    larp-menu rices      only the list of rices
 #    larp-menu keys       the keyboard shortcuts
 #    larp-menu clipboard  the clipboard history (Super+C)
+#    larp-menu calendar   a calendar under the clock (click the clock of the bar; again: closes it)
 #  Every rice gets it (the protected base binds it); a rice's bar can open it with "larp-menu".
 # =============================================================================
 set -u
 BIN="$HOME/.local/bin"
+# The calendar (a click on the clock): a second click closes it
+if [ "${1:-}" = calendar ]; then
+  pkill -f 'yad --calendar --title=LARP Calendar' && exit 0
+  exec yad --calendar --title="LARP Calendar" --class=larp-calendar --show-weeks --no-buttons \
+    --close-on-unfocus --width=340 --height=300 --date-format="%A %d %B %Y" >/dev/null 2>&1
+fi
 # A second click on the button (or Super+Escape again) closes the menu
 if pgrep -x rofi >/dev/null || pgrep -x wofi >/dev/null; then pkill -x rofi; pkill -x wofi; exit 0; fi
 SETTINGS="$HOME/.config/wsl-desktop/full/settings.lua"
