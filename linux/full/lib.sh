@@ -45,9 +45,9 @@ in_desktop() { hypr_env; }
 pacman_install() { sudo pacman -S --needed --noconfirm "$@"; }
 
 # Files a rice creates outside the rice folder: removed when another rice is applied.
-managed() { for p in "$@"; do grep -qxF "$p" "$MANIFEST" || echo "$p" >> "$MANIFEST"; done; }
+managed() { local p; for p in "$@"; do grep -qxF "$p" "$MANIFEST" || echo "$p" >> "$MANIFEST"; done; }
 clean_managed() {
-  while IFS= read -r p; do [ -n "$p" ] && rm -rf -- "$p"; done < "$MANIFEST"
+  local p; while IFS= read -r p; do [ -n "$p" ] && rm -rf -- "$p"; done < "$MANIFEST"
   : > "$MANIFEST"
 }
 

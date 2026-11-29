@@ -24,9 +24,10 @@ for c in json.load(sys.stdin):
 GEOM="$HOME/.cache/wsl-desktop/full/geometry"   # size and place of a window before it was snapped
 MENU_THEME="$HOME/.local/share/wsl-desktop/linux/full/menu.rasi"
 
-pick() { # pick <prompt>: a line of stdin (rofi, else wofi)
-  if command -v rofi >/dev/null; then rofi -dmenu -i -p "$1" -theme "$MENU_THEME" -theme-str 'listview { columns: 1; lines: 8; }' 2>/dev/null
-  else wofi --dmenu --insensitive --prompt "$1" --width 640 2>/dev/null; fi
+pick() { # pick <prompt>: the number (from 0) of the chosen line of stdin, as a list with icons
+  rofi -dmenu -i -show-icons -format i -p "$1" -theme "$MENU_THEME" -theme-str 'window { width: 640px; }
+    listview { columns: 1; lines: 8; } element { orientation: horizontal; padding: 8px 12px; spacing: 12px; }
+    element-icon { size: 28px; } element-text { horizontal-align: 0; }' 2>/dev/null
 }
 
 d() { hyprctl dispatch "$1" >/dev/null; }
@@ -136,9 +137,10 @@ case "${1:-}" in
     mapfile -t rows < <(hidden)
     [ ${#rows[@]} -gt 0 ] || { notify-send -a LARP "No hidden window" 2>/dev/null; exit 0; }
     if [ ${#rows[@]} -eq 1 ]; then bring_back "${rows[0]%%$'\t'*}"; exit 0; fi
-    choice=$(for r in "${rows[@]}"; do IFS=$'\t' read -r a c t <<< "$r"; printf '%s   —   %s   [%s]\n' "$t" "$c" "$a"; done |
-             pick "Hidden windows")
-    a=$(printf '%s' "$choice" | grep -oE '0x[0-9a-f]+\]$' | tr -d ']')
+    n=$(for r in "${rows[@]}"; do IFS=$'\t' read -r a c t <<< "$r"
+          printf '%s   ·   %s\0icon\x1f%s\n' "${t:-$c}" "$c" "$(printf '%s' "$c" | tr '[:upper:]' '[:lower:]')"; done |
+        pick "Hidden windows")
+    a=""; [ -n "$n" ] && a="${rows[$n]%%$'\t'*}"
     [ -n "$a" ] && bring_back "$a" ;;
   restore-all)
     while IFS=$'\t' read -r a _; do [ -n "$a" ] && bring_back "$a"; done < <(hidden) ;;

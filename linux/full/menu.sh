@@ -17,6 +17,15 @@ THEME="$HOME/.local/share/wsl-desktop/linux/full/menu.rasi"
 RICE_THEME="$HOME/.config/rofi/larp-menu.rasi"          # a rice's own (assets/rofi/larp-menu.rasi)
 [ -f "$RICE_THEME" ] && THEME="$RICE_THEME"
 
+# icon <name>…: the first of these icons the icon theme has (Papirus), else the first
+icon() {
+  local n
+  for n in "$@"; do
+    compgen -G "/usr/share/icons/Papirus/64x64/*/$n.svg" >/dev/null && { echo "$n"; return; }
+  done
+  echo "$1"
+}
+
 # grid <prompt> <columns> <lines> <label|icon>…: a grid of icons, prints the chosen label
 grid() {
   local prompt="$1" cols="$2" lines="$3" e; shift 3
@@ -103,11 +112,15 @@ case "${1:-}" in
 esac
 
 case "$(grid "LARP" 4 5 \
-    "Apps|view-app-grid" "Terminal|utilities-terminal" "Files|system-file-manager" "Web browser|firefox" \
-    "Text editor|accessories-text-editor" "Arrange windows|view-grid" "Hidden windows|window-restore" "Free or tiled|preferences-system-windows" \
-    "Clipboard|edit-paste" "Screenshot|applets-screenshooter" "Pick a color|color-select" "Change the look|preferences-desktop-theme" \
-    "Appearance of apps|preferences-desktop-appearance" "Keyboard layout|preferences-desktop-keyboard" "Shortcuts|preferences-desktop-keyboard-shortcuts" "Full screen|view-fullscreen" \
-    "Restart or shut down|system-shutdown")" in
+    "Apps|$(icon xfce4-appfinder applications-all start-here)" "Terminal|$(icon utilities-terminal)" \
+    "Files|$(icon system-file-manager org.xfce.thunar)" "Web browser|$(icon firefox web-browser)" \
+    "Text editor|$(icon org.xfce.mousepad accessories-text-editor)" "Arrange windows|$(icon preferences-system-windows kwin)" \
+    "Hidden windows|$(icon preferences-system-windows-actions window-duplicate kwin)" "Free or tiled|$(icon preferences-desktop-display kscreen preferences-system-windows)" \
+    "Clipboard|$(icon clipit diodon gpaste edit-paste)" "Screenshot|$(icon applets-screenshooter org.xfce.screenshooter)" \
+    "Pick a color|$(icon gcolor3 kcolorchooser color-picker color-select)" "Change the look|$(icon preferences-desktop-theme)" \
+    "App theme|$(icon nwg-look preferences-desktop-color gtk-theme-config preferences-desktop-theme)" "Keyboard layout|$(icon preferences-desktop-keyboard)" \
+    "Shortcuts|$(icon preferences-desktop-keyboard-shortcuts)" "Full screen|$(icon view-fullscreen preferences-desktop-display)" \
+    "Power|$(icon system-shutdown)")" in
   "Apps") exec "$BIN/larp-run" launcher ;;
   "Terminal") exec "$BIN/larp-run" terminal ;;
   "Files") exec "$BIN/larp-run" files ;;
@@ -120,9 +133,9 @@ case "$(grid "LARP" 4 5 \
   "Screenshot") sleep 0.3; exec hyprshot -m region -o "$HOME/Pictures" ;;
   "Pick a color") sleep 0.3; c=$(hyprpicker -a 2>/dev/null) && notify-send -a LARP "Color copied" "$c" ;;
   "Change the look") rices ;;
-  "Appearance of apps") exec nwg-look ;;
+  "App theme") exec nwg-look ;;
   "Keyboard layout") exec "$BIN/larp-run" editor "$SETTINGS" ;;
   "Shortcuts") keys ;;
   "Full screen") "$BIN/larp-bridge" notify fullscreen >/dev/null ;;
-  "Restart or shut down") power ;;
+  "Power") power ;;
 esac
