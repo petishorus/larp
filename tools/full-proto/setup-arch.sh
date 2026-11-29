@@ -30,9 +30,13 @@ sudo systemctl enable --now vmtoolsd.service vmware-vmblock-fuse.service 2>/dev/
 sudo usermod -aG video,render,input "$USER"
 
 say "Shared folder at boot"
-if ! grep -q vmhgfs-fuse /etc/fstab; then
+# Mounted on first access (systemd automount): a plain fstab mount ran before VMware Tools were up.
+hgfs='.host:/ /mnt/hgfs fuse.vmhgfs-fuse allow_other,nofail,x-systemd.automount,x-systemd.after=vmtoolsd.service 0 0'
+if ! grep -qxF "$hgfs" /etc/fstab; then
   sudo mkdir -p /mnt/hgfs
-  echo '.host:/ /mnt/hgfs fuse.vmhgfs-fuse allow_other,defaults,nofail 0 0' | sudo tee -a /etc/fstab >/dev/null
+  sudo sed -i '/vmhgfs-fuse/d' /etc/fstab
+  echo "$hgfs" | sudo tee -a /etc/fstab >/dev/null
+  sudo systemctl daemon-reload
 fi
 
 say "Config"
