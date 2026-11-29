@@ -32,6 +32,11 @@ using Microsoft.Win32;
 
 namespace Larp
 {
+    // The taskbar's own list of buttons: a Workstation window that shows for a moment loses its button.
+    [ComImport, Guid("56FDF342-FD6D-11d0-958A-006097C9A090"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ITaskbarList { void HrInit(); void AddTab(IntPtr h); void DeleteTab(IntPtr h); void ActivateTab(IntPtr h); void SetActiveAlt(IntPtr h); }
+    [ComImport, Guid("56FDF344-FD6D-11d0-958A-006097C9A090")] class TaskbarList { }
+
     static class N
     {
         public delegate bool EnumProc(IntPtr h, IntPtr l);
@@ -793,14 +798,31 @@ namespace Larp
             }
             if ((N.Style(hwnd) & N.WS_CHILD) != 0) return;
             string cls = N.Cls(hwnd);
-            if (cls == "VMUIFrame") { if (frame == IntPtr.Zero) Park(hwnd); return; }
+            if (cls == "VMUIFrame") { NoTaskbarButton(hwnd, cls); if (frame == IntPtr.Zero) Park(hwnd); return; }
             if (ev != EVENT_OBJECT_SHOW) return;                                // only windows that appear
             uint pid; N.GetWindowThreadProcessId(hwnd, out pid);
             if (!IsWorkstation(pid)) return;
             if (cls == "tooltips_class32" || cls == "ToolTipWndImpl" || cls.StartsWith("#32768")) return;   // tooltips, menus
+            NoTaskbarButton(hwnd, cls);
             N.MakeInvisible(hwnd);
             N.SetWindowPos(hwnd, IntPtr.Zero, -32000, -32000, 0, 0, N.SWP_NOSIZE | N.SWP_NOZORDER | N.SWP_NOACTIVATE);
             if (movedAway.Add(hwnd)) Log.Write("Workstation window kept off screen: " + cls + " '" + N.Txt(hwnd) + "'" + DialogText(hwnd));
+        }
+
+        // No taskbar button for Workstation's own windows (they show for a moment while it starts or
+        // when the VM is paused). Logged once each, to see which one it was.
+        ITaskbarList taskbar;
+        readonly HashSet<IntPtr> buttonless = new HashSet<IntPtr>();
+
+        void NoTaskbarButton(IntPtr h, string cls)
+        {
+            try
+            {
+                if (taskbar == null) { taskbar = (ITaskbarList)new TaskbarList(); taskbar.HrInit(); }
+                taskbar.DeleteTab(h);
+            }
+            catch (Exception e) { Log.Write("taskbar: " + e.Message); }
+            if (buttonless.Add(h)) Log.Write("Workstation window without taskbar button: " + cls + " '" + N.Txt(h) + "'");
         }
 
         // A Workstation window waiting to be taken: hidden and off screen, nothing appears.
