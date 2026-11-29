@@ -9,7 +9,7 @@
  * This preload library does the real close and reports success. Build and use:
  *   gcc -shared -fPIC -O2 -o drmclose-shim.so drmclose-shim.c -ldl
  *   LD_PRELOAD=/path/drmclose-shim.so start-hyprland
- * Decision record: docs/decisions/0009-larp-full-vm.md. To be fixed upstream.
+ * Decision record: docs/decisions/0009-larp-full-vm.md.
  */
 #define _GNU_SOURCE
 #include <dlfcn.h>
