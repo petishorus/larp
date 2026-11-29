@@ -26,12 +26,35 @@ def run(*args):
     return subprocess.run(args, capture_output=True, timeout=10).returncode == 0
 
 
+ANIM_TIMER = None
+
+
+def animations(on):
+    run("hyprctl", "eval", "hl.config({animations={enabled=%s}})" % ("true" if on else "false"))
+
+
 def apply_size(w, h):
+    """Animations are off while the size changes (windows would visibly slide and stretch into
+    the new layout) and come back 0.6 s after the last change."""
+    global ANIM_TIMER
     rw, rh = w // STEP * STEP, h // STEP * STEP
+    if ANIM_TIMER is not None:
+        ANIM_TIMER.cancel()
+    else:
+        animations(False)
     run("vmware-rpctool", f"info-set guestinfo.larp.size {w}x{h}")
     rule = f'hl.monitor({{output="Virtual-1",mode="{rw}x{rh}@60",position="0x0",scale={SCALE}}})'
     ok = run("hyprctl", "eval", rule)
     run("vmware-rpctool", f"info-set guestinfo.larp.applied {w}x{h}")
+
+    def restore():
+        global ANIM_TIMER
+        with LOCK:
+            ANIM_TIMER = None
+            animations(True)
+    ANIM_TIMER = threading.Timer(0.6, restore)
+    ANIM_TIMER.daemon = True
+    ANIM_TIMER.start()
     return ok
 
 
