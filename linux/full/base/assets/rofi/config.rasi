@@ -7,7 +7,7 @@ configuration {
     drun-display-format: "{name}";
     display-drun: "Apps";
     hover-select: true;
-    me-select-entry: "";
+    me-select-entry: "MouseSecondary";
     me-accept-entry: "MousePrimary";
 }
 
