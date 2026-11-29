@@ -27,6 +27,10 @@ VMware's window tree: the VM screen is a `MKSEmbedded` child owned by `vmware-vm
 the Workstation window. `larp-full-window.ps1` (Windows) builds on that: one click starts or resumes
 the VM, hosts its Workstation window inside a LARP Full window showing only the VM screen, and
 suspends the VM when closed (`-InstallShortcut` adds a "LARP Full" shortcut).
+`window/LarpFull.cs` is the same app as a real Windows program ("LARP Full.exe": start screen,
+VMware windows caught before they show, single instance, retry on errors, F11 full screen, log in
+`%LOCALAPPDATA%\LARP\full.log`); `window/build-window.ps1` compiles it with the .NET Framework's
+own C# compiler and installs the shortcuts.
 
 **Ubuntu Server guest (first prototype):**
 
