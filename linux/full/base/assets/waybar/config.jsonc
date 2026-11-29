@@ -1,12 +1,22 @@
 {
+  // Jade & Tide bar. Buttons: LARP menu, terminal, files, web, then workspaces; clock; system,
+  // full screen, power. Icons: Symbols Nerd Font (ttf-nerd-fonts-symbols).
   "layer": "top",
   "position": "top",
-  "height": 32,
+  "height": 34,
   "margin": "8 14 0 14",
-  "modules-left": ["hyprland/workspaces"],
+  "spacing": 2,
+  "modules-left": ["custom/larp", "custom/terminal", "custom/files", "custom/web", "hyprland/workspaces"],
   "modules-center": ["clock"],
-  "modules-right": ["cpu", "memory"],
-  "clock": { "format": "{:%a %d %b  %H:%M}" },
-  "cpu": { "format": "cpu {usage}%" },
-  "memory": { "format": "mem {percentage}%" }
+  "modules-right": ["cpu", "memory", "custom/fullscreen", "custom/power"],
+  "custom/larp":       { "format": "", "tooltip-format": "LARP menu (Super+Escape)", "on-click": "~/.local/bin/larp-menu" },
+  "custom/terminal":   { "format": "", "tooltip-format": "Terminal (Super+Enter)", "on-click": "~/.local/bin/larp-run terminal" },
+  "custom/files":      { "format": "", "tooltip-format": "Files", "on-click": "~/.local/bin/larp-run files" },
+  "custom/web":        { "format": "", "tooltip-format": "Web browser", "on-click": "~/.local/bin/larp-run browser" },
+  "hyprland/workspaces": { "format": "{id}" },
+  "clock": { "format": "{:%a %d %b  %H:%M}", "tooltip-format": "{:%A %d %B %Y}" },
+  "cpu": { "format": "cpu {usage}%", "interval": 5 },
+  "memory": { "format": "mem {percentage}%", "interval": 5 },
+  "custom/fullscreen": { "format": "", "tooltip-format": "Full screen on/off (Super+F11)", "on-click": "~/.local/bin/larp-bridge notify fullscreen" },
+  "custom/power":      { "format": "", "tooltip-format": "Restart or shut down", "on-click": "~/.local/bin/larp-menu power" }
 }

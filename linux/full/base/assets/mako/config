@@ -1,0 +1,10 @@
+# Jade & Tide notifications (mako)
+font=Inter 11
+background-color=#0b1230e6
+text-color=#d9dee9
+border-color=#d7b46a
+border-size=2
+border-radius=12
+padding=12
+margin=14
+default-timeout=6000
