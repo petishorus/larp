@@ -24,8 +24,9 @@ instead of `setup.sh` — Hyprland and niri come straight from Arch's repositori
 the VM console opens straight into Hyprland (`larp-full`); with VMware's *Autofit guest* on, the
 desktop follows the window (`autofit.sh`). `vmware-windows.ps1` (Windows, read-only) lists
 VMware's window tree: the VM screen is a `MKSEmbedded` child owned by `vmware-vmx`, embedded in
-the Workstation window. `larp-full-window.ps1` (Windows) builds on that: it hosts the Workstation
-window of the VM inside a LARP Full window and shows only the VM screen.
+the Workstation window. `larp-full-window.ps1` (Windows) builds on that: one click starts or resumes
+the VM, hosts its Workstation window inside a LARP Full window showing only the VM screen, and
+suspends the VM when closed (`-InstallShortcut` adds a "LARP Full" shortcut).
 
 **Ubuntu Server guest (first prototype):**
 
