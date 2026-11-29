@@ -1,15 +1,16 @@
 {
-  // Jade & Tide bar. Buttons: LARP menu, terminal, files, web, arrange the windows, then the
-  // workspaces (one dot each); clock; hidden windows, system, full screen, power.
+  // Jade & Tide bar. Buttons: LARP menu, terminal, files, web, arrange the windows, the workspaces
+  // (one dot each), then the taskbar (one icon per window); clock (calendar on hover); app icons
+  // (tray), keyboard layout, hidden windows, system, full screen, power.
   // Icons: Symbols Nerd Font (ttf-nerd-fonts-symbols).
   "layer": "top",
   "position": "top",
   "height": 34,
   "margin": "8 14 0 14",
   "spacing": 2,
-  "modules-left": ["custom/larp", "custom/terminal", "custom/files", "custom/web", "custom/arrange", "hyprland/workspaces"],
+  "modules-left": ["custom/larp", "custom/terminal", "custom/files", "custom/web", "custom/arrange", "hyprland/workspaces", "wlr/taskbar"],
   "modules-center": ["clock"],
-  "modules-right": ["custom/hidden", "cpu", "memory", "custom/fullscreen", "custom/power"],
+  "modules-right": ["tray", "hyprland/language", "custom/hidden", "cpu", "memory", "custom/fullscreen", "custom/power"],
   "custom/larp":       { "format": "", "tooltip-format": "LARP menu (Super+Escape)", "on-click": "~/.local/bin/larp-menu" },
   "custom/terminal":   { "format": "", "tooltip-format": "Terminal (Super+Enter)", "on-click": "~/.local/bin/larp-run terminal" },
   "custom/files":      { "format": "", "tooltip-format": "Files", "on-click": "~/.local/bin/larp-run files" },
@@ -20,7 +21,18 @@
   "hyprland/workspaces": { "format": "{icon}", "format-icons": { "active": "●", "default": "○" },
                            "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
                            "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'" },
-  "clock": { "format": "{:%a %d %b  %H:%M}", "tooltip-format": "{:%A %d %B %Y}" },
+  "clock": { "format": "{:%a %d %b  %H:%M}", "tooltip-format": "<tt>{calendar}</tt>",
+             "calendar": { "mode": "month", "weeks-pos": "", "on-scroll": 1,
+                           "format": { "months": "<span color='#f2dca0'><b>{}</b></span>", "weekdays": "<span color='#5dbba6'>{}</span>",
+                                       "today": "<span color='#0b1230' background='#d7b46a'><b>{}</b></span>" } },
+             "actions": { "on-scroll-up": "shift_up", "on-scroll-down": "shift_down" } },
+  // Taskbar: click a window to bring it to the front, click the active one to hide it (like
+  // Windows), middle click to close it. A hidden window comes back when clicked.
+  "wlr/taskbar": { "format": "{icon}", "icon-size": 20, "icon-theme": "Papirus-Dark", "tooltip-format": "{title}",
+                   "on-click": "minimize-raise", "on-click-middle": "close", "active-first": false },
+  "tray": { "icon-size": 18, "spacing": 8 },
+  "hyprland/language": { "format": "{short}", "tooltip-format": "Keyboard: {long} (click to change it)",
+                         "on-click": "~/.local/bin/larp-run editor ~/.config/wsl-desktop/full/settings.lua" },
   "cpu": { "format": "cpu {usage}%", "interval": 5 },
   "memory": { "format": "mem {percentage}%", "interval": 5 },
   "custom/hidden":     { "exec": "~/.local/bin/larp-windows bar", "return-type": "json", "interval": 2,
