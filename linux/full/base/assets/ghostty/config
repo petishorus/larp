@@ -16,3 +16,4 @@ resize-overlay = never
 window-inherit-working-directory = true
 # LARP sets the title ("Terminal — ~/folder") and the bar cursor itself
 shell-integration-features = no-title,no-cursor
+# a soft glow around bright text: assets/ghostty/glow.glsl, added by apply.sh (absolute path)
