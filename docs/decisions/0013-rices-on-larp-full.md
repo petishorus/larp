@@ -1,6 +1,6 @@
 # 0013 — Rices on LARP Full: same format, an `engine`, a protected base
 
-**Status:** proposed (2026-11-29)
+**Status:** accepted (2026-11-29)
 
 ## Context
 
@@ -26,15 +26,19 @@ their meaning: metadata, `[wallpaper]`, `[terminal]` (kitty instead of xfce4-ter
 Windows, sent through `larp-bridge`), `[[download]]`, `[[credits]]`.
 
 **2. What is new for Full:**
-- `[packages] pacman = [...]`: official Arch repositories only (no AUR: unreviewed build scripts
-  run as the user, long builds). Anything else: `[[download]]` with sha256, as on Lite.
+- `[packages] pacman = [...]`: official Arch repositories only for now (AUR: unreviewed build
+  scripts run as the user, long builds; an allow-list can come later if a rice needs it). Anything
+  else: `[[download]]` with sha256, as on Lite. Tools LARP builds itself from their upstream source
+  (eww, as on Lite) are components, not packages.
 - `[hyprland]`: the common settings, checked and applied live — gaps, border size and colors
   (gradient), rounding, opacity, blur, shadow, an animation preset (`"default"`, `"fast"`,
-  `"none"`), workspaces.
+  `"none"`), the layout, the terminal and the launcher the base shortcuts open.
 - `assets/hypr/rice.lua`: everything else, plain Hyprland Lua (binds, rules, curves, autostart of
   the rice's bar and widgets). Loaded after `[hyprland]`.
-- `requires` with Wayland components: `waybar`, `eww` (Wayland build), `quickshell`, `rofi`,
-  `fuzzel`, `mako`, `swaync`, `hyprpaper`, `hyprlock`… one installer each, as on Lite.
+- `requires` with Wayland components: `waybar`, `eww` (built from its source, Wayland),
+  `quickshell`, `rofi`, `fuzzel`, `mako`, `swaync`, `dunst`… one installer each, as on Lite; a
+  component also links its config from `assets/<component>/` and starts it, so switching rices
+  stops the old bar and starts the new one without a restart.
 
 **3. A protected base.** `~/.config/hypr/hyprland.lua` belongs to LARP: monitor, the LARP helpers,
 the full screen and exit shortcuts, the keyboard layout, then it loads the rice. A rice cannot
@@ -58,11 +62,21 @@ connect` registers the same MCP server, started in the VM over SSH with a key ma
 **7. niri later.** Hyprland first; `session = "niri"` with `assets/niri/config.kdl` once Hyprland
 rices work end to end.
 
-## To verify before building
+## Evidence (in the VM, `tools/full-proto/verify-rices.sh`, 2026-11-29)
 
-- Hyprland 0.57's Lua config can load another file (`dofile`) and reloads it.
-- Which components are in Arch's official repositories (eww, quickshell, rofi 2 with Wayland).
-- SSH from Claude Desktop's process on Windows (key, first-connection prompt).
+| Question | Result |
+|---|---|
+| Can the base load the rice's Lua? | `require` works, also with an absolute path outside `~/.config/hypr` (the rice folder) |
+| Live editing | Hyprland reloads by itself when the main file or a required file is saved; `hyprctl reload` also works |
+| A broken rice | a syntax error drops that module only, Hyprland keeps running with the base; `pcall(require, …)` contains runtime errors |
+| Lua version | Hyprland 0.57.2 links Lua 5.5; `luac` (package `lua` 5.5) checks syntax in `rice check` |
+| Components in the official repositories | waybar, quickshell 0.3.2, rofi 2.1 (Wayland), fuzzel, wofi, mako, swaync, dunst, hyprpaper, swaybg, awww, hyprlock, hypridle, grim, slurp, jq, inotify-tools, kitty, foot, alacritty, ghostty, nwg-look, papirus-icon-theme, gtk-layer-shell, rust (with cargo) |
+| Not in them | eww (AUR only): built by LARP from its source, as on Lite |
+| Screenshots | `grim` works in the VM (2264×1344) |
+| SSH from Windows | `ssh.exe` and `ssh-keygen.exe` are built in; non-interactive (`BatchMode`) reaches the VM |
+
+Choices of the owner: Hyprland first, niri later; official packages only, AUR possible later;
+`rice connect` over SSH.
 
 ## Alternatives considered
 
