@@ -146,18 +146,25 @@ Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 | Keys | Action |
 |---|---|
 | Super+Enter | terminal (`[hyprland] terminal`) |
-| Super+D | launcher (`[hyprland] launcher`) |
+| Super+D | apps (`[hyprland] launcher`) |
+| Super+Escape | LARP menu: apps, files, web, editor, change the look, settings, full screen, restart, shut down (`larp-menu`) |
 | Super+Q / Super+V | close / float the window |
 | Super+F11 | full screen of the LARP Full window on Windows |
 | Super+arrows | focus |
 | Super+1…9 / Super+Shift+1…9 | workspace / move the window there |
 | Super+M | leave Hyprland |
 | Super+mouse left / right | drag / resize |
+| window edges (or the gap between two windows) | drag them to resize |
 
-Enter, D and F11 also work with Alt (Windows may keep the Super key). The base then loads your
+Enter, D, Escape and F11 also work with Alt (Windows may keep the Super key). The base then loads your
 settings (`~/.config/wsl-desktop/full/settings.lua`: keyboard layout…) and the rice. A rice never
 sets `hl.monitor` or `kb_layout` and puts its own shortcuts on other keys; `rice check` refuses the
 first and warns about the second. An error in the rice's Lua leaves the base working.
+
+The apps every rice can count on (installed with LARP Full): kitty, Firefox, Thunar (files),
+Mousepad (text editor), nwg-look (GTK theme and fonts), wofi; `larp-run terminal | launcher |
+files | browser | editor` opens the one the rice chose. A rice's bar should keep a button for
+`larp-menu`, `larp-bridge notify fullscreen` and `larp-menu power` (the template and `base` do).
 
 ## Live mode: rice dev
 
