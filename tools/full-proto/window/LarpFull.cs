@@ -445,7 +445,7 @@ namespace Larp
         bool reopened;
         Process readyProbe, sizeWriter, clipReader;
         string wantSize = "", sentSize = "", clipFromGuest = "";
-        DateTime sizeSince = DateTime.Now;
+        DateTime sizeSince = DateTime.Now, sizeSentAt = DateTime.MinValue;
         uint clipSeq;
         bool ready, closing, finished, clipPrime = true, fullscreen;
         Rectangle normalBounds;
@@ -545,10 +545,34 @@ namespace Larp
             w.IsBackground = true; w.Start();
         }
 
+        // Every top-level window of the Workstation UI (vmware.exe) is kept off screen: its main window
+        // is parked until taken, the others (start-up windows, notices) are moved away and logged.
+        readonly HashSet<uint> vmwarePids = new HashSet<uint>();
+        readonly HashSet<IntPtr> movedAway = new HashSet<IntPtr>();
+
+        bool IsWorkstation(uint pid)
+        {
+            if (vmwarePids.Contains(pid)) return true;
+            try
+            {
+                using (Process p = Process.GetProcessById((int)pid))
+                    if (p.ProcessName.Equals("vmware", StringComparison.OrdinalIgnoreCase)) { vmwarePids.Add(pid); return true; }
+            }
+            catch { }
+            return false;
+        }
+
         void OnWinEvent(IntPtr h, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
         {
-            if (idObject != 0 || hwnd == IntPtr.Zero || frame != IntPtr.Zero || closing) return;
-            if (N.Cls(hwnd) == "VMUIFrame") Park(hwnd);
+            if (idObject != 0 || hwnd == IntPtr.Zero || closing || hwnd == frame) return;
+            if ((N.Style(hwnd) & N.WS_CHILD) != 0) return;
+            string cls = N.Cls(hwnd);
+            if (cls == "VMUIFrame") { if (frame == IntPtr.Zero) Park(hwnd); return; }
+            uint pid; N.GetWindowThreadProcessId(hwnd, out pid);
+            if (!IsWorkstation(pid)) return;
+            if (cls == "tooltips_class32" || cls.StartsWith("#32768")) return;   // tooltips, menus
+            N.SetWindowPos(hwnd, IntPtr.Zero, -32000, -32000, 0, 0, N.SWP_NOSIZE | N.SWP_NOZORDER | N.SWP_NOACTIVATE);
+            if (movedAway.Add(hwnd)) Log.Write("Workstation window kept off screen: " + cls + " '" + N.Txt(hwnd) + "'");
         }
 
         // A Workstation window waiting to be taken: hidden and off screen, nothing appears.
@@ -661,7 +685,7 @@ namespace Larp
             if (view == IntPtr.Zero) TakeView(); else Fit();
             SendSize();
 
-            if (start.Visible)
+            if (start.Visible && !resuming)
             {
                 if (readyProbe != null && Vmrun.Done(readyProbe))
                 {
@@ -669,7 +693,8 @@ namespace Larp
                     readyProbe = null;
                 }
                 if (readyProbe == null && !ready) readyProbe = vm.Read("larp.ready");
-                if (view != IntPtr.Zero && (ready || waited > 120))
+                bool sized = sentSize == wantSize && sentSize != "" && Vmrun.Done(sizeWriter) && (DateTime.Now - sizeSentAt).TotalMilliseconds > 800;
+                if (view != IntPtr.Zero && ((ready && sized) || waited > 120))
                 {
                     if (!ready) Log.Write("desktop not reported ready after 120 s, showing it anyway");
                     Fit();
@@ -729,6 +754,7 @@ namespace Larp
             if (sizeWriter != null) { try { sizeWriter.Dispose(); } catch { } }
             sizeWriter = vm.Write("larp.size", size);
             sentSize = size;
+            sizeSentAt = DateTime.Now;
         }
 
         protected override void OnResize(EventArgs e) { base.OnResize(e); if (!closing) Fit(); }
@@ -821,7 +847,7 @@ namespace Larp
         // instantly. After that, or when Windows shuts down, the VM is suspended to disk (minutes
         // with 8 GB of guest memory) and the app exits.
         const int DormantMinutes = 15;
-        bool dormant;
+        bool dormant, resuming;
         System.Windows.Forms.Timer dormantTimer;
 
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -858,13 +884,37 @@ namespace Larp
             if (closing) return;
             if (dormant)
             {
+                // Behind the start screen until the VM really runs again (VMware draws a "paused"
+                // overlay on the view until then).
                 dormantTimer.Stop();
                 dormant = false;
-                RunApart("unpause " + vm.Q(vm.Vmx));
-                Log.Write("reopened");
+                resuming = true;
+                if (view != IntPtr.Zero) N.ShowWindow(view, 0);
+                start.Visible = true; start.BringToFront();
+                start.SetStatus("Resuming");
                 Show();
                 if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
                 Fit();
+                var clock = Stopwatch.StartNew();
+                var t = new Thread(delegate()
+                {
+                    string o = vm.Run("unpause " + vm.Q(vm.Vmx), 60000);
+                    Thread.Sleep(300);
+                    BeginInvoke(new MethodInvoker(delegate
+                    {
+                        Log.Write("reopened in " + clock.Elapsed.TotalSeconds.ToString("0.0") + " s" + (o.Length > 0 ? " (" + o + ")" : ""));
+                        resuming = false;
+                        if (closing || dormant) return;
+                        Fit();
+                        if (view != IntPtr.Zero)
+                        {
+                            N.ShowWindow(view, 5);
+                            N.SetWindowPos(view, IntPtr.Zero, 0, 0, 0, 0, N.SWP_NOMOVE | N.SWP_NOSIZE | N.SWP_NOACTIVATE);
+                        }
+                        start.Visible = false;
+                    }));
+                });
+                t.IsBackground = true; t.Start();
             }
             else if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             Activate();
