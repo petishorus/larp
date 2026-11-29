@@ -9,7 +9,6 @@ small daemon reads the left button of the mouse straight from the input devices 
 the "input" group, read only, nothing is grabbed) and asks hyprctl where the window and the
 pointer are. Started by the base at the start of Hyprland; one copy per session (a lock).
 """
-import fcntl
 import glob
 import json
 import os
@@ -22,6 +21,19 @@ EVENT = struct.Struct("llHHi")     # struct input_event: time (2 longs), type, c
 EV_KEY, BTN_LEFT = 1, 0x110
 EDGE = 4                           # px from the edge of the screen that count as "on the edge"
 SNAP = os.path.expanduser("~/.local/bin/larp-windows")
+LOG = os.path.expanduser("~/.cache/wsl-desktop/full/edges.log")
+
+
+def log(*what):
+    """What it saw and did (the last 300 lines): ~/.cache/wsl-desktop/full/edges.log"""
+    try:
+        os.makedirs(os.path.dirname(LOG), exist_ok=True)
+        lines = open(LOG, encoding="utf-8").read().splitlines()[-299:] if os.path.exists(LOG) else []
+        lines.append(" ".join(str(w) for w in what))
+        with open(LOG, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+    except OSError:
+        pass
 
 
 def hyprctl(*args):
@@ -87,19 +99,28 @@ def side_of_pointer():
 
 
 def main():
-    lock = open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "larp-edges.lock"), "w")
+    # One copy: a new Hyprland (Super+M) starts a new one, which replaces the old one (the old one
+    # would keep talking to the Hyprland that is gone)
+    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "larp-edges.pid")
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        return 0   # already running
+        old = int(open(path).read().strip() or 0)
+        if old and old != os.getpid() and "larp-edges" in open(f"/proc/{old}/cmdline").read():
+            os.kill(old, 15)
+    except (OSError, ValueError):
+        pass
+    lock = open(path, "w")
+    lock.write(str(os.getpid()))
+    lock.flush()
     fds = []
+    log("start: devices with a left button:", " ".join(mice()) or "none",
+        "| Hyprland:", os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "?"))
     for path in mice():
         try:
             fds.append(os.open(path, os.O_RDONLY | os.O_NONBLOCK))
         except OSError as e:
-            print(f"larp-edges: {path}: {e}", file=sys.stderr)
+            log(f"{path}: {e}")
     if not fds:
-        print("larp-edges: no readable mouse (is the user in the 'input' group?)", file=sys.stderr)
+        log("no readable mouse (is the user in the 'input' group?)")
         return 1
     start = None   # (address, position) of the active window when the button went down
     while True:
@@ -119,14 +140,17 @@ def main():
                 if value == 1:                     # pressed
                     w = window()
                     start = (w["address"], tuple(w.get("at") or ())) if w else None
+                    log("press", start)
                 elif value == 0 and start:         # released: was a floating window moved?
                     w, before = window(), start
                     start = None
+                    now = (w["address"], tuple(w.get("at") or ()), w.get("floating")) if w else None
+                    side = side_of_pointer()
+                    log("release", now, "pointer:", hyprctl("cursorpos").strip() if hyprctl("cursorpos") else "?", "edge:", side)
                     if not (w and w.get("floating") and w["address"] == before[0]):
                         continue
                     if tuple(w.get("at") or ()) == before[1]:
                         continue                   # a click, not a drag
-                    side = side_of_pointer()
                     if side:
                         subprocess.Popen([SNAP, "snap", side])
         if not fds:
