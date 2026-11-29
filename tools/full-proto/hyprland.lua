@@ -39,6 +39,7 @@ hl.config({
     animations = { enabled = true },
     cursor = { no_hardware_cursors = true },
     input = { kb_layout = "fr", follow_mouse = 1 },
+    debug = { disable_logs = false },
     misc = { force_default_wallpaper = 0, disable_hyprland_logo = true },
     dwindle = { preserve_split = true },
 })
