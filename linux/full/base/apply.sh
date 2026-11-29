@@ -55,8 +55,11 @@ for v in gtk-3.0 gtk-4.0; do
 done
 
 # The prompt of the terminal: starship, Jade & Tide (assets/starship.toml, live with rice dev)
-# Ghostty: a soft glow around bright text (LARP_NO_GLOW=1 in the environment of rice apply: none)
-[ -n "${LARP_NO_GLOW:-}" ] || echo "custom-shader = $HERE/assets/ghostty/glow.glsl" >> "$FULL/ghostty.conf"
+# Ghostty effects: a soft glow around bright text, a cursor trail when the cursor jumps
+# (LARP_NO_GLOW=1 in the environment of rice apply: none of them)
+if [ -z "${LARP_NO_GLOW:-}" ]; then
+  printf 'custom-shader = %s\ncustom-shader = %s\n' "$HERE/assets/ghostty/glow.glsl" "$HERE/assets/ghostty/trail.glsl" >> "$FULL/ghostty.conf"
+fi
 ln -sfn "$HERE/assets/fastfetch/logo.txt" "$FULL/fastfetch-logo.txt"   # fastfetch wants a fixed path
 managed "$FULL/fastfetch-logo.txt"
 # The prompt (starship pills), a greeting (fastfetch), and a window title that says what it is
