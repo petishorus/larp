@@ -69,6 +69,7 @@ keys() {
     "Super+Up             maximize (again: back)" \
     "Super+Down           back to its size, else hide it" \
     "Super+G              arrange the windows side by side / in a grid" \
+    "Super+Shift+D        show the desktop (again: the windows come back)" \
     "Super+Q              close the window" \
     "Super+H              hide the window · Super+Shift+H: bring one back" \
     "Super+T              free (floating) or tiled windows" \
@@ -122,7 +123,8 @@ case "$(grid "LARP" 4 5 \
     "Apps|$(icon appgrid xfce4-appfinder)" "Terminal|$(icon utilities-terminal)" \
     "Files|$(icon system-file-manager org.xfce.thunar)" "Web browser|$(icon firefox web-browser)" \
     "Text editor|$(icon org.xfce.mousepad accessories-text-editor)" "Arrange windows|$(icon x-tile mosaic preferences-system-windows)" \
-    "Hidden windows|$(icon multitasking-view deepin-multitasking-view window_list)" "Free or tiled|$(icon preferences-system-windows kwin)" \
+    "Hidden windows|$(icon multitasking-view deepin-multitasking-view window_list)" "Show desktop|$(icon user-desktop preferences-desktop-wallpaper desktop)" \
+    "Close all windows|$(icon xfce4-session window-close application-exit system-log-out)" "Free or tiled|$(icon preferences-system-windows kwin)" \
     "Clipboard|$(icon clipit xfce4-clipman-plugin gpaste)" "Screenshot|$(icon applets-screenshooter org.xfce.screenshooter)" \
     "Pick a color|$(icon gcolor3 kcolorchooser colorpicker)" "Change the look|$(icon preferences-desktop-theme-global preferences-desktop-theme)" \
     "App theme|$(icon preferences-desktop-theme-applications gtk-theme-config)" "Keyboard layout|$(icon org.xfce.settings.keyboard preferences-desktop-keyboard)" \
@@ -136,6 +138,8 @@ case "$(grid "LARP" 4 5 \
   "Arrange windows") exec "$BIN/larp-windows" arrange ;;
   "Hidden windows") exec "$BIN/larp-windows" restore ;;
   "Free or tiled") exec "$BIN/larp-windows" mode toggle ;;
+  "Show desktop") exec "$BIN/larp-windows" desktop ;;
+  "Close all windows") exec "$BIN/larp-windows" close-all ;;
   "Clipboard") clipboard ;;
   "Screenshot") sleep 0.3; exec hyprshot -m region -o "$HOME/Pictures" ;;
   "Pick a color") sleep 0.3; c=$(hyprpicker -a 2>/dev/null) && notify-send -a LARP "Color copied" "$c" ;;

@@ -1,17 +1,17 @@
 * { font-family: "Inter", "Symbols Nerd Font", sans-serif; font-size: 13px; border: none; min-height: 0; }
 window#waybar { background: rgba(10, 16, 41, 0.72); border: 1px solid rgba(215, 180, 106, 0.45); border-radius: 14px; color: #d9dee9; }
-#custom-larp, #custom-terminal, #custom-files, #custom-web, #custom-arrange, #custom-hidden, #custom-fullscreen, #custom-power {
+#custom-larp, #custom-terminal, #custom-files, #custom-web, #custom-arrange, #custom-desktop, #custom-hidden, #custom-fullscreen, #custom-power {
   font-size: 15px; padding: 0 10px; color: #d9dee9; border-radius: 10px; }
 #custom-larp { color: #d7b46a; margin-left: 4px; }
 #custom-power { color: #e8788a; margin-right: 4px; }
 #custom-larp:hover, #custom-terminal:hover, #custom-files:hover, #custom-web:hover, #custom-arrange:hover,
-#custom-fullscreen:hover, #custom-power:hover { background: rgba(215, 180, 106, 0.18); }
+#custom-desktop:hover, #custom-fullscreen:hover, #custom-power:hover { background: rgba(215, 180, 106, 0.18); }
 #workspaces button { color: #8a97b3; padding: 0 8px; }
 #workspaces button.active { color: #f2dca0; }
 #clock { color: #eef3f8; font-weight: 600; }
 #cpu, #memory { color: #a6dcbc; padding: 0 10px; }
 #custom-hidden { color: #f2dca0; }
-#taskbar { margin-left: 6px; }
+#taskbar { margin-left: 8px; padding-left: 8px; border-left: 1px solid rgba(215, 180, 106, 0.30); }
 #taskbar button { padding: 0 6px; margin: 3px 1px; border-radius: 9px; border-bottom: 2px solid transparent; }
 #taskbar button:hover { background: rgba(93, 187, 166, 0.16); }
 #taskbar button.active { background: rgba(215, 180, 106, 0.16); border-bottom: 2px solid #d7b46a; }

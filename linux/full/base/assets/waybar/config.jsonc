@@ -10,7 +10,7 @@
   "spacing": 2,
   "modules-left": ["custom/larp", "custom/terminal", "custom/files", "custom/web", "custom/arrange", "hyprland/workspaces", "wlr/taskbar"],
   "modules-center": ["clock"],
-  "modules-right": ["tray", "hyprland/language", "custom/hidden", "cpu", "memory", "custom/fullscreen", "custom/power"],
+  "modules-right": ["tray", "hyprland/language", "custom/hidden", "cpu", "memory", "custom/desktop", "custom/fullscreen", "custom/power"],
   "custom/larp":       { "format": "", "tooltip-format": "LARP menu (Super+Escape)", "on-click": "~/.local/bin/larp-menu" },
   "custom/terminal":   { "format": "", "tooltip-format": "Terminal (Super+Enter)", "on-click": "~/.local/bin/larp-run terminal" },
   "custom/files":      { "format": "", "tooltip-format": "Files", "on-click": "~/.local/bin/larp-run files" },
@@ -29,8 +29,11 @@
              "actions": { "on-scroll-up": "shift_up", "on-scroll-down": "shift_down" } },
   // Taskbar: click a window to bring it to the front, click the active one to hide it (like
   // Windows), middle click to close it. A hidden window comes back when clicked.
-  "wlr/taskbar": { "format": "{icon}", "icon-size": 20, "icon-theme": "Papirus-Dark", "tooltip-format": "{title}",
-                   "on-click": "minimize-raise", "on-click-middle": "close", "active-first": false },
+  "wlr/taskbar": { "format": "{icon}", "icon-size": 20, "icon-theme": "Papirus-Dark", "tooltip-format": "{title}\n{app_id}",
+                   "on-click": "minimize-raise", "on-click-middle": "close", "active-first": false,
+                   "ignore-list": ["LARP Calendar", "larp-calendar"] },
+  "custom/desktop":    { "format": "󰍹", "tooltip-format": "Show the desktop (Super+Shift+D), again: the windows come back",
+                         "on-click": "~/.local/bin/larp-windows desktop" },
   "tray": { "icon-size": 18, "spacing": 8 },
   "hyprland/language": { "format": "{short}", "tooltip-format": "Keyboard: {long} (click to change it)",
                          "on-click": "~/.local/bin/larp-run editor ~/.config/wsl-desktop/full/settings.lua" },
