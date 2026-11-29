@@ -62,6 +62,8 @@ local mod = "SUPER"
 for _, m in ipairs({ mod, "ALT" }) do   -- Alt too: Windows may keep the Super key
     hl.bind(m .. " + RETURN", hl.dsp.exec_cmd(terminal))
     hl.bind(m .. " + D", hl.dsp.exec_cmd(menu))
+    -- Full screen of the LARP Full window on Windows (also F11 when the window has the focus)
+    hl.bind(m .. " + F11", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/larp-bridge notify fullscreen"))
 end
 hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind(mod .. " + M", hl.dsp.exec_cmd("hyprctl dispatch 'hl.dsp.exit()'"))
