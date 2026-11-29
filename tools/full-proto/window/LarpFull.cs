@@ -1,0 +1,833 @@
+// LARP Full: the Windows app that shows the LARP Full desktop (Hyprland in a VMware VM).
+//
+// One window, nothing of VMware on screen. The app starts (or resumes) the VM through vmrun;
+// VMware Workstation opens it in a window that is caught the moment it appears (WinEvent hook) and
+// never shown. Only its VM view - the host of vmware-vmx's own, GPU-accelerated display window - is
+// moved into this window. The guest side (tools/full-proto, larp-autofit and larp-clipboard) talks
+// back through VMware Tools guest variables:
+//   larp.size      this window -> guest: view size in pixels, applied by larp-autofit
+//   larp.ready     guest -> this window: the desktop is up (lift the start screen)
+//   larp.clip      guest -> this window: Wayland clipboard (read when this window loses focus)
+//   larp.hostclip  this window -> guest: Windows clipboard (sent when it gets focus back)
+// Closing the window hides it at once and suspends the VM in the background.
+//
+// Built by build-window.ps1 with the C# compiler of the .NET Framework (C# 5): no SDK needed.
+// Decision record: docs/decisions/0009-larp-full-vm.md.
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Drawing.Text;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace Larp
+{
+    static class N
+    {
+        public delegate bool EnumProc(IntPtr h, IntPtr l);
+        public delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
+
+        [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);
+        [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l);
+        [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr p, EnumProc f, IntPtr l);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+        [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+        [DllImport("user32.dll")] public static extern IntPtr SetParent(IntPtr child, IntPtr parent);
+        [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint flags);
+        [DllImport("user32.dll")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
+        [DllImport("user32.dll")] public static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
+        [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
+        [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+        [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] public static extern uint GetClipboardSequenceNumber();
+        [DllImport("user32.dll")] public static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEventProc proc, uint pid, uint tid, uint flags);
+        [DllImport("user32.dll")] public static extern bool UnhookWinEvent(IntPtr hook);
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int size);
+        [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
+        public static float ScaleOf(IntPtr h)
+        {
+            try { uint d = GetDpiForWindow(h); return d == 0 ? 1f : d / 96f; } catch { return 1f; }
+        }
+
+        public struct RECT { public int Left, Top, Right, Bottom; }
+
+        public const int GWL_STYLE = -16;
+        public const long WS_CHILD = 0x40000000L, WS_POPUP = 0x80000000L, WS_VISIBLE = 0x10000000L;
+        public const long WS_CAPTION = 0x00C00000L, WS_THICKFRAME = 0x00040000L, WS_SYSMENU = 0x00080000L;
+        public const long WS_MINMAX = 0x00030000L, WS_MAXIMIZE = 0x01000000L, WS_MINIMIZE = 0x20000000L;
+        public const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10;
+        public const uint SWP_FRAMECHANGED = 0x20, SWP_SHOWWINDOW = 0x40;
+        public const uint WM_CLOSE = 0x10;
+
+        public static string Cls(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
+        public static string Txt(IntPtr h) { var s = new StringBuilder(512); GetWindowText(h, s, 512); return s.ToString(); }
+        public static long Style(IntPtr h) { return GetWindowLongPtr(h, GWL_STYLE).ToInt64(); }
+        public static bool HasVisibleStyle(IntPtr h) { return (Style(h) & WS_VISIBLE) != 0; }
+        public static void Dwm(IntPtr h, int attr, int value) { try { DwmSetWindowAttribute(h, attr, ref value, 4); } catch { } }
+
+        public static List<IntPtr> Frames()
+        {
+            var l = new List<IntPtr>();
+            EnumWindows(delegate(IntPtr h, IntPtr x) { if (Cls(h) == "VMUIFrame") l.Add(h); return true; }, IntPtr.Zero);
+            return l;
+        }
+
+        // True when the Workstation window holds a running VM display (vmware-vmx's window inside a
+        // guest window). Style bits, not IsWindowVisible: the frame itself is kept hidden.
+        public static bool ShowsGuest(IntPtr frame)
+        {
+            bool found = false;
+            EnumChildWindows(frame, delegate(IntPtr h, IntPtr l)
+            {
+                if (Cls(h) == "MKSEmbedded" && HasVisibleStyle(h))
+                {
+                    IntPtr p = GetAncestor(h, 1);
+                    if (Cls(p) == "VMware.GuestWindow" && HasVisibleStyle(p)) { found = true; return false; }
+                }
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        // The VM view: the ActiveX host (AtlAxWin*) around the guest window that shows the VM.
+        public static IntPtr FindView(IntPtr frame)
+        {
+            IntPtr guest = IntPtr.Zero;
+            EnumChildWindows(frame, delegate(IntPtr h, IntPtr l)
+            {
+                if (Cls(h) != "VMware.GuestWindow") return true;
+                guest = h;
+                return !HasVisibleStyle(h);
+            }, IntPtr.Zero);
+            for (IntPtr h = guest; h != IntPtr.Zero && h != frame; h = GetAncestor(h, 1))
+                if (Cls(h).StartsWith("AtlAxWin")) return h;
+            return IntPtr.Zero;
+        }
+    }
+
+    static class Log
+    {
+        static readonly object gate = new object();
+        public static string Path;
+        public static void Write(string msg)
+        {
+            try
+            {
+                lock (gate) File.AppendAllText(Path, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff ") + msg + Environment.NewLine);
+            }
+            catch { }
+        }
+    }
+
+    // vmrun without a console window. Run() waits; Start() returns the running process.
+    class Vmrun
+    {
+        public readonly string Exe;
+        public readonly string Vmx;
+        public Vmrun(string exe, string vmx) { Exe = exe; Vmx = vmx; }
+
+        public Process Start(string args)
+        {
+            var psi = new ProcessStartInfo(Exe, "-T ws " + args);
+            psi.UseShellExecute = false; psi.CreateNoWindow = true;
+            psi.RedirectStandardOutput = true; psi.RedirectStandardError = true;
+            try { return Process.Start(psi); }
+            catch (Exception e) { Log.Write("vmrun failed to start: " + e.Message); return null; }
+        }
+
+        public string Run(string args, int timeoutMs)
+        {
+            using (var p = Start(args))
+            {
+                if (p == null) return "";
+                string output = p.StandardOutput.ReadToEnd();
+                if (!p.WaitForExit(timeoutMs)) { try { p.Kill(); } catch { } }
+                return output.Trim();
+            }
+        }
+
+        public string Q(string s) { return "\"" + s + "\""; }
+        public Process Write(string name, string value) { return Start("writeVariable " + Q(Vmx) + " guestVar " + name + " " + value); }
+        public Process Read(string name) { return Start("readVariable " + Q(Vmx) + " guestVar " + name); }
+
+        public static string Find()
+        {
+            foreach (string key in new[] { @"SOFTWARE\WOW6432Node\VMware, Inc.\VMware Workstation", @"SOFTWARE\VMware, Inc.\VMware Workstation" })
+            {
+                try
+                {
+                    using (var k = Registry.LocalMachine.OpenSubKey(key))
+                    {
+                        string dir = k == null ? null : k.GetValue("InstallPath") as string;
+                        if (dir != null && File.Exists(System.IO.Path.Combine(dir, "vmrun.exe"))) return System.IO.Path.Combine(dir, "vmrun.exe");
+                    }
+                }
+                catch { }
+            }
+            foreach (string pf in new[] { Environment.GetEnvironmentVariable("ProgramFiles"), Environment.GetEnvironmentVariable("ProgramFiles(x86)") })
+            {
+                if (pf == null) continue;
+                string p = System.IO.Path.Combine(pf, @"VMware\VMware Workstation\vmrun.exe");
+                if (File.Exists(p)) return p;
+            }
+            return null;
+        }
+    }
+
+    // The start screen: blurred Jade & Tide wallpaper, logo, name, current step and an animated bar.
+    // In error mode it shows the problem and two buttons instead of the bar.
+    class StartScreen : Control
+    {
+        Image wallpaper, logo;
+        Bitmap background;            // wallpaper scaled, softened and darkened for the current size
+        public string Status = "Starting";
+        public string Error;          // null: normal mode
+        readonly Stopwatch clock = Stopwatch.StartNew();
+        readonly System.Windows.Forms.Timer anim = new System.Windows.Forms.Timer();
+        public readonly Button Retry = new Button(), Close = new Button();
+        static readonly Color Ink = Color.FromArgb(0x0b, 0x12, 0x30), Pearl = Color.FromArgb(0xee, 0xf3, 0xf8);
+        static readonly Color Silver = Color.FromArgb(0xd9, 0xde, 0xe9), Mist = Color.FromArgb(0x8a, 0x97, 0xb3);
+        static readonly Color Gold = Color.FromArgb(0xd7, 0xb4, 0x6a), Jade = Color.FromArgb(0x5d, 0xbb, 0xa6);
+        static readonly Color Hydro = Color.FromArgb(0x4c, 0xc6, 0xee);
+
+        public StartScreen()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            BackColor = Ink;
+            wallpaper = LoadImage("Larp.wallpaper.jpg");
+            logo = LoadImage("Larp.logo.png");
+            foreach (Button b in new[] { Retry, Close })
+            {
+                b.FlatStyle = FlatStyle.Flat;
+                b.FlatAppearance.BorderColor = Gold;
+                b.FlatAppearance.MouseOverBackColor = Color.FromArgb(0x1f, 0x2a, 0x5a);
+                b.BackColor = Color.FromArgb(0x12, 0x1d, 0x47);
+                b.ForeColor = Pearl;
+                b.Visible = false;
+                Controls.Add(b);
+            }
+            Retry.Text = "Retry"; Close.Text = "Close";
+            anim.Interval = 16;
+            anim.Tick += delegate { Invalidate(BarRect()); };
+            anim.Start();
+        }
+
+        static Image LoadImage(string name)
+        {
+            try
+            {
+                Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name);
+                return s == null ? null : Image.FromStream(s);
+            }
+            catch { return null; }
+        }
+
+        float UiScale { get { return IsHandleCreated ? N.ScaleOf(Handle) : 1f; } }
+
+        Rectangle BarRect()
+        {
+            int w = (int)(240 * UiScale), h = (int)(4 * UiScale);
+            return new Rectangle(Width / 2 - w / 2, Height / 2 + (int)(118 * UiScale), w, h + 2);
+        }
+
+        public void SetStatus(string status) { Status = status; Error = null; ShowButtons(false); Invalidate(); }
+        public void SetError(string error) { Error = error; ShowButtons(true); Invalidate(); }
+
+        void ShowButtons(bool on)
+        {
+            Retry.Visible = on; Close.Visible = on;
+            if (on) { anim.Stop(); LayoutButtons(); } else anim.Start();
+        }
+
+        void LayoutButtons()
+        {
+            float s = UiScale;
+            int bw = (int)(120 * s), bh = (int)(36 * s), gap = (int)(14 * s), y = Height / 2 + (int)(150 * s);
+            Retry.Font = Close.Font = new Font("Segoe UI", 14 * s, FontStyle.Regular, GraphicsUnit.Pixel);
+            Retry.SetBounds(Width / 2 - bw - gap / 2, y, bw, bh);
+            Close.SetBounds(Width / 2 + gap / 2, y, bw, bh);
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (background != null) { background.Dispose(); background = null; }
+            if (Retry.Visible) LayoutButtons();
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (Visible && Error == null) anim.Start(); else anim.Stop();
+        }
+
+        void BuildBackground()
+        {
+            if (Width < 2 || Height < 2) return;
+            background = new Bitmap(Width, Height, PixelFormat.Format32bppPArgb);
+            using (Graphics g = Graphics.FromImage(background))
+            {
+                g.Clear(Ink);
+                if (wallpaper != null)
+                {
+                    // "cover" crop, drawn tiny then scaled up: a cheap, smooth blur.
+                    float k = Math.Max((float)Width / wallpaper.Width, (float)Height / wallpaper.Height);
+                    int sw = Math.Max(1, Width / 12), sh = Math.Max(1, Height / 12);
+                    using (var small = new Bitmap(sw, sh))
+                    {
+                        using (Graphics gs = Graphics.FromImage(small))
+                        {
+                            gs.InterpolationMode = InterpolationMode.HighQualityBilinear;
+                            float dw = wallpaper.Width * k / 12f, dh = wallpaper.Height * k / 12f;
+                            gs.DrawImage(wallpaper, (sw - dw) / 2f, (sh - dh) / 2f, dw, dh);
+                        }
+                        g.InterpolationMode = InterpolationMode.HighQualityBilinear;
+                        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                        g.DrawImage(small, new Rectangle(-Width / 20, -Height / 20, Width + Width / 10, Height + Height / 10));
+                    }
+                }
+                // Darken, more at the edges than at the centre.
+                using (var veil = new SolidBrush(Color.FromArgb(150, Ink))) g.FillRectangle(veil, 0, 0, Width, Height);
+                using (var path = new GraphicsPath())
+                {
+                    path.AddEllipse(-Width / 4, -Height / 4, Width * 3 / 2, Height * 3 / 2);
+                    using (var pg = new PathGradientBrush(path))
+                    {
+                        pg.CenterColor = Color.FromArgb(0, Ink);
+                        pg.SurroundColors = new[] { Color.FromArgb(170, Ink) };
+                        g.FillRectangle(pg, 0, 0, Width, Height);
+                    }
+                }
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (background == null) BuildBackground();
+            Graphics g = e.Graphics;
+            if (background != null) g.DrawImageUnscaled(background, 0, 0); else g.Clear(Ink);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            float s = UiScale;
+            int cx = Width / 2, cy = Height / 2;
+
+            int ls = (int)(132 * s);
+            var logoRect = new Rectangle(cx - ls / 2, cy - (int)(120 * s), ls, ls);
+            // Soft hydro glow behind the logo.
+            using (var path = new GraphicsPath())
+            {
+                var glow = Rectangle.Inflate(logoRect, (int)(70 * s), (int)(70 * s));
+                path.AddEllipse(glow);
+                using (var pg = new PathGradientBrush(path))
+                {
+                    pg.CenterColor = Color.FromArgb(70, Hydro);
+                    pg.SurroundColors = new[] { Color.FromArgb(0, Hydro) };
+                    g.FillEllipse(pg, glow);
+                }
+            }
+            if (logo != null) g.DrawImage(logo, logoRect);
+
+            var center = new StringFormat { Alignment = StringAlignment.Center };
+            using (var title = new Font("Segoe UI Semibold", 26 * s, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var brush = new SolidBrush(Pearl))
+                g.DrawString("LARP Full", title, brush, new PointF(cx, cy + 26 * s), center);
+
+            using (var font = new Font("Segoe UI", 14.5f * s, FontStyle.Regular, GraphicsUnit.Pixel))
+            {
+                if (Error != null)
+                {
+                    using (var brush = new SolidBrush(Silver))
+                        g.DrawString(Error, font, brush, new RectangleF(cx - 260 * s, cy + 76 * s, 520 * s, 70 * s), center);
+                    return;
+                }
+                using (var brush = new SolidBrush(Mist))
+                    g.DrawString(Status, font, brush, new PointF(cx, cy + 74 * s), center);
+            }
+
+            // Indeterminate bar: a gold-to-jade glint sliding along a faint track.
+            Rectangle bar = BarRect();
+            bar.Height -= 2;
+            using (var track = new SolidBrush(Color.FromArgb(40, Silver))) FillRound(g, track, bar);
+            double t = (clock.Elapsed.TotalMilliseconds % 1600) / 1600.0;
+            double eased = t < 0.5 ? 2 * t * t : 1 - Math.Pow(-2 * t + 2, 2) / 2;
+            int segW = bar.Width * 2 / 5;
+            int x = bar.Left - segW + (int)((bar.Width + segW) * eased);
+            var seg = Rectangle.Intersect(new Rectangle(x, bar.Top, segW, bar.Height), bar);
+            if (seg.Width > 1)
+                using (var lg = new LinearGradientBrush(new Rectangle(x, bar.Top, segW, bar.Height), Color.FromArgb(0, Gold), Jade, LinearGradientMode.Horizontal))
+                {
+                    var blend = new ColorBlend(3);
+                    blend.Colors = new[] { Color.FromArgb(0, Gold), Gold, Color.FromArgb(0, Jade) };
+                    blend.Positions = new[] { 0f, 0.55f, 1f };
+                    lg.InterpolationColors = blend;
+                    FillRound(g, lg, seg);
+                }
+        }
+
+        static void FillRound(Graphics g, Brush b, Rectangle r)
+        {
+            int d = Math.Max(1, r.Height);
+            using (var p = new GraphicsPath())
+            {
+                p.AddArc(r.Left, r.Top, d, d, 90, 180);
+                p.AddArc(r.Right - d, r.Top, d, d, 270, 180);
+                p.CloseFigure();
+                g.FillPath(b, p);
+            }
+        }
+    }
+
+    class FullWindow : Form
+    {
+        readonly Vmrun vm;
+        readonly string vmName;
+        readonly StartScreen start = new StartScreen();
+        readonly Panel stage = new Panel();   // hosts the VM view; never recreated (unlike the form's own frame styles)
+        readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer();
+        readonly Dictionary<IntPtr, N.RECT> parked = new Dictionary<IntPtr, N.RECT>();
+        readonly N.WinEventProc hookProc;
+        IntPtr hook = IntPtr.Zero;
+        IntPtr frame = IntPtr.Zero, view = IntPtr.Zero, viewParent = IntPtr.Zero;
+        Stopwatch since = new Stopwatch();
+        Thread startThread;
+        Process readyProbe, sizeWriter, clipReader;
+        string wantSize = "", sentSize = "", clipFromGuest = "";
+        DateTime sizeSince = DateTime.Now;
+        uint clipSeq;
+        bool ready, closing, finished, clipPrime = true, fullscreen;
+        Rectangle normalBounds;
+        FormWindowState normalState;
+        readonly string settingsPath;
+
+        public FullWindow(Vmrun vm)
+        {
+            this.vm = vm;
+            vmName = Path.GetFileNameWithoutExtension(vm.Vmx);
+            Text = "LARP Full";
+            BackColor = Color.FromArgb(0x0b, 0x12, 0x30);
+            AutoScaleMode = AutoScaleMode.None;
+            KeyPreview = true;
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            settingsPath = Path.Combine(Path.GetDirectoryName(Log.Path), "full-window.txt");
+            PlaceWindow();
+            MinimumSize = new Size(640, 400);
+
+            stage.Dock = DockStyle.Fill;
+            stage.BackColor = BackColor;
+            start.Dock = DockStyle.Fill;
+            start.Retry.Click += delegate { Log.Write("retry"); Begin(); };
+            start.Close.Click += delegate { Close(); };
+            Controls.Add(stage);
+            Controls.Add(start);
+            start.BringToFront();
+
+            hookProc = OnWinEvent;
+            tick.Interval = 50;
+            tick.Tick += delegate { Step(); };
+        }
+
+        void PlaceWindow()
+        {
+            Rectangle area = Screen.PrimaryScreen.WorkingArea;
+            StartPosition = FormStartPosition.Manual;
+            Bounds = new Rectangle(area.Left + area.Width * 15 / 100, area.Top + area.Height * 12 / 100, area.Width * 70 / 100, area.Height * 75 / 100);
+            try
+            {
+                string[] v = File.ReadAllText(settingsPath).Trim().Split(',');
+                var r = new Rectangle(int.Parse(v[0]), int.Parse(v[1]), int.Parse(v[2]), int.Parse(v[3]));
+                foreach (Screen sc in Screen.AllScreens)
+                    if (sc.WorkingArea.IntersectsWith(r) && r.Width >= 640 && r.Height >= 400) { Bounds = r; break; }
+                if (v.Length > 4 && v[4] == "max") WindowState = FormWindowState.Maximized;
+            }
+            catch { }
+        }
+
+        void SaveWindow()
+        {
+            try
+            {
+                Rectangle r = fullscreen ? normalBounds : (WindowState == FormWindowState.Normal ? Bounds : RestoreBounds);
+                bool max = fullscreen ? normalState == FormWindowState.Maximized : WindowState == FormWindowState.Maximized;
+                File.WriteAllText(settingsPath, r.X + "," + r.Y + "," + r.Width + "," + r.Height + (max ? ",max" : ""));
+            }
+            catch { }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            TitleColours();
+        }
+
+        void TitleColours()
+        {
+            // Title bar in the Jade & Tide colours (Windows 11; ignored elsewhere). COLORREF = 0x00BBGGRR.
+            N.Dwm(Handle, 20, 1);
+            N.Dwm(Handle, 35, 0x0030120b);
+            N.Dwm(Handle, 36, 0x00e9ded9);
+            N.Dwm(Handle, 34, 0x006ab4d7);
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            // Catch Workstation windows the moment they are created or shown (EVENT_OBJECT_CREATE..SHOW).
+            hook = N.SetWinEventHook(0x8000, 0x8002, IntPtr.Zero, hookProc, 0, 0, 0x0002 /* OUTOFCONTEXT | SKIPOWNPROCESS */);
+            Begin();
+        }
+
+        void OnWinEvent(IntPtr h, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
+        {
+            if (idObject != 0 || hwnd == IntPtr.Zero || frame != IntPtr.Zero || closing) return;
+            if (N.Cls(hwnd) == "VMUIFrame") Park(hwnd);
+        }
+
+        // A Workstation window waiting to be taken: hidden and off screen, nothing appears.
+        void Park(IntPtr f)
+        {
+            if (parked.ContainsKey(f) || f == frame) return;
+            N.RECT r; N.GetWindowRect(f, out r);
+            parked[f] = r;
+            N.ShowWindow(f, 0);
+            N.SetWindowPos(f, IntPtr.Zero, -32000, -32000, 0, 0, N.SWP_NOSIZE | N.SWP_NOZORDER | N.SWP_NOACTIVATE);
+        }
+
+        // The Workstation windows we did not take go back where they were.
+        void Unpark()
+        {
+            foreach (var kv in parked)
+            {
+                if (kv.Key == frame || !N.IsWindow(kv.Key)) continue;
+                N.SetWindowPos(kv.Key, IntPtr.Zero, kv.Value.Left, kv.Value.Top, 0, 0, N.SWP_NOSIZE | N.SWP_NOZORDER | N.SWP_NOACTIVATE);
+                N.ShowWindow(kv.Key, 5);
+            }
+            parked.Clear();
+        }
+
+        void Begin()
+        {
+            ready = false; readyProbe = null;
+            since.Restart();
+            start.Visible = true; start.BringToFront();
+            start.SetStatus("Starting the virtual machine");
+            foreach (IntPtr f in N.Frames()) Park(f);
+            Log.Write("start " + vm.Vmx);
+            startThread = new Thread(delegate()
+            {
+                PrepareVmx();
+                string output = vm.Run("start " + vm.Q(vm.Vmx) + " gui", 120000);
+                if (output.Length > 0) Log.Write("vmrun start: " + output);
+            });
+            startThread.IsBackground = true; startThread.Start();
+            tick.Start();
+        }
+
+        // Settings that keep VMware silent, written only while the VM is not running (Workstation
+        // rewrites the file of a running VM): answer its questions with the default, no hints.
+        void PrepareVmx()
+        {
+            try
+            {
+                string running = vm.Run("list", 20000);
+                if (running.IndexOf(vm.Vmx, StringComparison.OrdinalIgnoreCase) >= 0) return;
+                var want = new Dictionary<string, string>();
+                want["msg.autoAnswer"] = "TRUE";
+                want["hints.hideAll"] = "TRUE";
+                var lines = new List<string>(File.ReadAllLines(vm.Vmx));
+                bool changed = false;
+                foreach (var kv in want)
+                {
+                    string line = kv.Key + " = \"" + kv.Value + "\"";
+                    int at = lines.FindIndex(delegate(string l) { return l.Split('=')[0].Trim().Equals(kv.Key, StringComparison.OrdinalIgnoreCase); });
+                    if (at < 0) { lines.Add(line); changed = true; }
+                    else if (lines[at] != line) { lines[at] = line; changed = true; }
+                }
+                if (changed) { File.WriteAllLines(vm.Vmx, lines.ToArray(), new UTF8Encoding(false)); Log.Write("vmx settings updated"); }
+            }
+            catch (Exception e) { Log.Write("vmx settings: " + e.Message); }
+        }
+
+        void Fail(string message)
+        {
+            tick.Stop();
+            Log.Write("error: " + message);
+            Unpark();
+            start.Visible = true; start.BringToFront();
+            start.SetError(message);
+        }
+
+        void Step()
+        {
+            if (closing) return;
+            double waited = since.Elapsed.TotalSeconds;
+            if (frame == IntPtr.Zero)
+            {
+                foreach (IntPtr f in N.Frames())
+                {
+                    Park(f);
+                    if (N.Txt(f).IndexOf(vmName, StringComparison.OrdinalIgnoreCase) >= 0 && N.ShowsGuest(f)) { Take(f); break; }
+                }
+                if (frame == IntPtr.Zero && waited > 90) Fail("VMware did not start the LARP Full virtual machine.\nSee the log in %LOCALAPPDATA%\\LARP.");
+                return;
+            }
+            if (!N.IsWindow(frame)) { Log.Write("Workstation window gone"); frame = IntPtr.Zero; view = IntPtr.Zero; Fail("The virtual machine window closed."); return; }
+            if (view == IntPtr.Zero) TakeView(); else Fit();
+            SendSize();
+
+            if (start.Visible)
+            {
+                if (readyProbe != null && readyProbe.HasExited)
+                {
+                    try { if (readyProbe.StandardOutput.ReadToEnd().Trim() == "1") ready = true; } catch { }
+                    readyProbe.Dispose(); readyProbe = null;
+                }
+                if (readyProbe == null && !ready) readyProbe = vm.Read("larp.ready");
+                if (view != IntPtr.Zero && (ready || waited > 120))
+                {
+                    if (!ready) Log.Write("desktop not reported ready after 120 s, showing it anyway");
+                    Fit();
+                    N.ShowWindow(view, 5);
+                    start.Visible = false;
+                    Log.Write("desktop shown after " + waited.ToString("0.0") + " s");
+                }
+            }
+        }
+
+        void Take(IntPtr f)
+        {
+            frame = f;
+            parked.Remove(f);
+            Unpark();
+            long style = N.Style(f);
+            N.ShowWindow(f, 0);
+            style = (style & ~(N.WS_CAPTION | N.WS_THICKFRAME | N.WS_SYSMENU | N.WS_MINMAX | N.WS_POPUP | N.WS_MAXIMIZE | N.WS_MINIMIZE)) | N.WS_CHILD;
+            N.SetWindowLongPtr(f, N.GWL_STYLE, new IntPtr(style));
+            N.SetParent(f, stage.Handle);
+            N.SetWindowPos(f, IntPtr.Zero, 0, 0, stage.ClientSize.Width, stage.ClientSize.Height, N.SWP_FRAMECHANGED | N.SWP_NOACTIVATE | N.SWP_NOZORDER);
+            start.SetStatus("Starting the desktop");
+            Log.Write("Workstation window taken");
+            clipReader = vm.Read("larp.clip");   // primes the clipboard (see OnDeactivate)
+        }
+
+        void TakeView()
+        {
+            IntPtr v = N.FindView(frame);
+            if (v == IntPtr.Zero) return;
+            view = v;
+            viewParent = N.GetAncestor(v, 1);
+            N.ShowWindow(v, 0);                  // shown when the desktop is ready
+            N.SetParent(v, stage.Handle);
+            Fit();
+        }
+
+        void Fit()
+        {
+            Size cs = stage.ClientSize;
+            if (view == IntPtr.Zero || cs.Width < 50 || cs.Height < 50) return;
+            Point origin = stage.PointToScreen(Point.Empty);
+            N.RECT r; N.GetWindowRect(view, out r);
+            if (r.Left != origin.X || r.Top != origin.Y || r.Right - r.Left != cs.Width || r.Bottom - r.Top != cs.Height)
+                N.SetWindowPos(view, IntPtr.Zero, 0, 0, cs.Width, cs.Height, N.SWP_NOZORDER | N.SWP_NOACTIVATE);
+        }
+
+        // The guest gets the view size once it has been stable for 150 ms (one vmrun at a time).
+        void SendSize()
+        {
+            if (WindowState == FormWindowState.Minimized) return;
+            string size = stage.ClientSize.Width + "x" + stage.ClientSize.Height;
+            if (size != wantSize) { wantSize = size; sizeSince = DateTime.Now; return; }
+            if (size == sentSize || (sizeWriter != null && !sizeWriter.HasExited)) return;
+            if ((DateTime.Now - sizeSince).TotalMilliseconds < 150) return;
+            if (sizeWriter != null) sizeWriter.Dispose();
+            sizeWriter = vm.Write("larp.size", size);
+            sentSize = size;
+        }
+
+        protected override void OnResize(EventArgs e) { base.OnResize(e); if (!closing) Fit(); }
+        protected override void OnMove(EventArgs e) { base.OnMove(e); if (!closing) Fit(); }
+
+        // Clipboard: Windows -> guest when this window gets focus, guest -> Windows when it loses it.
+        protected override void OnActivated(EventArgs e)
+        {
+            base.OnActivated(e);
+            if (frame == IntPtr.Zero || closing) return;
+            uint seq = N.GetClipboardSequenceNumber();
+            if (seq == clipSeq) return;
+            clipSeq = seq;
+            string text;
+            try { text = Clipboard.GetText(); } catch { return; }
+            if (string.IsNullOrEmpty(text) || text == clipFromGuest || text.Length > 24000) return;
+            var p = vm.Write("larp.hostclip", Convert.ToBase64String(Encoding.UTF8.GetBytes(text)));
+            if (p != null) p.Dispose();
+        }
+
+        protected override void OnDeactivate(EventArgs e)
+        {
+            base.OnDeactivate(e);
+            if (frame == IntPtr.Zero || closing || (clipReader != null && !clipReader.HasExited)) return;
+            clipReader = vm.Read("larp.clip");
+            if (clipReader != null) clipReader.EnableRaisingEvents = true;
+            WatchClipReader();
+        }
+
+        void WatchClipReader()
+        {
+            Process p = clipReader;
+            if (p == null) return;
+            var t = new System.Windows.Forms.Timer { Interval = 50 };
+            t.Tick += delegate
+            {
+                if (!p.HasExited) return;
+                t.Stop(); t.Dispose();
+                string b64 = "";
+                try { b64 = p.StandardOutput.ReadToEnd().Trim(); } catch { }
+                p.Dispose();
+                string text;
+                try { text = Encoding.UTF8.GetString(Convert.FromBase64String(b64)); }
+                catch { clipPrime = false; return; }
+                if (clipPrime) { clipPrime = false; clipFromGuest = text; return; }
+                if (string.IsNullOrEmpty(text) || text == clipFromGuest) return;
+                clipFromGuest = text;
+                try { Clipboard.SetText(text); clipSeq = N.GetClipboardSequenceNumber(); } catch { }
+            };
+            t.Start();
+        }
+
+        // F11: full screen (borderless, whole monitor) and back.
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.KeyCode == Keys.F11) { ToggleFullscreen(); e.Handled = true; }
+        }
+
+        // Done with the Win32 window styles: changing FormBorderStyle may recreate the window, which
+        // would destroy the VM view parented to it.
+        public void ToggleFullscreen()
+        {
+            if (!fullscreen)
+            {
+                normalState = WindowState;
+                if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
+                normalBounds = Bounds;
+                long st = N.Style(Handle);
+                N.SetWindowLongPtr(Handle, N.GWL_STYLE, new IntPtr(st & ~(N.WS_CAPTION | N.WS_THICKFRAME)));
+                Rectangle b = Screen.FromControl(this).Bounds;
+                N.SetWindowPos(Handle, IntPtr.Zero, b.X, b.Y, b.Width, b.Height, N.SWP_FRAMECHANGED | N.SWP_NOZORDER);
+                fullscreen = true;
+            }
+            else
+            {
+                long st = N.Style(Handle);
+                N.SetWindowLongPtr(Handle, N.GWL_STYLE, new IntPtr(st | N.WS_CAPTION | N.WS_THICKFRAME));
+                N.SetWindowPos(Handle, IntPtr.Zero, normalBounds.X, normalBounds.Y, normalBounds.Width, normalBounds.Height, N.SWP_FRAMECHANGED | N.SWP_NOZORDER);
+                if (normalState == FormWindowState.Maximized) WindowState = FormWindowState.Maximized;
+                fullscreen = false;
+                TitleColours();
+            }
+            Fit();
+        }
+
+        // Closing: hide at once; suspend the VM, give Workstation its view back and close it, then exit.
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (finished) { base.OnFormClosing(e); return; }
+            e.Cancel = true;
+            if (closing) return;
+            closing = true;
+            SaveWindow();
+            tick.Stop();
+            Hide();
+            Log.Write("closing");
+            IntPtr f = frame, v = view, vp = viewParent;
+            Thread starting = startThread;
+            var t = new Thread(delegate()
+            {
+                // Closed while starting: let the start finish, then the VM's Workstation window is
+                // the parked one that shows it (still hidden).
+                if (starting != null) starting.Join(120000);
+                if (f == IntPtr.Zero)
+                {
+                    foreach (IntPtr c in N.Frames())
+                        if (N.Txt(c).IndexOf(vmName, StringComparison.OrdinalIgnoreCase) >= 0) { f = c; break; }
+                }
+                if (f != IntPtr.Zero)
+                {
+                    vm.Run("writeVariable " + vm.Q(vm.Vmx) + " guestVar larp.size none", 20000);
+                    string output = vm.Run("suspend " + vm.Q(vm.Vmx), 120000);
+                    if (output.Length > 0) Log.Write("vmrun suspend: " + output);
+                    if (v != IntPtr.Zero && vp != IntPtr.Zero && N.IsWindow(v)) N.SetParent(v, vp);
+                    if (N.IsWindow(f))
+                    {
+                        N.PostMessage(f, N.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+                        for (int i = 0; i < 100 && N.IsWindow(f); i++) Thread.Sleep(100);
+                        if (N.IsWindow(f)) Log.Write("Workstation did not close");
+                    }
+                }
+                BeginInvoke(new MethodInvoker(delegate { Unpark(); finished = true; Close(); }));
+            });
+            t.IsBackground = false; t.Start();
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            if (hook != IntPtr.Zero) N.UnhookWinEvent(hook);
+            Log.Write("closed");
+            base.OnFormClosed(e);
+        }
+    }
+
+    static class Program
+    {
+        [STAThread]
+        static void Main(string[] args)
+        {
+            try { N.SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch { }   // same pixels as VMware
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LARP");
+            Directory.CreateDirectory(dir);
+            Log.Path = Path.Combine(dir, "full.log");
+            try { if (File.Exists(Log.Path) && new FileInfo(Log.Path).Length > 1000000) File.Delete(Log.Path); } catch { }
+
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+
+            // One LARP Full at a time; a second launch brings the first forward, or waits for it to
+            // finish closing (suspending the VM).
+            bool created;
+            var mutex = new Mutex(true, @"Local\LarpFull", out created);
+            if (!created)
+            {
+                foreach (Process p in Process.GetProcessesByName(Process.GetCurrentProcess().ProcessName))
+                {
+                    if (p.Id == Process.GetCurrentProcess().Id || p.MainWindowHandle == IntPtr.Zero) continue;
+                    N.ShowWindow(p.MainWindowHandle, 9);
+                    N.SetForegroundWindow(p.MainWindowHandle);
+                    return;
+                }
+                try { if (!mutex.WaitOne(120000)) return; } catch (AbandonedMutexException) { }
+            }
+
+            string vmx = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), @"Virtual Machines\LARP Full Arch\LARP Full Arch.vmx");
+            for (int i = 0; i + 1 < args.Length; i++) if (args[i] == "--vmx") vmx = args[i + 1];
+
+            string vmrun = Vmrun.Find();
+            if (vmrun == null) { MessageBox.Show("VMware Workstation is not installed.", "LARP Full", MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
+            if (!File.Exists(vmx)) { MessageBox.Show("The LARP Full virtual machine was not found:\n" + vmx, "LARP Full", MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
+
+            Application.Run(new FullWindow(new Vmrun(vmrun, vmx)));
+            GC.KeepAlive(mutex);
+        }
+    }
+}
