@@ -87,8 +87,9 @@ local function place(w)
         ww, wh = math.min(ww, maxw), math.min(wh, maxh)
         hl.dispatch(hl.dsp.window.resize({ x = ww, y = wh, window = target }))
     end
-    hl.dispatch(hl.dsp.window.move({ x = math.floor(mx + (mw - ww) / 2),
-                                     y = math.floor(my + top + (mh - top - wh) / 2), window = target }))
+    local y = math.floor(my + top + (mh - top - wh) / 2)
+    if w.title == "LARP Calendar" or w.class == "larp-calendar" then y = my + top + 34 end   -- under the clock
+    hl.dispatch(hl.dsp.window.move({ x = math.floor(mx + (mw - ww) / 2), y = y, window = target }))
 end
 hl.on("window.open", function (w)
     if free then pcall(place, w) end
@@ -135,7 +136,7 @@ local function bars()
         bar_text_weight = "medium", bar_text_align = "center", bar_padding = 8, bar_button_padding = 7,
         bar_part_of_window = true, bar_precedence_over_border = true, bar_blur = true,
         inactive_button_color = "rgba(3a4677ff)", icon_on_hover = false,   -- grey buttons: not the active window
-        on_double_click = home .. "/.local/bin/larp-windows snap max",
+        on_double_click = home .. "/.local/bin/larp-windows snap max --cursor",
     }
     for k, v in pairs(opts) do   -- one by one: a setting this version lacks must not stop the others
         local ok, err = pcall(hl.config, { plugin = { hyprbars = { [k] = v } } })
@@ -147,9 +148,9 @@ local function bars()
     local w = home .. "/.local/bin/larp-windows "
     local b = hl.plugin.hyprbars.add_button
     b({ bg_color = "rgba(e8788aff)", fg_color = "rgba(0b1230ff)", size = 13, icon = "󰖭",
-        action = "hyprctl dispatch 'hl.dsp.window.close()'" })
-    b({ bg_color = accent, fg_color = "rgba(0b1230ff)", size = 13, icon = "󰖯", action = w .. "snap max" })
-    b({ bg_color = "rgba(5dbba6ff)", fg_color = "rgba(0b1230ff)", size = 13, icon = "󰖰", action = w .. "hide" })
+        action = w .. "close --cursor" })
+    b({ bg_color = accent, fg_color = "rgba(0b1230ff)", size = 13, icon = "󰖯", action = w .. "snap max --cursor" })
+    b({ bg_color = "rgba(5dbba6ff)", fg_color = "rgba(0b1230ff)", size = 13, icon = "󰖰", action = w .. "hide --cursor" })
 end
 if hl.plugin and hl.plugin.hyprbars then
     local ok, err = pcall(bars)

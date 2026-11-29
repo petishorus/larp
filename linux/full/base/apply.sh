@@ -52,20 +52,18 @@ managed "$FULL/fastfetch-logo.txt"
 # and where: "Terminal — ~/projects"
 {
   printf 'export STARSHIP_CONFIG=%q\n' "$HERE/assets/starship.toml"
-  printf 'LARP_FASTFETCH=%q\n' "$HERE/assets/fastfetch/config.jsonc"
+  printf 'LARP_FASTFETCH=%q\n' "$HERE/assets/fastfetch"
   cat <<'RC'
 # The banner of each new terminal window (not in the shells started inside it)
 if [ -z "${LARP_NO_GREETING:-}${LARP_GREETED:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && command -v fastfetch >/dev/null; then
   export LARP_GREETED=1
-  fastfetch --config "$LARP_FASTFETCH" 2>/dev/null
+  # the big logo needs about 90 columns: a narrow window gets the compact banner
+  if [ "$(tput cols 2>/dev/null || echo 80)" -ge 92 ]; then fastfetch --config "$LARP_FASTFETCH/config.jsonc" 2>/dev/null
+  else fastfetch --config "$LARP_FASTFETCH/compact.jsonc" 2>/dev/null; fi
 fi
 larp_title() { printf '\033]0;Terminal — %s\007' "${PWD/#$HOME/\~}"; }
-if command -v starship >/dev/null; then
-  starship_precmd_user_func=larp_title
-  eval "$(starship init bash)"
-else
-  PROMPT_COMMAND="larp_title${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
-fi
+command -v starship >/dev/null && eval "$(starship init bash)"
+PROMPT_COMMAND+=(larp_title)   # last: Arch's own title (user@host:dir) is set before it
 RC
 } | shell_rc
 
