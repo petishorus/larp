@@ -148,7 +148,11 @@ Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 | Super+Enter | terminal (`[hyprland] terminal`) |
 | Super+D | apps (`[hyprland] launcher`) |
 | Super+Escape | LARP menu: apps, files, web, editor, change the look, settings, full screen, restart, shut down (`larp-menu`) |
-| Super+Q / Super+V | close / float the window |
+| Super+Q | close the window |
+| Super+H / Super+Shift+H | hide the window / bring a hidden window back (also: its minimize button, the bar) |
+| Super+V / Super+T | this window free or tiled / free or tiled for all new windows |
+| Super+C | clipboard history |
+| Print / Shift+Print | screenshot of a zone / of the screen, into Pictures |
 | Super+F11 | full screen of the LARP Full window on Windows |
 | Super+arrows | focus |
 | Super+1…9 / Super+Shift+1…9 | workspace / move the window there |
@@ -161,7 +165,14 @@ settings (`~/.config/wsl-desktop/full/settings.lua`: keyboard layout…) and the
 sets `hl.monitor` or `kb_layout` and puts its own shortcuts on other keys; `rice check` refuses the
 first and warns about the second. An error in the rice's Lua leaves the base working.
 
-The apps every rice can count on (installed with LARP Full): kitty, Firefox, Thunar (files),
+Windows are **free** by default, as on Windows: they open floating and centered, the apps draw
+their title bar (minimize, maximize, close; `GTK_CSD=1`), and their edges resize them. Super+T (or
+the LARP menu) switches new windows to tiling; the choice is the user's
+(`~/.config/wsl-desktop/full/windows`), not the rice's. Hidden windows wait in the special
+workspace `hidden`; `larp-windows bar` is a waybar module that lists them.
+
+The apps every rice can count on (installed with LARP Full): Ghostty (terminal with a title bar;
+`[terminal]` also styles kitty), kitty, Firefox, Thunar (files),
 Mousepad (text editor), nwg-look (GTK theme and fonts), wofi; `larp-run terminal | launcher |
 files | browser | editor` opens the one the rice chose. A rice's bar should keep a button for
 `larp-menu`, `larp-bridge notify fullscreen` and `larp-menu power` (the template and `base` do).
