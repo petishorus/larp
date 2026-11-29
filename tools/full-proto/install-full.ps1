@@ -9,14 +9,16 @@
 #   4. first boot: setup-arch.sh runs as your user (Hyprland, LARP helpers), then the VM stops;
 #   5. builds "LARP Full.exe" (window\build-window.ps1): open LARP Full from the Start menu.
 # About 10-20 minutes. Options: -Name, -MemoryGB (8), -Cpus (half the logical CPUs, 2-8), -DiskGB
-# (40), -User (default: your Windows name), -NoBuild. An existing VM of that name is never touched.
+# (40), -User (default: your Windows name), -NoBuild. An existing VM of that name is never touched,
+# unless -Replace is given and its name typed again (it is then stopped and deleted).
 param(
     [string]$Name = "LARP Full Arch",
     [int]$MemoryGB = 8,
     [int]$Cpus = 0,
     [int]$DiskGB = 40,
     [string]$User = "",
-    [switch]$NoBuild
+    [switch]$NoBuild,
+    [switch]$Replace
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -58,7 +60,15 @@ function GuestVar([string]$vmx, [string]$var) {
 
 $vmDir = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Virtual Machines\$Name"
 $vmx = Join-Path $vmDir "$Name.vmx"
-if (Test-Path $vmx) { Fail "A VM already exists at ${vmx}: delete it in VMware Workstation first, or use -Name." }
+if (Test-Path $vmx) {
+    if (-not $Replace) { Fail "A VM already exists at ${vmx}: delete it in VMware Workstation first, or use -Name (or -Replace)." }
+    $typed = Read-Host "Delete the VM '$Name' and everything in it? Type its name to confirm"
+    if ($typed -cne $Name) { Fail "Not confirmed: nothing deleted." }
+    if (Running $vmx) { Vmrun @("stop", $vmx, "hard") | Out-Null; Start-Sleep -Seconds 2 }
+    Vmrun @("deleteVM", $vmx) | Out-Null
+    if (Test-Path $vmDir) { Remove-Item -Recurse -Force $vmDir }
+    Write-Host "Deleted $vmDir"
+}
 
 # --- Questions ----------------------------------------------------------------------------------
 $default = ($env:USERNAME.ToLower() -replace '[^a-z0-9_-]', '')
