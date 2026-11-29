@@ -1152,6 +1152,7 @@ namespace Larp
 
         void OnBridgeLine(string line)
         {
+            if (line == "fullscreen") { if (!closing && !dormant) ToggleFullscreen(); return; }
             if (line.StartsWith("applied "))
             {
                 appliedSize = line.Substring(8).Trim();
