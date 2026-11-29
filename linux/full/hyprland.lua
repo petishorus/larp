@@ -9,7 +9,8 @@
 --    Super+Enter terminal · Super+D apps · Super+Escape LARP menu · Super+Q close · Super+H hide
 --    Super+Shift+H hidden windows · Super+V free/tiled window · Super+T free/tiled windows (all)
 --    Super+Left/Right half of the screen · Super+Up maximize · Super+Down back / hide
---    Super+G arrange the windows · Super+Tab next window · Super+F11 full screen
+--    Super+G arrange the windows · Super+Shift+D show the desktop · Super+Tab next window
+--    Super+F11 full screen
 --    Super+1…9 workspace · Super+Shift+1…9 move to workspace · Super+M leave
 --    Super+left/right mouse drag / resize · window edges: resize · Print: screenshot of a zone
 --    Super+C: clipboard history
@@ -87,9 +88,18 @@ local function place(w)
         ww, wh = math.min(ww, maxw), math.min(wh, maxh)
         hl.dispatch(hl.dsp.window.resize({ x = ww, y = wh, window = target }))
     end
-    local y = math.floor(my + top + (mh - top - wh) / 2)
-    if w.title == "LARP Calendar" or w.class == "larp-calendar" then y = my + top + 34 end   -- under the clock
-    hl.dispatch(hl.dsp.window.move({ x = math.floor(mx + (mw - ww) / 2), y = y, window = target }))
+    local x, y = math.floor(mx + (mw - ww) / 2), math.floor(my + top + (mh - top - wh) / 2)
+    if w.title == "LARP Calendar" or w.class == "larp-calendar" then
+        y = my + top + 34                                  -- under the clock
+    else
+        -- cascade: each new window a step lower right than the last one, not exactly on top of it
+        local n = 0
+        local ok, list = pcall(hl.get_workspace_windows, hl.get_active_workspace())
+        if ok and type(list) == "table" then n = #list - 1 end
+        local step = (n % 6) * 32
+        x, y = math.min(x + step, math.floor(mx + mw - ww)), math.min(y + step, math.floor(my + mh - wh))
+    end
+    hl.dispatch(hl.dsp.window.move({ x = x, y = y, window = target }))
 end
 hl.on("window.open", function (w)
     if free then pcall(place, w) end
@@ -177,6 +187,7 @@ hl.bind(mod .. " + right", hl.dsp.exec_cmd(lw .. "snap right"))
 hl.bind(mod .. " + up",    hl.dsp.exec_cmd(lw .. "snap max"))
 hl.bind(mod .. " + down",  hl.dsp.exec_cmd(lw .. "snap restore"))
 hl.bind(mod .. " + G",     hl.dsp.exec_cmd(lw .. "arrange"))
+hl.bind(mod .. " + SHIFT + D", hl.dsp.exec_cmd(lw .. "desktop"))      -- show the desktop / bring the windows back
 hl.bind(mod .. " + Tab",   function () hl.dispatch(hl.dsp.window.cycle_next()); hl.dispatch(hl.dsp.window.bring_to_top()) end)
 hl.bind(mod .. " + SHIFT + H", hl.dsp.exec_cmd(home .. "/.local/bin/larp-windows restore"))
 hl.bind(mod .. " + T", hl.dsp.exec_cmd(home .. "/.local/bin/larp-windows mode toggle"))

@@ -7,6 +7,8 @@
 #    larp-windows mode free|tiled|toggle   free (floating) or tiled windows (Super+T)
 #    larp-windows hide [address]   hide a window (title bar button, Super+H)
 #    larp-windows close            close the active window
+#    larp-windows close-all        close every window (the apps may still ask to save)
+#    larp-windows desktop          hide the windows of the workspace; again: bring them back
 #    … --cursor                    (last) first focus the window under the pointer: title bar buttons
 #    larp-windows snap left|right|top|bottom|max|restore   place the active window like on Windows:
 #                                  a half of the screen, maximized, or back to its size (Super+arrows)
@@ -201,6 +203,24 @@ fi
 
 case "${1:-}" in
   close) d "hl.dsp.window.close()" ;;
+  close-all)
+    hyprctl clients -j | python3 -c 'import json, sys
+for c in json.load(sys.stdin):
+    print(c["address"])' | while read -r a; do d "hl.dsp.window.close({ window = \"address:$a\" })"; done
+    rm -f "$GEOM"/* 2>/dev/null ;;
+  desktop)   # like Windows+D: everything out of the way, then back
+    list="$HOME/.cache/wsl-desktop/full/desktop.list"
+    shown=$(hyprctl clients -j | WS="$(hyprctl activeworkspace -j | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])')" python3 -c '
+import json, os, sys
+ws = int(os.environ["WS"])
+print("\n".join(c["address"] for c in json.load(sys.stdin) if (c.get("workspace") or {}).get("id") == ws))')
+    if [ -n "$shown" ]; then
+      printf '%s\n' "$shown" > "$list"
+      while read -r a; do [ -n "$a" ] && hide "$a"; done <<< "$shown"
+    elif [ -s "$list" ]; then
+      while read -r a; do [ -n "$a" ] && bring_back "$a"; done < "$list"
+      rm -f "$list"
+    fi ;;
   restore)
     mapfile -t rows < <(hidden)
     [ ${#rows[@]} -gt 0 ] || { notify-send -a LARP "No hidden window" 2>/dev/null; exit 0; }
@@ -235,5 +255,5 @@ case "${1:-}" in
     mkdir -p "$FULL"; echo "$new" > "$FULL/windows"
     hyprctl reload >/dev/null
     notify-send -a LARP "Windows: $new" "$([ "$new" = free ] && echo 'New windows open floating and centered.' || echo 'New windows are tiled side by side.')" 2>/dev/null ;;
-  *) sed -n '3,15p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
