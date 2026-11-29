@@ -18,7 +18,7 @@ be justified, questioned, or revisited with the facts that led to it.
 | [0010](0010-visible-and-internal-names.md) | Rename what users see, keep internal names (`wsl-desktop` paths, `rice`) | accepted |
 | [0011](0011-ubuntu-26-04.md) | Move LARP Lite to Ubuntu 26.04 LTS | proposed |
 | [0012](0012-visual-identity.md) | Visual identity "Jade & Tide", drawn from code | accepted |
-| [0013](0013-rices-on-larp-full.md) | Rices on LARP Full: same format with `engine = "full"`, a protected Hyprland base, the same commands in the VM | proposed |
+| [0013](0013-rices-on-larp-full.md) | Rices on LARP Full: same format with `engine = "full"`, a protected Hyprland base, the same commands in the VM | accepted |
 
 The story in order is in [docs/HISTORY.md](../HISTORY.md); what comes next in
 [ROADMAP.md](../../ROADMAP.md).
