@@ -159,6 +159,18 @@ namespace Larp
         }
 
         public string Q(string s) { return "\"" + s + "\""; }
+
+        // Finished (or never started / already released): safe on any Process reference.
+        public static bool Done(Process p)
+        {
+            if (p == null) return true;
+            try { return p.HasExited; } catch { return true; }
+        }
+        public static string Output(Process p)
+        {
+            try { return p.StandardOutput.ReadToEnd().Trim(); } catch { return ""; }
+            finally { try { p.Dispose(); } catch { } }
+        }
         public Process Write(string name, string value) { return Start("writeVariable " + Q(Vmx) + " guestVar " + name + " " + value); }
         public Process Read(string name) { return Start("readVariable " + Q(Vmx) + " guestVar " + name); }
 
@@ -436,7 +448,11 @@ namespace Larp
 
             hookProc = OnWinEvent;
             tick.Interval = 50;
-            tick.Tick += delegate { Step(); };
+            tick.Tick += delegate
+            {
+                try { Step(); }
+                catch (Exception ex) { Log.Write("step: " + ex); }
+            };
         }
 
         void PlaceWindow()
@@ -589,10 +605,10 @@ namespace Larp
 
             if (start.Visible)
             {
-                if (readyProbe != null && readyProbe.HasExited)
+                if (readyProbe != null && Vmrun.Done(readyProbe))
                 {
-                    try { if (readyProbe.StandardOutput.ReadToEnd().Trim() == "1") ready = true; } catch { }
-                    readyProbe.Dispose(); readyProbe = null;
+                    if (Vmrun.Output(readyProbe) == "1") ready = true;
+                    readyProbe = null;
                 }
                 if (readyProbe == null && !ready) readyProbe = vm.Read("larp.ready");
                 if (view != IntPtr.Zero && (ready || waited > 120))
@@ -619,7 +635,7 @@ namespace Larp
             N.SetWindowPos(f, IntPtr.Zero, 0, 0, stage.ClientSize.Width, stage.ClientSize.Height, N.SWP_FRAMECHANGED | N.SWP_NOACTIVATE | N.SWP_NOZORDER);
             start.SetStatus("Starting the desktop");
             Log.Write("Workstation window taken");
-            clipReader = vm.Read("larp.clip");   // primes the clipboard (see OnDeactivate)
+            ReadGuestClipboard();                 // first read only primes (see WatchClipReader)
         }
 
         void TakeView()
@@ -649,9 +665,9 @@ namespace Larp
             if (WindowState == FormWindowState.Minimized) return;
             string size = stage.ClientSize.Width + "x" + stage.ClientSize.Height;
             if (size != wantSize) { wantSize = size; sizeSince = DateTime.Now; return; }
-            if (size == sentSize || (sizeWriter != null && !sizeWriter.HasExited)) return;
+            if (size == sentSize || !Vmrun.Done(sizeWriter)) return;
             if ((DateTime.Now - sizeSince).TotalMilliseconds < 150) return;
-            if (sizeWriter != null) sizeWriter.Dispose();
+            if (sizeWriter != null) { try { sizeWriter.Dispose(); } catch { } }
             sizeWriter = vm.Write("larp.size", size);
             sentSize = size;
         }
@@ -677,24 +693,24 @@ namespace Larp
         protected override void OnDeactivate(EventArgs e)
         {
             base.OnDeactivate(e);
-            if (frame == IntPtr.Zero || closing || (clipReader != null && !clipReader.HasExited)) return;
-            clipReader = vm.Read("larp.clip");
-            if (clipReader != null) clipReader.EnableRaisingEvents = true;
-            WatchClipReader();
+            if (frame == IntPtr.Zero || closing) return;
+            ReadGuestClipboard();
         }
 
-        void WatchClipReader()
+        // One read at a time; its result is handled on the UI thread when vmrun is done.
+        void ReadGuestClipboard()
         {
-            Process p = clipReader;
+            if (!Vmrun.Done(clipReader)) return;
+            Process p = vm.Read("larp.clip");
+            clipReader = p;
             if (p == null) return;
             var t = new System.Windows.Forms.Timer { Interval = 50 };
             t.Tick += delegate
             {
-                if (!p.HasExited) return;
+                if (!Vmrun.Done(p)) return;
                 t.Stop(); t.Dispose();
-                string b64 = "";
-                try { b64 = p.StandardOutput.ReadToEnd().Trim(); } catch { }
-                p.Dispose();
+                if (clipReader == p) clipReader = null;
+                string b64 = Vmrun.Output(p);
                 string text;
                 try { text = Encoding.UTF8.GetString(Convert.FromBase64String(b64)); }
                 catch { clipPrime = false; return; }
@@ -800,6 +816,10 @@ namespace Larp
             Log.Path = Path.Combine(dir, "full.log");
             try { if (File.Exists(Log.Path) && new FileInfo(Log.Path).Length > 1000000) File.Delete(Log.Path); } catch { }
 
+            // Never the .NET crash dialog: log unexpected errors and keep going.
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs e) { Log.Write("unexpected: " + e.Exception); };
+            AppDomain.CurrentDomain.UnhandledException += delegate(object sender, UnhandledExceptionEventArgs e) { Log.Write("fatal: " + e.ExceptionObject); };
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
