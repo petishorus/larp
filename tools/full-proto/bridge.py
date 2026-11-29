@@ -132,6 +132,20 @@ def stop_older_instances():
                 pass
 
 
+def publish_ip():
+    """The window finds the bridge at the guest's address. vmrun getGuestIPAddress learns it only
+    when VMware Tools next reports the network (up to about half a minute after boot): the address
+    is also put in guestinfo.larp.ip as soon as the guest has one."""
+    last = None
+    for i in range(10 ** 9):
+        out = subprocess.run(["ip", "-4", "-o", "addr", "show", "scope", "global"],
+                             capture_output=True, text=True).stdout.split()
+        ip = out[out.index("inet") + 1].split("/")[0] if "inet" in out else None
+        if ip and ip != last and run("vmware-rpctool", f"info-set guestinfo.larp.ip {ip}"):
+            last = ip
+        time.sleep(1 if last is None and i < 120 else 30)
+
+
 def notify(what):
     with socket.create_connection(("127.0.0.1", PORT), timeout=2) as s:
         s.sendall(("notify %s\n" % what).encode())
@@ -143,6 +157,7 @@ if __name__ == "__main__":
         notify(sys.argv[2])
         raise SystemExit(0)
     stop_older_instances()
+    threading.Thread(target=publish_ip, daemon=True).start()
     for attempt in range(20):
         try:
             server = Server(("0.0.0.0", PORT), Handler)
