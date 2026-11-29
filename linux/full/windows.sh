@@ -5,6 +5,10 @@
 #    larp-windows restore-all      bring every hidden window back
 #    larp-windows bar              one line of JSON for a waybar custom module (hidden windows)
 #    larp-windows mode free|tiled|toggle   free (floating) or tiled windows (Super+T)
+#    larp-windows hide [address]   hide a window (title bar button, Super+H)
+#    larp-windows snap left|right|top|bottom|max|restore   place the active window like on Windows:
+#                                  a half of the screen, maximized, or back to its size (Super+arrows)
+#    larp-windows arrange          all the windows of the workspace side by side / in a grid (Super+G)
 #  Hidden windows live in the special workspace "hidden" with the tag "hidden" (hyprland.lua).
 # =============================================================================
 set -u
@@ -15,6 +19,108 @@ hidden() { # address<TAB>class<TAB>title of each hidden window
 for c in json.load(sys.stdin):
     if c.get("workspace", {}).get("name") == "special:hidden":
         print(c["address"], c.get("class", ""), (c.get("title") or "").replace("\t", " "), sep="\t")'
+}
+
+GEOM="$HOME/.cache/wsl-desktop/full/geometry"   # size and place of a window before it was snapped
+MENU_THEME="$HOME/.local/share/wsl-desktop/linux/full/menu.rasi"
+
+pick() { # pick <prompt>: a line of stdin (rofi, else wofi)
+  if command -v rofi >/dev/null; then rofi -dmenu -i -p "$1" -theme "$MENU_THEME" -theme-str 'listview { columns: 1; lines: 8; }' 2>/dev/null
+  else wofi --dmenu --insensitive --prompt "$1" --width 640 2>/dev/null; fi
+}
+
+d() { hyprctl dispatch "$1" >/dev/null; }
+
+hide() { # hide [address]
+  local a="${1:-}"
+  [ -n "$a" ] || a=$(hyprctl activewindow -j | python3 -c 'import json, sys; print(json.load(sys.stdin).get("address", ""))' 2>/dev/null)
+  [ -n "$a" ] || return 0
+  d "hl.dsp.window.tag({ tag = \"+hidden\", window = \"address:$a\" })"
+  d "hl.dsp.window.move({ workspace = \"special:hidden\", follow = false, window = \"address:$a\" })"
+}
+
+# The usable area of the active screen (without the bar) and the active window, as shell variables
+area() {
+  M="$(hyprctl monitors -j)" W="$(hyprctl activewindow -j 2>/dev/null)" G="$(hyprctl getoption general:gaps_out -j 2>/dev/null)" \
+    B="$(hyprctl getoption plugin:hyprbars:bar_height -j 2>/dev/null)" python3 -c '
+import json, os
+def js(k, d):
+    try:
+        return json.loads(os.environ.get(k) or "")
+    except ValueError:
+        return d
+mons, win, g, bar = js("M", []), js("W", {}), js("G", {}), js("B", {})
+bar = bar.get("int", 0) if isinstance(bar, dict) else 0   # the title bar sits above the window
+win = win if isinstance(win, dict) else {}
+try:
+    gap = int(str(g.get("custom", g.get("int", 10))).split()[0])
+except (ValueError, AttributeError):
+    gap = 10
+m = next((m for m in mons if m.get("focused")), mons[0])
+s = m.get("scale") or 1
+l, t, r, b = (m.get("reserved") or [0, 0, 0, 0])[:4]
+print("AX=%d AY=%d AW=%d AH=%d GAP=%d BAR=%d" % (m["x"] + l + gap, m["y"] + t + gap,
+      int(m["width"] / s) - l - r - 2 * gap, int(m["height"] / s) - t - b - 2 * gap, gap, bar))
+at, size = win.get("at") or [0, 0], win.get("size") or [0, 0]
+print("WA=%s WFLOAT=%d WFS=%d WX=%d WY=%d WW=%d WH=%d" % (win.get("address", ""), bool(win.get("floating")),
+      int(win.get("fullscreen") or 0), at[0], at[1], size[0], size[1]))'
+}
+
+place() { # place <address> <x> <y> <w> <h>: the window with its title bar (BAR px above it)
+  d "hl.dsp.window.resize({ x = $4, y = $(( $5 - ${BAR:-0} )), window = \"address:$1\" })"
+  d "hl.dsp.window.move({ x = $2, y = $(( $3 + ${BAR:-0} )), window = \"address:$1\" })"
+}
+
+snap() {
+  local AX AY AW AH GAP BAR WA WFLOAT WFS WX WY WW WH saved hw hh
+  eval "$(area)"
+  [ -n "$WA" ] || return 0
+  mkdir -p "$GEOM"; saved="$GEOM/$WA"
+  if [ "$1" = max ]; then d "hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\" })"; return; fi
+  [ "$WFS" != 0 ] && d "hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\" })"   # leave maximized first
+  if [ "$1" = restore ]; then
+    if [ -f "$saved" ]; then read -r WX WY WW WH < "$saved"; rm -f "$saved"; BAR=0 place "$WA" "$WX" "$WY" "$WW" "$WH"
+    elif [ "$WFS" = 0 ]; then hide "$WA"; fi   # like Windows: Win+Down on a normal window minimizes it
+    return
+  fi
+  [ "$WFLOAT" = 1 ] || d "hl.dsp.window.float({ action = \"toggle\", window = \"address:$WA\" })"
+  [ -f "$saved" ] || echo "$WX $WY $WW $WH" > "$saved"   # the size to come back to
+  hw=$(( (AW - GAP) / 2 )); hh=$(( (AH - GAP) / 2 ))
+  case "$1" in
+    left)   place "$WA" "$AX" "$AY" "$hw" "$AH" ;;
+    right)  place "$WA" $(( AX + AW - hw )) "$AY" "$hw" "$AH" ;;
+    top)    place "$WA" "$AX" "$AY" "$AW" "$hh" ;;
+    bottom) place "$WA" "$AX" $(( AY + AH - hh )) "$AW" "$hh" ;;
+  esac
+}
+
+arrange() { # every window of the active workspace in a grid (2: side by side, 3-4: 2x2…)
+  local AX AY AW AH GAP BAR WA WFLOAT WFS WX WY WW WH rows
+  eval "$(area)"
+  mapfile -t rows < <(hyprctl clients -j | WS="$(hyprctl activeworkspace -j | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])')" \
+    AX=$AX AY=$AY AW=$AW AH=$AH GAP=$GAP BAR=$BAR python3 -c '
+import json, math, os, sys
+ws = int(os.environ["WS"]); ax, ay, aw, ah, gap = (int(os.environ[k]) for k in ("AX", "AY", "AW", "AH", "GAP"))
+wins = [c for c in json.load(sys.stdin) if (c.get("workspace") or {}).get("id") == ws and c.get("mapped", True)]
+wins.sort(key=lambda c: (c["at"][1], c["at"][0]))
+n = len(wins)
+if not n:
+    sys.exit()
+cols = math.ceil(math.sqrt(n)) if n != 2 else 2
+rows = math.ceil(n / cols)
+cw, ch = (aw - (cols - 1) * gap) // cols, (ah - (rows - 1) * gap) // rows
+for i, c in enumerate(wins):
+    r, k = divmod(i, cols)
+    print(c["address"], int(bool(c.get("floating"))), c.get("fullscreen", 0) or 0,
+          ax + k * (cw + gap), ay + r * (ch + gap), cw, ch)')
+  local a fl fs x y w h
+  for r in "${rows[@]}"; do
+    read -r a fl fs x y w h <<< "$r"
+    [ "$fs" != 0 ] && d "hl.dsp.focus({ window = \"address:$a\" })" && d "hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\" })"
+    [ "$fl" = 1 ] || d "hl.dsp.window.float({ action = \"toggle\", window = \"address:$a\" })"
+    rm -f "$GEOM/$a"
+    place "$a" "$x" "$y" "$w" "$h"
+  done
 }
 
 bring_back() { # bring_back <address>
@@ -31,7 +137,7 @@ case "${1:-}" in
     [ ${#rows[@]} -gt 0 ] || { notify-send -a LARP "No hidden window" 2>/dev/null; exit 0; }
     if [ ${#rows[@]} -eq 1 ]; then bring_back "${rows[0]%%$'\t'*}"; exit 0; fi
     choice=$(for r in "${rows[@]}"; do IFS=$'\t' read -r a c t <<< "$r"; printf '%s   —   %s   [%s]\n' "$t" "$c" "$a"; done |
-             wofi --dmenu --insensitive --prompt "Hidden windows" --width 640 2>/dev/null)
+             pick "Hidden windows")
     a=$(printf '%s' "$choice" | grep -oE '0x[0-9a-f]+\]$' | tr -d ']')
     [ -n "$a" ] && bring_back "$a" ;;
   restore-all)
@@ -44,6 +150,9 @@ case "${1:-}" in
     else
       printf '{"text": "", "tooltip": "", "class": "none"}\n'
     fi ;;
+  hide) hide "${2:-}" ;;
+  snap) case "${2:-}" in left|right|top|bottom|max|restore) snap "$2" ;; *) echo "Usage: larp-windows snap left|right|top|bottom|max|restore"; exit 1 ;; esac ;;
+  arrange) arrange ;;
   mode)
     cur=$(cat "$FULL/windows" 2>/dev/null || echo free)
     case "${2:-toggle}" in
@@ -54,5 +163,5 @@ case "${1:-}" in
     mkdir -p "$FULL"; echo "$new" > "$FULL/windows"
     hyprctl reload >/dev/null
     notify-send -a LARP "Windows: $new" "$([ "$new" = free ] && echo 'New windows open floating and centered.' || echo 'New windows are tiled side by side.')" 2>/dev/null ;;
-  *) sed -n '3,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '3,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

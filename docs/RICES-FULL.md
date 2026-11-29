@@ -147,14 +147,18 @@ Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 |---|---|
 | Super+Enter | terminal (`[hyprland] terminal`) |
 | Super+D | apps (`[hyprland] launcher`) |
-| Super+Escape | LARP menu: apps, files, web, editor, change the look, settings, full screen, restart, shut down (`larp-menu`) |
+| Super+Escape | LARP menu, a start menu of icons: apps, files, web, editor, windows, change the look, settings, full screen, restart, shut down (`larp-menu`) |
 | Super+Q | close the window |
-| Super+H / Super+Shift+H | hide the window / bring a hidden window back (also: its minimize button, the bar) |
+| Super+H / Super+Shift+H | hide the window / bring a hidden window back (also: its title bar button, the bar) |
+| Super+Left / Right | the window on the left / right half of the screen (also: drop it on that edge) |
+| Super+Up / Super+Down | maximize (again: back) / back to its size, else hide (also: drop it on the top edge, double-click its title bar) |
+| Super+G | arrange the windows of the workspace side by side / in a grid (`larp-windows arrange`) |
+| Super+Tab | next window |
 | Super+V / Super+T | this window free or tiled / free or tiled for all new windows |
 | Super+C | clipboard history |
 | Print / Shift+Print | screenshot of a zone / of the screen, into Pictures |
 | Super+F11 | full screen of the LARP Full window on Windows |
-| Super+arrows | focus |
+| Super+Ctrl+arrows | focus |
 | Super+1…9 / Super+Shift+1…9 | workspace / move the window there |
 | Super+M | leave Hyprland |
 | Super+mouse left / right | drag / resize |
@@ -165,17 +169,24 @@ settings (`~/.config/wsl-desktop/full/settings.lua`: keyboard layout…) and the
 sets `hl.monitor` or `kb_layout` and puts its own shortcuts on other keys; `rice check` refuses the
 first and warns about the second. An error in the rice's Lua leaves the base working.
 
-Windows are **free** by default, as on Windows: they open floating and centered, the apps draw
-their title bar (minimize, maximize, close; `GTK_CSD=1`), and their edges resize them. Super+T (or
+Windows are **free** by default, as on Windows: they open floating and centered, with a **title
+bar** from LARP (the official hyprbars plugin, built for the installed Hyprland by `larp-plugins`;
+buttons hide, maximize, close; drag it to move the window, double-click it to maximize), their
+edges resize them, they stick to the screen edges and to each other while dragged, and may go
+partly out of the screen. The title bars take the colors of the rice's `[window]` (the LARP Full
+window's own title bar); the apps' own buttons are turned off (`gtk-decoration-layout`). Super+T (or
 the LARP menu) switches new windows to tiling; the choice is the user's
 (`~/.config/wsl-desktop/full/windows`), not the rice's. Hidden windows wait in the special
 workspace `hidden`; `larp-windows bar` is a waybar module that lists them.
 
-The apps every rice can count on (installed with LARP Full): Ghostty (terminal with a title bar;
-`[terminal]` also styles kitty), kitty, Firefox, Thunar (files),
-Mousepad (text editor), nwg-look (GTK theme and fonts), wofi; `larp-run terminal | launcher |
+The apps every rice can count on (installed with LARP Full): Ghostty (terminal;
+`[terminal]` also styles kitty), kitty, Firefox, Thunar (files), Mousepad (text editor), nwg-look
+(GTK theme and fonts), rofi, wofi, starship (prompt); `larp-run terminal | launcher |
 files | browser | editor` opens the one the rice chose. A rice's bar should keep a button for
 `larp-menu`, `larp-bridge notify fullscreen` and `larp-menu power` (the template and `base` do).
+The LARP menu uses rofi with LARP's look (`linux/full/menu.rasi`); a rice may give its own as
+`assets/rofi/larp-menu.rasi` (with `requires = ["rofi"]`). Without a `[hyprland] launcher`, Super+D
+opens rofi with the rice's `assets/rofi/config.rasi`, else with the LARP menu's look.
 
 ## Live mode: rice dev
 

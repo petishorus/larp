@@ -84,7 +84,7 @@ gtk_settings() {
     [ -n "$font" ] && gsettings set org.gnome.desktop.interface font-name "$font" 2>/dev/null
     [ -n "$mono" ] && gsettings set org.gnome.desktop.interface monospace-font-name "$mono" 2>/dev/null
     gsettings set org.gnome.desktop.interface color-scheme prefer-dark 2>/dev/null
-    gsettings set org.gnome.desktop.wm.preferences button-layout ':minimize,maximize,close' 2>/dev/null
+    gsettings set org.gnome.desktop.wm.preferences button-layout 'appmenu:' 2>/dev/null   # buttons: LARP's title bars
   fi
   for f in "$CFG/gtk-3.0/settings.ini" "$CFG/gtk-4.0/settings.ini"; do
     {
@@ -94,7 +94,7 @@ gtk_settings() {
       [ -n "$cursor" ] && echo "gtk-cursor-theme-name=$cursor"
       [ -n "$font" ] && echo "gtk-font-name=$font"
       echo "gtk-application-prefer-dark-theme=1"
-      echo "gtk-decoration-layout=:minimize,maximize,close"
+      echo "gtk-decoration-layout=menu:"   # no buttons in the apps: LARP's title bars have them
     } > "$f"
   done
   if [ -n "$cursor" ]; then

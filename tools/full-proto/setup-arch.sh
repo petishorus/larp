@@ -19,12 +19,13 @@ sudo pacman -Syu --noconfirm --needed archlinux-keyring >/dev/null || warn "syst
 want=(gcc python efibootmgr open-vm-tools gtkmm3 mesa mesa-utils vulkan-tools
       hyprland hyprpaper xdg-desktop-portal-hyprland hyprland-guiutils
       niri xwayland-satellite
-      kitty foot waybar swaybg wofi wl-clipboard grim slurp
+      kitty foot waybar swaybg wofi rofi wl-clipboard grim slurp
       inotify-tools jq lua dconf git papirus-icon-theme
       firefox thunar gvfs tumbler mousepad nwg-look xdg-desktop-portal-gtk mako
       noto-fonts-emoji ttf-nerd-fonts-symbols ghostty libnotify
       hyprpolkitagent cliphist hyprpicker hyprshot adw-gtk-theme capitaine-cursors qt6ct
-      inter-font ttf-jetbrains-mono noto-fonts glmark2 fastfetch)
+      inter-font ttf-jetbrains-mono noto-fonts glmark2 fastfetch starship
+      make pkgconf)                      # make, pkgconf: the title bars plugin (larp-plugins build)
 have=()
 for p in "${want[@]}"; do
   if pacman -Si "$p" >/dev/null 2>&1; then have+=("$p"); else warn "not in the repositories: $p"; fi
@@ -135,6 +136,14 @@ install -m 755 "$W/linux/full/session.sh" ~/.local/bin/larp-session
 install -m 755 "$W/linux/full/run.sh" ~/.local/bin/larp-run
 install -m 755 "$W/linux/full/menu.sh" ~/.local/bin/larp-menu
 install -m 755 "$W/linux/full/windows.sh" ~/.local/bin/larp-windows
+install -m 755 "$W/linux/full/plugins.sh" ~/.local/bin/larp-plugins
+# Title bars of the windows (hyprbars), built for this Hyprland: about 20 s, then kept until the
+# next Hyprland update (larp-plugins load builds it again then)
+if [ "$(cat ~/.local/lib/larp/hyprbars.version 2>/dev/null)" = "$(pacman -Q hyprland | awk '{ sub(/-[0-9]+$/, "", $2); print $2 }')" ]; then
+    echo "title bars: already built for this Hyprland"
+else
+    ~/.local/bin/larp-plugins build || warn "the title bars could not be built: larp-plugins build"
+fi
 mkdir -p ~/.config/ghostty
 cp "$W/linux/full/ghostty.conf" ~/.config/ghostty/config
 touch ~/.config/wsl-desktop/full/ghostty.conf
@@ -169,6 +178,8 @@ fi
 # The current rice again (base the first time): its settings are rebuilt for this version
 cur=$(cat ~/.config/wsl-desktop/current 2>/dev/null || echo base)
 if [ "$cur" = base ] || ! bash "$W/linux/rice" apply "$cur"; then bash "$W/linux/rice" reset || warn "the default look could not be applied (rice log)"; fi
+# The title bars now, when the desktop runs (else at its next start)
+~/.local/bin/larp-plugins load >/dev/null 2>&1 && echo "title bars: loaded"
 
 say "Boot menu"
 # No menu wait at boot: LARP Full shows the desktop as soon as the guest is up. The EFI partition is
