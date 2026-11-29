@@ -74,6 +74,7 @@ cp "$HERE/kitty.conf" ~/.config/kitty/kitty.conf
 cp "$REPO/assets/wallpapers/larp-jade-tide.jpg" ~/Pictures/larp.jpg 2>/dev/null || warn "wallpaper not found"
 cp "$HERE/report.sh" ~/.local/bin/larp-report && chmod +x ~/.local/bin/larp-report
 cp "$HERE/autofit.sh" ~/.local/bin/larp-autofit && chmod +x ~/.local/bin/larp-autofit
+cp "$HERE/clipboard.sh" ~/.local/bin/larp-clipboard && chmod +x ~/.local/bin/larp-clipboard
 mkdir -p ~/.local/lib
 gcc -shared -fPIC -O2 -I/usr/include/libdrm -o ~/.local/lib/drmclose-shim.so "$HERE/drmclose-shim.c" -ldl -ldrm \
     || { warn "could not build drmclose-shim: Hyprland would leak GPU memory, stopping"; exit 1; }
