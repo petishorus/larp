@@ -1,36 +1,55 @@
 #!/bin/sh
-# larp-autofit: Hyprland follows the size of the VMware window (resize, maximize, full screen).
+# larp-autofit: Hyprland follows the size of its window on Windows (resize, maximize, full screen).
 #
-# VMware sends each new window size to the guest (open-vm-tools resolutionKMS -> vmwgfx), and the
-# kernel raises a drm "change" event. Hyprland's backend (aquamarine) re-probes the connector but
-# keeps its old mode list for a connector that stays connected, so the desktop keeps its old size.
-# This watcher reads the new preferred mode from sysfs and applies it as a custom mode.
+# Two sources, the first one present wins:
+# - the LARP Full window (larp-full-window.ps1) writes its exact view size to guestinfo.larp.size
+#   (VMware Tools); polled here. Workstation's own autofit would follow its hidden window instead.
+# - VMware Workstation's "Autofit guest" (plain Workstation window): open-vm-tools resolutionKMS
+#   passes the size to vmwgfx and the kernel raises a drm "change" event. Hyprland's backend
+#   (aquamarine) keeps its old mode list for a connector that stays connected, so the new
+#   preferred mode is read from sysfs and applied here.
 #
 # Scale: LARP_SCALE (default 2, like Windows at 200 %). Hyprland needs a whole logical size, so the
 # mode is rounded down to a multiple of the scale's numerator (2 -> even sizes, 1.5 -> multiples
-# of 3): at most a few pixels of border. Started by hyprland.lua.
+# of 3): at most a few pixels of border. Started by hyprland.lua; sets guestinfo.larp.ready once
+# the desktop has its size (the LARP Full window lifts its start screen then).
 conn=$(ls -d /sys/class/drm/card*-Virtual-1 2>/dev/null | head -n 1)
 [ -n "$conn" ] || { echo "larp-autofit: no Virtual-1 connector (not VMware?)" >&2; exit 0; }
 scale=${LARP_SCALE:-2}
 step=$(awk -v s="$scale" 'function g(a,b){return b?g(b,a%b):a} BEGIN{n=int(s*120+0.5); print n/g(n,120)}')
 last=""
 current() { head -n 1 "$conn/modes" 2>/dev/null; }
+host_size() { vmware-rpctool "info-get guestinfo.larp.size" 2>/dev/null; }
 apply() {
     m=$1
-    [ -n "$m" ] && [ "$m" != "$last" ] || return 0
+    case $m in [0-9]*x[0-9]*) ;; *) return 0 ;; esac
+    [ "$m" != "$last" ] || return 0
     w=$(( ${m%x*} / step * step )); h=$(( ${m#*x} / step * step ))
+    [ "$w" -ge 320 ] && [ "$h" -ge 200 ] || return 0
     hyprctl eval "hl.monitor({output=\"Virtual-1\",mode=\"${w}x${h}@60\",position=\"0x0\",scale=$scale})" >/dev/null && last=$m
 }
-apply "$(current)"
-# Desktop ready: the LARP Full window (Windows, larp-full-window.ps1) reads this through VMware
-# Tools and only then lifts its start screen.
+
+s=$(host_size)
+case $s in *x*) apply "$s" ;; *) apply "$(current)" ;; esac
 sleep 0.5
 vmware-rpctool "info-set guestinfo.larp.ready 1" >/dev/null 2>&1
+
+# LARP Full window: follow the size it writes (cheap poll, ~7 per second).
+(
+    while :; do
+        s=$(host_size)
+        case $s in *x*) apply "$s" ;; esac
+        sleep 0.15
+    done
+) &
+
+# Plain Workstation window: follow VMware's autofit, unless the LARP Full window drives the size.
 # The new size reaches sysfs once aquamarine has re-probed, a few ms after the event: poll briefly
 # (every 20 ms, at most 2 s) and apply as soon as it changes.
 udevadm monitor --kernel --subsystem-match=drm | while read -r line; do
     case $line in
         *change*)
+            case $(host_size) in *x*) continue ;; esac
             i=0
             while [ $i -lt 100 ]; do
                 m=$(current)
