@@ -8,7 +8,7 @@
 #
 # Use: power the VM on in VMware Workstation (windowed, Autofit guest on), then
 #   powershell -ExecutionPolicy Bypass -File tools\full-proto\larp-full-window.ps1
-# Options: -VmName "LARP Full Arch" (start of the Workstation window title).
+# Options: -VmName "LARP Full Arch" (part of the Workstation window title).
 param([string]$VmName = "LARP Full Arch")
 
 Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing @"
@@ -33,13 +33,24 @@ public static class LarpHost {
     public struct RECT { public int Left, Top, Right, Bottom; }
     static string Cls(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
     static string Txt(IntPtr h) { var s = new StringBuilder(512); GetWindowText(h, s, 512); return s.ToString(); }
+    // The Workstation window showing the VM: title containing its name, else the only one open.
     public static IntPtr FindFrame(string title) {
-        IntPtr found = IntPtr.Zero;
+        IntPtr found = IntPtr.Zero, any = IntPtr.Zero; int count = 0;
         EnumWindows((h, l) => {
-            if (Cls(h) == "VMUIFrame" && Txt(h).StartsWith(title)) { found = h; return false; }
+            if (Cls(h) != "VMUIFrame") return true;
+            count++; any = h;
+            if (Txt(h).IndexOf(title, StringComparison.OrdinalIgnoreCase) >= 0) { found = h; return false; }
             return true;
         }, IntPtr.Zero);
-        return found;
+        return found != IntPtr.Zero ? found : (count == 1 ? any : IntPtr.Zero);
+    }
+    public static string Frames() {
+        var sb = new StringBuilder();
+        EnumWindows((h, l) => {
+            if (Cls(h) == "VMUIFrame") sb.AppendLine("- " + Txt(h) + (IsWindowVisible(h) ? "" : " (hidden)"));
+            return true;
+        }, IntPtr.Zero);
+        return sb.Length > 0 ? sb.ToString() : "(no VMware Workstation window)";
     }
     // The visible VMware.GuestWindow (the area that shows the VM screen).
     public static IntPtr FindGuest(IntPtr frame) {
@@ -60,7 +71,8 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
 $frame = [LarpHost]::FindFrame($VmName)
 if ($frame -eq [IntPtr]::Zero) {
-    [System.Windows.Forms.MessageBox]::Show("Power on '$VmName' in VMware Workstation first.", "LARP Full") | Out-Null
+    $msg = "Open the VM '$VmName' in VMware Workstation (powered on, its tab selected) first.`n`nWorkstation windows found:`n" + [LarpHost]::Frames()
+    [System.Windows.Forms.MessageBox]::Show($msg, "LARP Full") | Out-Null
     exit 1
 }
 
