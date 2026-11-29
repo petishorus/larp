@@ -46,6 +46,7 @@ t0=$(date +%s)
 if hyprpm update >"$OUT/hyprpm-update.log" 2>&1; then ok "hyprpm update ($(( $(date +%s) - t0 )) s)"; else bad "hyprpm update failed (see .probe/hyprpm-update.log)"; tail -n 5 "$OUT/hyprpm-update.log"; fi
 hyprpm add https://github.com/hyprwm/hyprland-plugins >"$OUT/hyprpm-add.log" 2>&1 <<< y \
     && ok "hyprland-plugins built ($(( $(date +%s) - t0 )) s)" || { bad "hyprpm add failed (see .probe/hyprpm-add.log)"; tail -n 8 "$OUT/hyprpm-add.log"; }
+hyprpm list > "$OUT/hyprpm-list.txt" 2>&1 && info "plugins available: $(grep -oE '[a-z0-9-]+' "$OUT/hyprpm-list.txt" | grep -vE '^(repository|plugin|enabled|true|false|hyprland|plugins|https|github|com|hyprwm)$' | sort -u | tr '\n' ' ')"
 hyprpm enable hyprbars >"$OUT/hyprpm-enable.log" 2>&1 && ok "hyprbars enabled" || bad "hyprbars not enabled"
 hyprpm reload >>"$OUT/hyprpm-enable.log" 2>&1
 sleep 1
@@ -65,6 +66,13 @@ info "hyprbars disabled again (LARP will enable it with its settings)"
 echo "== Themes in the official repositories"
 for p in adw-gtk-theme gnome-themes-extra materia-gtk-theme arc-gtk-theme kvantum qt5ct qt6ct \
          papirus-folders bibata-cursor-theme capitaine-cursors breeze breeze-gtk; do
+    v=$(LC_ALL=C pacman -Si "$p" 2>/dev/null | awk -F': ' '/^Version/{print $2; exit}')
+    [ -n "$v" ] && ok "$p $v" || info "$p: not in the official repositories"
+done
+
+echo "== Hyprland tools in the official repositories"
+for p in hyprpolkitagent hyprpicker hyprlock hypridle hyprsunset hyprshot grimblast hyprland-qt-support \
+         hyprsysteminfo hyprland-guiutils cliphist wl-clip-persist; do
     v=$(LC_ALL=C pacman -Si "$p" 2>/dev/null | awk -F': ' '/^Version/{print $2; exit}')
     [ -n "$v" ] && ok "$p $v" || info "$p: not in the official repositories"
 done
