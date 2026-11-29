@@ -21,6 +21,9 @@ if [ "$1" = "--out" ]; then
     exit 0
 fi
 
+# A Hyprland restart starts new copies: stop the ones left from the previous session.
+for p in $(pgrep -f larp-clipboard); do [ "$p" != "$$" ] && kill "$p" 2>/dev/null; done
+pkill -f "wl-paste --type text --watch" 2>/dev/null
 command -v vmware-rpctool >/dev/null && command -v wl-copy >/dev/null || exit 0
 self=$0
 wl-paste --type text --watch "$self" --out &
