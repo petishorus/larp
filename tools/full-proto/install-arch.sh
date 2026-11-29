@@ -106,7 +106,10 @@ UNIT
 arch-chroot /mnt systemctl enable larp-firstboot.service NetworkManager-wait-online.service >/dev/null 2>&1
 cp "$LOG" /mnt/var/log/larp-install.log 2>/dev/null || true
 
-step "installed"
+# pacstrap -K leaves GnuPG daemons running on the new system's keyring: /mnt stays busy.
 sync
-umount -R /mnt
+pkill -f 'gpg-agent|keyboxd|dirmngr' 2>/dev/null || true
+sleep 1
+umount -R /mnt 2>/dev/null || { sleep 3; umount -R /mnt 2>/dev/null; } || umount -Rl /mnt || true
+step "installed"
 systemctl poweroff
