@@ -6,11 +6,16 @@ vmrun getGuestIPAddress) and keeps the connection open. Each round trip takes mi
 vmrun call takes about half a second. Protocol, one line each way:
     size <w> <h>   ->  applied <w>x<h>    give Hyprland this size (rounded to the scale step)
     ping           ->  pong
+and from the guest to the window, unasked:
+    fullscreen         toggle the window's full screen (Super+F11 / Alt+F11 in Hyprland)
+Guest commands reach the window through the bridge itself: `larp-bridge notify fullscreen`.
 The size is also stored in guestinfo.larp.size so larp-autofit (the vmrun-based fallback, which
 checks it every second) agrees. Started by hyprland.lua. Scale: LARP_SCALE (default 2).
 """
 import os
+import socket
 import socketserver
+import sys
 import subprocess
 import threading
 import time
@@ -20,6 +25,9 @@ PORT = 47811
 SCALE = os.environ.get("LARP_SCALE", "2")
 STEP = Fraction(round(float(SCALE) * 120), 120).numerator
 LOCK = threading.Lock()
+CLIENTS = set()           # open connections from the window
+CLIENTS_LOCK = threading.Lock()
+NOTICES = {"fullscreen"}
 
 
 def run(*args):
@@ -73,6 +81,17 @@ class Handler(socketserver.StreamRequestHandler):
         self.wfile.flush()
 
     def handle(self):
+        local = self.client_address[0].startswith("127.")
+        if not local:
+            with CLIENTS_LOCK:
+                CLIENTS.add(self)
+        try:
+            self.serve(local)
+        finally:
+            with CLIENTS_LOCK:
+                CLIENTS.discard(self)
+
+    def serve(self, local):
         for raw in self.rfile:
             parts = raw.decode(errors="replace").split()
             if not parts:
@@ -85,6 +104,15 @@ class Handler(socketserver.StreamRequestHandler):
                     self.reply(f"applied {w}x{h}")
             elif parts[0] == "ping":
                 self.reply("pong")
+            elif parts[0] == "notify" and local and len(parts) == 2 and parts[1] in NOTICES:
+                with CLIENTS_LOCK:
+                    targets = list(CLIENTS)
+                for c in targets:
+                    try:
+                        c.reply(parts[1])
+                    except OSError:
+                        pass
+                self.reply("sent %d" % len(targets))
 
 
 class Server(socketserver.ThreadingTCPServer):
@@ -104,7 +132,16 @@ def stop_older_instances():
                 pass
 
 
+def notify(what):
+    with socket.create_connection(("127.0.0.1", PORT), timeout=2) as s:
+        s.sendall(("notify %s\n" % what).encode())
+        s.recv(64)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "notify":
+        notify(sys.argv[2])
+        raise SystemExit(0)
     stop_older_instances()
     for attempt in range(20):
         try:
