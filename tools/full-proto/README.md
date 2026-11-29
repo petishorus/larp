@@ -23,7 +23,9 @@ is Hyprland in a VMware virtual machine fluid enough to build LARP Full on it?
 instead of `setup.sh` — Hyprland and niri come straight from Arch's repositories. After a reboot
 the VM console opens straight into Hyprland (`larp-full`); with VMware's *Autofit guest* on, the
 desktop follows the window (`autofit.sh`). `vmware-windows.ps1` (Windows, read-only) lists
-VMware's window tree, to study hosting the VM display in a LARP Full window of our own.
+VMware's window tree: the VM screen is a `MKSEmbedded` child owned by `vmware-vmx`, embedded in
+the Workstation window. `larp-full-window.ps1` (Windows) builds on that: it hosts the Workstation
+window of the VM inside a LARP Full window and shows only the VM screen.
 
 **Ubuntu Server guest (first prototype):**
 
