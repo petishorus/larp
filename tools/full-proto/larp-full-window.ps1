@@ -3,7 +3,9 @@
 # One click does everything: it starts VMware Workstation with the VM (or resumes it), keeps the
 # Workstation window out of sight, and moves only its VM view into the LARP Full window. VMware
 # draws the VM in a child window owned by vmware-vmx inside that view, so the display stays native
-# and GPU-accelerated, and resizing the view keeps autofit working. A start screen stays up until
+# and GPU-accelerated. The window writes its view size to guestinfo.larp.size and larp-autofit (in
+# the guest) gives Hyprland exactly that size (Workstation's own autofit follows its hidden window,
+# not this one). A start screen stays up until
 # the guest reports the desktop ready (guestinfo.larp.ready, set by larp-autofit). Closing the
 # window suspends the VM and closes Workstation.
 #
@@ -139,6 +141,10 @@ $script:closing = $false
 $script:ready = $false
 $script:probe = $null
 $script:startedAt = Get-Date
+$script:sentSize = ""
+$script:writer = $null
+$script:sizeSince = Get-Date
+$script:wantSize = ""
 
 # Workstation's window becomes a hidden child of the LARP Full window: no taskbar entry, nothing on
 # screen. Only its VM view is moved out into the LARP Full window (Take-View).
@@ -161,6 +167,25 @@ function Take-View {
     [void][LarpHost]::SetParent($v, $form.Handle)
     Fit
     return $true
+}
+
+# Run vmrun apart (no console window, no wait); returns the process.
+function Start-Vmrun([string]$arguments) {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo $vmrun, $arguments
+    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true; $psi.RedirectStandardOutput = $true
+    return [System.Diagnostics.Process]::Start($psi)
+}
+
+# Tell the guest the view size once it has been stable for 150 ms (one vmrun at a time).
+function Send-Size {
+    $size = "{0}x{1}" -f $form.ClientSize.Width, $form.ClientSize.Height
+    if ($size -ne $script:wantSize) { $script:wantSize = $size; $script:sizeSince = Get-Date; return }
+    if ($size -eq $script:sentSize -or $form.WindowState -eq "Minimized") { return }
+    if ($script:writer -and -not $script:writer.HasExited) { return }
+    if (((Get-Date) - $script:sizeSince).TotalMilliseconds -lt 150) { return }
+    if ($script:writer) { $script:writer.Dispose() }
+    $script:writer = Start-Vmrun "-T ws writeVariable `"$Vmx`" guestVar larp.size $size"
+    $script:sentSize = $size
 }
 
 # The view fills the client area (Workstation may re-lay it out: put it back if it moved).
@@ -202,6 +227,7 @@ $timer.Add_Tick({
     } else {
         Fit
     }
+    if ($script:frame -ne [IntPtr]::Zero) { Send-Size }
     if ($splash.Visible) {
         $text = $script:status + ("." * (1 + ([int]($waited / 0.5) % 3)))
         if ($text -ne $script:shown) { $script:shown = $text; $splash.Invalidate() }
@@ -211,15 +237,12 @@ $timer.Add_Tick({
             $script:probe.Dispose(); $script:probe = $null
         }
         if (-not $script:probe -and -not $script:ready -and $script:frame -ne [IntPtr]::Zero) {
-            $psi = New-Object System.Diagnostics.ProcessStartInfo $vmrun, "-T ws readVariable `"$Vmx`" guestVar larp.ready"
-            $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true; $psi.RedirectStandardOutput = $true
-            $script:probe = [System.Diagnostics.Process]::Start($psi)
+            $script:probe = Start-Vmrun "-T ws readVariable `"$Vmx`" guestVar larp.ready"
         }
         if ($script:view -ne [IntPtr]::Zero -and ($script:ready -or $waited -gt 120)) {
             Fit
             [void][LarpHost]::ShowWindow($script:view, 5)
             $splash.Visible = $false
-            $timer.Interval = 250
         }
     }
 })
@@ -232,6 +255,8 @@ $form.Add_FormClosing({
     $script:closing = $true
     $timer.Stop()
     $form.Hide()
+    # Hand the size back to Workstation's autofit (if the VM is later opened there), then suspend.
+    & $vmrun -T ws writeVariable "$Vmx" guestVar larp.size "none" 2>$null | Out-Null
     & $vmrun -T ws suspend "$Vmx" 2>$null | Out-Null
     if ($script:view -ne [IntPtr]::Zero -and [LarpHost]::IsWindow($script:view) -and $script:viewParent -ne [IntPtr]::Zero) {
         [void][LarpHost]::SetParent($script:view, $script:viewParent)
