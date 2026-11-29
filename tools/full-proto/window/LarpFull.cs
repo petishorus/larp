@@ -984,7 +984,23 @@ namespace Larp
             SendSize();
             StepTransition();
 
-            if (start.Visible && !resuming)
+            if (!start.Visible && !resuming)
+            {
+                // Shut down from inside (Workstation keeps its window, black): close with it.
+                if (listProbe != null && Vmrun.Done(listProbe))
+                {
+                    string list = Vmrun.Output(listProbe);
+                    listProbe = null;
+                    offCount = list.StartsWith("Total running") && list.IndexOf(vm.Vmx, StringComparison.OrdinalIgnoreCase) < 0 ? offCount + 1 : 0;
+                    if (offCount >= 2) { PoweredOff(); return; }
+                }
+                if (listProbe == null && (DateTime.Now - lastListCheck).TotalSeconds > 3)
+                {
+                    lastListCheck = DateTime.Now;
+                    listProbe = vm.Start("list");
+                }
+            }
+            else if (start.Visible && !resuming)
             {
                 // The VM may stop under us (a suspend still finishing from an earlier session):
                 // every 5 s check that it runs, and start (resume) it again if not.
@@ -1027,6 +1043,29 @@ namespace Larp
                     Log.Write("desktop shown after " + waited.ToString("0.0") + " s");
                 }
             }
+        }
+
+        int offCount;
+
+        // Gives Workstation its window back and closes it (the VM is off).
+        void ReleaseWorkstation()
+        {
+            EndTransition();
+            IntPtr f = frame, v = view, vp = viewParent;
+            frame = IntPtr.Zero; view = IntPtr.Zero;
+            if (v != IntPtr.Zero && vp != IntPtr.Zero && N.IsWindow(v)) N.SetParent(v, vp);
+            if (f != IntPtr.Zero && N.IsWindow(f)) N.PostMessage(f, N.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+            Unpark();
+        }
+
+        void PoweredOff()
+        {
+            Log.Write("the VM was shut down: closing");
+            tick.Stop();
+            if (!dormant) SaveWindow();
+            ReleaseWorkstation();
+            finished = true;
+            Close();
         }
 
         void Take(IntPtr f)
@@ -1474,6 +1513,15 @@ namespace Larp
                         Log.Write("reopened in " + clock.Elapsed.TotalSeconds.ToString("0.0") + " s" + (o.Length > 0 ? " (" + o + ")" : ""));
                         resuming = false;
                         if (closing || dormant) return;
+                        if (o.IndexOf("not powered on", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            // Shut down while LARP Full was closed: start it afresh.
+                            Log.Write("the VM was off: starting it");
+                            ReleaseWorkstation();
+                            offCount = 0;
+                            Begin();
+                            return;
+                        }
                         Fit();
                         if (view != IntPtr.Zero)
                         {
