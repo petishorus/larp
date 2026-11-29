@@ -8,8 +8,8 @@ What comes next, in order. Each item links to the decision that explains it.
       memory leak, LARP Full window (resize, full screen, clipboard, pause / resume in 0.6 s,
       cold start ~21 s). Scripts and steps: `tools/full-proto/`.
       → [0009](docs/decisions/0009-larp-full-vm.md)
-- [ ] **LARP Full unattended install** — `tools/full-proto/install-full.ps1`: first real run on a
-      test VM.
+- [x] **LARP Full unattended install** — `tools/full-proto/install-full.ps1`: ISO to Hyprland in
+      about 3 minutes (tested on a fresh VM, 2026-11-29).
 - [ ] **LARP Lite on Ubuntu 26.04** — install in a fresh instance, fix differences, then default.
       → [0011](docs/decisions/0011-ubuntu-26-04.md)
 
