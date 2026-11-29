@@ -16,7 +16,7 @@ $exe = Join-Path $outDir "LARP Full.exe"
 
 # A running LARP Full keeps its exe locked.
 Get-Process -Name "LARP Full" -ErrorAction SilentlyContinue | ForEach-Object {
-    throw "Close LARP Full first (it is running)."
+    throw "LARP Full is still running (after you close it, it waits 15 minutes in the background with the VM paused). Stop it first:  Get-Process LARP Full | Stop-Process -Force"
 }
 
 $src = Join-Path $PSScriptRoot "LarpFull.cs"
