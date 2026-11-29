@@ -1,0 +1,66 @@
+# LARP Full rice (Hyprland) — format v2. Full reference: docs/RICES-FULL.md
+# Everything after "engine" is optional: remove what you don't need.
+schema      = 2
+id          = "__ID__"              # folder name: lowercase letters, digits, "-"
+name        = "__ID__"
+version     = "1.0.0"
+author      = "__AUTHOR__"
+description = "One line describing the look (shown in rice list and the gallery)"
+license     = "MIT"                  # license of YOUR files (code, configs)
+tags        = ["dark"]
+engine      = "full"                 # a LARP Full rice (Hyprland on Arch)
+
+requires = ["waybar"]                # components: waybar, quickshell, eww, rofi, fuzzel, wofi, mako, swaync, dunst
+
+[packages]
+pacman = []                          # official Arch packages, e.g. ["papirus-icon-theme", "cava"]
+
+[look]                               # GTK apps
+# icon_theme   = "Papirus-Dark"
+# cursor_theme = "Adwaita"
+font      = "Inter 11"
+mono_font = "JetBrains Mono 11"
+
+[wallpaper]
+path     = "assets/wallpapers"       # one image, or a folder (random rotation)
+interval = 0                         # minutes between changes (0 = never)
+
+[hyprland]                           # anything else: assets/hypr/rice.lua
+gaps_in         = 5
+gaps_out        = 12
+border_size     = 2
+active_border   = ["#7aa2f7", "#bb9af7"]   # one color, or 2 to 4 for a gradient
+border_angle    = 45
+inactive_border = "#24283b"
+rounding        = 10
+blur            = true
+shadow          = true
+animations      = "default"          # default, fast or none
+terminal        = "kitty"            # Super+Enter
+launcher        = "wofi --show drun" # Super+D
+
+[window]                             # title bar of the LARP Full window on Windows
+bar    = "#16161e"
+text   = "#c0caf5"
+accent = "#7aa2f7"
+
+[terminal]                           # kitty
+font       = "JetBrains Mono 11"
+foreground = "#c0caf5"
+background = "#1a1b26"
+cursor     = "#7aa2f7"
+opacity    = 0.9
+# palette  = [16 colors: black red green yellow blue magenta cyan white, then the bright ones]
+
+# Big or third-party files: downloaded at install, never committed.
+# [[download]]
+# url     = "https://github.com/owner/repo/releases/download/v1/pack.tar.xz"
+# sha256  = "…"
+# dest    = "assets/wallpapers/"
+# license = "CC-BY-4.0"
+
+# One block per image, font or theme you did not make yourself (required for images in assets/)
+[[credits]]
+what    = "Wallpaper larp-tide.jpg (replace it with yours)"
+author  = "LARP"
+license = "MIT"

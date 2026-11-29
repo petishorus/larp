@@ -19,6 +19,10 @@ runs `setup-arch.sh` as the user at first boot (`firstboot.sh`), then builds `LA
 About 10–20 minutes, progress shown in the console. Options: `-MemoryGB`, `-Cpus`, `-DiskGB`,
 `-User`, `-Name`, `-NoBuild`. An existing VM with the same name is never touched.
 
+Rices: the VM gets the `rice` command with the LARP Full engine (`linux/full/`, decision 0013):
+see [docs/RICES-FULL.md](../../docs/RICES-FULL.md). Claude Desktop: `connect-claude.ps1` (done by
+the installer when Claude Desktop is there). `verify-rices.sh` checks in the VM what the rices rely on.
+
 The manual steps below remain for the record and for other guests.
 
 ## 1. On Windows

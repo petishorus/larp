@@ -1,0 +1,61 @@
+schema      = 2
+id          = "base"
+name        = "Jade & Tide"
+version     = "1.0.0"
+author      = "LARP"
+description = "The default look of LARP Full: navy glass, jade and gold, blur and soft animations"
+license     = "MIT"
+tags        = ["default", "dark", "blue", "gold"]
+engine      = "full"
+
+# Built into LARP Full: "rice reset" applies it. Start your own from it: rice new my-rice --like base
+requires = ["waybar"]
+
+[packages]
+pacman = ["papirus-icon-theme", "inter-font", "ttf-jetbrains-mono"]
+
+[look]
+icon_theme = "Papirus-Dark"
+cursor_theme = "Adwaita"
+font       = "Inter 11"
+mono_font  = "JetBrains Mono 11"
+
+[hyprland]
+gaps_in          = 6
+gaps_out         = 14
+border_size      = 2
+active_border    = ["#d7b46aee", "#5dbba6ee"]
+border_angle     = 45
+inactive_border  = "#1a2350aa"
+rounding         = 14
+active_opacity   = 0.96
+inactive_opacity = 0.88
+blur             = true
+blur_size        = 8
+blur_passes      = 3
+shadow           = true
+shadow_color     = "#05081acc"
+animations       = "default"     # the curves and styles are in assets/hypr/rice.lua
+layout           = "dwindle"
+terminal         = "kitty"
+launcher         = "wofi --show drun"
+
+[window]                          # title bar of the LARP Full window on Windows
+bar    = "#0b1230"
+text   = "#d9dee9"
+accent = "#d7b46a"
+
+[terminal]
+font       = "JetBrains Mono 11"
+foreground = "#d9dee9"
+background = "#0d1330"
+cursor     = "#d7b46a"
+opacity    = 0.82
+palette    = ["#1a2350", "#e8788a", "#5dbba6", "#d7b46a", "#4a8fe7", "#9b93e8", "#4cc6ee", "#d9dee9",
+              "#3a4677", "#f29ba8", "#a6dcbc", "#f2dca0", "#8cc4ff", "#c2bcf5", "#a9f0f4", "#eef3f8"]
+
+[[credits]]
+what    = "Papirus icon theme"
+author  = "Papirus Development Team"
+license = "GPL-3.0"
+source  = "https://github.com/PapirusDevelopmentTeam/papirus-icon-theme"
