@@ -1,6 +1,6 @@
 {
-  // Jade & Tide bar. Buttons: LARP menu, terminal, files, web, arrange the windows, the workspaces
-  // (one dot each), then the taskbar (one icon per window); clock (click: calendar); app icons
+  // Jade & Tide bar. Buttons: LARP menu, terminal, files, web, arrange the windows, the desktops
+  // (four dots), then the taskbar (one icon per window); clock (click: calendar); app icons
   // (tray), keyboard layout, hidden windows, system, full screen, power.
   // Icons: Symbols Nerd Font (ttf-nerd-fonts-symbols).
   "layer": "top",
@@ -8,7 +8,7 @@
   "height": 34,
   "margin": "8 14 0 14",
   "spacing": 2,
-  "modules-left": ["custom/larp", "custom/terminal", "custom/files", "custom/web", "custom/arrange", "hyprland/workspaces", "wlr/taskbar"],
+  "modules-left": ["custom/larp", "custom/terminal", "custom/files", "custom/web", "custom/arrange", "group/desktops", "wlr/taskbar"],
   "modules-center": ["clock"],
   "modules-right": ["tray", "hyprland/language", "custom/hidden", "cpu", "memory", "custom/desktop", "custom/fullscreen", "custom/power"],
   "custom/larp":       { "format": "", "tooltip-format": "LARP menu (Super+Escape)", "on-click": "~/.local/bin/larp-menu" },
@@ -17,10 +17,17 @@
   "custom/web":        { "format": "", "tooltip-format": "Web browser", "on-click": "~/.local/bin/larp-run browser" },
   "custom/arrange":    { "format": "󰕰", "tooltip-format": "Arrange the windows side by side (Super+G)\nRight click: free or tiled windows (Super+T)",
                          "on-click": "~/.local/bin/larp-windows arrange", "on-click-right": "~/.local/bin/larp-windows mode toggle" },
-  // Workspaces (virtual desktops): one dot each, the current one filled. Super+1…9 to change.
-  "hyprland/workspaces": { "format": "{icon}", "format-icons": { "active": "●", "default": "○" },
-                           "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
-                           "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'" },
+  // Desktops (workspaces): four dots, the current one in gold, a busy one filled, an empty one
+  // hollow. Click: go there; right click: send the active window there. Super+1…4 too.
+  "custom/ws1": { "exec": "~/.local/bin/larp-windows ws 1", "return-type": "json", "interval": 5, "signal": 8,
+                   "on-click": "~/.local/bin/larp-windows ws-go 1", "on-click-right": "~/.local/bin/larp-windows ws-send 1" },
+  "custom/ws2": { "exec": "~/.local/bin/larp-windows ws 2", "return-type": "json", "interval": 5, "signal": 8,
+                   "on-click": "~/.local/bin/larp-windows ws-go 2", "on-click-right": "~/.local/bin/larp-windows ws-send 2" },
+  "custom/ws3": { "exec": "~/.local/bin/larp-windows ws 3", "return-type": "json", "interval": 5, "signal": 8,
+                   "on-click": "~/.local/bin/larp-windows ws-go 3", "on-click-right": "~/.local/bin/larp-windows ws-send 3" },
+  "custom/ws4": { "exec": "~/.local/bin/larp-windows ws 4", "return-type": "json", "interval": 5, "signal": 8,
+                   "on-click": "~/.local/bin/larp-windows ws-go 4", "on-click-right": "~/.local/bin/larp-windows ws-send 4" },
+  "group/desktops": { "orientation": "horizontal", "modules": ["custom/ws1", "custom/ws2", "custom/ws3", "custom/ws4"] },
   "clock": { "format": "{:%a %d %b  %H:%M}", "tooltip-format": "{:%A %d %B %Y}  ·  click: calendar",
              "on-click": "~/.local/bin/larp-menu calendar",
              "calendar": { "mode": "month", "weeks-pos": "", "on-scroll": 1,

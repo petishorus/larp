@@ -6,8 +6,11 @@ window#waybar { background: rgba(10, 16, 41, 0.72); border: 1px solid rgba(215, 
 #custom-power { color: #e8788a; margin-right: 4px; }
 #custom-larp:hover, #custom-terminal:hover, #custom-files:hover, #custom-web:hover, #custom-arrange:hover,
 #custom-desktop:hover, #custom-fullscreen:hover, #custom-power:hover { background: rgba(215, 180, 106, 0.18); }
-#workspaces button { color: #8a97b3; padding: 0 8px; }
-#workspaces button.active { color: #f2dca0; }
+#desktops { margin: 0 4px; }
+#custom-ws1, #custom-ws2, #custom-ws3, #custom-ws4 { font-size: 13px; padding: 0 5px; border-radius: 9px; color: #5b6890; }
+#custom-ws1.busy, #custom-ws2.busy, #custom-ws3.busy, #custom-ws4.busy { color: #8cc4ff; }
+#custom-ws1.active, #custom-ws2.active, #custom-ws3.active, #custom-ws4.active { color: #d7b46a; }
+#custom-ws1:hover, #custom-ws2:hover, #custom-ws3:hover, #custom-ws4:hover { background: rgba(93, 187, 166, 0.16); }
 #clock { color: #eef3f8; font-weight: 600; }
 #cpu, #memory { color: #a6dcbc; padding: 0 10px; }
 #custom-hidden { color: #f2dca0; }

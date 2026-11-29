@@ -44,7 +44,7 @@ MAX_FILE_BYTES = 4 * 1024 * 1024
 MAX_PREVIEW_BYTES = 1536 * 1024
 ALLOWED_EXT = {".jpg", ".jpeg", ".png", ".webp", ".svg", ".gif", ".toml", ".md", ".txt", ".sh", ".py",
                ".css", ".conf", ".ini", ".json", ".jsonc", ".xml", ".rc", ".theme", ".rasi", ".yuck",
-               ".scss", ".lua", ".desktop", ".ttf", ".otf", ""}
+               ".scss", ".lua", ".desktop", ".ttf", ".otf", ".glsl", ".frag", ".qml", ".kdl", ""}
 KNOWN_TOP = {"schema", "id", "name", "version", "author", "description", "license", "tags", "homepage",
              "engine", "look", "wallpaper", "window", "terminal", "packages", "download", "credits", "requires",
              "eww", "hyprland"}
