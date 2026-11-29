@@ -870,7 +870,15 @@ namespace Larp
                     return;
                 }
                 PrepareVmx();
-                string output = vm.Run("start " + vm.Q(vm.Vmx) + " gui", 120000);
+                // Powered on in the background first (a few seconds), then opened in Workstation, whose
+                // interface takes about 6 s to come up: the guest boots meanwhile. "start gui" did
+                // both one after the other.
+                var clock = Stopwatch.StartNew();
+                string output = vm.Run("start " + vm.Q(vm.Vmx) + " nogui", 120000);
+                bool on = vm.Run("list", 20000).IndexOf(vm.Vmx, StringComparison.OrdinalIgnoreCase) >= 0;
+                Log.Write("VM powered on in " + clock.Elapsed.TotalSeconds.ToString("0.0") + " s" + (output.Length > 0 ? " (" + output + ")" : ""));
+                if (on) { OpenInWorkstation(); return; }
+                output = vm.Run("start " + vm.Q(vm.Vmx) + " gui", 120000);
                 if (output.Length > 0) Log.Write("vmrun start: " + output);
             });
             startThread.IsBackground = true; startThread.Start();
