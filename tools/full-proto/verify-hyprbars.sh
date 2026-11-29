@@ -45,7 +45,11 @@ load() {   # load it; prints why when it fails
 echo "== Build and load"
 src=/tmp/larp-hyprland-plugins; : > "$OUT/hyprbars-load.log"
 loaded=""
-for t in "$ver" "${ver%.*}.0" main; do
+if [ "${1:-}" != "--rebuild" ] && [ -f ~/.local/lib/larp/hyprbars.so ]; then
+  info "reusing ~/.local/lib/larp/hyprbars.so (--rebuild to build again)"
+  load && loaded=built
+fi
+[ -n "$loaded" ] || for t in "$ver" "${ver%.*}.0" main; do
   t0=$(date +%s)
   if ! build "$t"; then info "source $t: not available or build failed"; continue; fi
   ok "built from $t in $(( $(date +%s) - t0 )) s"
@@ -59,13 +63,16 @@ hl.plugin.hyprbars.add_button({ bg_color = "rgb(ff4040)", fg_color = "rgb(ffffff
 LUA
 )
 r=$(hyprctl eval "$btn" 2>&1); info "test button (red, closes the window): $r"
-for k in 'plugin = { hyprbars = { bar_height = 30 } }' 'plugin = { hyprbars = { ["bar_height"] = 30 } }'; do
-  r=$(hyprctl eval "hl.config({ $k })" 2>&1); info "hl.config({ $k }): $r"
-done
-info "getoption plugin:hyprbars:bar_height = $(hyprctl getoption plugin:hyprbars:bar_height 2>&1 | head -n 1)"
-r=$(hyprctl eval 'local t = {}; for k, v in pairs(hl.plugin) do t[#t+1] = k end; local f = io.open("/tmp/larp-plugin-api.txt", "w"); f:write(table.concat(t, "\n")); f:close()' 2>&1)
-info "hl.plugin contents: $(tr '\n' ' ' < /tmp/larp-plugin-api.txt 2>/dev/null) ($r)"
-r=$(hyprctl eval 'local t = {}; local p = hl.plugin.hyprbars; if type(p) == "table" then for k, v in pairs(p) do t[#t+1] = k .. ":" .. type(v) end end; local f = io.open("/tmp/larp-hyprbars-api.txt", "w"); f:write(type(p) .. "\n" .. table.concat(t, "\n")); f:close()' 2>&1)
-info "hl.plugin.hyprbars: $(tr '\n' ' ' < /tmp/larp-hyprbars-api.txt 2>/dev/null) ($r)"
-cp /tmp/larp-plugin-api.txt /tmp/larp-hyprbars-api.txt "$OUT/" 2>/dev/null
-echo "== Done (bars stay until Super+M). Files in tools/full-proto/.probe"
+echo "== Are the bars there?"
+n0=$(hlog | wc -l)
+r=$(hyprctl eval 'hl.config({ plugin = { hyprbars = { bar_height = 30, bar_color = "rgba(ff00ffff)", bar_part_of_window = true } } })' 2>&1)
+info "bright pink bars, 30 px: $r"
+info "getoption bar_height = $(hyprctl getoption plugin:hyprbars:bar_height 2>&1 | head -n 1)"
+r=$(hyprctl dispatch 'hl.dsp.exec_cmd("thunar")' 2>&1); info "opening a new Thunar: $r"
+sleep 3
+hyprctl clients -j | jq -r '.[] | "\(.address) \(.class)"' | while read -r a c; do
+  d=$(hyprctl decorations "address:$a" 2>&1 | tail -n +2 | awk '{ $NF=""; print }' | tr -s ' \n' ' ')
+  info "window $c: $d"
+done | tee "$OUT/hyprbars-decorations.txt"
+hlog | tail -n +"$((n0 + 1))" | grep -iE 'hyprbar|decor|error|ERR|WARN|exception' | cut -c1-240 | tail -n 15 | tee -a "$OUT/hyprbars-load.log" | sed 's/^/         log: /'
+echo "== Done. The plugin stays loaded until Hyprland restarts: take a screenshot now. Files in tools/full-proto/.probe"
