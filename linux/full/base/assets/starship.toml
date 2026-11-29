@@ -1,5 +1,5 @@
 # Jade & Tide prompt (starship), for the LARP Full rice "base". Docs: https://starship.rs/config/
-add_newline = true
+add_newline = false   # the two-line prompt is airy enough; no empty line at the top of a new terminal
 format = """
 [╭─](#3a4677)$username[@](#8f9abd)$hostname $directory$git_branch$git_status$python$cmd_duration
 [╰─](#3a4677)$character"""

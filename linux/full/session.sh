@@ -65,8 +65,17 @@ start() {
   done < "$FULL/session.list"
 }
 
+welcome() { # once per user: how to find one's way (the LARP menu, the essentials)
+  local mark="$HOME/.config/wsl-desktop/full/welcomed"
+  [ -e "$mark" ] && return 0
+  ( sleep 4
+    notify-send -a LARP -t 20000 "Welcome to LARP Full" \
+      "The LARP menu: the first button of the bar, or Super+Escape.\nSuper+Enter: terminal · Super+D: apps · Super+arrows: place a window\nShortcuts: LARP menu › Shortcuts" 2>/dev/null \
+      && mkdir -p "${mark%/*}" && touch "$mark" ) >/dev/null 2>&1 &
+}
+
 case "${1:-start}" in
-  start) stop; start ;;
+  start) stop; start; welcome ;;
   stop) stop ;;
   restart) stop; start ;;
   wallpaper)   # only the wallpaper again (rice dev)
