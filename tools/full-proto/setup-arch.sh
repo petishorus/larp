@@ -61,8 +61,10 @@ cat > ~/.local/bin/larp-full <<'EOF'
 # rejecting GPU client buffers on vmwgfx (see drmclose-shim.c).
 cd ~ || exit 1
 [ -f "$HOME/.local/lib/drmclose-shim.so" ] && export LD_PRELOAD="$HOME/.local/lib/drmclose-shim.so"
-if command -v start-hyprland >/dev/null; then exec start-hyprland > ~/hyprland.log 2>&1; fi
-exec Hyprland > ~/hyprland.log 2>&1
+hypr=Hyprland; command -v start-hyprland >/dev/null && hypr=start-hyprland
+"$hypr" > ~/hyprland.log 2>&1
+# Tell the LARP Full window (Windows) that the desktop is gone; larp-autofit set it ready.
+vmware-rpctool "info-set guestinfo.larp.ready 0" >/dev/null 2>&1
 EOF
 cat > ~/.local/bin/larp-niri <<'EOF'
 #!/bin/sh
