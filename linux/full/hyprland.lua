@@ -15,7 +15,7 @@
 --    Super+C: clipboard history
 --  Windows are free by default, like on Windows: they open floating and centered, with a title bar
 --  (the hyprbars plugin, built by larp-plugins: hide, maximize, close; drag it; double-click to
---  maximize).
+--  maximize; drag it against the left/right edge and pause: half of the screen; the top: maximized).
 --  "tiled" in ~/.config/wsl-desktop/full/windows tiles them instead.
 --  A rice adds its own shortcuts (other keys) in assets/hypr/rice.lua. See decision 0013.
 -- =============================================================================================
@@ -155,8 +155,39 @@ if hl.plugin and hl.plugin.hyprbars then
     if not ok then print("LARP: title bars: " .. tostring(err)) end
 end
 
--- A watcher of an earlier version (stopped: hl.is_key_down does not know mouse buttons)
+-- Drag a window by its title bar against the left / right edge of the screen and pause there: it
+-- takes that half of the screen; against the top: maximized. (The end of a drag cannot be seen
+-- here — hyprbars keeps its clicks — so a window that moved, then rests with the pointer on an
+-- edge, is the signal. Measured in the VM: tools/full-proto/verify-drag.sh.)
 if _G.larp_edge_timer then pcall(function () _G.larp_edge_timer:set_enabled(false) end); _G.larp_edge_timer = nil end
+do
+    local last, moved, still, done = nil, 0, 0, false
+    local function edge()
+        local w = hl.get_active_window()
+        if not (w and w.floating and w.at and w.address) then last, moved, still = nil, 0, 0; return end
+        local x, y = xy(w.at)
+        local key = w.address .. " " .. x .. "," .. y
+        if key ~= last then            -- the window moves
+            if last and last:match("^%S+") == w.address then moved = moved + 1 end
+            last, still, done = key, 0, false
+            return
+        end
+        still = still + 1
+        if done or moved < 2 or still < 4 then return end   -- moved for a while, then 400 ms at rest
+        local c, m = hl.get_cursor_pos(), hl.get_monitor_at_cursor()
+        if not (c and m) then return end
+        local cx, cy = xy(c)
+        local s = (m.scale and m.scale > 0) and m.scale or 1
+        local side
+        if cx <= m.x + 3 then side = "left"
+        elseif cx >= m.x + m.width / s - 4 then side = "right"
+        elseif cy <= m.y + 3 then side = "maxon" end
+        done, moved = true, 0
+        if side then hl.exec_cmd(home .. "/.local/bin/larp-windows snap " .. side) end
+    end
+    local ok, t = pcall(hl.timer, function () pcall(edge) end, { timeout = 100, type = "repeat" })
+    _G.larp_edge_timer = ok and t or nil
+end
 
 local run = home .. "/.local/bin/larp-run "
 for _, m in ipairs({ "SUPER", "ALT" }) do

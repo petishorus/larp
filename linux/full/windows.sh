@@ -97,6 +97,7 @@ snap() {
   [ -n "$WA" ] || return 0
   mkdir -p "$GEOM"; saved="$GEOM/$WA"
   if [ "$1" = max ]; then d "hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\" })"; return; fi
+  if [ "$1" = maxon ]; then [ "$WFS" = 0 ] && d "hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\" })"; return; fi
   [ "$WFS" != 0 ] && d "hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\" })"   # leave maximized first
   if [ "$1" = restore ]; then
     if [ -f "$saved" ]; then read -r WX WY WW WH < "$saved"; rm -f "$saved"; BAR=0 place "$WA" "$WX" "$WY" "$WW" "$WH"
@@ -176,7 +177,7 @@ case "${1:-}" in
       printf '{"text": "", "tooltip": "", "class": "none"}\n'
     fi ;;
   hide) hide "${2:-}" ;;
-  snap) case "${2:-}" in left|right|top|bottom|max|restore) snap "$2" ;; *) echo "Usage: larp-windows snap left|right|top|bottom|max|restore"; exit 1 ;; esac ;;
+  snap) case "${2:-}" in left|right|top|bottom|max|maxon|restore) snap "$2" ;; *) echo "Usage: larp-windows snap left|right|top|bottom|max|restore"; exit 1 ;; esac ;;
   arrange) arrange ;;
   mode)
     cur=$(cat "$FULL/windows" 2>/dev/null || echo free)

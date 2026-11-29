@@ -1,0 +1,12 @@
+# Jade & Tide — Ghostty details beyond [terminal] of rice.toml (loaded after it, live with rice dev)
+cursor-style = bar
+cursor-style-blink = true
+selection-background = #2b5f57
+selection-foreground = #eef3f8
+adjust-cell-height = 8%
+window-padding-x = 14
+window-padding-y = 8
+window-padding-balance = true
+window-padding-color = extend
+bold-is-bright = false
+minimum-contrast = 1.1
