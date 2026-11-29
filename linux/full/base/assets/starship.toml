@@ -1,48 +1,68 @@
-# Jade & Tide prompt (starship), for the LARP Full rice "base". Docs: https://starship.rs/config/
-add_newline = false   # the two-line prompt is airy enough; no empty line at the top of a new terminal
+# Jade & Tide prompt (starship), for the LARP Full rice "base": rounded pills — gold you, navy
+# folder, jade git — and the arrow on its own line. Docs: https://starship.rs/config/
+add_newline = false
 format = """
-[╭─](#3a4677)$username[@](#8f9abd)$hostname $directory$git_branch$git_status$python$cmd_duration
-[╰─](#3a4677)$character"""
+$username$directory$git_branch$git_status$python$nodejs$rust
+$character"""
+right_format = "$cmd_duration$status$time"
 
 [username]
 show_always = true
-style_user = "bold #d7b46a"
-style_root = "bold #e8788a"
-format = "[$user]($style)"
-
-[hostname]
-ssh_only = false
-style = "#5dbba6"
-format = "[$hostname]($style)"
+style_user = "bg:#d7b46a fg:#0b1230 bold"
+style_root = "bg:#e8788a fg:#0b1230 bold"
+format = "[](fg:#d7b46a)[󰣇 $user]($style)[](fg:#d7b46a) "
 
 [directory]
-style = "bold #8cc4ff"
+style = "bg:#1a2350 fg:#8cc4ff bold"
 read_only = " 󰌾"
-read_only_style = "#e8788a"
+read_only_style = "bg:#1a2350 fg:#e8788a"
 truncation_length = 3
 truncation_symbol = "…/"
 home_symbol = "~"
-format = "[ $path]($style)[$read_only]($read_only_style) "
+format = "[](fg:#1a2350)[ $path]($style)[$read_only]($read_only_style)[](fg:#1a2350) "
 
 [git_branch]
-symbol = " "
-style = "#9b93e8"
-format = "[$symbol$branch]($style) "
+symbol = ""
+style = "bg:#5dbba6 fg:#0b1230 bold"
+format = "[](fg:#5dbba6)[$symbol $branch]($style)"
 
 [git_status]
-style = "#e8788a"
-format = "([$all_status$ahead_behind]($style) )"
+style = "bg:#5dbba6 fg:#0b1230"
+format = "[( $all_status$ahead_behind)]($style)[](fg:#5dbba6) "
 
 [python]
-symbol = " "
-style = "#f2dca0"
-format = "[$symbol$virtualenv]($style) "
+symbol = ""
+style = "fg:#f2dca0"
+format = "[$symbol $version( \\($virtualenv\\))]($style) "
+
+[nodejs]
+symbol = "󰎙"
+style = "fg:#a6dcbc"
+format = "[$symbol $version]($style) "
+
+[rust]
+symbol = "󱘗"
+style = "fg:#e8788a"
+format = "[$symbol $version]($style) "
 
 [cmd_duration]
 min_time = 2000
-style = "#8f9abd"
+style = "fg:#8f9abd"
 format = "[󱎫 $duration]($style) "
+
+[status]
+disabled = false
+symbol = "✗"
+style = "fg:#e8788a bold"
+format = "[$symbol $status]($style) "
+
+[time]
+disabled = false
+time_format = "%H:%M"
+style = "fg:#3a4677"
+format = "[$time]($style)"
 
 [character]
 success_symbol = "[❯](bold #d7b46a)"
 error_symbol = "[❯](bold #e8788a)"
+vimcmd_symbol = "[❮](bold #5dbba6)"
