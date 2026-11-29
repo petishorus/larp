@@ -9,14 +9,16 @@ tags        = ["default", "dark", "blue", "gold"]
 engine      = "full"
 
 # Built into LARP Full: "rice reset" applies it. Start your own from it: rice new my-rice --like base
-requires = ["waybar", "mako"]
+requires = ["waybar", "mako", "wofi"]
 
 [packages]
-pacman = ["papirus-icon-theme", "inter-font", "ttf-jetbrains-mono", "ttf-nerd-fonts-symbols"]
+pacman = ["papirus-icon-theme", "inter-font", "ttf-jetbrains-mono", "ttf-nerd-fonts-symbols", "adw-gtk-theme",
+          "capitaine-cursors"]
 
-[look]
+[look]                            # GTK apps; their colors are set by apply.sh (gtk.css)
+gtk_theme  = "adw-gtk3-dark"
 icon_theme = "Papirus-Dark"
-cursor_theme = "Adwaita"
+cursor_theme = "capitaine-cursors"
 font       = "Inter 11"
 mono_font  = "JetBrains Mono 11"
 
@@ -37,7 +39,7 @@ shadow           = true
 shadow_color     = "#05081acc"
 animations       = "default"     # the curves and styles are in assets/hypr/rice.lua
 layout           = "dwindle"
-terminal         = "kitty"
+terminal         = "ghostty"
 launcher         = "wofi --show drun --allow-images --insensitive"
 
 [window]                          # title bar of the LARP Full window on Windows

@@ -1,6 +1,6 @@
 * { font-family: "Inter", "Symbols Nerd Font", sans-serif; font-size: 13px; border: none; min-height: 0; }
 window#waybar { background: rgba(10, 16, 41, 0.72); border: 1px solid rgba(215, 180, 106, 0.45); border-radius: 14px; color: #d9dee9; }
-#custom-larp, #custom-terminal, #custom-files, #custom-web, #custom-fullscreen, #custom-power {
+#custom-larp, #custom-terminal, #custom-files, #custom-web, #custom-hidden, #custom-fullscreen, #custom-power {
   font-size: 15px; padding: 0 10px; color: #d9dee9; border-radius: 10px; }
 #custom-larp { color: #d7b46a; margin-left: 4px; }
 #custom-power { color: #e8788a; margin-right: 4px; }
@@ -10,3 +10,4 @@ window#waybar { background: rgba(10, 16, 41, 0.72); border: 1px solid rgba(215, 
 #workspaces button.active { color: #f2dca0; }
 #clock { color: #eef3f8; font-weight: 600; }
 #cpu, #memory { color: #a6dcbc; padding: 0 10px; }
+#custom-hidden { color: #f2dca0; }

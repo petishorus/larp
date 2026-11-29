@@ -80,6 +80,8 @@ gtk_settings() {
     [ -n "$cursor" ] && gsettings set org.gnome.desktop.interface cursor-theme "$cursor" 2>/dev/null
     [ -n "$font" ] && gsettings set org.gnome.desktop.interface font-name "$font" 2>/dev/null
     [ -n "$mono" ] && gsettings set org.gnome.desktop.interface monospace-font-name "$mono" 2>/dev/null
+    gsettings set org.gnome.desktop.interface color-scheme prefer-dark 2>/dev/null
+    gsettings set org.gnome.desktop.wm.preferences button-layout ':minimize,maximize,close' 2>/dev/null
   fi
   for f in "$CFG/gtk-3.0/settings.ini" "$CFG/gtk-4.0/settings.ini"; do
     {
@@ -89,6 +91,7 @@ gtk_settings() {
       [ -n "$cursor" ] && echo "gtk-cursor-theme-name=$cursor"
       [ -n "$font" ] && echo "gtk-font-name=$font"
       echo "gtk-application-prefer-dark-theme=1"
+      echo "gtk-decoration-layout=:minimize,maximize,close"
     } > "$f"
   done
   if [ -n "$cursor" ]; then
@@ -113,6 +116,7 @@ rice_end() {
     hyprctl reload >/dev/null 2>&1 || true
     bash "$WSLD_ROOT/linux/full/session.sh" restart
     pkill -USR1 -x kitty 2>/dev/null || true          # kitty rereads its config
+    pkill -USR2 -x ghostty 2>/dev/null || true        # ghostty too
     if [ -s "$FULL/frame.conf" ] && [ -x "$BIN/larp-bridge" ]; then
       # shellcheck disable=SC2046
       "$BIN/larp-bridge" notify frame $(cat "$FULL/frame.conf") >/dev/null 2>&1 || true

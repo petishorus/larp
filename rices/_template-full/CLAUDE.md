@@ -43,9 +43,12 @@ steps and follow **`RECIPES.md`** (exact steps for the usual requests). Full ref
 
 LARP owns the screen size (`hl.monitor`), the keyboard layout (`kb_layout`), its helpers
 (larp-autofit, larp-bridge, larp-clipboard) and these shortcuts: Super+Enter (terminal), Super+D
-(launcher), Super+Escape (LARP menu), Super+Q, Super+V, Super+M, Super+F11, Super+arrows, Super+1…9, Super+Shift+1…9 (Enter, D,
+(launcher), Super+Escape (LARP menu), Super+Q, Super+H, Super+Shift+H, Super+T, Super+C, Print,
+Super+V, Super+M, Super+F11, Super+arrows, Super+1…9, Super+Shift+1…9 (Enter, D,
 Escape and F11 also with Alt). Keep the bar's buttons for `larp-menu`, full screen
-(`larp-bridge notify fullscreen`) and `larp-menu power`: people rely on them. The rice adds its own shortcuts on other keys and chooses the terminal and launcher
+(`larp-bridge notify fullscreen`) and `larp-menu power`: people rely on them, and
+`larp-windows bar` (hidden windows) if the bar has room. Windows are free (floating) or tiled by
+the user's choice: a rice styles them, it does not force one mode. The rice adds its own shortcuts on other keys and chooses the terminal and launcher
 with `[hyprland] terminal` / `launcher`.
 
 ## Traps (rice check finds most of them)

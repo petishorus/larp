@@ -51,7 +51,7 @@ apply_toml() {
     return
   fi
   python3 "$KIT" full-write "$D" "$FULL" >/dev/null           # Hyprland reloads rice.lua by itself
-  pkill -USR1 -x kitty 2>/dev/null
+  pkill -USR1 -x kitty 2>/dev/null; pkill -USR2 -x ghostty 2>/dev/null
   gtk_settings "$R_GTK" "$R_ICONS" "$R_CURSOR" "$R_FONT" "$R_MONO"
   if [ -n "$R_WALLPAPER" ]; then
     local wp="$D/$R_WALLPAPER"; [ -e "$wp" ] || wp="$STATE/rice-data/$ID/$R_WALLPAPER"
