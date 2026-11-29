@@ -117,8 +117,8 @@ local function bars()
     local bg, fg, accent = hex(frame[1], "f2") or "rgba(0b1230f2)", hex(frame[2]) or "rgba(d9dee9ff)",
                            hex(frame[3]) or "rgba(d7b46aff)"
     local opts = {
-        bar_height = 30, bar_color = bg, bar_text_font = "Inter", bar_text_size = 11,
-        bar_text_weight = "medium", bar_text_align = "center", bar_padding = 10, bar_button_padding = 8,
+        bar_height = 24, bar_color = bg, bar_text_font = "Inter", bar_text_size = 10,
+        bar_text_weight = "medium", bar_text_align = "center", bar_padding = 8, bar_button_padding = 7,
         bar_part_of_window = true, bar_precedence_over_border = true, bar_blur = true,
         inactive_button_color = "rgba(00000000)", icon_on_hover = false,
         on_double_click = home .. "/.local/bin/larp-windows snap max",
@@ -132,10 +132,10 @@ local function bars()
     end
     local w = home .. "/.local/bin/larp-windows "
     local b = hl.plugin.hyprbars.add_button
-    b({ bg_color = "rgba(e8788aff)", fg_color = "rgba(0b1230ff)", size = 16, icon = "󰖭",
+    b({ bg_color = "rgba(e8788aff)", fg_color = "rgba(0b1230ff)", size = 13, icon = "󰖭",
         action = "hyprctl dispatch 'hl.dsp.window.close()'" })
-    b({ bg_color = accent, fg_color = "rgba(0b1230ff)", size = 16, icon = "󰖯", action = w .. "snap max" })
-    b({ bg_color = "rgba(5dbba6ff)", fg_color = "rgba(0b1230ff)", size = 16, icon = "󰖰", action = w .. "hide" })
+    b({ bg_color = accent, fg_color = "rgba(0b1230ff)", size = 13, icon = "󰖯", action = w .. "snap max" })
+    b({ bg_color = "rgba(5dbba6ff)", fg_color = "rgba(0b1230ff)", size = 13, icon = "󰖰", action = w .. "hide" })
 end
 if hl.plugin and hl.plugin.hyprbars then
     local ok, err = pcall(bars)

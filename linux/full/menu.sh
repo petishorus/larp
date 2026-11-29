@@ -21,7 +21,7 @@ RICE_THEME="$HOME/.config/rofi/larp-menu.rasi"          # a rice's own (assets/r
 icon() {
   local n
   for n in "$@"; do
-    compgen -G "/usr/share/icons/Papirus/64x64/*/$n.svg" >/dev/null && { echo "$n"; return; }
+    compgen -G "/usr/share/icons/Papirus/64x64/apps/$n.svg" >/dev/null && { echo "$n"; return; }
   done
   echo "$1"
 }
