@@ -5,17 +5,17 @@
   "logo": { "type": "none" },
   "display": {
     "separator": "  ",
-    "color": { "keys": "#d7b46a", "title": "#5dbba6" },
+    "color": { "keys": "#5dbba6", "title": "#4cc6ee" },
     "key": { "width": 8 }
   },
   "modules": [
-    { "type": "custom", "format": "\u001b[1;38;2;215;180;106mLA\u001b[38;2;93;187;166mRP\u001b[0;38;2;143;154;189m  Linux Aesthetic Rice Playground\u001b[0m" },
+    { "type": "custom", "format": "\u001b[1;38;2;93;187;166mLA\u001b[38;2;76;198;238mRP\u001b[0;38;2;215;180;106m  rice playground\u001b[0m" },
     { "type": "title", "format": "{user-name}@{host-name}" },
     { "type": "os", "key": "󰣇 os", "format": "{pretty-name}" },
     { "type": "wm", "key": " wm", "format": "{pretty-name}" },
-    { "type": "terminal", "key": " term" },
+    { "type": "terminal", "key": " term", "format": "{pretty-name}" },
     { "type": "uptime", "key": "󰅐 up" },
-    { "type": "memory", "key": "󰍛 mem" },
+    { "type": "memory", "key": "󰍛 mem", "format": "{used} / {total}" },
     { "type": "colors", "symbol": "circle" }
   ]
 }
