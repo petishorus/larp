@@ -12,7 +12,8 @@
 # Scale: LARP_SCALE (default 2, like Windows at 200 %). Hyprland needs a whole logical size, so the
 # mode is rounded down to a multiple of the scale's numerator (2 -> even sizes, 1.5 -> multiples
 # of 3): at most a few pixels of border. Started by hyprland.lua; sets guestinfo.larp.ready once
-# the desktop has its size (the LARP Full window lifts its start screen then).
+# the desktop has its size (the LARP Full window lifts its start screen then) and
+# guestinfo.larp.applied after each change (it lifts its resize snapshot then).
 conn=$(ls -d /sys/class/drm/card*-Virtual-1 2>/dev/null | head -n 1)
 [ -n "$conn" ] || { echo "larp-autofit: no Virtual-1 connector (not VMware?)" >&2; exit 0; }
 scale=${LARP_SCALE:-2}
@@ -26,7 +27,10 @@ apply() {
     [ "$m" != "$last" ] || return 0
     w=$(( ${m%x*} / step * step )); h=$(( ${m#*x} / step * step ))
     [ "$w" -ge 320 ] && [ "$h" -ge 200 ] || return 0
-    hyprctl eval "hl.monitor({output=\"Virtual-1\",mode=\"${w}x${h}@60\",position=\"0x0\",scale=$scale})" >/dev/null && last=$m
+    hyprctl eval "hl.monitor({output=\"Virtual-1\",mode=\"${w}x${h}@60\",position=\"0x0\",scale=$scale})" >/dev/null || return 0
+    last=$m
+    # Tell the LARP Full window which size is now on screen (it lifts its resize snapshot then).
+    vmware-rpctool "info-set guestinfo.larp.applied $m" >/dev/null 2>&1
 }
 
 s=$(host_size)
