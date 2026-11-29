@@ -104,7 +104,10 @@ resume time, RTX forced vs integrated GPU.
   `guestinfo.larp.ready` (VMware Tools), and suspends the VM on close. First attempt shifted the
   whole Workstation window to hide its chrome: Windows caps a window at the screen size, so the
   status bar showed when maximized; measuring the guest window (it follows the guest resolution)
-  also fed back into autofit and resized endlessly. `vmware-kvm.exe` (full screen only, hard
+  also fed back into autofit and resized endlessly.
+  Workstation's autofit follows its own (now hidden) window, so the LARP Full window writes its
+  view size to `guestinfo.larp.size` and `larp-autofit` applies it (VMware autofit stays the
+  fallback for a plain Workstation window). `vmware-kvm.exe` (full screen only, hard
   to leave) was rejected.
 
 **Direction**: LARP Full = VMware + Arch guest + Hyprland (with the dmabuf workaround until fixed
