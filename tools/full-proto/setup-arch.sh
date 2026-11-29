@@ -75,7 +75,7 @@ cp "$REPO/assets/wallpapers/larp-jade-tide.jpg" ~/Pictures/larp.jpg 2>/dev/null 
 cp "$HERE/report.sh" ~/.local/bin/larp-report && chmod +x ~/.local/bin/larp-report
 cp "$HERE/autofit.sh" ~/.local/bin/larp-autofit && chmod +x ~/.local/bin/larp-autofit
 mkdir -p ~/.local/lib
-gcc -shared -fPIC -O2 -o ~/.local/lib/drmclose-shim.so "$HERE/drmclose-shim.c" -ldl || warn "could not build drmclose-shim"
+gcc -shared -fPIC -O2 -I/usr/include/libdrm -o ~/.local/lib/drmclose-shim.so "$HERE/drmclose-shim.c" -ldl -ldrm || warn "could not build drmclose-shim"
 cat > ~/.local/bin/larp-full <<'EOF'
 #!/bin/sh
 # Hyprland from the console (tty); log in ~/hyprland.log. The preload works around Hyprland
