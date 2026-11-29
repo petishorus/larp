@@ -770,7 +770,7 @@ namespace Larp
                     readyProbe = null;
                 }
                 if (readyProbe == null && !ready) readyProbe = vm.Read("larp.ready");
-                bool sized = sentSize == wantSize && sentSize != "" && Vmrun.Done(sizeWriter) && (DateTime.Now - sizeSentAt).TotalMilliseconds > 800;
+                bool sized = sentSize == wantSize && sentSize != "" && sizeWriter == null && lastSizeError == "" && (DateTime.Now - sizeSentAt).TotalMilliseconds > 800;
                 if (view != IntPtr.Zero && ((ready && sized) || waited > 120))
                 {
                     if (!ready) Log.Write("desktop not reported ready after 120 s, showing it anyway");
@@ -821,14 +821,28 @@ namespace Larp
         }
 
         // The guest gets the view size once it has been stable for 150 ms (one vmrun at a time).
+        string lastSizeError = "";
+
         void SendSize()
         {
+            // A write made while the VM is not running yet fails: send it again.
+            if (sizeWriter != null && Vmrun.Done(sizeWriter))
+            {
+                string o = Vmrun.Output(sizeWriter);
+                sizeWriter = null;
+                if (o.Length > 0)
+                {
+                    if (o != lastSizeError) Log.Write("size not sent yet: " + o);
+                    lastSizeError = o;
+                    sentSize = "";
+                }
+                else lastSizeError = "";
+            }
             if (WindowState == FormWindowState.Minimized) return;
             string size = stage.ClientSize.Width + "x" + stage.ClientSize.Height;
             if (size != wantSize) { wantSize = size; sizeSince = DateTime.Now; return; }
             if (size == sentSize || !Vmrun.Done(sizeWriter)) return;
             if ((DateTime.Now - sizeSince).TotalMilliseconds < 150) return;
-            if (sizeWriter != null) { try { sizeWriter.Dispose(); } catch { } }
             sizeWriter = vm.Write("larp.size", size);
             sentSize = size;
             sizeSentAt = DateTime.Now;
