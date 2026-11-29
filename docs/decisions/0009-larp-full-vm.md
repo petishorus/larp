@@ -71,3 +71,26 @@ stays a rice option, to retest with a newer release and to report upstream with 
 Still to measure: glmark2 numbers, clipboard, resize and full screen (`vmware-kvm.exe`), suspend /
 resume time, RTX forced vs integrated GPU.
 
+## Prototype results (2026-11-29, second session: Hyprland)
+
+- **Root causes found for Hyprland on VMware**, all reproducible:
+  1. *Display stalls* ("Cannot commit when a page-flip is awaiting"): resolution changes during a
+     page flip — VMware's *Autofit guest* and `vmware-user` resizing the guest. Fix: autofit off,
+     no `vmware-user` in the session, fixed mode.
+  2. *Slowdown after a minute*: Hyprland 0.53 was told to redraw constantly (`misc:vfr = false`)
+     while vmwgfx reports vblanks after ~1 ms. Fix: render only on change (default; the option is
+     gone in 0.57).
+  3. *Every GPU client killed* ("invalid arguments for wl_surface.attach", kitty, glmark2):
+     Hyprland checks client dmabufs with `drmPrimeFDToHandle` + `drmCloseBufferHandle`
+     (`LinuxDMABUF.cpp`, `commence()`); the close fails on vmwgfx, so valid buffers are refused.
+     Same on 0.53 and 0.57.2. niri skips that check. Confirmed with a preload library that reports
+     the close as successful (`tools/full-proto/drmclose-shim.c`): kitty runs, with live blur.
+- **Guest distribution: Arch Linux** (owner's choice after this run). Hyprland 0.57.2 and niri 26.04
+  come from the official repositories in minutes; on Ubuntu 26.04 Hyprland is 0.53 and the current
+  release had to be compiled for an hour (hyprbuntu). Arch also matches most community rices.
+- Hyprland 0.57 configures in **Lua** (`hyprland.lua`); the old `.conf` puts it in emergency mode.
+
+**Direction**: LARP Full = VMware + Arch guest + Hyprland (with the dmabuf workaround until fixed
+upstream) and niri, both offered by rices. Next: report the vmwgfx dmabuf issue upstream, measure
+(glmark2, resume time, clipboard, RTX vs integrated GPU), then automate the VM (archinstall JSON).
+

@@ -16,7 +16,7 @@ say "Guest: $(uname -r)"
 
 say "Packages"
 sudo pacman -Syu --noconfirm --needed archlinux-keyring >/dev/null || warn "system update failed"
-want=(open-vm-tools gtkmm3 mesa mesa-utils vulkan-tools
+want=(gcc open-vm-tools gtkmm3 mesa mesa-utils vulkan-tools
       hyprland hyprpaper xdg-desktop-portal-hyprland hyprland-guiutils
       niri xwayland-satellite
       kitty foot waybar swaybg wofi wl-clipboard grim
@@ -44,10 +44,14 @@ cp "$HERE/waybar.css" ~/.config/waybar/style.css
 cp "$HERE/kitty.conf" ~/.config/kitty/kitty.conf
 cp "$REPO/assets/wallpapers/larp-jade-tide.jpg" ~/Pictures/larp.jpg 2>/dev/null || warn "wallpaper not found"
 cp "$HERE/report.sh" ~/.local/bin/larp-report && chmod +x ~/.local/bin/larp-report
+mkdir -p ~/.local/lib
+gcc -shared -fPIC -O2 -o ~/.local/lib/drmclose-shim.so "$HERE/drmclose-shim.c" -ldl || warn "could not build drmclose-shim"
 cat > ~/.local/bin/larp-full <<'EOF'
 #!/bin/sh
-# Hyprland from the console (tty), with our test config; log in ~/hyprland.log
+# Hyprland from the console (tty); log in ~/hyprland.log. The preload works around Hyprland
+# rejecting GPU client buffers on vmwgfx (see drmclose-shim.c).
 cd ~ || exit 1
+[ -f "$HOME/.local/lib/drmclose-shim.so" ] && export LD_PRELOAD="$HOME/.local/lib/drmclose-shim.so"
 if command -v start-hyprland >/dev/null; then exec start-hyprland > ~/hyprland.log 2>&1; fi
 exec Hyprland > ~/hyprland.log 2>&1
 EOF
