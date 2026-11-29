@@ -15,7 +15,7 @@
 --    Super+C: clipboard history
 --  Windows are free by default, like on Windows: they open floating and centered, with a title bar
 --  (the hyprbars plugin, built by larp-plugins: hide, maximize, close; drag it; double-click to
---  maximize; drop a window on the left/right edge for half the screen, on the top to maximize).
+--  maximize).
 --  "tiled" in ~/.config/wsl-desktop/full/windows tiles them instead.
 --  A rice adds its own shortcuts (other keys) in assets/hypr/rice.lua. See decision 0013.
 -- =============================================================================================
@@ -142,41 +142,8 @@ if hl.plugin and hl.plugin.hyprbars then
     if not ok then print("LARP: title bars: " .. tostring(err)) end
 end
 
--- Drop a dragged window on the left / right edge of the screen: half of it; on the top: maximized
-do
-    local last, side
-    local function edge()
-        local down = hl.is_key_down("mouse:272")
-        local w = hl.get_active_window()
-        if not down then
-            if side and w and w.address then
-                hl.exec_cmd(home .. "/.local/bin/larp-windows snap " .. side)
-            end
-            last, side = nil, nil
-            return
-        end
-        if not (w and w.floating and w.at) then return end
-        local x, y = xy(w.at)
-        local moving = last and (last[1] ~= x or last[2] ~= y)
-        last = { x, y }
-        if not moving and not side then return end
-        local c, m = hl.get_cursor_pos(), hl.get_monitor_at_cursor()
-        if not (c and m) then return end
-        local cx, cy = xy(c)
-        local s = (m.scale and m.scale > 0) and m.scale or 1
-        local mw = m.width / s
-        if cx <= m.x + 2 then side = "left"
-        elseif cx >= m.x + mw - 3 then side = "right"
-        elseif cy <= m.y + 2 then side = "max"
-        else side = nil end
-    end
-    -- one watcher, also after a reload (the previous one is stopped if it survived)
-    if _G.larp_edge_timer then pcall(function () _G.larp_edge_timer:set_enabled(false) end) end
-    if pcall(hl.is_key_down, "mouse:272") then
-        local ok, t = pcall(hl.timer, function () pcall(edge) end, { timeout = 80, type = "repeat" })
-        _G.larp_edge_timer = ok and t or nil
-    end
-end
+-- A watcher of an earlier version (stopped: hl.is_key_down does not know mouse buttons)
+if _G.larp_edge_timer then pcall(function () _G.larp_edge_timer:set_enabled(false) end); _G.larp_edge_timer = nil end
 
 local run = home .. "/.local/bin/larp-run "
 for _, m in ipairs({ "SUPER", "ALT" }) do
