@@ -451,9 +451,12 @@ namespace Larp
         FormWindowState normalState;
         readonly string settingsPath;
 
-        public FullWindow(Vmrun vm)
+        readonly List<Process> previous;   // LARP Full instances still closing (suspending the VM)
+
+        public FullWindow(Vmrun vm, List<Process> previous)
         {
             this.vm = vm;
+            this.previous = previous;
             vmName = Path.GetFileNameWithoutExtension(vm.Vmx);
             Text = "LARP Full";
             BackColor = Color.FromArgb(0x0b, 0x12, 0x30);
@@ -529,7 +532,16 @@ namespace Larp
             base.OnShown(e);
             // Catch Workstation windows the moment they are created or shown (EVENT_OBJECT_CREATE..SHOW).
             hook = N.SetWinEventHook(0x8000, 0x8002, IntPtr.Zero, hookProc, 0, 0, 0x0002 /* OUTOFCONTEXT | SKIPOWNPROCESS */);
-            Begin();
+            if (previous.Count == 0) { Begin(); return; }
+            // An earlier LARP Full is still saving the VM: wait for it here, visibly.
+            start.SetStatus("Saving the previous session");
+            Log.Write("waiting for " + previous.Count + " closing instance(s)");
+            var w = new Thread(delegate()
+            {
+                foreach (Process p in previous) { try { p.WaitForExit(180000); } catch { } }
+                BeginInvoke(new MethodInvoker(delegate { if (!closing) Begin(); }));
+            });
+            w.IsBackground = true; w.Start();
         }
 
         void OnWinEvent(IntPtr h, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
@@ -811,12 +823,16 @@ namespace Larp
             Hide();
             Log.Write("closing");
             IntPtr f = frame, v = view, vp = viewParent;
-            Thread starting = startThread;
+            Thread starting = frame == IntPtr.Zero ? startThread : null;
+            // Whatever happens below, this process ends within 3 minutes.
+            var watchdog = new Thread(delegate() { Thread.Sleep(180000); Log.Write("closing took too long, exiting"); Environment.Exit(1); });
+            watchdog.IsBackground = true; watchdog.Start();
             var t = new Thread(delegate()
             {
+                var clock = Stopwatch.StartNew();
                 // Closed while starting: let the start finish, then the VM's Workstation window is
                 // the parked one that shows it (still hidden).
-                if (starting != null) starting.Join(120000);
+                if (starting != null) starting.Join(60000);
                 if (f == IntPtr.Zero)
                 {
                     foreach (IntPtr c in N.Frames())
@@ -825,8 +841,8 @@ namespace Larp
                 if (f != IntPtr.Zero)
                 {
                     vm.Run("writeVariable " + vm.Q(vm.Vmx) + " guestVar larp.size none", 20000);
-                    string output = vm.Run("suspend " + vm.Q(vm.Vmx), 120000);
-                    if (output.Length > 0) Log.Write("vmrun suspend: " + output);
+                    string output = vm.Run("suspend " + vm.Q(vm.Vmx), 150000);
+                    Log.Write("suspend " + (output.Length > 0 ? "(" + output + ") " : "") + "after " + clock.Elapsed.TotalSeconds.ToString("0.0") + " s");
                     if (v != IntPtr.Zero && vp != IntPtr.Zero && N.IsWindow(v)) N.SetParent(v, vp);
                     if (N.IsWindow(f))
                     {
@@ -866,20 +882,20 @@ namespace Larp
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            // One LARP Full at a time; a second launch brings the first forward, or waits for it to
-            // finish closing (suspending the VM).
-            bool created;
-            var mutex = new Mutex(true, @"Local\LarpFull", out created);
-            if (!created)
+            // One LARP Full window: a second launch brings the open one forward. Instances without a
+            // window are closing (suspending the VM): this one opens and waits for them visibly.
+            var previous = new List<Process>();
+            int me = Process.GetCurrentProcess().Id;
+            foreach (Process p in Process.GetProcessesByName(Process.GetCurrentProcess().ProcessName))
             {
-                foreach (Process p in Process.GetProcessesByName(Process.GetCurrentProcess().ProcessName))
+                if (p.Id == me) continue;
+                if (p.MainWindowHandle != IntPtr.Zero)
                 {
-                    if (p.Id == Process.GetCurrentProcess().Id || p.MainWindowHandle == IntPtr.Zero) continue;
                     N.ShowWindow(p.MainWindowHandle, 9);
                     N.SetForegroundWindow(p.MainWindowHandle);
                     return;
                 }
-                try { if (!mutex.WaitOne(120000)) return; } catch (AbandonedMutexException) { }
+                previous.Add(p);
             }
 
             string vmx = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), @"Virtual Machines\LARP Full Arch\LARP Full Arch.vmx");
@@ -889,8 +905,7 @@ namespace Larp
             if (vmrun == null) { MessageBox.Show("VMware Workstation is not installed.", "LARP Full", MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
             if (!File.Exists(vmx)) { MessageBox.Show("The LARP Full virtual machine was not found:\n" + vmx, "LARP Full", MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
 
-            Application.Run(new FullWindow(new Vmrun(vmrun, vmx)));
-            GC.KeepAlive(mutex);
+            Application.Run(new FullWindow(new Vmrun(vmrun, vmx), previous));
         }
     }
 }
