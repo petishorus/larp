@@ -19,7 +19,7 @@ import sys
 
 EVENT = struct.Struct("llHHi")     # struct input_event: time (2 longs), type, code, value
 EV_KEY, BTN_LEFT = 1, 0x110
-EDGE = 4                           # px from the edge of the screen that count as "on the edge"
+EDGE = 32                          # px from the edge of the screen that count as "on the edge"
 SNAP = os.path.expanduser("~/.local/bin/larp-windows")
 LOG = os.path.expanduser("~/.cache/wsl-desktop/full/edges.log")
 
@@ -76,6 +76,8 @@ def window():
 
 
 def side_of_pointer():
+    """left / right / maxon when the pointer is near that edge of its screen (in a VM window the
+    pointer stops a little before the edge, hence a margin), or over the bar at the top."""
     pos = hyprctl("cursorpos")
     mons = hyprctl("monitors", "-j")
     if not pos or not isinstance(mons, list):
@@ -89,12 +91,13 @@ def side_of_pointer():
         mx, my, mw, mh = m["x"], m["y"], m["width"] / s, m["height"] / s
         if not (mx <= x < mx + mw and my <= y < my + mh):
             continue
+        top = (m.get("reserved") or [0, 0, 0, 0])[1]
+        if y <= my + max(top, EDGE):
+            return "maxon"
         if x <= mx + EDGE:
             return "left"
         if x >= mx + mw - EDGE - 1:
             return "right"
-        if y <= my + EDGE:
-            return "maxon"
     return None
 
 
