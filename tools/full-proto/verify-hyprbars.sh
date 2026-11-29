@@ -21,28 +21,44 @@ pkg-config --modversion hyprland >/dev/null 2>&1 && ok "pkg-config hyprland $(pk
 [ -d /usr/include/hyprland ] && ok "/usr/include/hyprland present" || bad "/usr/include/hyprland missing"
 sudo pacman -S --needed --noconfirm git make gcc pkgconf cmake >/dev/null 2>&1 && ok "build tools" || bad "build tools"
 
-echo "== Build"
-src=/tmp/larp-hyprland-plugins; rm -rf "$src"
-tag=""
-for t in "$ver" "${ver%.*}.0" main; do
-  if git clone -q --depth 1 -b "$t" https://github.com/hyprwm/hyprland-plugins "$src" 2>/dev/null; then tag=$t; break; fi
-done
-[ -n "$tag" ] && ok "hyprland-plugins source: $tag" || { bad "could not get the source"; exit 1; }
-cp "$src/hyprbars/README.md" "$OUT/hyprbars-README.md" 2>/dev/null
-ls "$src" > "$OUT/plugins-in-repo.txt"
-cd "$src/hyprbars" || exit 1
-t0=$(date +%s)
-if [ -f Makefile ] && make all >"$OUT/hyprbars-build.log" 2>&1; then :
-elif [ -f CMakeLists.txt ] && cmake -B build -DCMAKE_BUILD_TYPE=Release >"$OUT/hyprbars-build.log" 2>&1 && cmake --build build -j"$(nproc)" >>"$OUT/hyprbars-build.log" 2>&1; then :
-fi
-so=$(find "$src/hyprbars" -name '*.so' | head -n 1)
-if [ -n "$so" ]; then ok "built in $(( $(date +%s) - t0 )) s: $so"; else bad "build failed (see .probe/hyprbars-build.log)"; tail -n 12 "$OUT/hyprbars-build.log"; exit 1; fi
-mkdir -p ~/.local/lib/larp && cp "$so" ~/.local/lib/larp/hyprbars.so
+build() {   # build hyprbars from the hyprland-plugins ref $1 into ~/.local/lib/larp/hyprbars.so
+  rm -rf "$src"
+  git clone -q --depth 1 -b "$1" https://github.com/hyprwm/hyprland-plugins "$src" 2>/dev/null || return 1
+  cp "$src/hyprbars/README.md" "$OUT/hyprbars-README.md" 2>/dev/null
+  ls "$src" > "$OUT/plugins-in-repo.txt"
+  ( cd "$src/hyprbars" || exit 1
+    if [ -f Makefile ]; then make all >"$OUT/hyprbars-build-$1.log" 2>&1
+    else cmake -B build -DCMAKE_BUILD_TYPE=Release >"$OUT/hyprbars-build-$1.log" 2>&1 && cmake --build build -j"$(nproc)" >>"$OUT/hyprbars-build-$1.log" 2>&1; fi )
+  local so; so=$(find "$src/hyprbars" -name '*.so' | head -n 1)
+  [ -n "$so" ] || { tail -n 12 "$OUT/hyprbars-build-$1.log"; return 1; }
+  mkdir -p ~/.local/lib/larp && cp "$so" ~/.local/lib/larp/hyprbars.so
+}
+hlog() { cat "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log" 2>/dev/null; }
+load() {   # load it; prints why when it fails
+  local n; n=$(hlog | wc -l)
+  r=$(hyprctl plugin load "$HOME/.local/lib/larp/hyprbars.so" 2>&1); info "hyprctl plugin load: $r"
+  sleep 1
+  hlog | tail -n +"$((n + 1))" | grep -iE 'plugin|hyprbars|mismatch|error|symbol' | tail -n 15 | tee -a "$OUT/hyprbars-load.log" | sed 's/^/         log: /'
+  hyprctl plugin list 2>&1 | tee "$OUT/plugins.txt" | grep -qi hyprbars
+}
 
-echo "== Load"
-r=$(hyprctl eval "hl.plugin.load(\"$HOME/.local/lib/larp/hyprbars.so\")" 2>&1); info "hl.plugin.load: $r"
-sleep 1
-hyprctl plugin list 2>&1 | tee "$OUT/plugins.txt" | grep -qi hyprbars && ok "hyprbars loaded: look at the windows" || bad "not loaded"
+echo "== Build and load"
+src=/tmp/larp-hyprland-plugins; : > "$OUT/hyprbars-load.log"
+loaded=""
+for t in "$ver" "${ver%.*}.0" main; do
+  t0=$(date +%s)
+  if ! build "$t"; then info "source $t: not available or build failed"; continue; fi
+  ok "built from $t in $(( $(date +%s) - t0 )) s"
+  if load; then loaded=$t; break; fi
+  bad "built from $t but not loaded"
+done
+[ -n "$loaded" ] && ok "hyprbars loaded (source $loaded): look at the windows" || { bad "hyprbars could not be loaded (see .probe/hyprbars-load.log)"; exit 1; }
+btn=$(cat <<'LUA'
+hl.plugin.hyprbars.add_button({ bg_color = "rgb(ff4040)", fg_color = "rgb(ffffff)", size = 14, icon = "x",
+  action = [[hyprctl dispatch 'hl.dsp.window.close()']] })
+LUA
+)
+r=$(hyprctl eval "$btn" 2>&1); info "test button (red, closes the window): $r"
 for k in 'plugin = { hyprbars = { bar_height = 30 } }' 'plugin = { hyprbars = { ["bar_height"] = 30 } }'; do
   r=$(hyprctl eval "hl.config({ $k })" 2>&1); info "hl.config({ $k }): $r"
 done
