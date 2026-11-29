@@ -80,7 +80,7 @@ $password = $s1
 
 # Console keyboard and time zone from Windows (the Hyprland layout is set in hyprland.lua).
 $keymaps = @{ "040C" = "fr"; "0409" = "us"; "0809" = "uk"; "0407" = "de"; "040A" = "es"; "0C0A" = "es"; "0410" = "it";
-              "080C" = "be-latin1"; "100C" = "fr_CH"; "0807" = "de_CH"; "0816" = "pt-latin1"; "0416" = "br-abnt2";
+              "080C" = "be-latin1"; "100C" = "fr_CH"; "0807" = "de_CH-latin1"; "0816" = "pt-latin1"; "0416" = "br-abnt2";
               "0413" = "nl"; "0C0C" = "cf"; "1009" = "cf" }
 $keymap = "us"
 try {
@@ -148,7 +148,7 @@ write_files:
       LARP_KEYMAP=$keymap
       LARP_TZ=$tz
 runcmd:
-  - [bash, -c, "mkdir -p /mnt/hgfs; vmhgfs-fuse .host:/ /mnt/hgfs -o allow_other || vmware-rpctool 'info-set guestinfo.larp.install error: shared folder larp not available'; bash /mnt/hgfs/larp/tools/full-proto/install-arch.sh > /root/larp-install.log 2>&1"]
+  - [bash, -c, "mkdir -p /run/larp-src; vmhgfs-fuse .host:/ /run/larp-src -o allow_other || vmware-rpctool 'info-set guestinfo.larp.install error: shared folder larp not available'; bash /run/larp-src/larp/tools/full-proto/install-arch.sh > /root/larp-install.log 2>&1"]
 "@
 $utf8 = New-Object Text.UTF8Encoding $false
 [IO.File]::WriteAllText((Join-Path $seedDir "user-data"), $userData.Replace("`r`n", "`n"), $utf8)
@@ -291,9 +291,14 @@ if ($o) { Write-Host $o }
 if (-not (Follow "first boot" "done" 60 $false)) {
     Fail "The first boot setup did not finish (log in the VM: /var/log/larp-firstboot.log)."
 }
-Start-Sleep -Seconds 20                     # it reboots into Hyprland; LARP Full starts it next time
-Vmrun @("stop", $vmx, "soft") | Out-Null
-for ($i = 0; $i -lt 30 -and (Running $vmx); $i++) { Start-Sleep -Seconds 2 }
+# It reboots into Hyprland; stopped here, LARP Full starts it next time. A soft stop needs VMware
+# Tools up in the guest: retried, then a hard stop (nothing to lose at this point).
+Start-Sleep -Seconds 20
+for ($i = 0; $i -lt 6 -and (Running $vmx); $i++) {
+    Vmrun @("stop", $vmx, "soft") | Out-Null
+    for ($j = 0; $j -lt 10 -and (Running $vmx); $j++) { Start-Sleep -Seconds 2 }
+}
+if (Running $vmx) { Vmrun @("stop", $vmx, "hard") | Out-Null }
 
 if (-not $NoBuild) {
     Say "LARP Full app"
