@@ -119,17 +119,32 @@ EOF
 fi
 
 say "Boot menu"
-# No menu wait at boot: LARP Full shows the desktop as soon as the guest is up.
-if [ -f /boot/loader/loader.conf ]; then
-    if grep -q '^timeout' /boot/loader/loader.conf; then sudo sed -i 's/^timeout.*/timeout 0/' /boot/loader/loader.conf
-    else echo 'timeout 0' | sudo tee -a /boot/loader/loader.conf >/dev/null; fi
-    echo "systemd-boot: timeout 0"
-elif [ -f /etc/default/grub ]; then
+# No menu wait at boot: LARP Full shows the desktop as soon as the guest is up. The EFI partition is
+# often readable by root only, hence sudo test.
+boot_done=0
+for conf in /boot/loader/loader.conf /efi/loader/loader.conf /boot/efi/loader/loader.conf; do
+    sudo test -f "$conf" || continue
+    if sudo grep -q '^timeout' "$conf"; then sudo sed -i 's/^timeout.*/timeout 0/' "$conf"
+    else echo 'timeout 0' | sudo tee -a "$conf" >/dev/null; fi
+    echo "systemd-boot ($conf): timeout 0"; boot_done=1
+done
+for conf in /boot/limine.conf /boot/limine/limine.conf /efi/limine.conf /boot/EFI/limine/limine.conf \
+            /efi/EFI/limine/limine.conf /boot/efi/EFI/limine/limine.conf; do
+    sudo test -f "$conf" || continue
+    if sudo grep -q '^timeout:' "$conf"; then sudo sed -i 's/^timeout:.*/timeout: 0/' "$conf"
+    else sudo sed -i '1i timeout: 0' "$conf"; fi
+    echo "Limine ($conf): timeout 0"; boot_done=1
+done
+if [ -f /etc/default/grub ]; then
     sudo sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=0/; s/^GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=hidden/' /etc/default/grub
     grep -q '^GRUB_TIMEOUT_STYLE=' /etc/default/grub || echo 'GRUB_TIMEOUT_STYLE=hidden' | sudo tee -a /etc/default/grub >/dev/null
     sudo grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && echo "GRUB: timeout 0" || warn "grub-mkconfig failed"
-else
-    warn "boot loader not found (no /boot/loader/loader.conf or /etc/default/grub)"
+    boot_done=1
+fi
+if [ "$boot_done" = 0 ]; then
+    warn "boot loader not found; what the firmware sees:"
+    sudo bootctl status 2>/dev/null | grep -E 'Firmware|Product|Current Boot|loader.conf' || true
+    sudo efibootmgr 2>/dev/null | head -n 8 || true
 fi
 
 say "Graphics"
