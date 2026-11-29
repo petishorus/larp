@@ -1,6 +1,6 @@
 {
   // Jade & Tide bar. Buttons: LARP menu, terminal, files, web, arrange the windows, the workspaces
-  // (one dot each), then the taskbar (one icon per window); clock (calendar on hover); app icons
+  // (one dot each), then the taskbar (one icon per window); clock (click: calendar); app icons
   // (tray), keyboard layout, hidden windows, system, full screen, power.
   // Icons: Symbols Nerd Font (ttf-nerd-fonts-symbols).
   "layer": "top",
@@ -21,7 +21,8 @@
   "hyprland/workspaces": { "format": "{icon}", "format-icons": { "active": "●", "default": "○" },
                            "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
                            "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'" },
-  "clock": { "format": "{:%a %d %b  %H:%M}", "tooltip-format": "<tt>{calendar}</tt>",
+  "clock": { "format": "{:%a %d %b  %H:%M}", "tooltip-format": "{:%A %d %B %Y}  ·  click: calendar",
+             "on-click": "~/.local/bin/larp-menu calendar",
              "calendar": { "mode": "month", "weeks-pos": "", "on-scroll": 1,
                            "format": { "months": "<span color='#f2dca0'><b>{}</b></span>", "weekdays": "<span color='#5dbba6'>{}</span>",
                                        "today": "<span color='#0b1230' background='#d7b46a'><b>{}</b></span>" } },

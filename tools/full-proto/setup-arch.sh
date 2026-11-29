@@ -24,7 +24,7 @@ want=(gcc python efibootmgr open-vm-tools gtkmm3 mesa mesa-utils vulkan-tools
       firefox thunar gvfs tumbler mousepad nwg-look xdg-desktop-portal-gtk mako
       noto-fonts-emoji ttf-nerd-fonts-symbols ghostty libnotify
       hyprpolkitagent cliphist hyprpicker hyprshot adw-gtk-theme capitaine-cursors qt6ct
-      inter-font ttf-jetbrains-mono noto-fonts glmark2 fastfetch starship
+      inter-font ttf-jetbrains-mono noto-fonts glmark2 fastfetch starship yad
       make pkgconf)                      # make, pkgconf: the title bars plugin (larp-plugins build)
 have=()
 for p in "${want[@]}"; do
