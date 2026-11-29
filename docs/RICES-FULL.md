@@ -150,8 +150,8 @@ Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 | Super+Escape | LARP menu, a start menu of icons: apps, files, web, editor, windows, change the look, settings, full screen, restart, shut down (`larp-menu`) |
 | Super+Q | close the window |
 | Super+H / Super+Shift+H | hide the window / bring a hidden window back (also: its title bar button, the bar) |
-| Super+Left / Right | the window on the left / right half of the screen (also: drop it on that edge) |
-| Super+Up / Super+Down | maximize (again: back) / back to its size, else hide (also: drop it on the top edge, double-click its title bar) |
+| Super+Left / Right | the window on the left / right half of the screen |
+| Super+Up / Super+Down | maximize (again: back) / back to its size, else hide (also: double-click its title bar) |
 | Super+G | arrange the windows of the workspace side by side / in a grid (`larp-windows arrange`) |
 | Super+Tab | next window |
 | Super+V / Super+T | this window free or tiled / free or tiled for all new windows |
