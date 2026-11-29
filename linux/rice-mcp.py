@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""LARP Lite — MCP server for Claude Desktop (and any MCP client): make rices with an AI.
+"""LARP — MCP server for Claude Desktop (and any MCP client): make rices with an AI.
 
-Claude Desktop runs it on Windows through WSL (set up by `rice connect`):
+LARP Lite: Claude Desktop runs it on Windows through WSL (set up by `rice connect`):
     wsl.exe -d <distro> -- python3 ~/.local/share/wsl-desktop/linux/rice-mcp.py
+LARP Full: through SSH into the VM (set up by tools/full-proto/connect-claude.ps1):
+    ssh.exe -F %LOCALAPPDATA%/LARP/ssh_config larp-full python3 ~/.local/share/wsl-desktop/linux/rice-mcp.py
 It speaks MCP (JSON-RPC 2.0, one message per line on stdin / stdout). Standard library only.
 
 The assistant can read, write and delete the files of the user's rices, check them, read the logs,
@@ -20,6 +22,7 @@ USER_RICES = os.path.expanduser("~/.config/wsl-desktop/rices")
 BACKUPS = os.path.expanduser("~/.cache/wsl-desktop/take-backup")
 RICE_CMD = os.path.join(HERE, "rice")
 VERSION = open(os.path.join(ROOT, "VERSION")).read().strip() if os.path.isfile(os.path.join(ROOT, "VERSION")) else "?"
+FULL = rk.here_engine() == "full"
 
 INSTRUCTIONS = """LARP (Linux Aesthetic Rice Playground) — LARP Lite: an XFCE desktop (X11) in WSL whose whole look is
 a "rice" folder.
@@ -40,6 +43,29 @@ RULES = """HOW TO WORK
   Packages: `apt` before adding one to [packages]. Images: `download` (https links to image files
   you found), each with [[credits]] (author, license, source). `undo` reverts the last change.
 - Never ask the user to run rice apply/dev/shot outside the desktop terminal; you never run them.
+"""
+
+INSTRUCTIONS_FULL = """LARP (Linux Aesthetic Rice Playground) — LARP Full: Hyprland 0.57 (Lua config, Wayland) on Arch
+Linux, in a VMware VM shown as a Windows app. Its whole look is a "rice" folder (engine = "full").
+Start every session with the `guide` tool (rules + full documentation), then `list_rices`.
+Work in small steps: change files with write_file, run check after each change and fix every x line,
+then ask the user what they see (or for a screenshot). You cannot see or drive the desktop: tell the
+user to run `rice apply <id>` once, keep `rice dev <id>` running (it shows every saved file at once:
+Hyprland, waybar, quickshell, eww, wallpaper, terminal), and `rice shot <id>` at the end — in a
+terminal of the LARP Full desktop (Super+Enter) or over SSH."""
+
+RULES_FULL = """HOW TO WORK
+- Tools act on the user's rices (~/.config/wsl-desktop/rices/<id>/ in the VM). Paths are relative to
+  the rice folder. write_file takes the COMPLETE content.
+- After a change: run `check` (it also checks the Lua syntax of assets/hypr/rice.lua). write_file
+  says when `rice apply <id>` is needed (packages, components, downloads, apply.sh).
+- LARP owns the screen, the keyboard layout and the base shortcuts (listed in the guide): the rice
+  never sets hl.monitor or kb_layout, and adds its shortcuts on other keys.
+- Problems on screen: `logs` (rice apply, Hyprland config errors, bar / widgets logs). Installed
+  themes/icons/fonts/tools: `system`. Packages: `pacman` before adding one to [packages] (official
+  Arch repositories only). Images: `download` (https links to image files you found), each with
+  [[credits]] (author, license, source). `undo` reverts the last change.
+- Never run rice apply/dev/shot yourself.
 """
 
 
@@ -78,6 +104,15 @@ def builtin(d):
 
 # ---- tools ---------------------------------------------------------------------------------
 def t_guide(a):
+    if FULL:
+        doc = re.split(r"\n## (?=Sharing your rice)", rk._doc("docs/RICES-FULL.md"))[0]
+        parts = [INSTRUCTIONS_FULL, RULES_FULL, "=== DOCUMENTATION ===", doc, rk._doc("rices/_template-full/RECIPES.md"),
+                 "Components (requires = [...]):\n" + rk._doc("linux/full/components/README.md"),
+                 "The protected base (LARP's, never edited by a rice):\n" + rk._doc("linux/full/hyprland.lua")]
+        for ex in ("linux/full/base/rice.toml", "linux/full/base/assets/hypr/rice.lua",
+                   "linux/full/base/assets/waybar/config.jsonc", "linux/full/base/assets/waybar/style.css"):
+            parts.append(f"EXAMPLE (the default look of LARP Full) — {ex}:\n" + rk._doc(ex))
+        return "\n\n".join(parts)
     doc = rk._doc("docs/RICES.md")
     doc = re.sub(r"\n### With any AI, even a free account.*?(?=\n`rice reset` brings back)", "", doc, flags=re.S)
     doc = re.split(r"\n## (?=Sharing your rice)", doc)[0]
@@ -101,6 +136,8 @@ def t_list(a):
                 m = rk.load(d)
             except Exception:
                 m = {}
+            if (rk.engine_of(m) == "full") != FULL:
+                continue
             frm = os.path.join(d, ".from")
             where = f" — edited in {open(frm).read().strip()}" if os.path.isfile(frm) else ""
             rows.append(f"{n} ({kind}): {m.get('name', n)} — {m.get('description', '')}{where}")
@@ -114,7 +151,7 @@ def t_new(a):
     args = [RICE_CMD, "new", rid]
     if a.get("like"):
         args += ["--like", a["like"]]
-    elif a.get("widgets", True):
+    elif a.get("widgets", True) and not FULL:
         args.append("--widgets")
     r = subprocess.run(["bash", *args], capture_output=True, text=True)
     return (r.stdout + r.stderr).strip(), r.returncode == 0
@@ -190,6 +227,19 @@ def t_apt(a):
         ("\nPackages matching:\n" + "\n".join(lines) if lines else "")
 
 
+def t_pacman(a):
+    q = str(a.get("query", "")).strip()
+    if not re.match(r"^[a-z0-9@_+][a-z0-9@._+-]*$", q):
+        raise ValueError("a package name or one search word (lowercase)")
+    info = subprocess.run(["pacman", "-Si", q], capture_output=True, text=True)
+    ver = re.search(r"^Version\s*:\s*(\S+)", info.stdout, re.M)
+    repo = re.search(r"^Repository\s*:\s*(\S+)", info.stdout, re.M)
+    srch = subprocess.run(["pacman", "-Ss", q], capture_output=True, text=True).stdout.splitlines()
+    names = [l.split()[0] for l in srch if l and not l.startswith(" ")][:25]
+    return (f"{q}: exists ({repo.group(1)}/{ver.group(1)})" if ver else f"{q}: no official Arch package with exactly this name") + \
+        ("\nPackages matching: " + ", ".join(names) if names else "")
+
+
 def t_download(a):
     d = rice_dir(a.get("rice"))
     if builtin(d):
@@ -240,6 +290,21 @@ TOOLS = {
 }
 
 
+if FULL:
+    TOOLS["guide"] = (t_guide, "Rules and FULL documentation of LARP Full rices (Hyprland, rice.toml, components, "
+                      "the protected base, recipes, example). Call it first.", S())
+    TOOLS["new_rice"] = (t_new, "Create a rice for the user (from the LARP Full template, or like = a copy of an "
+                         "existing rice, e.g. base).",
+                         S(id=STR("new id: lowercase letters, digits, '-'"),
+                           like=STR("optional: id of a rice to copy (e.g. base)", True)))
+    TOOLS["check"] = (t_check, "Check a rice: rice.toml, [hyprland], Lua syntax of assets/hypr/rice.lua, components, files.",
+                      S(rice=RICE()))
+    TOOLS["logs"] = (t_logs, "Recent errors: rice apply, Hyprland config errors, logs of the rice's programs.", S())
+    TOOLS.pop("apt"); TOOLS.pop("kit_update")
+    TOOLS["pacman"] = (t_pacman, "Whether an official Arch package exists, and packages matching a word.",
+                       S(query=STR("package name or a word")))
+
+
 def call(name, args):
     if name not in TOOLS:
         return {"content": [{"type": "text", "text": f"unknown tool {name}"}], "isError": True}
@@ -268,8 +333,8 @@ def main():
         if method == "initialize":
             res = {"protocolVersion": params.get("protocolVersion", "2025-06-18"),
                    "capabilities": {"tools": {}},
-                   "serverInfo": {"name": "larp", "version": VERSION},
-                   "instructions": INSTRUCTIONS}
+                   "serverInfo": {"name": "larp-full" if FULL else "larp", "version": VERSION},
+                   "instructions": INSTRUCTIONS_FULL if FULL else INSTRUCTIONS}
         elif method == "tools/list":
             res = {"tools": [{"name": n, "description": d, "inputSchema": s} for n, (_, d, s) in TOOLS.items()]}
         elif method == "tools/call":

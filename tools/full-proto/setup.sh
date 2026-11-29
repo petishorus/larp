@@ -34,9 +34,9 @@ say "Config"
 mkdir -p ~/.config/hypr ~/.config/waybar ~/.config/kitty ~/.local/bin ~/Pictures
 cp "$HERE/hyprland.conf" ~/.config/hypr/hyprland.conf
 mkdir -p ~/.config/niri && sed "s|/home/USER|$HOME|" "$HERE/niri.kdl" > ~/.config/niri/config.kdl
-cp "$HERE/waybar.jsonc" ~/.config/waybar/config.jsonc
-cp "$HERE/waybar.css" ~/.config/waybar/style.css
-cp "$HERE/kitty.conf" ~/.config/kitty/kitty.conf
+cp "$REPO/linux/full/base/assets/waybar/config.jsonc" ~/.config/waybar/config.jsonc
+cp "$REPO/linux/full/base/assets/waybar/style.css" ~/.config/waybar/style.css
+grep -v "^include" "$REPO/linux/full/kitty.conf" > ~/.config/kitty/kitty.conf
 cp "$REPO/assets/wallpapers/larp-jade-tide.jpg" ~/Pictures/larp.jpg 2>/dev/null || warn "wallpaper not found"
 cp "$HERE/report.sh" ~/.local/bin/larp-report && chmod +x ~/.local/bin/larp-report
 cat > ~/.local/bin/larp-full <<'EOF'

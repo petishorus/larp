@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""LARP Lite — ricekit: reads, checks, installs and presents rices (format v2).
+"""LARP — ricekit: reads, checks, installs and presents rices (format v2, LARP Lite and LARP Full).
 
 Used by the `rice` command and by the CI. Standard library only (Python 3.11+).
 
-  ricekit.py check   <rice dir>...          validate (exit 1 on errors)
+  ricekit.py check   <rice dir>... [--draft] validate (exit 1 on errors; --draft: no preview yet is fine)
   ricekit.py info    <rice dir>             human-readable summary
   ricekit.py env     <rice dir>             shell variables for `rice apply` (sourced by bash)
-  ricekit.py write   <rice dir> <state dir> <xfconf dir>   files built from rice.toml
+  ricekit.py write   <rice dir> <state dir> <xfconf dir>   files built from rice.toml (LARP Lite)
+  ricekit.py full-write <rice dir> <out dir>               files built from rice.toml (LARP Full:
+                                                           Hyprland Lua, kitty, apps, window colors)
   ricekit.py fetch   <rice dir> <dest dir>  remote assets ([[download]]), checked by sha256
   ricekit.py install <source> <rices dir> [--yes]          install a shared rice
   ricekit.py export  <rice dir> <folder>    copy a rice to a folder of its own (e.g. a GitHub repo clone)
@@ -44,7 +46,24 @@ ALLOWED_EXT = {".jpg", ".jpeg", ".png", ".webp", ".svg", ".gif", ".toml", ".md",
                ".css", ".conf", ".ini", ".json", ".jsonc", ".xml", ".rc", ".theme", ".rasi", ".yuck",
                ".scss", ".lua", ".desktop", ".ttf", ".otf", ""}
 KNOWN_TOP = {"schema", "id", "name", "version", "author", "description", "license", "tags", "homepage",
-             "look", "wallpaper", "window", "terminal", "packages", "download", "credits", "requires", "eww"}
+             "engine", "look", "wallpaper", "window", "terminal", "packages", "download", "credits", "requires",
+             "eww", "hyprland"}
+ENGINES = ("lite", "full")
+LITE_ONLY_LOOK = {"title_font", "workspaces", "buttons"}
+COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
+# [hyprland] (LARP Full): key -> (kind, bounds or choices)
+HYPR_KEYS = {
+    "gaps_in": ("int", (0, 100)), "gaps_out": ("int", (0, 200)), "border_size": ("int", (0, 20)),
+    "rounding": ("int", (0, 60)), "border_angle": ("int", (0, 360)),
+    "blur_size": ("int", (1, 30)), "blur_passes": ("int", (1, 6)),
+    "active_opacity": ("float", (0.3, 1)), "inactive_opacity": ("float", (0.3, 1)),
+    "blur": ("bool", None), "shadow": ("bool", None),
+    "active_border": ("colors", None), "inactive_border": ("color", None), "shadow_color": ("color", None),
+    "animations": ("choice", ("default", "fast", "none")), "layout": ("choice", ("dwindle", "master")),
+    "terminal": ("command", None), "launcher": ("command", None),
+}
+# Components of LARP Full whose configuration is a folder of the rice: at least one of these files
+FULL_CONF = {"waybar": ("config.jsonc", "config"), "quickshell": ("shell.qml",)}
 KNOWN_LOOK = {"gtk_theme", "icon_theme", "cursor_theme", "font", "mono_font", "title_font", "workspaces", "buttons"}
 KNOWN_TERM = {"font", "foreground", "background", "cursor", "palette", "opacity"}
 KNOWN_WIN = {"bar", "text", "accent"}
@@ -63,6 +82,24 @@ def load(rdir):
         data = tomllib.load(f)
     data.setdefault("id", os.path.basename(os.path.abspath(rdir)))
     return data
+
+
+def engine_of(d):
+    return d.get("engine", "lite")
+
+
+def here_engine():
+    """Engine of this system: LARP Full's setup writes ~/.config/wsl-desktop/engine."""
+    try:
+        e = open(os.path.expanduser("~/.config/wsl-desktop/engine")).read().strip()
+        return e if e in ENGINES else "lite"
+    except OSError:
+        return "lite"
+
+
+def components_dir(engine):
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(here, "full", "components") if engine == "full" else os.path.join(here, "components")
 
 
 def preview_of(rdir):
@@ -269,6 +306,53 @@ def check_eww(rdir, d, E, W):
           f"window too (double frame). Rename the class, e.g. .{w}-box")
 
 
+def check_hyprland(rdir, d, E, W):
+    """[hyprland] settings and assets/hypr/rice.lua (LARP Full)."""
+    h = d.get("hyprland", {})
+    if not isinstance(h, dict):
+        E("[hyprland]: a table of settings"); h = {}
+    for k, v in h.items():
+        if k not in HYPR_KEYS:
+            W(f"[hyprland] unknown key '{k}' (known: {', '.join(sorted(HYPR_KEYS))}; anything else: assets/hypr/rice.lua)")
+            continue
+        kind, arg = HYPR_KEYS[k]
+        if kind == "int" and not (isinstance(v, int) and not isinstance(v, bool) and arg[0] <= v <= arg[1]):
+            E(f"[hyprland] {k}: whole number from {arg[0]} to {arg[1]}")
+        elif kind == "float" and not (isinstance(v, (int, float)) and not isinstance(v, bool) and arg[0] <= v <= arg[1]):
+            E(f"[hyprland] {k}: number from {arg[0]} to {arg[1]}")
+        elif kind == "bool" and not isinstance(v, bool):
+            E(f"[hyprland] {k}: true or false")
+        elif kind == "color" and not COLOR_RE.match(str(v)):
+            E(f"[hyprland] {k}: color like \"#1e1e2e\" or \"#1e1e2ecc\" (with alpha)")
+        elif kind == "colors":
+            cols = v if isinstance(v, list) else [v]
+            if not (1 <= len(cols) <= 4 and all(isinstance(c, str) and COLOR_RE.match(c) for c in cols)):
+                E(f"[hyprland] {k}: a color or a list of 2 to 4 colors (gradient), like [\"#89b4fa\", \"#cba6f7\"]")
+        elif kind == "choice" and v not in arg:
+            E(f"[hyprland] {k}: one of {', '.join(arg)}")
+        elif kind == "command" and not (isinstance(v, str) and v.strip() and "\n" not in v):
+            E(f"[hyprland] {k}: the command to run, e.g. \"kitty\" or \"rofi -show drun\"")
+    lua = os.path.join(rdir, "assets", "hypr", "rice.lua")
+    if os.path.isfile(lua):
+        src = open(lua, encoding="utf-8", errors="replace").read()
+        luac = shutil.which("luac") or shutil.which("luac5.5") or shutil.which("luac5.4")
+        if luac:
+            r = subprocess.run([luac, "-p", lua], capture_output=True, text=True)
+            if r.returncode:
+                E("assets/hypr/rice.lua: " + r.stderr.strip().replace(lua, "rice.lua"))
+        code = _strip(src, "--")
+        if re.search(r"\bhl\.monitor\s*\(", code):
+            E("assets/hypr/rice.lua: hl.monitor is LARP's (the screen follows the LARP Full window): remove it")
+        if re.search(r"\bkb_layout\b", code):
+            W("assets/hypr/rice.lua: the keyboard layout is the user's setting, not the rice's: remove kb_layout")
+        if re.search(r"larp-(autofit|bridge|clipboard)", code):
+            E("assets/hypr/rice.lua: LARP's helpers are started by LARP: do not start or stop them")
+    for other in ("hyprland.lua", "hyprland.conf"):
+        if os.path.isfile(os.path.join(rdir, "assets", "hypr", other)):
+            W(f"assets/hypr/{other} is not loaded: LARP Full loads assets/hypr/rice.lua (its base keeps the "
+              "window size, clipboard and shortcuts working)")
+
+
 def check(rdir, quiet=False, draft=False):
     errs, warns = [], []
     E, W = errs.append, warns.append
@@ -306,10 +390,16 @@ def check(rdir, quiet=False, draft=False):
     if "tags" in d and (not isinstance(d["tags"], list) or not all(isinstance(t, str) for t in d["tags"])):
         E("tags: list of strings")
 
+    eng = engine_of(d)
+    if eng not in ENGINES:
+        E(f"engine: \"lite\" (LARP Lite, the default) or \"full\" (LARP Full), not '{eng}'")
+        eng = "lite"
     look = d.get("look", {})
     for k in look:
         if k not in KNOWN_LOOK:
             W(f"[look] unknown key '{k}'")
+        elif eng == "full" and k in LITE_ONLY_LOOK:
+            W(f"[look] {k} is used by LARP Lite only (on LARP Full: [hyprland] and the bar's config)")
     if "workspaces" in look and not (isinstance(look["workspaces"], list) and 1 <= len(look["workspaces"]) <= 9):
         E("[look] workspaces: list of 1 to 9 names")
     if "buttons" in look and not re.match(r"^[OTHMCS|]*$", str(look["buttons"])):
@@ -342,11 +432,22 @@ def check(rdir, quiet=False, draft=False):
         if "interval" in wp and not (isinstance(wp["interval"], int) and wp["interval"] >= 0):
             E("[wallpaper] interval: minutes (0 = no rotation)")
 
-    comps_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "components")
+    comps_dir = components_dir(eng)
     comps = sorted(f[:-3] for f in os.listdir(comps_dir) if f.endswith(".sh")) if os.path.isdir(comps_dir) else []
     req = d.get("requires", [])
     if not isinstance(req, list) or any(r not in comps for r in req):
-        E(f"requires: list of components among {', '.join(comps)} (see linux/components/README.md)")
+        E(f"requires: list of components among {', '.join(comps)} (see {os.path.relpath(comps_dir, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))}/README.md)")
+        req = [r for r in req if r in comps] if isinstance(req, list) else []
+    if eng == "full":
+        for c, names in FULL_CONF.items():
+            if c in req and not any(os.path.isfile(os.path.join(rdir, "assets", c, n)) for n in names):
+                E(f"requires {c}: its configuration goes in assets/{c}/ ({' or '.join(names)})")
+        notif = [c for c in ("mako", "swaync", "dunst") if c in req]
+        if len(notif) > 1:
+            W(f"requires: {' and '.join(notif)} are all notification daemons: keep one")
+        check_hyprland(rdir, d, E, W)
+    elif "hyprland" in d:
+        E("[hyprland] is for LARP Full rices: add engine = \"full\" (and use [packages] pacman)")
     ew = d.get("eww", {})
     if ew:
         if "eww" not in req:
@@ -358,9 +459,20 @@ def check(rdir, quiet=False, draft=False):
         else:
             check_eww(rdir, d, E, W)
 
-    apt = d.get("packages", {}).get("apt", [])
+    pk = d.get("packages", {})
+    for k in pk:
+        if k not in ("apt", "pacman"):
+            W(f"[packages] unknown key '{k}' (apt for LARP Lite, pacman for LARP Full)")
+    apt = pk.get("apt", [])
     if not isinstance(apt, list) or not all(isinstance(x, str) and re.match(r"^[a-z0-9][a-z0-9+.-]+$", x) for x in apt):
         E("[packages] apt: list of Ubuntu package names")
+    elif apt and eng == "full":
+        E("[packages] apt is for LARP Lite: LARP Full runs Arch Linux, use pacman = [...] (official Arch packages)")
+    pac = pk.get("pacman", [])
+    if not isinstance(pac, list) or not all(isinstance(x, str) and re.match(r"^[a-z0-9@_+][a-z0-9@._+-]*$", x) for x in pac):
+        E("[packages] pacman: list of Arch package names")
+    elif pac and eng == "lite":
+        E("[packages] pacman is for LARP Full rices (engine = \"full\"); LARP Lite uses apt = [...]")
 
     for i, dl in enumerate(d.get("download", []), 1):
         tag = f"[[download]] #{i}"
@@ -464,11 +576,13 @@ def env(rdir):
         "R_WALLPAPER": wp.get("path", ""), "R_WP_INTERVAL": str(wp.get("interval", 0)),
         "R_HAS_DOWNLOADS": "1" if d.get("download") else "",
         "R_EWW_OPEN": " ".join(d.get("eww", {}).get("open", [])),
+        "R_ENGINE": engine_of(d),
     }
     for k, v in out.items():
         print(f"{k}={shlex.quote(str(v))}")
     print("R_APT=(" + " ".join(shlex.quote(x) for x in d.get("packages", {}).get("apt", [])) + ")")
     print("R_REQUIRES=(" + " ".join(shlex.quote(x) for x in d.get("requires", [])) + ")")
+    print("R_PACMAN=(" + " ".join(shlex.quote(x) for x in d.get("packages", {}).get("pacman", [])) + ")")
 
 
 def write(rdir, state, xfdir):
@@ -503,6 +617,118 @@ def write(rdir, state, xfdir):
             for name, typ, val in props:
                 f.write(f'  <property name="{name}" type="{typ}" value="{esc(val)}"/>\n')
             f.write("</channel>\n")
+
+
+def _lua(v, ind=0):
+    """Python value -> Lua literal (tables for dicts and lists)."""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    if isinstance(v, str):
+        if v.startswith("0x") and re.match(r"^0x[0-9a-fA-F]{8}$", v):
+            return v
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
+    pad = "    " * (ind + 1)
+    if isinstance(v, list):
+        return "{ " + ", ".join(_lua(x, ind + 1) for x in v) + " }"
+    items = ",\n".join(f"{pad}{k} = {_lua(x, ind + 1)}" for k, x in v.items())
+    return "{\n" + items + "\n" + "    " * ind + "}"
+
+
+def _rgba(c):
+    c = c.lstrip("#").lower()
+    return f"rgba({c if len(c) == 8 else c + 'ff'})"
+
+
+def _argb(c):
+    c = c.lstrip("#").lower()
+    return "0x" + (c[6:8] if len(c) == 8 else "ff") + c[:6]
+
+
+def hypr_lua(rdir, d):
+    """The rice's part of the Hyprland config (LARP Full): [hyprland] settings, then assets/hypr/rice.lua."""
+    h = d.get("hyprland", {})
+    general, deco, cols = {}, {}, {}
+    for k in ("gaps_in", "gaps_out", "border_size", "layout"):
+        if k in h:
+            general[k] = h[k]
+    if "active_border" in h:
+        ab = h["active_border"] if isinstance(h["active_border"], list) else [h["active_border"]]
+        cols["active_border"] = _rgba(ab[0]) if len(ab) == 1 else {"colors": [_rgba(c) for c in ab],
+                                                                    "angle": h.get("border_angle", 45)}
+    if "inactive_border" in h:
+        cols["inactive_border"] = _rgba(h["inactive_border"])
+    if cols:
+        general["col"] = cols
+    for k in ("rounding", "active_opacity", "inactive_opacity"):
+        if k in h:
+            deco[k] = h[k]
+    if any(k in h for k in ("blur", "blur_size", "blur_passes")):
+        deco["blur"] = {"enabled": h.get("blur", True)}
+        for k in ("size", "passes"):
+            if "blur_" + k in h:
+                deco["blur"][k] = h["blur_" + k]
+    if "shadow" in h or "shadow_color" in h:
+        deco["shadow"] = {"enabled": h.get("shadow", True)}
+        if "shadow_color" in h:
+            deco["shadow"]["color"] = _argb(h["shadow_color"])
+    conf = {}
+    if general:
+        conf["general"] = general
+    if deco:
+        conf["decoration"] = deco
+    anim = h.get("animations")
+    if anim:
+        conf["animations"] = {"enabled": anim != "none"}
+    out = [f"-- Generated by `rice apply` from the [hyprland] settings of the rice '{d['id']}'.",
+           "-- Do not edit: change the rice (rice.toml, assets/hypr/rice.lua) instead."]
+    if conf:
+        out.append("hl.config(" + _lua(conf) + ")")
+    if anim == "fast":
+        out.append('hl.animation({ leaf = "global", enabled = true, speed = 3, bezier = "default" })')
+    lua = os.path.join(os.path.abspath(rdir), "assets", "hypr", "rice.lua")
+    if os.path.isfile(lua):
+        # Loaded from the rice folder itself: Hyprland reloads it on every save (rice dev).
+        out += ["", f"local ok, err = pcall(require, {_lua(lua)})",
+                'if not ok then print("LARP: assets/hypr/rice.lua: " .. tostring(err)) end']
+    return "\n".join(out) + "\n"
+
+
+def kitty_conf(d):
+    t = d.get("terminal", {})
+    out = [f"# Generated by `rice apply` from [terminal] of the rice '{d['id']}'. Do not edit."]
+    if "font" in t:
+        parts = str(t["font"]).rsplit(" ", 1)
+        if len(parts) == 2 and re.match(r"^\d+(\.\d+)?$", parts[1]):
+            out += [f"font_family {parts[0]}", f"font_size {parts[1]}"]
+        else:
+            out.append(f"font_family {t['font']}")
+    for k, kk in (("foreground", "foreground"), ("background", "background"), ("cursor", "cursor")):
+        if k in t:
+            out.append(f"{kk} {t[k]}")
+    for i, c in enumerate(t.get("palette", [])):
+        out.append(f"color{i} {c}")
+    if "opacity" in t:
+        out += [f"background_opacity {t['opacity']}"]
+    return "\n".join(out) + "\n"
+
+
+def full_write(rdir, outdir):
+    """LARP Full: the files the protected base loads (printed, one per line)."""
+    d = load(rdir)
+    os.makedirs(outdir, exist_ok=True)
+    files = {"rice.lua": hypr_lua(rdir, d), "kitty.conf": kitty_conf(d)}
+    h = d.get("hyprland", {})
+    files["apps.conf"] = "".join(f"{k.upper()}={shlex.quote(h[k])}\n" for k in ("terminal", "launcher") if k in h)
+    w = d.get("window", {})
+    files["frame.conf"] = " ".join(w[k] for k in ("bar", "text", "accent") if k in w) + "\n" \
+        if all(k in w for k in ("bar", "text", "accent")) else ""
+    for name, content in files.items():
+        path = os.path.join(outdir, name)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(content)
+        print(path)
 
 
 def sha256(path):
@@ -593,10 +819,11 @@ def info(rdir, out=sys.stdout):
     if d.get("tags"):
         p(f"  tags: {', '.join(d['tags'])}")
     p(f"  license: {d.get('license', '?')}" + (f"  ·  {d['homepage']}" if d.get("homepage") else ""))
+    p(f"  for: {'LARP Full (Hyprland, Arch)' if engine_of(d) == 'full' else 'LARP Lite (XFCE, WSL)'}")
     if d.get("eww", {}).get("open"):
         p(f"  eww windows: {', '.join(d['eww']['open'])}")
-    apt = d.get("packages", {}).get("apt", [])
-    p(f"  installs packages: {' '.join(apt) if apt else 'none'}")
+    pkgs = d.get("packages", {}).get("pacman" if engine_of(d) == "full" else "apt", [])
+    p(f"  installs packages: {' '.join(pkgs) if pkgs else 'none'}")
     if d.get("requires"):
         p(f"  components: {' '.join(d['requires'])}" + (" (eww is built from source the first time, ~5 min)" if "eww" in d["requires"] else ""))
     for dl in d.get("download", []):
@@ -680,6 +907,9 @@ def install(src, rices_dir, yes=False):
             found = [found[int(n) - 1]]
         rdir = found[0]
         rid = load(rdir)["id"]
+        eng, here = engine_of(load(rdir)), here_engine()
+        if eng != here:
+            die(f"'{rid}' is a rice for LARP {eng.capitalize()}; this is LARP {here.capitalize()}: not installed.")
         print()
         if not check(rdir):
             die("\nThis rice does not pass the checks: not installed.")
@@ -767,8 +997,34 @@ def export(rdir, dst):
         print("  others then run: rice install <your-github-name>/<repo>   (see docs/RICES.md)")
 
 
+def shot_full(rdir):
+    """LARP Full: screenshot of the Hyprland desktop (grim) as a light preview.jpg (1600 px wide)."""
+    if not shutil.which("grim"):
+        die("grim is missing: sudo pacman -S grim")
+    width = 0
+    try:
+        mons = json.loads(subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True).stdout)
+        width = max(m.get("width", 0) for m in mons)
+    except Exception:
+        pass
+    scale = min(1.0, 1600 / width) if width else 1.0
+    import time
+    print("Screenshot in 3 seconds: arrange the desktop the way the rice should be shown…")
+    time.sleep(3)
+    out = os.path.join(rdir, "preview.jpg")
+    r = subprocess.run(["grim", "-t", "jpeg", "-q", "85", "-s", f"{scale:.4f}", out], capture_output=True, text=True)
+    if r.returncode or not os.path.isfile(out):
+        die("Screenshot failed: " + r.stderr.strip())
+    for p in ("preview.png", "preview.webp"):
+        if os.path.isfile(os.path.join(rdir, p)):
+            os.remove(os.path.join(rdir, p))
+    print(f"Preview saved: {out} ({os.path.getsize(out) // 1024} KB)")
+
+
 def shot(rdir):
     """Screenshot of the desktop (run inside it) saved as a light preview.jpg (1600 px wide)."""
+    if here_engine() == "full":
+        return shot_full(rdir)
     disp = os.environ.get("DISPLAY")
     in_desktop = (os.environ.get("XRDP_SESSION") or os.environ.get("WSLD_TRANSPORT")) and disp \
         and disp != os.environ.get("WSLD_HOST_DISPLAY")
@@ -817,6 +1073,8 @@ def gallery(repo, check_only=False):
         d = load(rdir); pv = preview_of(rdir)
         img = f'<img src="rices/{n}/{pv}" width="360" alt="{d.get("name", n)}">' if pv else ""
         cmd = "default look" if n == "base" else f"<code>rice apply {n}</code>"
+        if engine_of(d) == "full":
+            cmd += " · <b>LARP Full</b>"
         rows.append(f"| {img} | **{d.get('name', n)}**<br>{d.get('description', '')}<br>"
                     f"<sub>by {d.get('author', '?')} · {d.get('license', '?')}</sub><br>{cmd} |")
     block = ("<!-- gallery:start (generated by: python3 linux/ricekit.py gallery) -->\n"
@@ -888,6 +1146,23 @@ HOW TO ANSWER — I apply your answer with a command, so follow this format exac
 """
 
 
+ASK_RULES_FULL = ASK_RULES.replace(
+    """You are helping me make a rice (a complete look) for LARP Lite: an XFCE desktop (X11) in WSL
+(Ubuntu), with eww 0.6 widgets, picom, GTK themes, and optional rofi, dunst, conky, polybar, i3, bspwm.""",
+    """You are helping me make a rice (a complete look) for LARP Full: Hyprland 0.57 (Lua config, Wayland)
+on Arch Linux in a VMware VM shown as a Windows app, with waybar, quickshell, eww (Wayland), rofi,
+fuzzel, mako, swaync… The rice has engine = "full"; LARP keeps a protected base (screen size,
+clipboard, keyboard, base shortcuts) and loads the rice's [hyprland] settings and assets/hypr/rice.lua.""").replace(
+    "scripts (sh/py), gtk.css, picom.conf, rofi .rasi, dunst/conky/polybar configs, README.md…",
+    "assets/hypr/rice.lua, waybar config.jsonc / style.css, quickshell .qml, rofi .rasi, mako / swaync / "
+    "dunst configs, scripts (sh/py), README.md…").replace(
+    "- Never write files of assets/eww/kit/ (shared kit, updated by `rice kit`).\n", "").replace(
+    "    apt-cache policy <package>      whether a package exists",
+    "    pacman -Si <package>            whether an Arch package exists (official repositories only)").replace(
+    "    rice log    /    eww logs       what went wrong",
+    "    rice log  /  hyprctl configerrors  /  cat ~/.cache/wsl-desktop/full/waybar.log   what went wrong")
+
+
 def _sysfacts():
     """What is installed on this system (an assistant in a chat cannot look)."""
     def ls(*dirs, want=None):
@@ -916,7 +1191,10 @@ def _sysfacts():
         fams = sorted({f.split(",")[0].strip() for f in r.stdout.splitlines() if f.strip()})
         facts.append("Fonts: " + ", ".join(fams[:250]))
     comps = []
-    for c in ("eww", "picom", "rofi", "dunst", "conky", "polybar", "i3", "bspwm", "feh", "i3lock", "fastfetch", "wmctrl"):
+    tools = ("Hyprland", "waybar", "qs", "eww", "rofi", "fuzzel", "wofi", "mako", "swaync", "dunst", "kitty", "foot",
+             "swaybg", "grim", "hyprlock", "fastfetch") if here_engine() == "full" else \
+        ("eww", "picom", "rofi", "dunst", "conky", "polybar", "i3", "bspwm", "feh", "i3lock", "fastfetch", "wmctrl")
+    for c in tools:
         if shutil.which(c) or os.path.exists(os.path.expanduser(f"~/.local/bin/{c}")):
             comps.append(c)
     facts.append("Installed tools: " + ", ".join(comps))
@@ -925,6 +1203,18 @@ def _sysfacts():
 
 def _logs():
     out = []
+    if here_engine() == "full" and shutil.which("hyprctl"):
+        r = subprocess.run(["hyprctl", "configerrors"], capture_output=True, text=True)
+        errs = r.stdout.strip()
+        out.append("Hyprland config errors:\n" + (errs if errs and "no errors" not in errs.lower() else "(none)"))
+        run = os.path.expanduser("~/.cache/wsl-desktop/full")
+        if os.path.isdir(run):
+            for f in sorted(os.listdir(run)):
+                if f.endswith(".log"):
+                    lines = open(os.path.join(run, f), encoding="utf-8", errors="replace").read().splitlines()
+                    bad = [l for l in lines if re.search(r"error|warn|fail|cannot|not found", l, re.I)]
+                    if bad:
+                        out.append(f"{f[:-4]} (rice program) log, problems:\n" + "\n".join(bad[-15:]))
     lg = os.path.expanduser("~/.cache/wsl-desktop/rice.log")
     if os.path.isfile(lg):
         lines = open(lg, encoding="utf-8", errors="replace").read().splitlines()
@@ -959,7 +1249,20 @@ def bundle(rdir, mode="full", extra=()):
                 out.append(f"({rel}: no such file in the rice)")
         print("Here are the files you asked for (current content):\n\n" + "\n\n".join(out)); return
     out = []
-    if mode == "full":
+    if mode == "full" and engine_of(d) == "full":
+        out.append(ASK_RULES_FULL.replace("<id>", rid))
+        out.append("=== DOCUMENTATION (read it once; reference for everything below) ===")
+        out.append(re.split(r"\n## (?=Sharing your rice)", _doc("docs/RICES-FULL.md"))[0])
+        out.append(_doc("rices/_template-full/RECIPES.md"))
+        out.append("Components (requires = [...]):\n" + _doc("linux/full/components/README.md"))
+        for ex in ("linux/full/base/rice.toml", "linux/full/base/assets/hypr/rice.lua"):
+            out.append(f"EXAMPLE — the default look of LARP Full, {ex}:\n" + _doc(ex))
+        out.append("apply.sh helpers (from linux/full/lib.sh): autostart <name> <command> (a program started "
+                   "with the desktop), set_wallpaper <image|folder> [minutes], shell_rc <<'EOF' … EOF (prompt), "
+                   "link_config <component> \"$HERE\", managed <path>, pacman_install <pkg…>, say, warn; "
+                   "variables $HERE (rice folder), $CFG (~/.config), $BIN (~/.local/bin), $RICE_DATA, $FULL.")
+        out.append("=== FACTS ABOUT MY SYSTEM ===\n" + _sysfacts())
+    elif mode == "full":
         out.append(ASK_RULES.replace("<id>", rid))
         out.append("=== DOCUMENTATION (read it once; reference for everything below) ===")
         rices_md = _doc("docs/RICES.md")
@@ -1024,6 +1327,12 @@ def _apt_missing(names):
     if "coreutils" not in known:      # no package lists (apt update never ran): cannot tell
         return []
     return [n for n in names if n not in known]
+
+
+def _pacman_missing(names):
+    if not names or not shutil.which("pacman"):
+        return []
+    return [n for n in names if subprocess.run(["pacman", "-Si", n], capture_output=True).returncode != 0]
 
 
 def strict_ok(rel, lines):
@@ -1134,6 +1443,10 @@ def take(rdir, text, backup_dir, as_path=None):
         if miss:
             print("   x [packages] apt: no such Ubuntu package here: " + ", ".join(miss)
                   + " — tell the assistant (apt-cache search <word> finds the right name)")
+        miss = _pacman_missing(d.get("packages", {}).get("pacman", []))
+        if miss:
+            print("   x [packages] pacman: not in Arch's official repositories: " + ", ".join(miss)
+                  + " — tell the assistant (pacman -Ss <word> finds the right name)")
     except Exception:
         pass
     reapply = "apply.sh" in done
@@ -1141,7 +1454,8 @@ def take(rdir, text, backup_dir, as_path=None):
         try:
             old = tomllib.load(open(os.path.join(bdir, "rice.toml"), "rb")) if os.path.isfile(os.path.join(bdir, "rice.toml")) else {}
             new = load(rdir)
-            reapply |= any(old.get(k) != new.get(k) for k in ("packages", "download", "requires", "look"))
+            reapply |= any(old.get(k) != new.get(k) for k in ("packages", "download", "requires", "look")
+                           if not (k == "look" and engine_of(new) == "full"))
         except Exception:
             reapply = True
     if reapply:
@@ -1238,8 +1552,11 @@ def main(a):
         die(__doc__, 0)
     cmd = a[0]
     if cmd == "check":
-        ok = all([check(r) for r in a[1:]])
+        draft = "--draft" in a
+        ok = all([check(r, draft=draft) for r in a[1:] if r != "--draft"])
         sys.exit(0 if ok else 1)
+    if cmd == "full-write":
+        return full_write(a[1], a[2])
     if cmd == "info":
         return info(a[1])
     if cmd == "env":

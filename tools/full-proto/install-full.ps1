@@ -115,6 +115,19 @@ Write-Host ""
 Write-Host "VM: $vmDir"
 Write-Host "    $MemoryGB GB memory, $Cpus CPUs, $DiskGB GB disk (grows as needed), user $User, keyboard $keymap, time zone $tz"
 
+# SSH key for Claude Desktop (rice connect, decision 0013): made here, put in the VM by the install.
+$sshDir = Join-Path $env:USERPROFILE ".ssh"
+New-Item -ItemType Directory -Force -Path $sshDir | Out-Null
+$sshKey = Join-Path $sshDir "larp_full"
+$keygen = Join-Path $env:WINDIR "System32\OpenSSH\ssh-keygen.exe"
+$sshPub = ""
+if ((Test-Path $keygen) -and -not (Test-Path $sshKey)) { & $keygen -q -t ed25519 -N '""' -C "larp-full" -f $sshKey | Out-Null }
+if (Test-Path "$sshKey.pub") { $sshPub = (Get-Content -Raw "$sshKey.pub").Trim() }
+if ($sshPub -notmatch '^ssh-ed25519 [A-Za-z0-9+/=]+ larp-full$') { $sshPub = "" }
+# Rices edited on Windows (rice dev --from): shared with the VM as /mnt/hgfs/rices
+$ricesDir = Join-Path $env:USERPROFILE "LARP\rices"
+New-Item -ItemType Directory -Force -Path $ricesDir | Out-Null
+
 # --- Arch ISO -----------------------------------------------------------------------------------
 Say "Arch Linux ISO"
 $mirror = "https://geo.mirror.pkgbuild.com/iso/latest"
@@ -158,6 +171,7 @@ write_files:
       LARP_PASS_B64=$passB64
       LARP_KEYMAP=$keymap
       LARP_TZ=$tz
+      LARP_SSH_KEY='$sshPub'
 runcmd:
   - [bash, -c, "mkdir -p /run/larp-src; vmhgfs-fuse .host:/ /run/larp-src -o allow_other || vmware-rpctool 'info-set guestinfo.larp.install error: shared folder larp not available'; bash /run/larp-src/larp/tools/full-proto/install-arch.sh > /root/larp-install.log 2>&1"]
 "@
@@ -243,7 +257,7 @@ sound.present = "FALSE"
 floppy0.present = "FALSE"
 usb.present = "FALSE"
 isolation.tools.hgfs.disable = "FALSE"
-sharedFolder.maxNum = "1"
+sharedFolder.maxNum = "2"
 sharedFolder0.present = "TRUE"
 sharedFolder0.enabled = "TRUE"
 sharedFolder0.readAccess = "TRUE"
@@ -251,6 +265,13 @@ sharedFolder0.writeAccess = "TRUE"
 sharedFolder0.hostPath = "$repo"
 sharedFolder0.guestName = "larp"
 sharedFolder0.expiration = "never"
+sharedFolder1.present = "TRUE"
+sharedFolder1.enabled = "TRUE"
+sharedFolder1.readAccess = "TRUE"
+sharedFolder1.writeAccess = "TRUE"
+sharedFolder1.hostPath = "$ricesDir"
+sharedFolder1.guestName = "rices"
+sharedFolder1.expiration = "never"
 tools.syncTime = "TRUE"
 tools.upgrade.policy = "manual"
 powerType.powerOff = "soft"
@@ -314,6 +335,11 @@ if (Running $vmx) { Vmrun @("stop", $vmx, "hard") | Out-Null }
 if (-not $NoBuild) {
     Say "LARP Full app"
     & (Join-Path $here "window\build-window.ps1") -Vmx $vmx
+}
+if ($sshPub) {
+    Say "Claude Desktop (rice connect)"
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here "connect-claude.ps1") -User $User -SkipKeyCopy
+    if ($LASTEXITCODE -ne 0) { Write-Host "Later: tools\full-proto\connect-claude.ps1 -SkipKeyCopy" -ForegroundColor Yellow }
 }
 Say "Done"
 if ($NoBuild) { Write-Host "VM ready: $vmx (LARP Full.exe not built: -NoBuild)." }

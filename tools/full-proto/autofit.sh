@@ -11,7 +11,7 @@
 #
 # Scale: LARP_SCALE (default 2, like Windows at 200 %). Hyprland needs a whole logical size, so the
 # mode is rounded down to a multiple of the scale's numerator (2 -> even sizes, 1.5 -> multiples
-# of 3): at most a few pixels of border. Started by hyprland.lua; sets guestinfo.larp.ready once
+# of 3): at most a few pixels of border. Started by the protected Hyprland base (linux/full/hyprland.lua); sets guestinfo.larp.ready once
 # the desktop has its size (the LARP Full window lifts its start screen then) and
 # guestinfo.larp.applied after each change (it lifts its resize snapshot then).
 # A Hyprland restart starts new copies: stop the ones left from the previous session.
@@ -29,8 +29,12 @@ apply() {
     [ "$m" != "$last" ] || return 0
     w=$(( ${m%x*} / step * step )); h=$(( ${m#*x} / step * step ))
     [ "$w" -ge 320 ] && [ "$h" -ge 200 ] || return 0
-    hyprctl eval "hl.monitor({output=\"Virtual-1\",mode=\"${w}x${h}@60\",position=\"0x0\",scale=$scale})" >/dev/null || return 0
+    rule="hl.monitor({output=\"Virtual-1\",mode=\"${w}x${h}@60\",position=\"0x0\",scale=$scale})"
+    hyprctl eval "$rule" >/dev/null || return 0
     last=$m
+    # The protected base loads it again on every config reload (rice apply / rice dev): the screen
+    # keeps its size and scale instead of going back to the default mode.
+    mkdir -p ~/.cache/wsl-desktop/full && printf '%s\n' "$rule" > ~/.cache/wsl-desktop/full/monitor.lua
     # Tell the LARP Full window which size is now on screen (it lifts its resize snapshot then).
     vmware-rpctool "info-set guestinfo.larp.applied $m" >/dev/null 2>&1
 }

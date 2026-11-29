@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+# shellcheck shell=bash
+# =============================================================================
+#  LARP Full — linux/full/lib.sh
+#  Helpers of `rice apply` in the LARP Full VM (Arch + Hyprland), and the ones a rice's apply.sh may
+#  use. The protected base (~/.config/hypr/hyprland.lua, from linux/full/hyprland.lua) loads what is
+#  written here: ~/.config/wsl-desktop/full/{rice.lua,settings.lua}; the rice's programs (bar,
+#  wallpaper, notifications…) are started by larp-session from session.list. See decision 0013.
+# =============================================================================
+
+WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
+KIT="$WSLD_ROOT/linux/ricekit.py"
+CFG="$HOME/.config"
+BIN="$HOME/.local/bin"
+STATE="$CFG/wsl-desktop"
+FULL="$STATE/full"
+MANIFEST="$STATE/managed.list"
+CACHE="$HOME/.cache/wsl-desktop"
+mkdir -p "$BIN" "$STATE" "$FULL" "$CACHE" "$CFG/gtk-3.0" "$CFG/gtk-4.0"
+touch "$MANIFEST"
+
+say()  { printf '\n\033[1;32m[+] %s\033[0m\n' "$*"; }
+warn() { printf '\033[1;33m[!] %s\033[0m\n' "$*"; }
+die()  { printf '\033[1;31m[x] %s\033[0m\n' "$*" >&2; exit 1; }
+
+# The Hyprland session of this user, also from an SSH terminal (one desktop in the VM).
+hypr_env() {
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  local sig s
+  sig=$(ls -t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null | head -n 1)
+  [ -n "$sig" ] || return 1
+  export HYPRLAND_INSTANCE_SIGNATURE="$sig"
+  if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    for s in "$XDG_RUNTIME_DIR"/wayland-*; do
+      case "$s" in *.lock) ;; *) [ -S "$s" ] && { export WAYLAND_DISPLAY="${s##*/}"; break; } ;; esac
+    done
+  fi
+  hyprctl version >/dev/null 2>&1
+}
+in_desktop() { hypr_env; }
+
+pacman_install() { sudo pacman -S --needed --noconfirm "$@"; }
+
+# Files a rice creates outside the rice folder: removed when another rice is applied.
+managed() { for p in "$@"; do grep -qxF "$p" "$MANIFEST" || echo "$p" >> "$MANIFEST"; done; }
+clean_managed() {
+  while IFS= read -r p; do [ -n "$p" ] && rm -rf -- "$p"; done < "$MANIFEST"
+  : > "$MANIFEST"
+}
+
+# --- What a rice (or its apply.sh) can use ---------------------------------------------------
+# autostart <name> <command>: a program of the rice, started with the desktop and restarted when
+# the rice changes (bar, widgets, notifications…).
+autostart() { printf '%s\t%s\n' "$1" "$2" >> "$FULL/session.list"; }
+
+# set_wallpaper <image|folder> [minutes]: wallpaper (a folder rotates every <minutes>, 0 = never).
+set_wallpaper() { printf 'WP=%q\nCYCLE=%q\n' "$1" "${2:-0}" > "$FULL/wallpaper.conf"; }
+
+# shell_rc <<'EOF' … EOF: prompt and aliases of the terminal (sourced by ~/.bashrc).
+shell_rc() { cat > "$STATE/shell.sh"; managed "$STATE/shell.sh"; }
+
+# link_config <component> <rice dir> [name in ~/.config]: the component reads its configuration
+# straight from the rice folder (live edits with rice dev).
+link_config() {
+  local src="$2/assets/$1" dst="$CFG/${3:-$1}"
+  [ -d "$src" ] || return 0
+  if [ -e "$dst" ] && [ ! -L "$dst" ]; then
+    rm -rf "$dst.larp-old"; mv "$dst" "$dst.larp-old"
+    warn "$dst was yours: kept as $dst.larp-old"
+  fi
+  ln -sfn "$(cd "$src" && pwd)" "$dst"; managed "$dst"
+}
+
+# gtk_settings <gtk theme> <icons> <cursor> <font> <mono font>: look of GTK apps (empty = keep).
+gtk_settings() {
+  local gtk="$1" icons="$2" cursor="$3" font="$4" mono="$5" f
+  if command -v gsettings >/dev/null; then
+    [ -n "$gtk" ] && gsettings set org.gnome.desktop.interface gtk-theme "$gtk" 2>/dev/null
+    [ -n "$icons" ] && gsettings set org.gnome.desktop.interface icon-theme "$icons" 2>/dev/null
+    [ -n "$cursor" ] && gsettings set org.gnome.desktop.interface cursor-theme "$cursor" 2>/dev/null
+    [ -n "$font" ] && gsettings set org.gnome.desktop.interface font-name "$font" 2>/dev/null
+    [ -n "$mono" ] && gsettings set org.gnome.desktop.interface monospace-font-name "$mono" 2>/dev/null
+  fi
+  for f in "$CFG/gtk-3.0/settings.ini" "$CFG/gtk-4.0/settings.ini"; do
+    {
+      echo "[Settings]"
+      [ -n "$gtk" ] && echo "gtk-theme-name=$gtk"
+      [ -n "$icons" ] && echo "gtk-icon-theme-name=$icons"
+      [ -n "$cursor" ] && echo "gtk-cursor-theme-name=$cursor"
+      [ -n "$font" ] && echo "gtk-font-name=$font"
+      echo "gtk-application-prefer-dark-theme=1"
+    } > "$f"
+  done
+  if [ -n "$cursor" ]; then
+    printf '%s\n' "$cursor" > "$FULL/cursor"
+    hyprctl setcursor "$cursor" 24 >/dev/null 2>&1 || true
+  fi
+}
+
+# --- rice apply ------------------------------------------------------------------------------
+rice_begin() {
+  [ "$(id -u)" -ne 0 ] || die "Run it as your normal user (not root)."
+  say "Applying rice '$1'"
+  clean_managed
+  : > "$FULL/session.list"
+  rm -f "$FULL/wallpaper.conf" "$FULL/cursor" "$STATE/shell.sh"
+  echo "$1" > "$STATE/current"
+}
+
+rice_end() {
+  if hypr_env; then
+    say "Reloading the desktop"
+    hyprctl reload >/dev/null 2>&1 || true
+    bash "$WSLD_ROOT/linux/full/session.sh" restart
+    pkill -USR1 -x kitty 2>/dev/null || true          # kitty rereads its config
+    if [ -s "$FULL/frame.conf" ] && [ -x "$BIN/larp-bridge" ]; then
+      # shellcheck disable=SC2046
+      "$BIN/larp-bridge" notify frame $(cat "$FULL/frame.conf") >/dev/null 2>&1 || true
+    fi
+    say "Rice '$(cat "$STATE/current")' applied."
+  else
+    say "Rice '$(cat "$STATE/current")' saved: it shows when the desktop starts."
+  fi
+}
+
+apply_full() {
+  local d="$1" R_ID R_NAME R_GTK R_ICONS R_CURSOR R_FONT R_MONO R_TITLE_FONT R_WORKSPACES R_BUTTONS \
+        R_WALLPAPER R_WP_INTERVAL R_HAS_DOWNLOADS R_EWW_OPEN R_ENGINE R_APT R_REQUIRES R_PACMAN c
+  eval "$(python3 "$KIT" env "$d")" || die "rice.toml could not be read (run: rice check $d)"
+  [ "$R_ENGINE" = full ] || die "'$R_ID' is a LARP Lite rice: it needs XFCE (engine = \"full\" for LARP Full)."
+  rice_begin "$R_ID"
+  local RD="$STATE/rice-data/$R_ID"          # assets and downloads, removed on the next rice
+  rm -rf "$RD"; mkdir -p "$RD"; managed "$RD"
+  [ -d "$d/assets" ] && cp -r "$d/assets" "$RD/"
+  if [ ${#R_PACMAN[@]} -gt 0 ]; then
+    say "Packages: ${R_PACMAN[*]}"
+    pacman_install "${R_PACMAN[@]}" || warn "Some packages failed (see above)."
+  fi
+  for c in "${R_REQUIRES[@]}"; do
+    say "Component: $c"
+    # shellcheck disable=SC1090
+    if . "$WSLD_ROOT/linux/full/components/$c.sh" && component_install; then
+      component_setup "$d"
+    else
+      warn "Component $c could not be installed."
+    fi
+  done
+  if [ -n "$R_HAS_DOWNLOADS" ]; then say "Downloads"; python3 "$KIT" fetch "$d" "$RD" || die "Download failed."; fi
+  if [ -n "$R_GTK$R_ICONS$R_CURSOR$R_FONT$R_MONO" ]; then
+    say "Theme"; gtk_settings "$R_GTK" "$R_ICONS" "$R_CURSOR" "$R_FONT" "$R_MONO"
+  fi
+  if [ -n "$R_WALLPAPER" ]; then
+    local wp="$d/$R_WALLPAPER"; [ -e "$wp" ] || wp="$RD/$R_WALLPAPER"
+    set_wallpaper "$wp" "$R_WP_INTERVAL"
+  fi
+  python3 "$KIT" full-write "$d" "$FULL" >/dev/null || die "rice.toml could not be turned into settings (rice check $R_ID)"
+  if [ -n "$R_EWW_OPEN" ]; then
+    autostart eww "$BIN/eww daemon --no-daemonize & sleep 1; $BIN/eww open-many $R_EWW_OPEN; wait"
+  fi
+  if [ -f "$d/apply.sh" ]; then
+    say "Rice script"
+    # shellcheck disable=SC1091
+    HERE="$d" RICE_DATA="$RD" . "$d/apply.sh"
+  fi
+  rice_end
+}
