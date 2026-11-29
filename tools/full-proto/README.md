@@ -20,7 +20,10 @@ is Hyprland in a VMware virtual machine fluid enough to build LARP Full on it?
 
 **Arch Linux guest (chosen for LARP Full, see decision 0009):** install with `archinstall`
 (profile *Minimal*, plus `openssh git open-vm-tools`), then run `tools/full-proto/setup-arch.sh`
-instead of `setup.sh` — Hyprland and niri come straight from Arch's repositories.
+instead of `setup.sh` — Hyprland and niri come straight from Arch's repositories. After a reboot
+the VM console opens straight into Hyprland (`larp-full`); with VMware's *Autofit guest* on, the
+desktop follows the window (`autofit.sh`). `vmware-windows.ps1` (Windows, read-only) lists
+VMware's window tree, to study hosting the VM display in a LARP Full window of our own.
 
 **Ubuntu Server guest (first prototype):**
 

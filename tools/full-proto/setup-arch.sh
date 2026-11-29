@@ -73,6 +73,22 @@ EOF
 chmod +x ~/.local/bin/larp-full ~/.local/bin/larp-niri
 grep -q '.local/bin' ~/.bash_profile 2>/dev/null || echo '[ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH"' >> ~/.bash_profile
 
+# Straight into Hyprland: the VM console (tty1) logs this user in and starts larp-full; leaving
+# Hyprland (Super+M) gives the shell back. SSH logins are unaffected. Opt out: LARP_NO_AUTOSTART=1
+# in the environment, or remove the drop-in below.
+if [ "${LARP_NO_AUTOSTART:-0}" != 1 ]; then
+    sudo mkdir -p /etc/systemd/system/getty@tty1.service.d
+    printf '[Service]\nExecStart=\nExecStart=-/sbin/agetty -o "-p -f -- \\\\u" --noclear --autologin %s %%I $TERM\n' "$USER" \
+        | sudo tee /etc/systemd/system/getty@tty1.service.d/autologin.conf >/dev/null
+    sudo systemctl daemon-reload
+    grep -q 'larp-full autostart' ~/.bash_profile 2>/dev/null || cat >> ~/.bash_profile <<'EOF'
+# larp-full autostart (LARP Full prototype)
+if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = /dev/tty1 ] && [ ! -e "$HOME/.larp-no-autostart" ]; then
+    "$HOME/.local/bin/larp-full"
+fi
+EOF
+fi
+
 say "Graphics"
 echo "vmwgfx: $(modinfo -F version vmwgfx 2>/dev/null || echo '?')"
 ls /dev/dri/ 2>/dev/null || warn "no /dev/dri: enable 3D acceleration in the VM settings"
@@ -80,5 +96,5 @@ command -v Hyprland >/dev/null && Hyprland --version | head -1
 command -v niri >/dev/null && niri --version
 
 say "Done"
-echo "Log out and back in (new groups), then on the VM console:  larp-full   (or larp-niri)"
-echo "Keep VMware's View > Autosize > Autofit Guest OFF."
+echo "Reboot the VM (sudo reboot): it opens straight into Hyprland. Niri: larp-niri from a console."
+echo "Keep VMware's View > Autosize > Autofit Guest ON (larp-autofit follows the window)."
