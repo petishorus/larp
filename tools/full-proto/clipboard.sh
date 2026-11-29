@@ -3,21 +3,26 @@
 #
 # VMware Tools only share the clipboard with X11 desktops, so LARP Full carries it itself through
 # VMware Tools guest variables (no network, no shared folder):
-#   - guest -> Windows: every change of the Wayland clipboard (wl-paste --watch) is stored, base64,
-#     in guestinfo.larp.clip; the LARP Full window reads it when it loses focus (you are about to
-#     paste in Windows) and puts it on the Windows clipboard.
+#   - guest -> Windows: every change of the Wayland clipboard (wl-paste --watch) goes to the LARP
+#     Full window through larp-bridge, which puts it on the Windows clipboard at once; it is also
+#     stored, base64, in guestinfo.larp.clip, read by the window when it loses focus (no bridge).
 #   - Windows -> guest: when the LARP Full window gets focus back, it writes the Windows clipboard
 #     to guestinfo.larp.hostclip if it changed; this script polls it and copies it with wl-copy.
-# Text only, up to 48 KB per copy. Started by the protected Hyprland base (linux/full/hyprland.lua).
+# Text only (through guestinfo: up to 48 KB per copy). Started by the protected Hyprland base (linux/full/hyprland.lua).
 #   larp-clipboard          run both directions
 #   larp-clipboard --out    (internal) called by wl-paste --watch with the clipboard on stdin
 MAX=49152
 
 if [ "$1" = "--out" ]; then
-    data=$(head -c $((MAX + 1)) | base64 -w 0)
-    # Over the limit: keep the previous value rather than send a truncated text.
-    [ ${#data} -le $((MAX * 4 / 3 + 4)) ] || exit 0
-    vmware-rpctool "info-set guestinfo.larp.clip $data" >/dev/null 2>&1
+    tmp=$(mktemp) || exit 0
+    cat > "$tmp"
+    # Straight to the Windows clipboard through larp-bridge (any size, at once); the guest variable
+    # stays the way when the bridge is not connected (read when the window loses focus).
+    "$HOME/.local/bin/larp-bridge" clip-set < "$tmp" >/dev/null 2>&1
+    if [ "$(wc -c < "$tmp")" -le $MAX ]; then
+        vmware-rpctool "info-set guestinfo.larp.clip $(base64 -w 0 < "$tmp")" >/dev/null 2>&1
+    fi
+    rm -f "$tmp"
     exit 0
 fi
 
