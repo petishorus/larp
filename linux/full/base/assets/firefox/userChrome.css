@@ -26,6 +26,11 @@
   border-bottom: 1px solid #1a2350 !important;
 }
 #TabsToolbar { background: transparent !important; }
+#nav-bar, #PersonalToolbar, #toolbar-menubar {
+  background: #0d1330 !important;
+  border-top: none !important;
+  box-shadow: none !important;
+}
 .tab-background { border-radius: 10px !important; }
 .tab-background:is([selected], [multiselected]) {
   background: #1a2350 !important;
