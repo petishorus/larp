@@ -54,6 +54,17 @@ namespace Larp
         [DllImport("user32.dll")] public static extern uint GetClipboardSequenceNumber();
         [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(uint pid);
+        [DllImport("user32.dll")] public static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
+        public const int GWL_EXSTYLE = -20;
+        public const long WS_EX_LAYERED = 0x00080000L;
+
+        // Fully transparent (and so invisible wherever Windows puts it).
+        public static void MakeInvisible(IntPtr h)
+        {
+            long ex = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
+            if ((ex & WS_EX_LAYERED) == 0) SetWindowLongPtr(h, GWL_EXSTYLE, new IntPtr(ex | WS_EX_LAYERED));
+            SetLayeredWindowAttributes(h, 0, 0, 0x2 /* LWA_ALPHA */);
+        }
         [DllImport("user32.dll")] public static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEventProc proc, uint pid, uint tid, uint flags);
         [DllImport("user32.dll")] public static extern bool UnhookWinEvent(IntPtr hook);
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int size);
@@ -438,7 +449,7 @@ namespace Larp
         readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer();
         readonly Dictionary<IntPtr, N.RECT> parked = new Dictionary<IntPtr, N.RECT>();
         readonly N.WinEventProc hookProc;
-        IntPtr hook = IntPtr.Zero;
+        IntPtr hook = IntPtr.Zero, hook2 = IntPtr.Zero;
         IntPtr frame = IntPtr.Zero, view = IntPtr.Zero, viewParent = IntPtr.Zero;
         Stopwatch since = new Stopwatch();
         Thread startThread;
@@ -533,6 +544,7 @@ namespace Larp
             base.OnShown(e);
             // Catch Workstation windows the moment they are created or shown (EVENT_OBJECT_CREATE..SHOW).
             hook = N.SetWinEventHook(0x8000, 0x8002, IntPtr.Zero, hookProc, 0, 0, 0x0002 /* OUTOFCONTEXT | SKIPOWNPROCESS */);
+            hook2 = N.SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, IntPtr.Zero, hookProc, 0, 0, 0x0002);
             if (previous.Count == 0) { Begin(); return; }
             // An earlier LARP Full is still saving the VM: wait for it here, visibly.
             start.SetStatus("Saving the previous session");
@@ -562,15 +574,27 @@ namespace Larp
             return false;
         }
 
+        const uint EVENT_OBJECT_SHOW = 0x8002, EVENT_OBJECT_LOCATIONCHANGE = 0x800B;
+
         void OnWinEvent(IntPtr h, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
         {
             if (idObject != 0 || hwnd == IntPtr.Zero || closing || hwnd == frame) return;
+            if (ev == EVENT_OBJECT_LOCATIONCHANGE)
+            {
+                // Dialogs get centred after they are created: send them away again.
+                if (!movedAway.Contains(hwnd)) return;
+                N.RECT r; N.GetWindowRect(hwnd, out r);
+                if (r.Left > -30000) N.SetWindowPos(hwnd, IntPtr.Zero, -32000, -32000, 0, 0, N.SWP_NOSIZE | N.SWP_NOZORDER | N.SWP_NOACTIVATE);
+                return;
+            }
             if ((N.Style(hwnd) & N.WS_CHILD) != 0) return;
             string cls = N.Cls(hwnd);
             if (cls == "VMUIFrame") { if (frame == IntPtr.Zero) Park(hwnd); return; }
+            if (ev != EVENT_OBJECT_SHOW) return;                                // only windows that appear
             uint pid; N.GetWindowThreadProcessId(hwnd, out pid);
             if (!IsWorkstation(pid)) return;
-            if (cls == "tooltips_class32" || cls.StartsWith("#32768")) return;   // tooltips, menus
+            if (cls == "tooltips_class32" || cls == "ToolTipWndImpl" || cls.StartsWith("#32768")) return;   // tooltips, menus
+            N.MakeInvisible(hwnd);
             N.SetWindowPos(hwnd, IntPtr.Zero, -32000, -32000, 0, 0, N.SWP_NOSIZE | N.SWP_NOZORDER | N.SWP_NOACTIVATE);
             if (movedAway.Add(hwnd)) Log.Write("Workstation window kept off screen: " + cls + " '" + N.Txt(hwnd) + "'");
         }
@@ -609,12 +633,34 @@ namespace Larp
             foreach (IntPtr f in N.Frames()) Park(f);
             startThread = new Thread(delegate()
             {
+                string running = vm.Run("list", 20000);
+                if (running.IndexOf(vm.Vmx, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    // Left running or paused (LARP Full ended while dormant): resume it and open it in
+                    // Workstation right away, vmrun start would do nothing.
+                    Log.Write("VM already running, opening it");
+                    vm.Run("unpause " + vm.Q(vm.Vmx), 30000);
+                    OpenInWorkstation();
+                    return;
+                }
                 PrepareVmx();
                 string output = vm.Run("start " + vm.Q(vm.Vmx) + " gui", 120000);
                 if (output.Length > 0) Log.Write("vmrun start: " + output);
             });
             startThread.IsBackground = true; startThread.Start();
             tick.Start();
+        }
+
+        void OpenInWorkstation()
+        {
+            reopened = true;
+            try
+            {
+                var psi = new ProcessStartInfo(vm.Workstation, vm.Q(vm.Vmx));
+                psi.UseShellExecute = false;
+                Process.Start(psi).Dispose();
+            }
+            catch (Exception e) { Log.Write("vmware.exe: " + e.Message); }
         }
 
         // Settings that keep VMware silent, written only while the VM is not running (Workstation
@@ -668,13 +714,7 @@ namespace Larp
                 {
                     reopened = true;
                     Log.Write("no Workstation window yet, opening the VM in Workstation");
-                    try
-                    {
-                        var psi = new ProcessStartInfo(vm.Workstation, vm.Q(vm.Vmx));
-                        psi.UseShellExecute = false;
-                        Process.Start(psi).Dispose();
-                    }
-                    catch (Exception e) { Log.Write("vmware.exe: " + e.Message); }
+                    OpenInWorkstation();
                 }
                 if (frame == IntPtr.Zero && waited > 90) Fail("VMware did not start the LARP Full virtual machine.\nSee the log in %LOCALAPPDATA%\\LARP.");
                 return;
@@ -975,6 +1015,7 @@ namespace Larp
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             if (hook != IntPtr.Zero) N.UnhookWinEvent(hook);
+            if (hook2 != IntPtr.Zero) N.UnhookWinEvent(hook2);
             Log.Write("closed");
             base.OnFormClosed(e);
         }
