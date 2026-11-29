@@ -50,9 +50,10 @@ function Vmrun([string[]]$a) {
 }
 function Running([string]$vmx) { return (Vmrun @("list")).ToLower().Contains($vmx.ToLower()) }
 function GuestVar([string]$vmx, [string]$var) {
-    $o = Vmrun @("readVariable", $vmx, "guestVar", $var)
-    if ($o -like "Error*") { return "" }
-    return $o
+    # vmrun's own errors are told apart by the exit code: the value itself may start with "error:".
+    $o = & $vmrun -T ws readVariable $vmx guestVar $var 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) { return "" }
+    return $o.Trim()
 }
 
 $vmDir = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Virtual Machines\$Name"
@@ -61,12 +62,12 @@ if (Test-Path $vmx) { Fail "A VM already exists at ${vmx}: delete it in VMware W
 
 # --- Questions ----------------------------------------------------------------------------------
 $default = ($env:USERNAME.ToLower() -replace '[^a-z0-9_-]', '')
-if ($default -notmatch '^[a-z_][a-z0-9_-]{0,31}$') { $default = "larp" }
+if ($default -cnotmatch '^[a-z_][a-z0-9_-]{0,31}$') { $default = "larp" }
 if (-not $User) {
     $User = Read-Host "User name in the VM [$default]"
     if (-not $User) { $User = $default }
 }
-if ($User -notmatch '^[a-z_][a-z0-9_-]{0,31}$') { Fail "User name: lowercase letters, digits, - and _ only (starting with a letter)." }
+if ($User -cnotmatch '^[a-z_][a-z0-9_-]{0,31}$') { Fail "User name: lowercase letters, digits, - and _ only (starting with a letter)." }
 while ($true) {
     $p1 = Read-Host "Password for $User in the VM" -AsSecureString
     $p2 = Read-Host "Same password again" -AsSecureString
