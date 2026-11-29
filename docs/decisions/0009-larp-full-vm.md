@@ -99,10 +99,12 @@ resume time, RTX forced vs integrated GPU.
 
 - **LARP Full window** (Windows): the VM screen is a `MKSEmbedded` child window owned by
   `vmware-vmx`, embedded in Workstation. `larp-full-window.ps1` starts or resumes the VM with
-  `vmrun`, hosts the Workstation window in its own window shifted so only the VM view shows, keeps
-  a start screen up until the guest sets `guestinfo.larp.ready` (VMware Tools), and suspends the VM
-  on close. Measure the view container, not the guest window: the latter follows the guest
-  resolution and fed back into autofit (endless resizing). `vmware-kvm.exe` (full screen only, hard
+  `vmrun`, hides the Workstation window and moves only its VM view (the ActiveX host around
+  `VMware.GuestWindow`) into its own window, keeps a start screen up until the guest sets
+  `guestinfo.larp.ready` (VMware Tools), and suspends the VM on close. First attempt shifted the
+  whole Workstation window to hide its chrome: Windows caps a window at the screen size, so the
+  status bar showed when maximized; measuring the guest window (it follows the guest resolution)
+  also fed back into autofit and resized endlessly. `vmware-kvm.exe` (full screen only, hard
   to leave) was rejected.
 
 **Direction**: LARP Full = VMware + Arch guest + Hyprland (with the dmabuf workaround until fixed
