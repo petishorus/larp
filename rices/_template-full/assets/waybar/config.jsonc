@@ -1,0 +1,13 @@
+{
+  // waybar: https://github.com/Alexays/Waybar/wiki — saved = reloaded with rice dev
+  "layer": "top",
+  "position": "top",
+  "height": 30,
+  "margin": "8 12 0 12",
+  "modules-left": ["hyprland/workspaces"],
+  "modules-center": ["clock"],
+  "modules-right": ["cpu", "memory"],
+  "clock": { "format": "{:%a %d %b  %H:%M}" },
+  "cpu": { "format": "cpu {usage}%" },
+  "memory": { "format": "mem {percentage}%" }
+}

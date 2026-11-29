@@ -82,6 +82,12 @@ printf 'title Arch Linux (LARP Full)\nlinux /vmlinuz-linux\ninitrd /initramfs-li
 systemctl enable NetworkManager sshd vmtoolsd vmware-vmblock-fuse systemd-timesyncd >/dev/null 2>&1
 CHROOT
 printf '%s:%s\n' "$USERNAME" "$PASSWORD" | arch-chroot /mnt chpasswd
+if [ -n "${LARP_SSH_KEY:-}" ]; then   # Claude Desktop on Windows reaches the rices over SSH (rice connect)
+    install -d -m 700 "/mnt/home/$USERNAME/.ssh"
+    printf '%s\n' "$LARP_SSH_KEY" > "/mnt/home/$USERNAME/.ssh/authorized_keys"
+    chmod 600 "/mnt/home/$USERNAME/.ssh/authorized_keys"
+    arch-chroot /mnt chown -R "$USERNAME:$USERNAME" "/home/$USERNAME/.ssh"
+fi
 
 # First boot: the LARP setup (packages, Hyprland, helpers) as the user, then a reboot into Hyprland.
 install -m 755 "$HERE/firstboot.sh" /mnt/usr/local/bin/larp-firstboot

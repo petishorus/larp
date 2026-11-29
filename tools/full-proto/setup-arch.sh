@@ -19,7 +19,8 @@ sudo pacman -Syu --noconfirm --needed archlinux-keyring >/dev/null || warn "syst
 want=(gcc python efibootmgr open-vm-tools gtkmm3 mesa mesa-utils vulkan-tools
       hyprland hyprpaper xdg-desktop-portal-hyprland hyprland-guiutils
       niri xwayland-satellite
-      kitty foot waybar swaybg wofi wl-clipboard grim
+      kitty foot waybar swaybg wofi wl-clipboard grim slurp
+      inotify-tools jq lua dconf git papirus-icon-theme
       inter-font ttf-jetbrains-mono noto-fonts glmark2 fastfetch)
 have=()
 for p in "${want[@]}"; do
@@ -65,12 +66,8 @@ if ! grep -q '^\[resolutionKMS\]' /etc/vmware-tools/tools.conf 2>/dev/null; then
     sudo systemctl restart vmtoolsd
 fi
 
-mkdir -p ~/.config/hypr ~/.config/niri ~/.config/waybar ~/.config/kitty ~/.local/bin ~/Pictures
-cp "$HERE/hyprland.lua" ~/.config/hypr/hyprland.lua   # Hyprland 0.57+ reads Lua
+mkdir -p ~/.config/hypr ~/.config/niri ~/.config/kitty ~/.local/bin ~/Pictures
 sed "s|/home/USER|$HOME|" "$HERE/niri.kdl" > ~/.config/niri/config.kdl
-cp "$HERE/waybar.jsonc" ~/.config/waybar/config.jsonc
-cp "$HERE/waybar.css" ~/.config/waybar/style.css
-cp "$HERE/kitty.conf" ~/.config/kitty/kitty.conf
 cp "$REPO/assets/wallpapers/larp-jade-tide.jpg" ~/Pictures/larp.jpg 2>/dev/null || warn "wallpaper not found"
 cp "$HERE/report.sh" ~/.local/bin/larp-report && chmod +x ~/.local/bin/larp-report
 cp "$HERE/autofit.sh" ~/.local/bin/larp-autofit && chmod +x ~/.local/bin/larp-autofit
@@ -117,6 +114,47 @@ if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = /dev/tty1 ]; then
 fi
 EOF
 fi
+
+say "LARP tools and rices (decision 0013)"
+# The rice command and its tooling, as on LARP Lite (~/.local/share/wsl-desktop), with the LARP Full
+# engine: a protected Hyprland base that loads the rice, and the rice's programs (larp-session).
+W="$HOME/.local/share/wsl-desktop"
+rm -rf "$W.new"; mkdir -p "$W.new/assets"
+cp -r "$REPO/linux" "$REPO/rices" "$REPO/docs" "$W.new/" && cp -r "$REPO/assets/wallpapers" "$W.new/assets/" \
+    || { warn "could not copy the LARP tools from $REPO"; exit 1; }
+[ -f "$REPO/VERSION" ] && cp "$REPO/VERSION" "$W.new/"
+rm -rf "$W"; mv "$W.new" "$W"
+chmod +x "$W/linux/rice" "$W"/linux/*.sh "$W"/linux/*.py "$W"/linux/full/*.sh 2>/dev/null
+mkdir -p ~/.config/wsl-desktop/full ~/.config/wsl-desktop/rices
+echo full > ~/.config/wsl-desktop/engine
+ln -sfn "$W/linux/rice" ~/.local/bin/rice
+install -m 755 "$W/linux/full/session.sh" ~/.local/bin/larp-session
+install -m 755 "$W/linux/full/run.sh" ~/.local/bin/larp-run
+cp "$W/linux/full/hyprland.lua" ~/.config/hypr/hyprland.lua
+cp "$W/linux/full/kitty.conf" ~/.config/kitty/kitty.conf
+touch ~/.config/wsl-desktop/full/kitty.conf
+ln -sfn ~/.config/wsl-desktop/full/kitty.conf ~/.config/kitty/larp-rice.conf
+# The waybar config the prototype wrote: now it comes from the rice (linked from its folder)
+[ -d ~/.config/waybar ] && [ ! -L ~/.config/waybar ] && rm -rf ~/.config/waybar
+# Your settings (not the rice's): the keyboard layout, from the console layout chosen at install
+if [ ! -f ~/.config/wsl-desktop/full/settings.lua ]; then
+    km=$(sed -n 's/^KEYMAP=//p' /etc/vconsole.conf 2>/dev/null | tr -d '"')
+    case "$km" in
+        fr*latin*|fr) kb=fr; var="" ;; fr_CH*) kb=ch; var=fr ;; de_CH*) kb=ch; var="" ;; de*) kb=de; var="" ;;
+        be*) kb=be; var="" ;; uk) kb=gb; var="" ;; es*) kb=es; var="" ;; it*) kb=it; var="" ;;
+        pt*) kb=pt; var="" ;; br*) kb=br; var="" ;; nl*) kb=nl; var="" ;; cf) kb=ca; var=fr ;; *) kb=us; var="" ;;
+    esac
+    {
+        echo "-- Your settings for LARP Full (kept when rices change). Hyprland reloads on save."
+        echo "hl.config({ input = { kb_layout = \"$kb\", kb_variant = \"$var\" } })"
+    } > ~/.config/wsl-desktop/full/settings.lua
+    echo "keyboard layout: $kb${var:+ ($var)}  (~/.config/wsl-desktop/full/settings.lua)"
+fi
+grep -q 'wsl-desktop/shell.sh' ~/.bashrc 2>/dev/null || \
+    echo '[ -f "$HOME/.config/wsl-desktop/shell.sh" ] && . "$HOME/.config/wsl-desktop/shell.sh"   # prompt of the rice' >> ~/.bashrc
+# The current rice again (base the first time): its settings are rebuilt for this version
+cur=$(cat ~/.config/wsl-desktop/current 2>/dev/null || echo base)
+if [ "$cur" = base ] || ! bash "$W/linux/rice" apply "$cur"; then bash "$W/linux/rice" reset || warn "the default look could not be applied (rice log)"; fi
 
 say "Boot menu"
 # No menu wait at boot: LARP Full shows the desktop as soon as the guest is up. The EFI partition is
