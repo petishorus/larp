@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# LARP Full prototype, Arch Linux guest — run INSIDE the VMware VM as your normal user (sudo used):
+#   sudo mkdir -p /mnt/hgfs && sudo vmhgfs-fuse .host:/ /mnt/hgfs -o allow_other
+#   bash /mnt/hgfs/larp/tools/full-proto/setup-arch.sh
+# Installs Hyprland, niri and a few tools from Arch's own repositories (no compiling), writes the
+# Jade & Tide test configs and the larp-full / larp-niri launchers. Safe to re-run. See decision 0009.
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(cd "$HERE/../.." && pwd)"
+say() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
+warn() { printf '\033[1;33m[!] %s\033[0m\n' "$*"; }
+
+[ "$(id -u)" -ne 0 ] || { echo "Run as your normal user (sudo is used when needed)."; exit 1; }
+[ -f /etc/arch-release ] || { echo "This script is for Arch Linux (use setup.sh on Ubuntu)."; exit 1; }
+say "Guest: $(uname -r)"
+
+say "Packages"
+sudo pacman -Syu --noconfirm --needed archlinux-keyring >/dev/null || warn "system update failed"
+want=(open-vm-tools gtkmm3 mesa mesa-utils vulkan-tools
+      hyprland hyprpaper xdg-desktop-portal-hyprland hyprland-guiutils
+      niri xwayland-satellite
+      kitty foot waybar swaybg wofi wl-clipboard grim
+      inter-font ttf-jetbrains-mono noto-fonts glmark2 fastfetch)
+have=()
+for p in "${want[@]}"; do
+  if pacman -Si "$p" >/dev/null 2>&1; then have+=("$p"); else warn "not in the repositories: $p"; fi
+done
+sudo pacman -S --noconfirm --needed "${have[@]}" || warn "some packages failed (see above)"
+sudo systemctl enable --now vmtoolsd.service vmware-vmblock-fuse.service 2>/dev/null || warn "open-vm-tools services"
+sudo usermod -aG video,render,input "$USER"
+
+say "Shared folder at boot"
+if ! grep -q vmhgfs-fuse /etc/fstab; then
+  sudo mkdir -p /mnt/hgfs
+  echo '.host:/ /mnt/hgfs fuse.vmhgfs-fuse allow_other,defaults,nofail 0 0' | sudo tee -a /etc/fstab >/dev/null
+fi
+
+say "Config"
+mkdir -p ~/.config/hypr ~/.config/niri ~/.config/waybar ~/.config/kitty ~/.local/bin ~/Pictures
+cp "$HERE/hyprland.conf" ~/.config/hypr/hyprland.conf
+sed "s|/home/USER|$HOME|" "$HERE/niri.kdl" > ~/.config/niri/config.kdl
+cp "$HERE/waybar.jsonc" ~/.config/waybar/config.jsonc
+cp "$HERE/waybar.css" ~/.config/waybar/style.css
+cp "$HERE/kitty.conf" ~/.config/kitty/kitty.conf
+cp "$REPO/assets/wallpapers/larp-jade-tide.jpg" ~/Pictures/larp.jpg 2>/dev/null || warn "wallpaper not found"
+cp "$HERE/report.sh" ~/.local/bin/larp-report && chmod +x ~/.local/bin/larp-report
+cat > ~/.local/bin/larp-full <<'EOF'
+#!/bin/sh
+# Hyprland from the console (tty), with our test config; log in ~/hyprland.log
+cd ~ || exit 1
+if command -v start-hyprland >/dev/null; then exec start-hyprland -- -c ~/.config/hypr/hyprland.conf > ~/hyprland.log 2>&1; fi
+exec Hyprland -c ~/.config/hypr/hyprland.conf > ~/hyprland.log 2>&1
+EOF
+cat > ~/.local/bin/larp-niri <<'EOF'
+#!/bin/sh
+# niri from the console (tty), for comparison; log in ~/niri.log
+cd ~ || exit 1
+exec niri > ~/niri.log 2>&1
+EOF
+chmod +x ~/.local/bin/larp-full ~/.local/bin/larp-niri
+grep -q '.local/bin' ~/.bash_profile 2>/dev/null || echo '[ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH"' >> ~/.bash_profile
+
+say "Graphics"
+echo "vmwgfx: $(modinfo -F version vmwgfx 2>/dev/null || echo '?')"
+ls /dev/dri/ 2>/dev/null || warn "no /dev/dri: enable 3D acceleration in the VM settings"
+command -v Hyprland >/dev/null && Hyprland --version | head -1
+command -v niri >/dev/null && niri --version
+
+say "Done"
+echo "Log out and back in (new groups), then on the VM console:  larp-full   (or larp-niri)"
+echo "Keep VMware's View > Autosize > Autofit Guest OFF."
