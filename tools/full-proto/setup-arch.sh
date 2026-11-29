@@ -21,6 +21,8 @@ want=(gcc python efibootmgr open-vm-tools gtkmm3 mesa mesa-utils vulkan-tools
       niri xwayland-satellite
       kitty foot waybar swaybg wofi wl-clipboard grim slurp
       inotify-tools jq lua dconf git papirus-icon-theme
+      firefox thunar gvfs tumbler mousepad nwg-look xdg-desktop-portal-gtk mako
+      noto-fonts-emoji ttf-nerd-fonts-symbols
       inter-font ttf-jetbrains-mono noto-fonts glmark2 fastfetch)
 have=()
 for p in "${want[@]}"; do
@@ -130,6 +132,7 @@ echo full > ~/.config/wsl-desktop/engine
 ln -sfn "$W/linux/rice" ~/.local/bin/rice
 install -m 755 "$W/linux/full/session.sh" ~/.local/bin/larp-session
 install -m 755 "$W/linux/full/run.sh" ~/.local/bin/larp-run
+install -m 755 "$W/linux/full/menu.sh" ~/.local/bin/larp-menu
 cp "$W/linux/full/hyprland.lua" ~/.config/hypr/hyprland.lua
 cp "$W/linux/full/kitty.conf" ~/.config/kitty/kitty.conf
 touch ~/.config/wsl-desktop/full/kitty.conf

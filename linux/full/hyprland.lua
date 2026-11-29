@@ -6,9 +6,9 @@
 --  What stays here, whatever the rice: the screen that follows the LARP Full window, LARP's helpers
 --  (window size, clipboard, bridge to Windows), the keyboard layout, and these shortcuts
 --  (Super, or Alt when Windows keeps the Super key):
---    Super+Enter terminal · Super+D launcher · Super+Q close · Super+V float · Super+F11 full screen
---    Super+arrows focus · Super+1…9 workspace · Super+Shift+1…9 move to workspace · Super+M leave
---    Super+left/right mouse drag / resize
+--    Super+Enter terminal · Super+D apps · Super+Escape LARP menu · Super+Q close · Super+V float
+--    Super+F11 full screen · Super+arrows focus · Super+1…9 workspace · Super+Shift+1…9 move to
+--    workspace · Super+M leave · Super+left/right mouse drag / resize · window edges: resize
 --  A rice adds its own shortcuts (other keys) in assets/hypr/rice.lua. See decision 0013.
 -- =============================================================================================
 local home = os.getenv("HOME")
@@ -30,6 +30,8 @@ hl.config({
     cursor = { no_hardware_cursors = true },                -- VMware: no hardware cursor plane
     input = { kb_layout = "us", follow_mouse = 1 },          -- the layout comes from settings.lua
     misc = { force_default_wallpaper = 0, disable_hyprland_logo = true },
+    -- like on Windows: drag the edge of a window (or the gap between two) to resize it
+    general = { resize_on_border = true, extend_border_grab_area = 15, hover_icon_on_border = true },
     debug = { disable_logs = false },
 })
 
@@ -45,6 +47,7 @@ for _, m in ipairs({ "SUPER", "ALT" }) do
     hl.bind(m .. " + RETURN", hl.dsp.exec_cmd(run .. "terminal"))
     hl.bind(m .. " + D", hl.dsp.exec_cmd(run .. "launcher"))
     hl.bind(m .. " + F11", hl.dsp.exec_cmd(home .. "/.local/bin/larp-bridge notify fullscreen"))
+    hl.bind(m .. " + Escape", hl.dsp.exec_cmd(home .. "/.local/bin/larp-menu"))
 end
 local mod = "SUPER"
 hl.bind(mod .. " + Q", hl.dsp.window.close())
