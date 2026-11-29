@@ -143,6 +143,7 @@ resume time, RTX forced vs integrated GPU.
 
 **Direction**: LARP Full = VMware + Arch guest + Hyprland (with our dmabuf and autofit
 workarounds; no upstream report planned) and niri, both offered by rices, shown in the LARP Full
-window. Next: automate the VM (creation, archinstall JSON, setup, app build), then the Arch-based
-LARP Lite decision.
+window. The VM is created and installed by `tools/full-proto/install-full.ps1` (Arch ISO + cloud-init
+seed + own install script rather than an archinstall JSON, whose format changes between
+releases). Next: the Arch-based LARP Lite decision.
 
