@@ -5,7 +5,9 @@
 # draws the VM in a child window owned by vmware-vmx inside that view, so the display stays native
 # and GPU-accelerated. The window writes its view size to guestinfo.larp.size and larp-autofit (in
 # the guest) gives Hyprland exactly that size (Workstation's own autofit follows its hidden window,
-# not this one). A start screen stays up until
+# not this one). The text clipboard is shared through guest variables too (larp-clipboard in the
+# guest): read from the guest when this window loses focus, sent to it when it gets focus back.
+# A start screen stays up until
 # the guest reports the desktop ready (guestinfo.larp.ready, set by larp-autofit). Closing the
 # window suspends the VM and closes Workstation.
 #
@@ -249,6 +251,7 @@ $timer.Add_Tick({
                 Restore-Parked
                 Hide-Frame
                 $script:status = "Starting the desktop"
+                $script:clipReader = Start-Vmrun "-T ws readVariable `"$Vmx`" guestVar larp.clip"
                 break
             }
         }
@@ -281,6 +284,45 @@ $timer.Add_Tick({
 })
 $timer.Start()
 $form.Add_Resize({ if (-not $script:closing) { Fit } })
+
+# Clipboard. Windows -> guest when LARP Full gets focus (if the Windows clipboard changed);
+# guest -> Windows when it loses focus (you are about to paste elsewhere).
+Add-Type -Namespace LarpClip -Name Native -MemberDefinition '[DllImport("user32.dll")] public static extern uint GetClipboardSequenceNumber();'
+$script:clipSeq = 0
+$script:clipFromGuest = ""
+$script:clipReader = $null
+$script:clipPrime = $true   # first read only notes what the guest already had (no stale paste)
+$form.Add_Activated({
+    if ($script:frame -eq [IntPtr]::Zero -or $script:closing) { return }
+    $seq = [LarpClip.Native]::GetClipboardSequenceNumber()
+    if ($seq -eq $script:clipSeq) { return }
+    $script:clipSeq = $seq
+    try { $text = [System.Windows.Forms.Clipboard]::GetText() } catch { return }
+    if (-not $text -or $text -eq $script:clipFromGuest -or $text.Length -gt 24000) { return }
+    $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text))
+    [void](Start-Vmrun "-T ws writeVariable `"$Vmx`" guestVar larp.hostclip $b64")
+})
+$form.Add_Deactivate({
+    if ($script:frame -eq [IntPtr]::Zero -or $script:closing) { return }
+    if ($script:clipReader -and -not $script:clipReader.HasExited) { return }
+    $script:clipReader = Start-Vmrun "-T ws readVariable `"$Vmx`" guestVar larp.clip"
+})
+$clipTimer = New-Object System.Windows.Forms.Timer
+$clipTimer.Interval = 50
+$clipTimer.Add_Tick({
+    $p = $script:clipReader
+    if (-not $p -or -not $p.HasExited) { return }
+    $script:clipReader = $null
+    $b64 = $p.StandardOutput.ReadToEnd().Trim(); $p.Dispose()
+    if (-not $b64) { $script:clipPrime = $false; return }
+    try { $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b64)) } catch { $script:clipPrime = $false; return }
+    if ($script:clipPrime) { $script:clipPrime = $false; $script:clipFromGuest = $text; return }
+    if (-not $text -or $text -eq $script:clipFromGuest) { return }
+    $script:clipFromGuest = $text
+    try { [System.Windows.Forms.Clipboard]::SetText($text) } catch { return }
+    $script:clipSeq = [LarpClip.Native]::GetClipboardSequenceNumber()
+})
+$clipTimer.Start()
 
 # Closing LARP Full: suspend the VM, give the view back, close Workstation, then close.
 $form.Add_FormClosing({

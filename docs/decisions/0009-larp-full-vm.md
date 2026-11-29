@@ -111,7 +111,11 @@ resume time, RTX forced vs integrated GPU.
   also fed back into autofit and resized endlessly.
   Workstation's autofit follows its own (now hidden) window, so the LARP Full window writes its
   view size to `guestinfo.larp.size` and `larp-autofit` applies it (VMware autofit stays the
-  fallback for a plain Workstation window). `vmware-kvm.exe` (full screen only, hard
+  fallback for a plain Workstation window).
+- **Clipboard**: VMware Tools share it with X11 desktops only. `larp-clipboard` (guest) stores each
+  Wayland clipboard change in `guestinfo.larp.clip` and copies `guestinfo.larp.hostclip`; the
+  LARP Full window reads the first when it loses focus and writes the second when it regains it
+  (text, up to 48 KB guest side / 24,000 characters Windows side). `vmware-kvm.exe` (full screen only, hard
   to leave) was rejected.
 
 **Direction**: LARP Full = VMware + Arch guest + Hyprland (with our dmabuf and autofit

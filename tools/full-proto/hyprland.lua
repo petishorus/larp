@@ -14,6 +14,8 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("waybar")
     -- follow the VMware window size (see tools/full-proto/autofit.sh)
     hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/larp-autofit")
+    -- clipboard shared with Windows (see tools/full-proto/clipboard.sh)
+    hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/larp-clipboard")
 end)
 
 hl.env("XCURSOR_SIZE", "24")
