@@ -693,6 +693,18 @@ namespace Larp
         {
             base.OnHandleCreated(e);
             TitleColours();
+            // Hidden by DWM until the start screen has been painted once: Windows would otherwise show
+            // the new window's client area white for a frame or two.
+            if (!uncloaked) N.Dwm(Handle, 13 /* DWMWA_CLOAK */, 1);
+        }
+
+        bool uncloaked;
+
+        void Uncloak()
+        {
+            if (uncloaked || !IsHandleCreated) return;
+            uncloaked = true;
+            N.Dwm(Handle, 13, 0);
         }
 
         void TitleColours()
@@ -707,6 +719,8 @@ namespace Larp
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            Refresh();
+            BeginInvoke(new MethodInvoker(Uncloak));
             // Catch Workstation windows the moment they are created or shown (EVENT_OBJECT_CREATE..SHOW).
             hook = N.SetWinEventHook(0x8000, 0x8002, IntPtr.Zero, hookProc, 0, 0, 0x0002 /* OUTOFCONTEXT | SKIPOWNPROCESS */);
             hook2 = N.SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, IntPtr.Zero, hookProc, 0, 0, 0x0002);
