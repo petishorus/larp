@@ -22,7 +22,8 @@ want=(gcc python efibootmgr open-vm-tools gtkmm3 mesa mesa-utils vulkan-tools
       kitty foot waybar swaybg wofi wl-clipboard grim slurp
       inotify-tools jq lua dconf git papirus-icon-theme
       firefox thunar gvfs tumbler mousepad nwg-look xdg-desktop-portal-gtk mako
-      noto-fonts-emoji ttf-nerd-fonts-symbols
+      noto-fonts-emoji ttf-nerd-fonts-symbols ghostty libnotify
+      hyprpolkitagent cliphist hyprpicker hyprshot adw-gtk-theme capitaine-cursors qt6ct
       inter-font ttf-jetbrains-mono noto-fonts glmark2 fastfetch)
 have=()
 for p in "${want[@]}"; do
@@ -133,6 +134,11 @@ ln -sfn "$W/linux/rice" ~/.local/bin/rice
 install -m 755 "$W/linux/full/session.sh" ~/.local/bin/larp-session
 install -m 755 "$W/linux/full/run.sh" ~/.local/bin/larp-run
 install -m 755 "$W/linux/full/menu.sh" ~/.local/bin/larp-menu
+install -m 755 "$W/linux/full/windows.sh" ~/.local/bin/larp-windows
+mkdir -p ~/.config/ghostty
+cp "$W/linux/full/ghostty.conf" ~/.config/ghostty/config
+touch ~/.config/wsl-desktop/full/ghostty.conf
+ln -sfn ~/.config/wsl-desktop/full/ghostty.conf ~/.config/ghostty/larp-rice
 cp "$W/linux/full/hyprland.lua" ~/.config/hypr/hyprland.lua
 cp "$W/linux/full/kitty.conf" ~/.config/kitty/kitty.conf
 touch ~/.config/wsl-desktop/full/kitty.conf

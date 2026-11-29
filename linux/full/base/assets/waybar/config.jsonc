@@ -8,7 +8,7 @@
   "spacing": 2,
   "modules-left": ["custom/larp", "custom/terminal", "custom/files", "custom/web", "hyprland/workspaces"],
   "modules-center": ["clock"],
-  "modules-right": ["cpu", "memory", "custom/fullscreen", "custom/power"],
+  "modules-right": ["custom/hidden", "cpu", "memory", "custom/fullscreen", "custom/power"],
   "custom/larp":       { "format": "", "tooltip-format": "LARP menu (Super+Escape)", "on-click": "~/.local/bin/larp-menu" },
   "custom/terminal":   { "format": "", "tooltip-format": "Terminal (Super+Enter)", "on-click": "~/.local/bin/larp-run terminal" },
   "custom/files":      { "format": "", "tooltip-format": "Files", "on-click": "~/.local/bin/larp-run files" },
@@ -17,6 +17,8 @@
   "clock": { "format": "{:%a %d %b  %H:%M}", "tooltip-format": "{:%A %d %B %Y}" },
   "cpu": { "format": "cpu {usage}%", "interval": 5 },
   "memory": { "format": "mem {percentage}%", "interval": 5 },
+  "custom/hidden":     { "exec": "~/.local/bin/larp-windows bar", "return-type": "json", "interval": 2,
+                         "on-click": "~/.local/bin/larp-windows restore", "on-click-right": "~/.local/bin/larp-windows restore-all" },
   "custom/fullscreen": { "format": "", "tooltip-format": "Full screen on/off (Super+F11)", "on-click": "~/.local/bin/larp-bridge notify fullscreen" },
   "custom/power":      { "format": "", "tooltip-format": "Restart or shut down", "on-click": "~/.local/bin/larp-menu power" }
 }

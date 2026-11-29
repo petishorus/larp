@@ -36,7 +36,7 @@ rounding        = 10
 blur            = true
 shadow          = true
 animations      = "default"          # default, fast or none
-terminal        = "kitty"            # Super+Enter
+terminal        = "ghostty"          # Super+Enter (has a title bar; kitty has none here)
 launcher        = "wofi --show drun --allow-images --insensitive"   # Super+D
 
 [window]                             # title bar of the LARP Full window on Windows
@@ -44,7 +44,7 @@ bar    = "#16161e"
 text   = "#c0caf5"
 accent = "#7aa2f7"
 
-[terminal]                           # kitty
+[terminal]                           # Ghostty (and kitty)
 font       = "JetBrains Mono 11"
 foreground = "#c0caf5"
 background = "#1a1b26"
