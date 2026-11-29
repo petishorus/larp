@@ -18,6 +18,12 @@ is Hyprland in a VMware virtual machine fluid enough to build LARP Full on it?
 
 ## 2. In the VM
 
+**Arch Linux guest (chosen for LARP Full, see decision 0009):** install with `archinstall`
+(profile *Minimal*, plus `openssh git open-vm-tools`), then run `tools/full-proto/setup-arch.sh`
+instead of `setup.sh` — Hyprland and niri come straight from Arch's repositories.
+
+**Ubuntu Server guest (first prototype):**
+
 Install Ubuntu Server with the defaults (OpenSSH optional), log in, then:
 
 ```bash
