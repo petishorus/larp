@@ -46,14 +46,17 @@ for v in gtk-3.0 gtk-4.0; do
 done
 
 # The prompt of the terminal: starship, Jade & Tide (assets/starship.toml, live with rice dev)
+ln -sfn "$HERE/assets/fastfetch/logo.txt" "$FULL/fastfetch-logo.txt"   # fastfetch wants a fixed path
+managed "$FULL/fastfetch-logo.txt"
 # The prompt (starship pills), a greeting (fastfetch), and a window title that says what it is
 # and where: "Terminal — ~/projects"
 {
   printf 'export STARSHIP_CONFIG=%q\n' "$HERE/assets/starship.toml"
   printf 'LARP_FASTFETCH=%q\n' "$HERE/assets/fastfetch/config.jsonc"
   cat <<'RC'
-# A greeting in each new terminal window (not in the shells started inside it)
-if [ -z "${LARP_NO_GREETING:-}" ] && [ "${SHLVL:-1}" -le 1 ] && [ -n "${WAYLAND_DISPLAY:-}" ] && command -v fastfetch >/dev/null; then
+# The banner of each new terminal window (not in the shells started inside it)
+if [ -z "${LARP_NO_GREETING:-}${LARP_GREETED:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && command -v fastfetch >/dev/null; then
+  export LARP_GREETED=1
   fastfetch --config "$LARP_FASTFETCH" 2>/dev/null
 fi
 larp_title() { printf '\033]0;Terminal — %s\007' "${PWD/#$HOME/\~}"; }
