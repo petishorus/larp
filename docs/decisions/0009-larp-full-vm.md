@@ -129,9 +129,20 @@ resume time, RTX forced vs integrated GPU.
   LARP Full window reads the first when it loses focus and writes the second when it regains it
   (text, up to 48 KB guest side / 24,000 characters Windows side). `vmware-kvm.exe` (full screen only, hard
   to leave) was rejected.
+- **Transitions**: the snapshot is shown at the window's future size from `WM_WINDOWPOSCHANGING`
+  (then `DwmFlush`), held during edge drags, and lifted once the bridge reports the mode really
+  applied (`hyprctl monitors`) and three edge checks in a row see no black or VMware scrollbars;
+  the view is watched 800 ms more and covered again if it turns dark. The snapshot is excluded from
+  screen capture (so the window can look behind it): screen recordings do not show it.
+- **Start and stop**: cold start 29 s → 21 s. The VM is powered on in the background (`vmrun start
+  nogui`, ~5 s) and Workstation opened on it while the guest boots; the bridge address comes from
+  the last one that worked or `guestinfo.larp.ip` (VMware Tools reports it ~30 s late); boot menu
+  timeout 0. VMware's EFI firmware still takes ~7 s before Linux (boot order already right).
+  Running VM: ~7 s; dormant: 0.6 s. A shutdown from inside closes LARP Full; Super+F11 / Alt+F11 in
+  Hyprland toggles its full screen through the bridge; Workstation windows lose their taskbar button.
 
 **Direction**: LARP Full = VMware + Arch guest + Hyprland (with our dmabuf and autofit
 workarounds; no upstream report planned) and niri, both offered by rices, shown in the LARP Full
-window. Next: measure (glmark2, resume time, clipboard, RTX vs integrated GPU), a native LARP Full
-launcher instead of the PowerShell prototype, then automate the VM (archinstall JSON).
+window. Next: automate the VM (creation, archinstall JSON, setup, app build), then the Arch-based
+LARP Lite decision.
 
