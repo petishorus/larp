@@ -13,8 +13,9 @@ mkdir -p "$RUN"
 
 if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-  sig=$(ls -t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null | head -n 1)
-  [ -n "$sig" ] && export HYPRLAND_INSTANCE_SIGNATURE="$sig"
+  for sig in $(ls -t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null); do   # old folders stay after a restart
+    HYPRLAND_INSTANCE_SIGNATURE=$sig hyprctl version >/dev/null 2>&1 && { export HYPRLAND_INSTANCE_SIGNATURE=$sig; break; }
+  done
   for s in "$XDG_RUNTIME_DIR"/wayland-*; do
     case "$s" in *.lock) ;; *) [ -S "$s" ] && { export WAYLAND_DISPLAY="${s##*/}"; break; } ;; esac
   done

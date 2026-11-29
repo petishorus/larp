@@ -27,7 +27,10 @@ die()  { printf '\033[1;31m[x] %s\033[0m\n' "$*" >&2; exit 1; }
 hypr_env() {
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
   local sig s
-  sig=$(ls -t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null | head -n 1)
+  for sig in $(ls -t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null); do   # old folders stay after a restart
+    HYPRLAND_INSTANCE_SIGNATURE=$sig hyprctl version >/dev/null 2>&1 && break
+    sig=""
+  done
   [ -n "$sig" ] || return 1
   export HYPRLAND_INSTANCE_SIGNATURE="$sig"
   if [ -z "${WAYLAND_DISPLAY:-}" ]; then
