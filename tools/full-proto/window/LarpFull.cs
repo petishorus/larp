@@ -460,6 +460,10 @@ namespace Larp
         public event Action Connected2;
 
         public Bridge(Vmrun vm) { this.vm = vm; }
+        int attempt;
+        static string SavedPath { get { return Path.Combine(Path.GetDirectoryName(Log.Path), "bridge-ip.txt"); } }
+        static string Saved() { try { return File.ReadAllText(SavedPath).Trim(); } catch { return null; } }
+        static bool IsIp(string s) { System.Net.IPAddress a; return !string.IsNullOrEmpty(s) && System.Net.IPAddress.TryParse(s.Trim(), out a) && s.Contains("."); }
         public bool Connected { get { lock (gate) return writer != null; } }
 
         public void Start()
@@ -477,18 +481,25 @@ namespace Larp
                 {
                     if (ip == null || failures > 3)
                     {
-                        string o = vm.Run("getGuestIPAddress " + vm.Q(vm.Vmx), 20000);
-                        System.Net.IPAddress parsed;
-                        ip = System.Net.IPAddress.TryParse(o, out parsed) ? o : null;
+                        // Last address that worked first (the NAT lease rarely changes), then the one
+                        // the guest publishes at boot, then VMware Tools' (known late after a boot).
+                        string o = null;
+                        attempt++;
+                        if (attempt == 1) o = Saved();
+                        if (!IsIp(o)) o = vm.Run("readVariable " + vm.Q(vm.Vmx) + " guestVar larp.ip", 20000);
+                        if (!IsIp(o) && attempt % 3 == 0) o = vm.Run("getGuestIPAddress " + vm.Q(vm.Vmx), 20000);
+                        ip = IsIp(o) ? o.Trim() : null;
                         failures = 0;
-                        if (ip == null) { Thread.Sleep(2000); continue; }
+                        if (ip == null) { Thread.Sleep(700); continue; }
                     }
                     using (var client = new TcpClient())
                     {
                         IAsyncResult ar = client.BeginConnect(ip, Port, null, null);
-                        if (!ar.AsyncWaitHandle.WaitOne(1500)) { failures++; Thread.Sleep(1000); continue; }
+                        if (!ar.AsyncWaitHandle.WaitOne(1500)) { failures++; Thread.Sleep(500); continue; }
                         client.EndConnect(ar);
                         client.NoDelay = true;
+                        try { File.WriteAllText(SavedPath, ip); } catch { }
+                        attempt = 0;
                         var stream = client.GetStream();
                         var reader = new StreamReader(stream);
                         lock (gate) writer = new StreamWriter(stream) { AutoFlush = true, NewLine = "\n" };
@@ -867,6 +878,7 @@ namespace Larp
                 var want = new Dictionary<string, string>();
                 want["msg.autoAnswer"] = "TRUE";
                 want["hints.hideAll"] = "TRUE";
+                want["bios.bootDelay"] = "0";
                 var lines = new List<string>(File.ReadAllLines(vm.Vmx));
                 bool changed = false;
                 foreach (var kv in want)

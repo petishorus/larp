@@ -118,6 +118,20 @@ fi
 EOF
 fi
 
+say "Boot menu"
+# No menu wait at boot: LARP Full shows the desktop as soon as the guest is up.
+if [ -f /boot/loader/loader.conf ]; then
+    if grep -q '^timeout' /boot/loader/loader.conf; then sudo sed -i 's/^timeout.*/timeout 0/' /boot/loader/loader.conf
+    else echo 'timeout 0' | sudo tee -a /boot/loader/loader.conf >/dev/null; fi
+    echo "systemd-boot: timeout 0"
+elif [ -f /etc/default/grub ]; then
+    sudo sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=0/; s/^GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=hidden/' /etc/default/grub
+    grep -q '^GRUB_TIMEOUT_STYLE=' /etc/default/grub || echo 'GRUB_TIMEOUT_STYLE=hidden' | sudo tee -a /etc/default/grub >/dev/null
+    sudo grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && echo "GRUB: timeout 0" || warn "grub-mkconfig failed"
+else
+    warn "boot loader not found (no /boot/loader/loader.conf or /etc/default/grub)"
+fi
+
 say "Graphics"
 echo "vmwgfx: $(modinfo -F version vmwgfx 2>/dev/null || echo '?')"
 ls /dev/dri/ 2>/dev/null || warn "no /dev/dri: enable 3D acceleration in the VM settings"
