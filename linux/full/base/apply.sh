@@ -57,9 +57,11 @@ managed "$FULL/fastfetch-logo.txt"
 # The banner of each new terminal window (not in the shells started inside it)
 if [ -z "${LARP_NO_GREETING:-}${LARP_GREETED:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && command -v fastfetch >/dev/null; then
   export LARP_GREETED=1
-  # the big logo needs about 90 columns: a narrow window gets the compact banner
-  if [ "$(tput cols 2>/dev/null || echo 80)" -ge 92 ]; then fastfetch --config "$LARP_FASTFETCH/config.jsonc" 2>/dev/null
-  else fastfetch --config "$LARP_FASTFETCH/compact.jsonc" 2>/dev/null; fi
+  # the big logo needs about 90 columns: a narrower window gets a compact banner, a tiny one none
+  larp_cols=$(tput cols 2>/dev/null || echo 80)
+  if [ "$larp_cols" -ge 92 ]; then fastfetch --config "$LARP_FASTFETCH/config.jsonc" 2>/dev/null
+  elif [ "$larp_cols" -ge 44 ]; then fastfetch --config "$LARP_FASTFETCH/compact.jsonc" 2>/dev/null; fi
+  unset larp_cols
 fi
 larp_title() { printf '\033]0;Terminal — %s\007' "${PWD/#$HOME/\~}"; }
 command -v starship >/dev/null && eval "$(starship init bash)"

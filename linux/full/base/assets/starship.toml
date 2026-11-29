@@ -1,5 +1,5 @@
-# Jade & Tide prompt (starship), for the LARP Full rice "base": rounded pills — gold you, navy
-# folder, jade git — and the arrow on its own line. Docs: https://starship.rs/config/
+# Jade & Tide prompt (starship), for the LARP Full rice "base": rounded pills — jade you, tide
+# blue folder, gold git — and the gold arrow on its own line. Docs: https://starship.rs/config/
 add_newline = false
 format = """
 $username$directory$git_branch$git_status$python$nodejs$rust
@@ -8,27 +8,27 @@ right_format = "$cmd_duration$status$time"
 
 [username]
 show_always = true
-style_user = "bg:#d7b46a fg:#0b1230 bold"
+style_user = "bg:#5dbba6 fg:#0b1230 bold"
 style_root = "bg:#e8788a fg:#0b1230 bold"
-format = "[](fg:#d7b46a)[󰣇 $user]($style)[](fg:#d7b46a) "
+format = "[](fg:#5dbba6)[󰣇 $user]($style)[](fg:#5dbba6) "
 
 [directory]
-style = "bg:#1a2350 fg:#8cc4ff bold"
+style = "bg:#4a8fe7 fg:#0b1230 bold"
 read_only = " 󰌾"
-read_only_style = "bg:#1a2350 fg:#e8788a"
+read_only_style = "bg:#4a8fe7 fg:#7a1f2e"
 truncation_length = 3
 truncation_symbol = "…/"
 home_symbol = "~"
-format = "[](fg:#1a2350)[ $path]($style)[$read_only]($read_only_style)[](fg:#1a2350) "
+format = "[](fg:#4a8fe7)[ $path]($style)[$read_only]($read_only_style)[](fg:#4a8fe7) "
 
 [git_branch]
 symbol = ""
-style = "bg:#5dbba6 fg:#0b1230 bold"
-format = "[](fg:#5dbba6)[$symbol $branch]($style)"
+style = "bg:#d7b46a fg:#0b1230 bold"
+format = "[](fg:#d7b46a)[$symbol $branch]($style)"
 
 [git_status]
-style = "bg:#5dbba6 fg:#0b1230"
-format = "[( $all_status$ahead_behind)]($style)[](fg:#5dbba6) "
+style = "bg:#d7b46a fg:#0b1230"
+format = "[( $all_status$ahead_behind)]($style)[](fg:#d7b46a) "
 
 [python]
 symbol = ""
@@ -65,4 +65,4 @@ format = "[$time]($style)"
 [character]
 success_symbol = "[❯](bold #d7b46a)"
 error_symbol = "[❯](bold #e8788a)"
-vimcmd_symbol = "[❮](bold #5dbba6)"
+vimcmd_symbol = "[❮](bold #4cc6ee)"
