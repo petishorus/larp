@@ -523,6 +523,10 @@ namespace Larp
     class Snapshot : Form
     {
         public Bitmap Picture;
+        readonly System.Windows.Forms.Timer fade = new System.Windows.Forms.Timer { Interval = 15 };
+        Stopwatch fadeClock;
+        const double FadeMs = 160;
+        public bool Fading { get { return fadeClock != null; } }
         public Snapshot()
         {
             FormBorderStyle = FormBorderStyle.None;
@@ -532,18 +536,52 @@ namespace Larp
             BackColor = Color.FromArgb(0x0b, 0x12, 0x30);
             MinimumSize = new Size(1, 1);
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+            Opacity = 0;
+            fade.Tick += delegate
+            {
+                double t = fadeClock.Elapsed.TotalMilliseconds / FadeMs;
+                if (t >= 1) { fade.Stop(); fadeClock = null; Opacity = 0; Hide(); return; }
+                Opacity = 0.99 * (1 - t * t);
+            };
         }
         protected override bool ShowWithoutActivation { get { return true; } }
         protected override CreateParams CreateParams
         {
-            get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 /* NOACTIVATE */ | 0x80 /* TOOLWINDOW */; return cp; }
+            // Layered (opacity), click-through, never activated, no taskbar button.
+            get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 | 0x80 | 0x20 | 0x80000; return cp; }
         }
+
+        // Appears only once its picture is painted (shown at opacity 0, then made opaque): no flash.
+        public void ShowPicture(Bitmap picture, Rectangle bounds)
+        {
+            fade.Stop(); fadeClock = null;
+            if (Picture != null && Picture != picture) Picture.Dispose();
+            Picture = picture;
+            Opacity = 0;
+            Bounds = bounds;
+            if (!Visible) Show();
+            Invalidate(); Update();
+            Opacity = 0.99;
+        }
+
+        public void FadeOut()
+        {
+            if (!Visible || fadeClock != null) return;
+            fadeClock = Stopwatch.StartNew();
+            fade.Start();
+        }
+
+        public void HideNow() { fade.Stop(); fadeClock = null; Opacity = 0; Hide(); }
+
+        // Scaled to cover the area, proportions kept (no stretching), centred.
         protected override void OnPaint(PaintEventArgs e)
         {
             if (Picture == null) { e.Graphics.Clear(BackColor); return; }
             e.Graphics.InterpolationMode = InterpolationMode.HighQualityBilinear;
             e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
-            e.Graphics.DrawImage(Picture, ClientRectangle);
+            float k = Math.Max((float)ClientSize.Width / Picture.Width, (float)ClientSize.Height / Picture.Height);
+            float w = Picture.Width * k, h = Picture.Height * k;
+            e.Graphics.DrawImage(Picture, (ClientSize.Width - w) / 2f, (ClientSize.Height - h) / 2f, w, h);
         }
     }
 
@@ -987,7 +1025,7 @@ namespace Larp
         // still shows it at its old size (after the change it may show other windows instead).
         protected override void WndProc(ref Message m)
         {
-            if (m.Msg == 0x0046 /* WM_WINDOWPOSCHANGING */ && !closing && !snap.Visible)
+            if (m.Msg == 0x0046 /* WM_WINDOWPOSCHANGING */ && !closing && (!snap.Visible || snap.Fading))
             {
                 if (pendingPicture != null && (DateTime.Now - pendingAt).TotalSeconds > 1) { pendingPicture.Dispose(); pendingPicture = null; }
                 var wp = (N.WINDOWPOS)Marshal.PtrToStructure(m.LParam, typeof(N.WINDOWPOS));
@@ -1015,16 +1053,13 @@ namespace Larp
         // The snapshot, stretched over the view while the guest takes the new size.
         void BeginTransition()
         {
-            if (!snap.Visible)
+            if (!snap.Visible || snap.Fading)
             {
                 Bitmap bmp = pendingPicture;
                 pendingPicture = null;
                 if (bmp == null || start.Visible || dormant || WindowState == FormWindowState.Minimized) { if (bmp != null) bmp.Dispose(); return; }
-                if (snap.Picture != null) snap.Picture.Dispose();
-                snap.Picture = bmp;
-                PlaceSnap();
                 if (snap.Owner != this) snap.Owner = this;
-                snap.Show();
+                snap.ShowPicture(bmp, new Rectangle(stage.PointToScreen(Point.Empty), stage.ClientSize));
             }
             else PlaceSnap();
             snapSince = DateTime.Now;
@@ -1040,7 +1075,7 @@ namespace Larp
 
         void EndTransition()
         {
-            snap.Hide();
+            snap.HideNow();
             snapHideAt = DateTime.MaxValue;
         }
 
@@ -1051,7 +1086,7 @@ namespace Larp
             if (line.StartsWith("applied "))
             {
                 appliedSize = line.Substring(8).Trim();
-                if (snap.Visible && appliedSize == wantSize) snapHideAt = DateTime.Now.AddMilliseconds(120);
+                if (snap.Visible && appliedSize == wantSize) snapHideAt = DateTime.Now.AddMilliseconds(220);
             }
         }
 
@@ -1059,18 +1094,19 @@ namespace Larp
         void StepTransition()
         {
             if (!snap.Visible) return;
-            if ((DateTime.Now - snapSince).TotalSeconds > 3 || DateTime.Now >= snapHideAt) { EndTransition(); return; }
+            if (snap.Fading) return;
+            if ((DateTime.Now - snapSince).TotalSeconds > 3 || DateTime.Now >= snapHideAt) { snap.FadeOut(); snapHideAt = DateTime.MaxValue; return; }
             if (snapHideAt != DateTime.MaxValue) return;
             if (bridge != null && bridge.Connected)
             {
-                if (appliedSize == wantSize && sentSize == wantSize) snapHideAt = DateTime.Now.AddMilliseconds(120);
+                if (appliedSize == wantSize && sentSize == wantSize) snapHideAt = DateTime.Now.AddMilliseconds(220);
                 return;
             }
             if (appliedProbe != null && Vmrun.Done(appliedProbe))
             {
                 string applied = Vmrun.Output(appliedProbe);
                 appliedProbe = null;
-                if (applied == sentSize && sentSize == wantSize) { snapHideAt = DateTime.Now.AddMilliseconds(150); return; }
+                if (applied == sentSize && sentSize == wantSize) { snapHideAt = DateTime.Now.AddMilliseconds(220); return; }
             }
             if (appliedProbe == null && sentSize == wantSize && sizeWriter == null && lastSizeError == "")
                 appliedProbe = vm.Read("larp.applied");
