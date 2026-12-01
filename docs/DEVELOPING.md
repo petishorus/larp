@@ -68,7 +68,15 @@ For one changed file, copying it is faster than `update`: e.g.
 (see the "LARP tools and rices" section of `setup-arch.sh` for where each file goes).
 
 Once per VM: `tools/full-proto/dev-vm.sh` (sudo without a password, tools) — see README of
-`tools/full-proto/`. A VMware snapshot before risky work is cheap.
+`tools/full-proto/`.
+
+Snapshots (`vmrun` is in `C:\Program Files\VMware\VMware Workstation\`): take and restore them
+**with the VM powered off** (`vmrun -T ws stop "<vmx>" soft`, then `snapshot` /
+`revertToSnapshot`). Restoring a snapshot taken while running leaves the guest with a stale
+screen size, a broken shared folder (I/O errors) and no network: power it off and on again.
+`vmrun` shows no progress; a click in the PowerShell window pauses it (QuickEdit) until a key.
+The VM's file is `Documents\Virtual Machines\LARP Full Arch\LARP Full Arch.vmx` (the folder
+`LARP Full` is the old Ubuntu prototype).
 
 Testing LARP Lite: `.\windows\install.ps1 -Quick` from Windows, then reopen LARP Lite; the WSL
 instance is `WSL-Desktop` (`wsl -d WSL-Desktop`).
