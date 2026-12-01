@@ -87,6 +87,40 @@ desktop is another display): ask the user to run them in a terminal inside the L
 You may run `rice check`, `rice info`, `rice log`, `eww logs`, `bash tools/check.sh`. Ask the user
 to keep `rice dev <id>` running and describe or screenshot what they see, then iterate in small steps.
 
+## Working on LARP Full (Claude Code on the owner's Windows PC)
+
+The repository on Windows is shared with the LARP Full VM (Arch, Hyprland 0.57 with a **Lua**
+config) as `/mnt/hgfs/larp`. Drive the VM over SSH, then look at the result yourself:
+
+```powershell
+$vm = "ssh -F $env:LOCALAPPDATA\LARP\ssh_config larp-full"   # key and host made by connect-claude.ps1
+ssh -F "$env:LOCALAPPDATA\LARP\ssh_config" larp-full bash /mnt/hgfs/larp/tools/full-proto/vm.sh state
+```
+
+`tools/full-proto/vm.sh`: `update` (apply the repo to the VM: setup-arch.sh), `reload`,
+`restart` (Hyprland, like Super+M), `shot [name]` (screenshot → `tools/full-proto/.probe/<name>.png`,
+read it with your image viewer tool), `run <cmd>` (in the desktop's environment: hyprctl…),
+`open <app>`, `state`, `logs`. The loop: edit → `update` (or copy one file) → `reload`/`restart`
+→ `open` what you test → `shot` → look → fix. Ask the owner only for what needs a human: judging
+the look, a mouse gesture, a choice. The LARP Full window must be open on Windows.
+
+Things learned the hard way (details in `docs/decisions/0013-rices-on-larp-full.md` and the code):
+- Hyprland 0.57 is configured in **Lua**: dispatch with `hyprctl dispatch 'hl.dsp.…'`; old-style
+  dispatchers (`dispatch workspace 2`, waybar's hyprland/workspaces clicks) are ignored. API
+  stubs: `tools/full-proto/.probe/stubs/hl.meta.lua`. An unknown config key or keysym raises an
+  on-screen error, even inside pcall when called from a timer (`hl.is_key_down` knows no mouse).
+- Title bars: the hyprbars plugin, built by `larp-plugins` (hyprpm fails); `hl.plugin.load` from
+  `hyprctl eval` does nothing, `hyprctl plugin load` works. Its clicks never reach binds.
+- The end of a window drag is only visible to `larp-edges` (reads the mouse from /dev/input). In
+  the VM the pointer stops ~20–30 px before the screen edges.
+- Writing files: private-use characters (Nerd Font icons U+E000–F8FF) can get lost in some
+  editors' pipelines; write them as escapes (`\ue0b6`) and check with `grep -c`.
+- `managed` and other lib.sh helpers must keep their variables `local`.
+- Windows `.ps1`: UTF-8 with BOM and CRLF. `bash tools/check.sh` before every commit.
+
+Branches: work on `next`; to publish, merge into `main` with `--no-ff` and push both.
+State and what is left: "LARP Full" in `ROADMAP.md`.
+
 ## Changing LARP itself
 
 - `windows/` PowerShell 5.1 (install, update, launcher). Files must be UTF-8 **with BOM** and
