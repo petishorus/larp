@@ -15,10 +15,16 @@ What comes next, in order. Each item links to the decision that explains it.
 
 ## Next
 
-- [ ] **Rices on LARP Full** (decision to write first): rice format for Hyprland / niri
-      (`[packages] pacman`, Wayland components: waybar, eww, quickshell…), the `rice` command and
-      the AI workflows (`rice connect`, MCP) inside the VM, the current test look turned into a
-      base rice, `rice check` and CI for them.
+- [ ] **Rices on LARP Full** — design and engine done ([0013](docs/decisions/0013-rices-on-larp-full.md)):
+      `rice` command, components, MCP over SSH, base rice "Jade & Tide" (title bars with
+      hyprbars, Windows-like placement, taskbar, desktops, start menu, calendar, terminal with
+      starship + fastfetch + shaders, Firefox/GTK/Qt themes). Left:
+      - [ ] check on the VM: window dropped on an edge (larp-edges, 32 px zone), cursor trail
+      - [ ] a LARP taskbar: icon + short title, hidden windows dimmed, grouped by app
+      - [ ] sound in the VM (VMware audio + PipeWire)
+      - [ ] test a personal rice end to end: `rice new demo`, `rice apply`, `rice dev`, `rice reset`,
+            `connect-claude.ps1` + MCP
+      - [ ] `rice shot base` (preview) and `rice check` [ok] for the base
 - [ ] **LARP Full in the product** — from `tools/full-proto/` to `windows/` (install, update,
       launcher), README and docs.
 - [ ] **Caelestia-like rice for Lite** (`mushoku-v2`): vertical bar, screen frame, tabbed
