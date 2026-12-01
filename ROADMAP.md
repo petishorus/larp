@@ -26,10 +26,11 @@ What comes next, in order. Each item links to the decision that explains it.
             `connect-claude.ps1` + MCP
       - [ ] `rice shot base` (preview) and `rice check` [ok] for the base
 - [ ] **LARP Full in the product** — from `tools/full-proto/` to `windows/` (install, update,
-      launcher), README and docs.
+      launcher), README and docs. Include snapshots made by LARP Full itself (powered off): with
+      the Workstation window hidden, `vmrun snapshot` of a running VM seems stuck.
 - [ ] **Caelestia-like rice for Lite** (`mushoku-v2`): vertical bar, screen frame, tabbed
       dashboard, rofi launcher with wallpaper picker, colors from the wallpaper.
-- [ ] Rename the GitHub repository to match the name (old links keep working).
+- [x] Rename the GitHub repository to match the name (`petishorus/larp`; old links keep working).
 
 ## Later
 
