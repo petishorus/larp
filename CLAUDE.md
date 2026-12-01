@@ -31,6 +31,16 @@ Start every session here, then read only what the task needs:
 - Internal names (`WSL-Desktop` distro, `wsl-desktop` folders, `wsld-*`) are kept on purpose
   (record 0010).
 
+## Working with the owner (keep him efficient)
+
+He is new to Claude Code. Remind him, briefly and only when it applies:
+- a large or vague task → suggest plan mode (Shift+Tab) before coding;
+- a task finished → suggest `/session-end`, then a new session (or `/clear`) for the next one;
+- a long session or a change of subject → suggest `/compact` or a new session;
+- a trivial task → a lighter model (`/model`) saves his plan;
+- a design question → a discussion in the LARP Project of Claude Desktop, then its summary here.
+`/guide` shows him the whole routine (in French).
+
 ## Driving the desktops
 
 - **LARP Full** (from the owner's Windows PC): `bash tools/vm <command>` drives the VM over SSH —
