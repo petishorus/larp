@@ -9,6 +9,9 @@
 # Screenshots land in tools/full-proto/.probe/<name>.png (the repository is shared with the VM).
 # SSH: the host "larp-full" of %LOCALAPPDATA%\LARP\ssh_config (made by connect-claude.ps1).
 set -u
+# Git Bash turns arguments that look like Unix paths (/mnt/hgfs/…) into Windows ones
+# (C:/Program Files/Git/mnt/…) when it starts a Windows program such as ssh.exe: not here
+export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
 here="$(cd "$(dirname "$0")/.." && pwd)"
 
 if [ -n "${LOCALAPPDATA:-}" ]; then                      # Git Bash on Windows
@@ -40,5 +43,5 @@ case "${1:-}" in
     vm 'command -v grim jq hyprctl' >/dev/null 2>&1 && ok "grim, jq, hyprctl" || no "grim/jq/hyprctl missing: tools/vm update"
     vm 'bash /mnt/hgfs/larp/tools/full-proto/vm.sh state >/dev/null 2>&1' && ok "Hyprland running (desktop open)" || no "Hyprland not reachable (open the LARP Full window)"
     ;;
-  *) vm bash /mnt/hgfs/larp/tools/full-proto/vm.sh "$@" ;;
+  *) vm "bash /mnt/hgfs/larp/tools/full-proto/vm.sh $(printf '%q ' "$@")" ;;
 esac
