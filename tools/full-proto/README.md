@@ -23,6 +23,10 @@ Rices: the VM gets the `rice` command with the LARP Full engine (`linux/full/`, 
 see [docs/RICES-FULL.md](../../docs/RICES-FULL.md). Claude Desktop: `connect-claude.ps1` (done by
 the installer when Claude Desktop is there). `verify-rices.sh` checks in the VM what the rices rely on.
 
+Developing on the VM (with Claude Code or by hand): run `dev-vm.sh` once in the VM (sudo without
+a password, tools), then drive it from Windows with `bash tools/vm …` — see
+[docs/DEVELOPING.md](../../docs/DEVELOPING.md).
+
 The manual steps below remain for the record and for other guests.
 
 ## 1. On Windows
