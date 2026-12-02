@@ -1,6 +1,6 @@
 # Full GPU access in WSL for Hyprland — feasibility
 
-**Status:** study (2026-12-02), steps 1–3 done; step 4 waits for the owner's go-ahead.
+**Status:** study (2026-12-02), steps 1–3 done; step 4 (own viewer) prototyped 2026-12-03: [viewer.md](viewer.md).
 **Question:** can LARP Lite (WSL) give Hyprland real GPU rendering, instead of moving to the VM?
 **Related:** [decision 0008](../decisions/0008-hyprland-on-wsl.md) (Hyprland cannot run properly in
 WSL), [0009](../decisions/0009-larp-full-vm.md) (LARP Full VM), probes in `tools/hyprland/`.
@@ -156,6 +156,9 @@ Verdict: **fluid at 60 images/s with a latency comparable to a local compositor 
 Raw encoding at 1080p would need ~500 MB/s for constant full-screen change; a real viewer would use
 wayvnc's ZRLE/Tight encodings, which cost CPU instead.
 
+**Re-measured 2026-12-03** with an RFB client inside our viewer, same Hyprland: 42–48 ms and ~50
+updates/s; the 17 ms above could not be reproduced (see [viewer.md](viewer.md)).
+
 ### Limits found
 
 - The headless output is not paced (aquamarine `FIXME`): Hyprland and clients render as fast as
@@ -166,7 +169,11 @@ wayvnc's ZRLE/Tight encodings, which cost CPU instead.
 - `es2gears_wayland` crashes in its own Wayland code (also with software rendering): not a GPU issue.
 - `weston-simple-dmabuf-egl` fails (`failed to get gbm_bo_handle`): d3d12 buffers have no GEM handle.
 
-## 4. Remaining pieces (not started — waiting for the owner)
+## 4. Remaining pieces
+
+**Update 2026-12-03:** the display and input pieces are prototyped with our own viewer over vsock
+(115 images/s at 120 Hz, ~22 ms key → screen, AZERTY through xkb): see [viewer.md](viewer.md).
+The notes below are the plan as written before it.
 
 The coordinator listed: virtual screen `vkms`, display on the Windows side, keyboard and mouse.
 

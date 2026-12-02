@@ -1,0 +1,42 @@
+--- a/src/allocator/GBM.cpp
++++ b/src/allocator/GBM.cpp
+@@ -168,6 +168,12 @@
+ 
+     uint64_t modifier = DRM_FORMAT_MOD_INVALID;
+ 
++    // LARP probe: Mesa d3d12 (WSL) only allocates implicit-modifier RENDERING buffers.
++    if (getenv("AQ_HEADLESS_RENDER_NODE")) {
++        explicitModifiers.clear();
++        flags = GBM_BO_USE_RENDERING;
++    }
++
+     if (explicitModifiers.empty()) {
+         allocator->backend->log(AQ_LOG_WARNING, "GBM: Using modifier-less allocation");
+         bo = gbm_bo_create(allocator->gbmDevice, attrs.size.x, attrs.size.y, attrs.format, flags);
+--- a/src/backend/Headless.cpp
++++ b/src/backend/Headless.cpp
+@@ -98,12 +98,22 @@
+     return {makeShared<SPollFD>(timers.timerfd, [this]() { dispatchTimers(); })};
+ }
+ 
++// LARP probe: let the headless backend render on a GPU render node (WSL: d3d12 via renderD128).
++static int larpRenderNode() {
++    static int fd = -2;
++    if (fd == -2) {
++        const char* n = getenv("AQ_HEADLESS_RENDER_NODE");
++        fd = n ? open(n, O_RDWR | O_CLOEXEC) : -1;
++    }
++    return fd;
++}
++
+ int Aquamarine::CHeadlessBackend::drmFD() {
+-    return -1;
++    return larpRenderNode();
+ }
+ 
+ int Aquamarine::CHeadlessBackend::drmRenderNodeFD() {
+-    return -1;
++    return larpRenderNode();
+ }
+ 
+ bool Aquamarine::CHeadlessBackend::dispatchEvents() {
