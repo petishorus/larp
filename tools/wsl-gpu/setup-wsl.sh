@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# LARP Full on WSL (experimental engine, decision 0014): everything inside the Arch WSL instance,
+# as the normal user (sudo without a password, set by bootstrap-root.sh). install-wsl.ps1 runs it;
+# by hand, to apply the repository again (safe to re-run):
+#   wsl -d LARP-Full-WSL -- bash /mnt/c/.../tools/wsl-gpu/setup-wsl.sh
+# Same desktop as the VM (tools/full-proto/setup-arch.sh): Hyprland 0.57 in Lua, the protected base
+# linux/full/hyprland.lua, the LARP tools and the current rice ("Jade & Tide" the first time).
+# Different: no VMware pieces (open-vm-tools, shared folder, autofit, boot menu); Hyprland runs
+# headless on the GPU (Mesa d3d12) with a patched aquamarine in /opt/aqp and dxg-dmabuf-shim.so,
+# shown on Windows by LarpView.exe through larp-stream (vsock). See docs/wsl-gpu/viewer.md.
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(cd "$HERE/../.." && pwd)"
+say() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
+warn() { printf '\033[1;33m[!] %s\033[0m\n' "$*"; }
+
+[ "$(id -u)" -ne 0 ] || { echo "Run as your normal user (bootstrap-root.sh creates it)."; exit 1; }
+[ -f /etc/arch-release ] || { echo "This script is for the Arch WSL instance."; exit 1; }
+[ -e /dev/dxg ] || { echo "No /dev/dxg: this is not WSL 2 with GPU support."; exit 1; }
+say "Guest: $(uname -r), packages of $(cat /etc/larp-archive-date 2>/dev/null || echo '?')"
+
+say "Packages"
+# The VM's list (setup-arch.sh) without the VMware and boot pieces, plus what is built here.
+want=(gcc python mesa mesa-utils vulkan-tools
+      hyprland hyprpaper xdg-desktop-portal-hyprland hyprland-guiutils
+      kitty foot waybar swaybg wofi rofi wl-clipboard grim slurp
+      inotify-tools jq lua dconf git papirus-icon-theme
+      firefox thunar gvfs tumbler mousepad nwg-look xdg-desktop-portal-gtk mako
+      noto-fonts-emoji ttf-nerd-fonts-symbols ghostty libnotify
+      hyprpolkitagent cliphist hyprpicker hyprshot adw-gtk-theme capitaine-cursors qt6ct
+      inter-font ttf-jetbrains-mono noto-fonts glmark2 fastfetch starship yad
+      make pkgconf
+      cmake patch hyprwayland-scanner wayland-protocols lz4 curl)   # aquamarine, larp-stream
+have=()
+for p in "${want[@]}"; do
+  if pacman -Si "$p" >/dev/null 2>&1; then have+=("$p"); else warn "not in the repositories: $p"; fi
+done
+sudo pacman -S --noconfirm --needed "${have[@]}" || warn "some packages failed (see above)"
+sudo usermod -aG video,render "$USER"
+
+say "Patched aquamarine (/opt/aqp)"
+# Hyprland's own aquamarine stays as it is; Hyprland is started with LD_LIBRARY_PATH=/opt/aqp/lib.
+aqv=$(pacman -Q aquamarine | awk '{ sub(/-[0-9]+$/, "", $2); print $2 }')
+if [ "$(cat /opt/aqp/version 2>/dev/null)" = "$aqv" ] && [ -e /opt/aqp/lib/libaquamarine.so ]; then
+  echo "aquamarine $aqv: already built"
+else
+  src="$HOME/.cache/larp-aquamarine/aquamarine-$aqv"
+  rm -rf "$src"; mkdir -p "${src%/*}"
+  git -c advice.detachedHead=false clone -q --depth 1 -b "v$aqv" https://github.com/hyprwm/aquamarine "$src" \
+    || { warn "could not download aquamarine $aqv"; exit 1; }
+  ( cd "$src" && patch -p1 < "$HERE/aquamarine-headless-d3d12.patch" ) \
+    || { warn "the aquamarine patch does not apply to $aqv: rebase tools/wsl-gpu/aquamarine-headless-d3d12.patch"; exit 1; }
+  ( cd "$src" && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/aqp \
+      -DCMAKE_INSTALL_LIBDIR=lib >/dev/null && cmake --build build -j"$(nproc)" >/dev/null \
+      && sudo cmake --install build >/dev/null ) || { warn "aquamarine build failed"; exit 1; }
+  echo "$aqv" | sudo tee /opt/aqp/version >/dev/null
+  echo "aquamarine $aqv: built with the patch"
+fi
+
+say "larp-stream and dxg-dmabuf-shim"
+bash "$HERE/build.sh" || { warn "larp-stream build failed"; exit 1; }
+
+say "LARP tools and rices (as in setup-arch.sh, section of the same name)"
+W="$HOME/.local/share/wsl-desktop"
+rm -rf "$W.new"; mkdir -p "$W.new/assets"
+cp -r "$REPO/linux" "$REPO/rices" "$REPO/docs" "$W.new/" && cp -r "$REPO/assets/wallpapers" "$W.new/assets/" \
+    || { warn "could not copy the LARP tools from $REPO"; exit 1; }
+[ -f "$REPO/VERSION" ] && cp "$REPO/VERSION" "$W.new/"
+rm -rf "$W"; mv "$W.new" "$W"
+chmod +x "$W/linux/rice" "$W"/linux/*.sh "$W"/linux/*.py "$W"/linux/full/*.sh 2>/dev/null
+mkdir -p ~/.config/wsl-desktop/full ~/.config/wsl-desktop/rices ~/.config/hypr ~/.config/kitty ~/.local/bin ~/Pictures
+echo full > ~/.config/wsl-desktop/engine
+cp "$REPO/assets/wallpapers/larp-jade-tide.jpg" ~/Pictures/larp.jpg 2>/dev/null || warn "wallpaper not found"
+ln -sfn "$W/linux/rice" ~/.local/bin/rice
+install -m 755 "$W/linux/full/session.sh" ~/.local/bin/larp-session
+install -m 755 "$W/linux/full/run.sh" ~/.local/bin/larp-run
+install -m 755 "$W/linux/full/menu.sh" ~/.local/bin/larp-menu
+install -m 755 "$W/linux/full/windows.sh" ~/.local/bin/larp-windows
+install -m 755 "$W/linux/full/plugins.sh" ~/.local/bin/larp-plugins
+install -m 755 "$W/linux/full/edges.py" ~/.local/bin/larp-edges
+# The WSL side of the window: larp-bridge talks to LarpView.exe through larp-stream (title bar
+# colors, full screen, clipboard). No larp-autofit / larp-clipboard: larp-stream sets the screen size.
+install -m 755 "$HERE/bridge-wsl.sh" ~/.local/bin/larp-bridge
+rm -f ~/.local/bin/larp-autofit ~/.local/bin/larp-clipboard
+grep -q '.local/bin' ~/.bash_profile 2>/dev/null || echo '[ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH"' >> ~/.bash_profile
+grep -q '.local/bin' ~/.bashrc 2>/dev/null || echo '[ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+mkdir -p ~/.local/share/applications
+for app in foot foot-server footclient qv4l2 qvidcap xgps xgpsspeed cmake-gui rofi rofi-theme-selector \
+           thunar-bulk-rename thunar-settings qt6ct avahi-discover bssh bvnc lstopo jconsole-java-openjdk \
+           jshell-java-openjdk electron uuctl vim; do
+    [ -f "/usr/share/applications/$app.desktop" ] || continue
+    printf '[Desktop Entry]\nType=Application\nName=%s\nHidden=true\n# hidden from the launcher by LARP\n' "$app" \
+        > ~/.local/share/applications/"$app.desktop"
+done
+if [ "$(cat ~/.local/lib/larp/hyprbars.version 2>/dev/null)" = "$(pacman -Q hyprland | awk '{ sub(/-[0-9]+$/, "", $2); print $2 }')" ]; then
+    echo "title bars: already built for this Hyprland"
+else
+    ~/.local/bin/larp-plugins build || warn "the title bars could not be built: larp-plugins build"
+fi
+mkdir -p ~/.config/ghostty
+cp "$W/linux/full/ghostty.conf" ~/.config/ghostty/config
+touch ~/.config/wsl-desktop/full/ghostty.conf
+ln -sfn ~/.config/wsl-desktop/full/ghostty.conf ~/.config/ghostty/larp-rice
+cp "$W/linux/full/hyprland.lua" ~/.config/hypr/hyprland.lua
+cp "$W/linux/full/kitty.conf" ~/.config/kitty/kitty.conf
+touch ~/.config/wsl-desktop/full/kitty.conf
+ln -sfn ~/.config/wsl-desktop/full/kitty.conf ~/.config/kitty/larp-rice.conf
+# Your settings: the keyboard layout. The viewer sends Windows scancodes through a virtual keyboard
+# whose keymap is xkb "fr" (larp-stream), so Hyprland's own layout must be the same.
+if [ ! -f ~/.config/wsl-desktop/full/settings.lua ]; then
+    {
+        echo "-- Your settings for LARP Full (kept when rices change). Hyprland reloads on save."
+        echo "hl.config({ input = { kb_layout = \"fr\", kb_variant = \"\" } })"
+    } > ~/.config/wsl-desktop/full/settings.lua
+fi
+grep -q 'wsl-desktop/shell.sh' ~/.bashrc 2>/dev/null || \
+    echo '[ -f "$HOME/.config/wsl-desktop/shell.sh" ] && . "$HOME/.config/wsl-desktop/shell.sh"   # prompt of the rice' >> ~/.bashrc
+cur=$(cat ~/.config/wsl-desktop/current 2>/dev/null || echo base)
+if [ "$cur" = base ] || ! bash "$W/linux/rice" apply "$cur"; then bash "$W/linux/rice" reset || warn "the default look could not be applied (rice log)"; fi
+~/.local/bin/larp-plugins load >/dev/null 2>&1 && echo "title bars: loaded"
+
+say "Graphics"
+GALLIUM_DRIVER=d3d12 eglinfo -B -p surfaceless 2>/dev/null | grep -m1 'OpenGL ES profile renderer' || warn "eglinfo: no d3d12 renderer"
+Hyprland --version | head -1
+
+say "Done"
+echo "The window: \"LARP Full (WSL)\" in the Windows Start menu (built by install-wsl.ps1)."
