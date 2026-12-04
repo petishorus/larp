@@ -4,9 +4,9 @@
 # Then:  & "$env:LOCALAPPDATA\Programs\LARP\LarpView.exe"                 (window)
 #        & "$env:LOCALAPPDATA\Programs\LARP\LarpView.exe" --bench bench.txt (measurements)
 # Options of the build: -Distro <WSL instance> (default Hypr-Test), -Shortcut (Start menu entry).
-# -Full: LARP Full on WSL (decision 0014): "LARP Full WSL.exe" for the instance LARP-Full-WSL, with
-#   the window of "LARP Full.exe" (tools/full-proto/window/LarpFull.cs is compiled in for its start
-#   screen and window helpers), and a "LARP Full (WSL)" entry in the Start menu.
+# -Full: LARP (decisions 0014, 0015): "LARP.exe" for the instance LARP-Full-WSL, with the window of
+#   "LARP Full.exe" (tools/full-proto/window/LarpFull.cs is compiled in for its start screen and
+#   window helpers), and a "LARP" shortcut with the LARP logo on the Desktop and in the Start menu.
 param([string]$Distro = "", [switch]$Shortcut, [switch]$Full)
 $ErrorActionPreference = "Stop"
 
@@ -17,7 +17,7 @@ if (-not $Distro) { $Distro = if ($Full) { "LARP-Full-WSL" } else { "Hypr-Test" 
 
 $outDir = Join-Path $env:LOCALAPPDATA "Programs\LARP"
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-$name = if ($Full) { "LARP Full WSL" } else { "LarpView" }
+$name = if ($Full) { "LARP" } else { "LarpView" }
 $exe = Join-Path $outDir "$name.exe"
 Get-Process -Name $name -ErrorAction SilentlyContinue | ForEach-Object {
     throw "$name is still running. Close it first:  Get-Process '$name' | Stop-Process"
@@ -53,12 +53,22 @@ Remove-Item $info
 
 if ($Shortcut -or $Full) {
     $shell = New-Object -ComObject WScript.Shell
-    $title = if ($Full) { "LARP Full (WSL)" } else { "LARP WSL viewer" }
-    $lnk = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Programs")) "$title.lnk"))
-    $lnk.TargetPath = $exe
-    $lnk.WorkingDirectory = $outDir
-    $lnk.IconLocation = "$exe,0"
-    $lnk.Description = if ($Full) { "LARP Full on WSL (experimental)" } else { "LARP WSL GPU viewer (prototype)" }
-    $lnk.Save()
+    $title = if ($Full) { "LARP" } else { "LARP WSL viewer" }
+    $folders = @([Environment]::GetFolderPath("Programs"))
+    if ($Full) { $folders += [Environment]::GetFolderPath("Desktop") }
+    foreach ($folder in $folders) {
+        $lnk = $shell.CreateShortcut((Join-Path $folder "$title.lnk"))
+        $lnk.TargetPath = $exe
+        $lnk.WorkingDirectory = $outDir
+        $lnk.IconLocation = "$exe,0"     # the LARP logo (assets\wsl-desktop.ico, compiled in)
+        $lnk.Description = if ($Full) { "LARP - Linux Aesthetic Rice Playground" } else { "LARP WSL GPU viewer (prototype)" }
+        $lnk.Save()
+    }
+    if ($Full) {
+        # Names used before LARP on WSL became plain "LARP" (decision 0015).
+        Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $folders[0] "LARP Full (WSL).lnk")
+        Get-Process -Name "LARP Full WSL" -ErrorAction SilentlyContinue | Stop-Process -Force
+        Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $outDir "LARP Full WSL.exe")
+    }
 }
 Write-Host "Built: $exe   Log: $env:LOCALAPPDATA\LARP\wslview.log"
