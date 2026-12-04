@@ -37,8 +37,11 @@ What comes next, in order. Each item links to the decision that explains it.
 - [ ] Re-test Hyprland in WSL when WSLg changes (`tools/hyprland/probe4.sh`).
 - [x] **Hyprland on the GPU in WSL, study + viewer prototype** (`docs/wsl-gpu/`): headless on
       d3d12 with patched aquamarine, own vsock viewer at 115 images/s, ~22 ms key → screen.
-- [ ] Decide whether the WSL GPU path goes on (Hyprland mode for Lite, or instead of the VM):
-      owner's hand test of keyboard/mouse, then a decision record.
+- [ ] **WSL GPU as an experimental second engine for LARP Full rices** — go / no-go, in order:
+      owner's hand test of keyboard/mouse; port to an Arch WSL instance with Hyprland 0.57 and
+      the base rice unchanged; RTX forced (and another GPU); 1 h without memory growth; waybar,
+      quickshell, kitty, rofi fluid. No Lite mode; the VM stays the engine.
+      → [0014](docs/decisions/0014-hyprland-gpu-in-wsl.md)
 - [ ] More official rices from contributors; a gallery page.
 
 ## Done
