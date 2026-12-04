@@ -1,4 +1,4 @@
-﻿# LARP Full on WSL (experimental engine, decision 0014): install everything, from Windows.
+﻿# LARP (Hyprland in WSL, decisions 0014 and 0015): install everything, from Windows.
 #   powershell -ExecutionPolicy Bypass -File tools\wsl-gpu\install-wsl.ps1
 # 1. creates the WSL instance LARP-Full-WSL from the official Arch Linux image (your other WSL
 #    instances are not touched, nor WSL's own settings);
@@ -6,7 +6,7 @@
 #    Linux user (sudo without a password, like the VM's dev setup);
 # 3. setup-wsl.sh: Hyprland 0.57, patched aquamarine, larp-stream, the LARP tools and the rice
 #    "Jade & Tide" (about 10 minutes the first time; re-run this script to apply the repository again);
-# 4. builds "LARP Full WSL.exe" and puts "LARP Full (WSL)" in the Start menu.
+# 4. builds "LARP.exe" and puts a "LARP" shortcut on the Desktop and in the Start menu.
 # Options: -Distro <name> (default LARP-Full-WSL), -User <linux user> (default: your Windows name),
 #          -ArchiveDate YYYY/MM/DD (packages of that day; default the tested one, in bootstrap-root.sh).
 param([string]$Distro = "LARP-Full-WSL", [string]$User = "", [string]$ArchiveDate = "")
@@ -37,6 +37,6 @@ Say "Desktop (setup-wsl.sh)"
 if ($LASTEXITCODE -ne 0) { throw "setup-wsl.sh failed (see above)." }
 
 Say "Window"
-Get-Process -Name "LARP Full WSL" -ErrorAction SilentlyContinue | Stop-Process
+Get-Process -Name "LARP", "LARP Full WSL" -ErrorAction SilentlyContinue | Stop-Process
 & (Join-Path $PSScriptRoot "viewer\build-viewer.ps1") -Full -Distro $Distro
-Write-Host "`nLARP Full (WSL) is ready: Start menu. Log: $env:LOCALAPPDATA\LARP\wslview.log"
+Write-Host "`nLARP is ready: the LARP icon on the Desktop or in the Start menu. Log: $env:LOCALAPPDATA\LARP\wslview.log"
