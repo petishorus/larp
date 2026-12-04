@@ -25,8 +25,13 @@ while [ $# -gt 0 ]; do
   shift
 done
 if [ "$full" = 1 ]; then LOG="$HOME/hyprland.log"; else LOG="${XDG_RUNTIME_DIR:-/tmp}/larp-hyprland.log"; fi
+# Which GPU Mesa d3d12 uses (part of the adapter's name, e.g. NVIDIA or AMD; default: Windows'
+# choice): LARP_GPU, else ~/.config/wsl-desktop/full/gpu. Hyprland and larp-stream must use the
+# same one (they share the capture buffers), so it is exported for both.
+gpu="${LARP_GPU:-$(cat "$HOME/.config/wsl-desktop/full/gpu" 2>/dev/null)}"
+[ -n "$gpu" ] && export MESA_D3D12_DEFAULT_ADAPTER_NAME="$gpu"
 if [ "$restart" = 1 ]; then
-  pkill -x Hyprland; sleep 1; pkill -9 -x Hyprland
+  pkill -x start-hyprland; pkill -x Hyprland; sleep 1; pkill -9 -x Hyprland
 fi
 [ -x "$BUILD/larp-stream" ] || { echo "session: $BUILD/larp-stream missing, run tools/wsl-gpu/build.sh" >&2; exit 1; }
 [ -e "$AQ_LIB/libaquamarine.so" ] || { echo "session: patched aquamarine not found in $AQ_LIB" >&2; exit 1; }
@@ -49,9 +54,12 @@ if [ -z "${SIG:-}" ]; then
     cd "$HOME" || exit 1
     [ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH"
   fi
+  # Hyprland 0.57 warns on screen when it is not started by its watchdog (as in the VM).
+  launch=(Hyprland)
+  command -v start-hyprland >/dev/null && launch=(start-hyprland --)
   env -u WAYLAND_DISPLAY -u DISPLAY GALLIUM_DRIVER=d3d12 AQ_HEADLESS_RENDER_NODE=/dev/dri/renderD128 \
     LD_LIBRARY_PATH="$AQ_LIB" LD_PRELOAD="$shim" \
-    setsid Hyprland "${config[@]}" >"$LOG" 2>&1 < /dev/null &
+    setsid "${launch[@]}" "${config[@]}" >"$LOG" 2>&1 < /dev/null &
   for _ in $(seq 100); do
     read -r SIG SOCK < <(instance) || true
     [ -n "${SIG:-}" ] && [ -S "$XDG_RUNTIME_DIR/hypr/$SIG/.socket.sock" ] && break
