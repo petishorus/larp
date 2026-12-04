@@ -36,6 +36,7 @@
 #include <sys/eventfd.h>
 #include <sys/mman.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/timerfd.h>
 #include <time.h>
 #include <unistd.h>
@@ -58,6 +59,7 @@
 #define MAGIC_DATA 0x3144564Cu   // "LVD1": first 8 bytes on a data connection (+ its index)
 #define MAGIC_VIEW 0x3157564Cu   // "LVW1": the viewer's hello
 #define MAGIC_FRAME 0x3146564Cu  // "LVF1": a stripe header
+#define MAGIC_NOTE 0x314E564Cu   // "LVN1": here -> viewer on the control connection, + length + text
 
 struct viewer_hello {  // viewer -> here, once, on the control connection
     uint32_t magic, width, height, refresh_mhz, streams, flags;
@@ -226,7 +228,15 @@ static struct {
     int frame_waits;               // the capture in flight waits for damage
     int paused;                    // no captures (IN_PAUSE)
     unsigned st_keys;
-} S = {.pending_buf = -1, .sending_buf = -1, .use_dmabuf = 1, .ctrl = -1, .port = 50600, .want_output = "LARP-1"};
+
+    // LARP Full (--lua): the monitor is set in Lua and kept for config reloads; notices from
+    // larp-bridge (title bar colors, full screen) come through a FIFO and go to the window
+    int lua;
+    const char *scale;
+    int notefd;
+    char note[1024];
+    size_t note_len;
+} S = {.scale = "1", .notefd = -1, .pending_buf = -1, .sending_buf = -1, .use_dmabuf = 1, .ctrl = -1, .port = 50600, .want_output = "LARP-1"};
 
 // Capture mode: 0 = hybrid (plain copies while active, wait for damage when idle), 1 = always
 // plain copies (--poll), 2 = always wait for damage (--damage).
@@ -397,13 +407,95 @@ static void release_all(void) {
         if (S.buttons_down[i]) button(BTN_LEFT + i, 0);
 }
 
+// system() with SIGCHLD back to default: main() ignores it (run_cmd children), which makes
+// system() lose the exit status and report every command as failed.
+static int run_wait(const char *cmd) {
+    signal(SIGCHLD, SIG_DFL);
+    int r = system(cmd);
+    signal(SIGCHLD, SIG_IGN);
+    return r;
+}
+
 static void set_mode(int w, int h, uint32_t mhz) {
-    char cmd[256];
-    snprintf(cmd, sizeof cmd, "hyprctl -q keyword monitor '%s,%dx%d@%.3f,0x0,1' >/dev/null 2>&1",
-             S.output_name, w, h, mhz / 1000.0);
-    if (system(cmd) != 0) fprintf(stderr, "larp-stream: %s failed\n", cmd);
+    char cmd[512];
+    if (S.lua) {
+        // Hyprland 0.57 in Lua (LARP Full): "keyword" is gone. The rule is also written where the
+        // protected base (linux/full/hyprland.lua) loads it on every reload, as larp-autofit does
+        // in the VM, so applying a rice keeps the size and the scale.
+        char rule[256];
+        snprintf(rule, sizeof rule, "hl.monitor({output=\"%s\",mode=\"%dx%d@%.3f\",position=\"0x0\",scale=%s})",
+                 S.output_name, w, h, mhz / 1000.0, S.scale);
+        // Right after Hyprland starts, eval can fail while the config loads (plugins, rice): retry.
+        snprintf(cmd, sizeof cmd, "hyprctl eval '%s' 2>&1 | grep -qx ok", rule);
+        int tries = 0;
+        while (run_wait(cmd) != 0 && ++tries < 20) usleep(150000);
+        if (tries == 20) fprintf(stderr, "larp-stream: %s failed\n", cmd);
+        else if (tries) fprintf(stderr, "larp-stream: monitor set after %d retries\n", tries);
+        const char *home = getenv("HOME");
+        char path[400];
+        snprintf(path, sizeof path, "%s/.cache/wsl-desktop/full", home ? home : "/tmp");
+        snprintf(cmd, sizeof cmd, "mkdir -p '%s'", path);
+        if (system(cmd) != 0) {}
+        strncat(path, "/monitor.lua", sizeof path - strlen(path) - 1);
+        FILE *f = fopen(path, "w");
+        if (f) { fprintf(f, "%s\n", rule); fclose(f); }
+    } else {
+        snprintf(cmd, sizeof cmd, "hyprctl -q keyword monitor '%s,%dx%d@%.3f,0x0,%s' >/dev/null 2>&1",
+                 S.output_name, w, h, mhz / 1000.0, S.scale);
+        if (run_wait(cmd) != 0) fprintf(stderr, "larp-stream: %s failed\n", cmd);
+    }
     S.period_ns = mhz ? 1000000000000ull / mhz : 16666667ull;
     fprintf(stderr, "larp-stream: output %s set to %dx%d@%.3f\n", S.output_name, w, h, mhz / 1000.0);
+}
+
+// A line for the window: "frame <bar> <text> <accent>" or "fullscreen".
+static void send_note(const char *text) {
+    uint32_t len = (uint32_t)strlen(text), h[2] = {MAGIC_NOTE, len};
+    if (S.ctrl < 0 || len == 0 || len > 1000) return;
+    if (send_all(S.ctrl, h, sizeof h) < 0 || send_all(S.ctrl, text, len) < 0)
+        fprintf(stderr, "larp-stream: could not send a notice\n");
+    else
+        fprintf(stderr, "larp-stream: notice %s\n", text);
+}
+
+// The FIFO larp-bridge writes to; kept open for reading and writing so it never reports EOF.
+static void notes_open(void) {
+    const char *rt = getenv("XDG_RUNTIME_DIR");
+    char path[256];
+    snprintf(path, sizeof path, "%s/larp-stream.notify", rt ? rt : "/tmp");
+    unlink(path);
+    if (mkfifo(path, 0600) < 0) { fprintf(stderr, "larp-stream: mkfifo %s: %s\n", path, strerror(errno)); return; }
+    S.notefd = open(path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
+}
+
+static void notes_read(void) {
+    ssize_t r = read(S.notefd, S.note + S.note_len, sizeof S.note - 1 - S.note_len);
+    if (r <= 0) return;
+    S.note_len += (size_t)r;
+    char *nl;
+    while ((nl = memchr(S.note, '\n', S.note_len))) {
+        *nl = 0;
+        send_note(S.note);
+        size_t used = (size_t)(nl - S.note) + 1;
+        memmove(S.note, nl + 1, S.note_len - used);
+        S.note_len -= used;
+    }
+    if (S.note_len >= sizeof S.note - 1) S.note_len = 0;   // a line too long: dropped
+}
+
+// The rice's title bar colors, sent once when the window connects (rice apply sends them later).
+static void send_frame_colors(void) {
+    const char *home = getenv("HOME");
+    char path[512], line[256], msg[300];
+    snprintf(path, sizeof path, "%s/.config/wsl-desktop/full/frame.conf", home ? home : "/tmp");
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    if (fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        snprintf(msg, sizeof msg, "frame %s", line);
+        send_note(msg);
+    }
+    fclose(f);
 }
 
 static void run_cmd(const char *cmd) {
@@ -834,6 +926,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--poll")) capture_mode = 1;
         else if (!strcmp(argv[i], "--damage")) capture_mode = 2;
         else if (!strcmp(argv[i], "--probe-depth") && i + 1 < argc) probe_depth_n = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--lua")) S.lua = 1;
+        else if (!strcmp(argv[i], "--scale") && i + 1 < argc) S.scale = argv[++i];
         else {
             fprintf(stderr, "usage: larp-stream [--port N] [--output NAME] [--layout fr] [--variant V] [--poll|--damage] [--shm] [--probe]\n");
             return 2;
@@ -896,6 +990,8 @@ int main(int argc, char **argv) {
     fprintf(stderr, "larp-stream: viewer %ux%u@%.3f Hz, %d streams\n", vh.width, vh.height,
             vh.refresh_mhz / 1000.0, S.nstreams);
     set_mode((int)vh.width, (int)vh.height, vh.refresh_mhz);
+    send_frame_colors();
+    notes_open();
 
     S.donefd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
     int tfd = timerfd_create(CLOCK_MONOTONIC, TFD_CLOEXEC | TFD_NONBLOCK);
@@ -918,10 +1014,10 @@ int main(int argc, char **argv) {
         wl_display_flush(S.dpy);
         try_dispatch();
         wl_display_flush(S.dpy);
-        struct pollfd p[4] = {{wl_display_get_fd(S.dpy), POLLIN, 0}, {S.ctrl, POLLIN, 0},
-                              {S.donefd, POLLIN, 0}, {tfd, POLLIN, 0}};
+        struct pollfd p[5] = {{wl_display_get_fd(S.dpy), POLLIN, 0}, {S.ctrl, POLLIN, 0},
+                              {S.donefd, POLLIN, 0}, {tfd, POLLIN, 0}, {S.notefd, POLLIN, 0}};
         while (wl_display_prepare_read(S.dpy) != 0) wl_display_dispatch_pending(S.dpy);
-        if (poll(p, 4, 1000) < 0 && errno != EINTR) die("poll");
+        if (poll(p, 5, 1000) < 0 && errno != EINTR) die("poll");
         if (p[0].revents & POLLIN) wl_display_read_events(S.dpy);
         else wl_display_cancel_read(S.dpy);
         wl_display_dispatch_pending(S.dpy);
@@ -947,6 +1043,7 @@ int main(int argc, char **argv) {
             if (read(tfd, &v, sizeof v) < 0) {}
             armed = 0;
         }
+        if (p[4].revents & POLLIN) notes_read();
         print_stats();
     }
 }

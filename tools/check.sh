@@ -18,7 +18,7 @@ for f in linux/*.py rices/*/assets/eww/scripts/*.py; do
   [ -f "$f" ] && { python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" || fail "python: $f"; }
 done
 
-for f in windows/*.ps1 tools/full-proto/*.ps1 tools/full-proto/window/*.ps1 tools/wsl-gpu/viewer/*.ps1; do
+for f in windows/*.ps1 tools/full-proto/*.ps1 tools/full-proto/window/*.ps1 tools/wsl-gpu/*.ps1 tools/wsl-gpu/viewer/*.ps1; do
   python3 - "$f" <<'PY' || ok=0
 import sys; b=open(sys.argv[1],'rb').read()
 if not b.startswith(b'\xef\xbb\xbf') or b[3:].startswith(b'\xef\xbb\xbf'): print("  ✗ BOM:", sys.argv[1]); sys.exit(1)
