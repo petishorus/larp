@@ -45,6 +45,15 @@ the part you touch; `ROADMAP.md` says what is left, `docs/STATE.md` holds the la
 Decision records behind it: 0009 (VM), 0013 (rices on Full). The Windows window and installer
 move to `windows/` when LARP Full joins the product (ROADMAP).
 
+### WSL GPU prototype (`tools/wsl-gpu/`, not part of the product)
+
+Hyprland headless on the GPU in WSL, shown by our own Windows viewer over vsock. Build, run and
+bench: `tools/wsl-gpu/README.md`; design and results: `docs/wsl-gpu/viewer.md`. Test only in the
+throwaway instance `Hypr-Test`. Pitfalls: Windows cannot connect into the WSL VM over vsock, the
+guest connects out to the host (AF_HYPERV on the VM's id, no admin); Hyprland needs
+`dxg-dmabuf-shim.so` preloaded to accept d3d12 capture buffers; Windows has no Python, run
+`tools/check.sh` inside WSL.
+
 ## The development loop on LARP Full
 
 The repository on Windows is shared with the VM as `/mnt/hgfs/larp`; the VM is reached over SSH
