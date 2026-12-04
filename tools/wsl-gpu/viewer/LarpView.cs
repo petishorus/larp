@@ -313,7 +313,7 @@ namespace LarpView
             lock (typeof(Viewer)) { if (log != null) { log.WriteLine(line); log.Flush(); } }
         }
 
-        // LARP Full on WSL (build-viewer.ps1 -Full, decision 0014): the window of "LARP Full.exe"
+        // LARP (build-viewer.ps1 -Full, decisions 0014 and 0015): the window of "LARP Full.exe"
         // (title, icon, start screen, title bar colors of the rice, size kept, F11 full screen)
         // around this viewer. The start screen and the window helpers come from LarpFull.cs, which
         // is compiled into the same exe.
@@ -347,6 +347,13 @@ namespace LarpView
                 Location = new Point(wa.X + Math.Max(0, (wa.Width - Width) / 2), wa.Y + Math.Max(0, (wa.Height - Height) / 2));
             }
             DesktopW = ClientSize.Width & ~1; DesktopH = ClientSize.Height & ~1;
+            if (DesktopW < 64 || DesktopH < 64)
+            {
+                // Started minimized: the client area is 0x0; take the size it will have when restored.
+                Size frame = SizeFromClientSize(Size.Empty);
+                DesktopW = Math.Max(640, RestoreBounds.Width - frame.Width) & ~1;
+                DesktopH = Math.Max(400, RestoreBounds.Height - frame.Height) & ~1;
+            }
             refreshMhz = RefreshMhz();
             Log("window " + ClientSize.Width + "x" + ClientSize.Height + ", screen " + (refreshMhz / 1000.0) + " Hz");
             if (!Full || Stats)
@@ -363,7 +370,7 @@ namespace LarpView
 
         void FullWindow()
         {
-            Text = "LARP Full";
+            Text = "LARP";
             BackColor = Color.FromArgb(0x0b, 0x12, 0x30);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             MinimumSize = new Size(640, 400);
@@ -386,7 +393,7 @@ namespace LarpView
                 }
                 catch { }
             }
-            start = new Larp.StartScreen { Dock = DockStyle.Fill };
+            start = new Larp.StartScreen { Dock = DockStyle.Fill, Title = "LARP" };
             start.Close.Click += delegate { Close(); };
             start.Retry.Click += delegate { Application.Restart(); };
             Controls.Add(start);
@@ -742,7 +749,7 @@ namespace LarpView
             if (statTicks != 0)
             {
                 double sec = (t - statTicks) / (double)Stopwatch.Frequency;
-                Text = string.Format((Full ? "LARP Full" : "LARP - WSL GPU viewer (prototype)") + "  -  {0:F0} images/s, {1:F1} MB/s",
+                Text = string.Format((Full ? "LARP" : "LARP - WSL GPU viewer (prototype)") + "  -  {0:F0} images/s, {1:F1} MB/s",
                     (f - statFrames) / sec, (b - statBytes) / sec / 1e6);
             }
             statTicks = t; statFrames = f; statBytes = b;
