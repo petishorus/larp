@@ -1,6 +1,8 @@
 # 0008 — Hyprland and GPU-based tools cannot run properly in WSL
 
 **Status:** accepted (2026-11-28) — re-test with `tools/hyprland/probe4.sh` when WSL changes
+— superseded in part by [0014](0014-hyprland-gpu-in-wsl.md) (2026-12-04): Hyprland renders on the
+GPU headless in WSL with a patched aquamarine; the finding on WSLg below stays true
 
 ## Context
 
