@@ -223,6 +223,7 @@ static struct {
     uint64_t stat_t0;
     unsigned st_frames, st_idle;
     uint64_t st_raw, st_sent, st_cap_ns, st_diff_ns, st_map_ns;
+    uint64_t st_comp_ns, st_send_ns, st_stripes;  // senders, per stripe: copy + LZ4, then send
     uint64_t key_ns, st_key_ns;    // key pressed -> first changed frame ready (Linux side only)
     uint64_t active_ns;            // last input or changed frame
     int frame_waits;               // the capture in flight waits for damage
@@ -233,14 +234,19 @@ static struct {
     // larp-bridge (title bar colors, full screen) come through a FIFO and go to the window
     int lua;
     const char *scale;
+    uint32_t render_mhz;           // --render-hz: Hyprland's refresh rate, if not the viewer's
     int notefd;
     char note[1024];
     size_t note_len;
 } S = {.scale = "1", .notefd = -1, .pending_buf = -1, .sending_buf = -1, .use_dmabuf = 1, .ctrl = -1, .port = 50600, .want_output = "LARP-1"};
 
-// Capture mode: 0 = hybrid (plain copies while active, wait for damage when idle), 1 = always
-// plain copies (--poll), 2 = always wait for damage (--damage).
-static int capture_mode;
+// Capture mode: 0 = hybrid (plain copies while active, wait for damage when idle: --hybrid), 1 =
+// always plain copies (--poll), 2 = always wait for damage (default, --damage).
+// Damage is the default since Hyprland 0.57: there a plain copy damages the whole monitor, so each
+// one costs a full repaint (blur included) on the GPU that the applications share. Measured on the
+// LARP desktop (docs/wsl-gpu/smoothness.md): key -> screen in Ghostty 44 -> 34 ms, glmark2 110 ->
+// 117 images/s with stutters 10 % -> 2 %. The hybrid mode was the prototype's (Hyprland 0.53).
+static int capture_mode = 2;
 #define ACTIVE_NS 500000000ull  // "active": input or a changed frame in the last 500 ms
 
 // ---- Wayland: registry, output, shm ------------------------------------------------------------
@@ -417,6 +423,8 @@ static int run_wait(const char *cmd) {
 }
 
 static void set_mode(int w, int h, uint32_t mhz) {
+    // The rate Hyprland renders at (--render-hz): by default the viewer screen's.
+    uint32_t rmhz = S.render_mhz ? S.render_mhz : mhz;
     char cmd[512];
     if (S.lua) {
         // Hyprland 0.57 in Lua (LARP Full): "keyword" is gone. The rule is also written where the
@@ -424,7 +432,7 @@ static void set_mode(int w, int h, uint32_t mhz) {
         // in the VM, so applying a rice keeps the size and the scale.
         char rule[256];
         snprintf(rule, sizeof rule, "hl.monitor({output=\"%s\",mode=\"%dx%d@%.3f\",position=\"0x0\",scale=%s})",
-                 S.output_name, w, h, mhz / 1000.0, S.scale);
+                 S.output_name, w, h, rmhz / 1000.0, S.scale);
         // Right after Hyprland starts, eval can fail while the config loads (plugins, rice): retry.
         snprintf(cmd, sizeof cmd, "hyprctl eval '%s' 2>&1 | grep -qx ok", rule);
         int tries = 0;
@@ -441,11 +449,11 @@ static void set_mode(int w, int h, uint32_t mhz) {
         if (f) { fprintf(f, "%s\n", rule); fclose(f); }
     } else {
         snprintf(cmd, sizeof cmd, "hyprctl -q keyword monitor '%s,%dx%d@%.3f,0x0,%s' >/dev/null 2>&1",
-                 S.output_name, w, h, mhz / 1000.0, S.scale);
+                 S.output_name, w, h, rmhz / 1000.0, S.scale);
         if (run_wait(cmd) != 0) fprintf(stderr, "larp-stream: %s failed\n", cmd);
     }
     S.period_ns = mhz ? 1000000000000ull / mhz : 16666667ull;
-    fprintf(stderr, "larp-stream: output %s set to %dx%d@%.3f\n", S.output_name, w, h, mhz / 1000.0);
+    fprintf(stderr, "larp-stream: output %s set to %dx%d@%.3f\n", S.output_name, w, h, rmhz / 1000.0);
 }
 
 // A line for the window: "frame <bar> <text> <accent>" or "fullscreen".
@@ -566,6 +574,7 @@ static void *sender(void *arg) {
     int k = (int)(intptr_t)arg;
     for (;;) {
         sem_wait(&S.go[k]);
+        uint64_t t_start = now_ns();
         typeof(S.job[0]) *j = &S.job[k];
         size_t row = (size_t)j->w * 4, raw = row * (size_t)j->h;
         if (raw > j->raw_cap) {
@@ -596,6 +605,7 @@ static void *sender(void *arg) {
         }
         int comp = LZ4_compress_default((const char *)j->raw, (char *)j->comp, (int)raw, (int)bound);
         int use = comp > 0 && (size_t)comp < raw;
+        uint64_t t_comp = now_ns();
         struct stripe_header hd = {MAGIC_FRAME, j->frame, (uint32_t)j->parts, (uint32_t)j->fw,
                                    (uint32_t)j->fh, (uint32_t)j->x, (uint32_t)j->y, (uint32_t)j->w,
                                    (uint32_t)j->h, (uint32_t)raw, use ? (uint32_t)comp : 0, 0,
@@ -606,6 +616,9 @@ static void *sender(void *arg) {
             exit(0);
         }
         __atomic_add_fetch(&S.st_sent, sizeof hd + (use ? (size_t)comp : raw), __ATOMIC_RELAXED);
+        __atomic_add_fetch(&S.st_comp_ns, t_comp - t_start, __ATOMIC_RELAXED);
+        __atomic_add_fetch(&S.st_send_ns, now_ns() - t_comp, __ATOMIC_RELAXED);
+        __atomic_add_fetch(&S.st_stripes, 1, __ATOMIC_RELAXED);
         if (atomic_fetch_sub(&S.busy, 1) == 1) {
             uint64_t one = 1;
             if (write(S.donefd, &one, sizeof one) < 0) die("eventfd");
@@ -844,6 +857,87 @@ static void probe(int n, int damage) {
 }
 
 
+// --probe-sync N: is the frame complete when Hyprland says "ready"? Each capture is read back at
+// once, then again 30 ms later; a difference means the first read raced Hyprland's GPU copy.
+static void sync_ready(void *d, struct zwlr_screencopy_frame_v1 *f, uint32_t a, uint32_t b, uint32_t c) {
+    zwlr_screencopy_frame_v1_destroy(f);
+    S.frame = NULL;
+    probe_done = 1;
+}
+static void sync_failed(void *d, struct zwlr_screencopy_frame_v1 *f) { sync_ready(d, f, 0, 0, 0); }
+static void probe_sync(int n) {
+    static struct zwlr_screencopy_frame_v1_listener l;
+    l = fr_listener;
+    l.ready = sync_ready;
+    l.failed = sync_failed;
+    l.buffer = fr_buffer_v1;
+    uint8_t *first = NULL;
+    size_t cap = 0;
+    int bad = 0, rows_bad = 0;
+    for (int i = 0; i < n; i++) {
+        S.cur = 0;
+        S.frame = zwlr_screencopy_manager_v1_capture_output(S.scm, 1, S.output);
+        zwlr_screencopy_frame_v1_add_listener(S.frame, &l, NULL);
+        probe_done = 0;
+        while (!probe_done && wl_display_dispatch(S.dpy) >= 0) {}
+        struct shmbuf *b = &S.bufs[0];
+        buf_map(b);
+        size_t sz = (size_t)b->stride * (size_t)b->h;
+        if (sz > cap) { free(first); first = malloc(sz); cap = sz; }
+        memcpy(first, b->data, sz);
+        buf_unmap(b);
+        usleep(30000);
+        buf_map(b);
+        int rb = 0, y0 = -1, y1 = -1;
+        for (int y = 0; y < b->h; y++)
+            if (memcmp(first + (size_t)y * b->stride, (uint8_t *)b->data + (size_t)y * b->stride, (size_t)b->w * 4)) {
+                rb++;
+                if (y0 < 0) y0 = y;
+                y1 = y;
+            }
+        buf_unmap(b);
+        if (rb) {
+            bad++;
+            rows_bad += rb;
+            fprintf(stderr, "probe-sync: capture %d incomplete at first read: %d rows differ (%d..%d)\n", i, rb, y0, y1);
+        }
+    }
+    fprintf(stderr, "probe-sync: %d of %d captures read before Hyprland's copy was done (%s, %d rows in all)\n",
+            bad, n, S.bufs[0].bo ? "dmabuf" : "wl_shm", rows_bad);
+    free(first);
+}
+
+// --probe-changes S: plain captures for S seconds, without the viewer; how many images per second
+// really changed (what an application on screen manages to draw).
+static void probe_changes(int seconds) {
+    static struct zwlr_screencopy_frame_v1_listener l;
+    l = fr_listener;
+    l.ready = sync_ready;
+    l.failed = sync_failed;
+    l.buffer = fr_buffer_v1;
+    uint8_t *last = NULL;
+    size_t cap = 0;
+    int caps = 0, changed = 0;
+    uint64_t t0 = now_ns();
+    while (now_ns() - t0 < (uint64_t)seconds * 1000000000ull) {
+        S.cur = 0;
+        S.frame = zwlr_screencopy_manager_v1_capture_output(S.scm, 1, S.output);
+        zwlr_screencopy_frame_v1_add_listener(S.frame, &l, NULL);
+        probe_done = 0;
+        while (!probe_done && wl_display_dispatch(S.dpy) >= 0) {}
+        struct shmbuf *b = &S.bufs[0];
+        buf_map(b);
+        size_t sz = (size_t)b->stride * (size_t)b->h;
+        if (sz > cap) { free(last); last = calloc(1, sz); cap = sz; }
+        if (memcmp(last, b->data, sz)) { changed++; memcpy(last, b->data, sz); }
+        buf_unmap(b);
+        caps++;
+    }
+    double s = (now_ns() - t0) / 1e9;
+    fprintf(stderr, "probe-changes: %.1f captures/s, %.1f changed images/s\n", caps / s, changed / s);
+    free(last);
+}
+
 // --probe-depth D: keep D plain captures in flight (each into its own buffer); the rate shows
 // whether the compositor overlaps them.
 static struct shmbuf pbufs[4];
@@ -902,20 +996,24 @@ static void print_stats(void) {
         snprintf(keytxt, sizeof keytxt, ", key->frame ready %.1f ms (%u keys)", S.st_key_ns / 1e6 / S.st_keys, S.st_keys);
     fprintf(stderr,
             "larp-stream: %.1f frames/s sent (%u unchanged), %.1f MB/s changed, %.1f MB/s on the wire, "
-            "wait+capture %.2f ms, map %.2f ms, diff %.2f ms%s\n",
+            "wait+capture %.2f ms, map %.2f ms, diff %.2f ms, stripe compress %.2f ms, send %.2f ms%s\n",
             S.st_frames / sec, S.st_idle, S.st_raw / sec / 1e6, S.st_sent / sec / 1e6,
             caps ? S.st_cap_ns / 1e6 / caps : 0.0, caps ? S.st_map_ns / 1e6 / caps : 0.0,
-            caps ? S.st_diff_ns / 1e6 / caps : 0.0, keytxt);
+            caps ? S.st_diff_ns / 1e6 / caps : 0.0, 
+            S.st_stripes ? S.st_comp_ns / 1e6 / S.st_stripes : 0.0, S.st_stripes ? S.st_send_ns / 1e6 / S.st_stripes : 0.0, keytxt);
     S.stat_t0 = t;
     S.st_frames = S.st_idle = 0;
     S.st_raw = S.st_cap_ns = S.st_diff_ns = S.st_map_ns = S.st_key_ns = 0;
     S.st_keys = 0;
     __atomic_store_n(&S.st_sent, 0, __ATOMIC_RELAXED);
+    __atomic_store_n(&S.st_comp_ns, 0, __ATOMIC_RELAXED);
+    __atomic_store_n(&S.st_send_ns, 0, __ATOMIC_RELAXED);
+    __atomic_store_n(&S.st_stripes, 0, __ATOMIC_RELAXED);
 }
 
 int main(int argc, char **argv) {
     const char *layout = "fr", *variant = "";
-    int probe_n = 0, probe_depth_n = 0;
+    int probe_n = 0, probe_depth_n = 0, probe_sync_n = 0, probe_changes_n = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--port") && i + 1 < argc) S.port = (unsigned)atoi(argv[++i]);
         else if (!strcmp(argv[i], "--output") && i + 1 < argc) S.want_output = argv[++i];
@@ -925,9 +1023,13 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--shm")) S.use_dmabuf = 0;
         else if (!strcmp(argv[i], "--poll")) capture_mode = 1;
         else if (!strcmp(argv[i], "--damage")) capture_mode = 2;
+        else if (!strcmp(argv[i], "--hybrid")) capture_mode = 0;
         else if (!strcmp(argv[i], "--probe-depth") && i + 1 < argc) probe_depth_n = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--probe-sync") && i + 1 < argc) probe_sync_n = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--probe-changes") && i + 1 < argc) probe_changes_n = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--lua")) S.lua = 1;
         else if (!strcmp(argv[i], "--scale") && i + 1 < argc) S.scale = argv[++i];
+        else if (!strcmp(argv[i], "--render-hz") && i + 1 < argc) S.render_mhz = (uint32_t)(atof(argv[++i]) * 1000);
         else {
             fprintf(stderr, "usage: larp-stream [--port N] [--output NAME] [--layout fr] [--variant V] [--poll|--damage] [--shm] [--probe]\n");
             return 2;
@@ -964,6 +1066,15 @@ int main(int argc, char **argv) {
     wl_display_roundtrip(S.dpy);
     if (probe_depth_n) {
         probe_depth(probe_depth_n, 180);
+        return 0;
+    }
+    if (probe_changes_n) {
+        probe_changes(probe_changes_n);
+        return 0;
+    }
+    if (probe_sync_n) {
+        capture_mode = 1;
+        probe_sync(probe_sync_n);
         return 0;
     }
     if (probe_n) {

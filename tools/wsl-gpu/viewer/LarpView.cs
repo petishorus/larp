@@ -207,6 +207,7 @@ namespace LarpView
         public readonly AutoResetEvent Consumed = new AutoResetEvent(false);
         public Stripe Current;
         public long Bytes;
+        public long DecodeTicks, BlockedTicks, Stripes;   // statistics (Viewer.RenderTimes)
         readonly Viewer viewer;
 
         public DataStream(int index, Socket s, Viewer v) { Index = index; Sock = s; viewer = v; }
@@ -240,6 +241,7 @@ namespace LarpView
                         if (comp.Length < cl) comp = new byte[cl + cl / 4];
                         Net.RecvAll(Sock, comp, cl);
                         Bytes += cl;
+                        long d0 = Stopwatch.GetTimestamp();
                         unsafe
                         {
                             fixed (byte* s = comp) fixed (byte* d = st.Pixels)
@@ -247,12 +249,16 @@ namespace LarpView
                                 if (Lz4.Decode(s, cl, d, raw) != raw) throw new Exception("lz4: short stripe");
                             }
                         }
+                        Interlocked.Add(ref DecodeTicks, Stopwatch.GetTimestamp() - d0);
                     }
                     Bytes += 56;
                     st.ReceivedTicks = Stopwatch.GetTimestamp();
                     // Hand it to the renderer; decode the next one into the other buffer meanwhile,
                     // but never get two stripes ahead.
+                    long b0 = Stopwatch.GetTimestamp();
                     if (Current != null) Consumed.WaitOne();
+                    Interlocked.Add(ref BlockedTicks, Stopwatch.GetTimestamp() - b0);
+                    Interlocked.Increment(ref Stripes);
                     Current = st;
                     Ready.Set();
                 }
@@ -280,7 +286,7 @@ namespace LarpView
     {
         // options
         public string Distro = BuildInfo.Distro, Script = BuildInfo.Script, BenchOut = null, ExtraArgs = "";
-        public bool BenchVncOnly, BenchKeys; public int VncFps;   // bench: only section 5 / only the key test; wayvnc's --max-fps
+        public bool BenchVncOnly, BenchKeys, BenchFull; public int VncFps;   // bench: only section 5 / only the key test; wayvnc's --max-fps
         public int Port = 50600, Streams = 4, ReqW = 0, ReqH = 0;
         public int DesktopW, DesktopH;              // size asked of Hyprland (the window's client area)
         public bool Launch = true;
@@ -614,7 +620,7 @@ namespace LarpView
                 Log(streams.Length + " data connections");
                 renderThread = new Thread(Render) { IsBackground = true, Name = "render", Priority = ThreadPriority.Highest };
                 renderThread.Start();
-                if (BenchOut != null) new Thread(() => Bench.Run(this)) { IsBackground = true, Name = "bench" }.Start();
+                if (BenchOut != null) new Thread(() => { if (BenchFull) Bench.RunFull(this); else Bench.Run(this); }) { IsBackground = true, Name = "bench" }.Start();
             }
         }
 
@@ -702,6 +708,7 @@ namespace LarpView
                         try { ctx.Update(frameTex, new D3D.Box { Left = p.X, Top = p.Y, Right = p.X + p.W, Bottom = p.Y + p.H, Back = 1 }, h.AddrOfPinnedObject(), p.W * 4); }
                         finally { h.Free(); }
                     }
+                    long updatedTicks = Stopwatch.GetTimestamp();
                     long rx = newFrame ? parts[0].ReceivedTicks : 0;
                     for (int k = 0; k < n; k++) { if (parts[k].ReceivedTicks > rx) rx = parts[k].ReceivedTicks; streams[k].Consumed.Set(); }
                     if (frameTex == IntPtr.Zero) continue;
@@ -714,6 +721,7 @@ namespace LarpView
                     ctx.Copy(back, 0, 0, frameTex, new D3D.Box { Right = Math.Min(fw, bw), Bottom = Math.Min(fh, bh), Back = 1 });
                     ctx.Present(0);
                     long presented = Stopwatch.GetTimestamp();
+                    if (newFrame) RenderTimes(completeTicks - startTicks, updatedTicks - completeTicks, presented - updatedTicks, presented);
                     if (newFrame)
                     {
                         Interlocked.Exchange(ref St.LastFrameStartTicks, rx);
@@ -726,6 +734,7 @@ namespace LarpView
                             if (p.H > 0 && p.X < St.WatchX + St.WatchW && p.X + p.W > St.WatchX && p.Y < St.WatchY + St.WatchH && p.Y + p.H > St.WatchY) hit = true;
                         }
                         if (hit) { Interlocked.Exchange(ref St.LastWatchPresentTicks, presented); Interlocked.Increment(ref St.WatchFrames); }
+                        St.PresentRing[(int)(St.FramesDone & (FrameStats.Ring - 1))] = presented;
                         Interlocked.Increment(ref St.FramesDone);
                         FrameEvent.Set();
                     }
@@ -734,6 +743,23 @@ namespace LarpView
             }
             catch (Exception ex) { Fail("render: " + ex.Message); }
             finally { D3D.Release(frameTex); D3D.Release(rtv); D3D.Release(back); D3D.Release(ctxp); D3D.Release(swap); D3D.Release(dev); }
+        }
+
+        // Where the render thread's time goes, logged once a second with --stats or a bench.
+        long rtFrames, rtWait, rtUpdate, rtPresent, rtT0;
+        void RenderTimes(long wait, long update, long present, long now)
+        {
+            if (!Stats && BenchOut == null) return;
+            rtFrames++; rtWait += wait; rtUpdate += update; rtPresent += present;
+            if (rtT0 == 0) rtT0 = now;
+            if (now - rtT0 < Stopwatch.Frequency) return;
+            double ms = 1000.0 / Stopwatch.Frequency / rtFrames;
+            long dec = 0, block = 0, n = 0;
+            foreach (var s in streams) { dec += Interlocked.Exchange(ref s.DecodeTicks, 0); block += Interlocked.Exchange(ref s.BlockedTicks, 0); n += Interlocked.Exchange(ref s.Stripes, 0); }
+            double sms = n > 0 ? 1000.0 / Stopwatch.Frequency / n : 0;
+            Log(string.Format("render: {0} frames/s, per frame: wait for the other stripes {1:F2} ms, upload {2:F2} ms, copy+present {3:F2} ms; per stripe: decode {4:F2} ms, waiting for the renderer {5:F2} ms",
+                rtFrames, rtWait * ms, rtUpdate * ms, rtPresent * ms, dec * sms, block * sms));
+            rtFrames = rtWait = rtUpdate = rtPresent = 0; rtT0 = now;
         }
 
         public long BytesReceived()
@@ -971,6 +997,7 @@ namespace LarpView
                 else if (a == "--args") v.ExtraArgs = next();
                 else if (a == "--bench-vnc-only") v.BenchVncOnly = true;
                 else if (a == "--bench-keys") v.BenchKeys = true;
+                else if (a == "--bench-full") { v.BenchOut = Path.GetFullPath(next()); v.BenchFull = true; }
                 else if (a == "--vnc-fps") v.VncFps = int.Parse(next());
                 else if (a == "--full") v.Full = true;
                 else if (a == "--prototype") v.Full = false;
@@ -1081,6 +1108,8 @@ namespace LarpView
         public long FramesDone, FramesPresented, LastCompleteTicks, LastPresentTicks, LastFrameStartTicks;
         public long WatchFrames, LastWatchPresentTicks;  // frames that changed WatchRect (bench)
         public volatile int WatchX, WatchY, WatchW, WatchH;
+        public const int Ring = 8192;                     // present times of the last frames (bench)
+        public readonly long[] PresentRing = new long[Ring];
     }
 
     // ---- --bench: latency and images/s --------------------------------------------------------------
@@ -1276,6 +1305,130 @@ namespace LarpView
             File.WriteAllText(v.BenchOut, r.ToString());
             Viewer.Log("bench written to " + v.BenchOut);
             v.BeginInvoke((Action)(() => v.Close()));
+        }
+
+        // --bench-full FILE: the LARP desktop (decision 0015, rice and scale as the owner sees them):
+        // key -> screen in the terminal, images/s and frame pacing for the usual cases, and
+        // key -> screen with a GL animation next to the terminal.
+        const string Term = "com.mitchellh.ghostty";
+        static string Focus(string cls) { return "hyprctl dispatch 'hl.dsp.focus({ window = \"class:" + cls + "\" })' >/dev/null"; }
+        public static void RunFull(Viewer v)
+        {
+            var r = new StringBuilder();
+            try
+            {
+                r.AppendLine("LARP - bench of the desktop " + DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
+                r.AppendLine("window: " + v.DesktopW + "x" + v.DesktopH + " at " + (v.RefreshMhzValue / 1000.0) + " Hz, " + v.Streams + " data connections");
+                Thread.Sleep(4000);
+                v.RunInWsl("pkill -f [g]lmark2-es2-wayland; pkill -f \"[c]lass larp-bench-kitty\"; hyprctl dispatch \"hl.dsp.focus({ workspace = 1 })\" >/dev/null; " +
+                           "hyprctl clients -j | grep -q '\"class\": \"" + Term + "\"' || { ghostty >/dev/null 2>&1 & sleep 1.5; }; " +
+                           Focus(Term));
+                Thread.Sleep(3000);
+
+                r.AppendLine();
+                r.AppendLine("1. Key typed in the terminal (Ghostty) -> first screen update, idle desktop");
+                r.Append(Latency(v, 40));
+                r.AppendLine("   the same in foot (a terminal drawn by the CPU), for reference:");
+                v.RunInWsl("foot --app-id larp-bench-foot >/dev/null 2>&1 & sleep 1.5; " + Focus("larp-bench-foot"));
+                Thread.Sleep(3000);
+                r.Append(Latency(v, 25));
+                v.RunInWsl("pkill -f '[a]pp-id larp-bench-foot'; sleep 0.5; " + Focus(Term));
+                Thread.Sleep(1500);
+
+                r.AppendLine();
+                r.AppendLine("2. Images/s and pacing (intervals between presented frames; stutter = more than 1.5 refresh periods, gaps over 50 ms not counted)");
+                Section(v, r, "idle desktop", null, null, 5);
+                Section(v, r, "glmark2 window", "glmark2-es2-wayland -s 800x600 --run-forever -b build >/dev/null 2>&1", "pkill -f [g]lmark2-es2-wayland", 8);
+                Section(v, r, "kitty, ~400 lines/s", "kitty --class larp-bench-kitty sh -c 'i=0; while :; do i=$((i+1)); echo line $i; sleep 0.002; done'", "pkill -f \"[c]lass larp-bench-kitty\"", 8);
+                Section(v, r, "workspace slide loop", "for i in $(seq 14); do hyprctl dispatch \"hl.dsp.focus({ workspace = 2 })\" >/dev/null; sleep 0.35; hyprctl dispatch \"hl.dsp.focus({ workspace = 1 })\" >/dev/null; sleep 0.35; done", "hyprctl dispatch \"hl.dsp.focus({ workspace = 1 })\" >/dev/null", 8);
+                Thread.Sleep(1500);
+
+                r.AppendLine();
+                r.AppendLine("3. Key typed in the terminal while glmark2 runs in the next window");
+                v.RunInWsl("glmark2-es2-wayland -s 800x600 --run-forever -b build >/dev/null 2>&1");
+                Thread.Sleep(2500);
+                v.RunInWsl(Focus(Term));
+                Thread.Sleep(500);
+                if (WatchWindow(v, Term)) r.Append(LatencyBusy(v, 30));
+                else r.AppendLine("  (terminal not found)");
+                v.RunInWsl("pkill -f [g]lmark2-es2-wayland");
+                Thread.Sleep(1000);
+
+                r.AppendLine();
+                r.AppendLine("Linux side (last lines):");
+                lock (v.LinuxLines)
+                {
+                    int from = Math.Max(0, v.LinuxLines.Count - 25);
+                    for (int i = from; i < v.LinuxLines.Count; i++) r.AppendLine("  " + v.LinuxLines[i]);
+                }
+            }
+            catch (Exception e) { r.AppendLine("bench error: " + e); }
+            File.WriteAllText(v.BenchOut, r.ToString());
+            Viewer.Log("bench written to " + v.BenchOut);
+            v.BeginInvoke((Action)(() => v.Close()));
+        }
+
+        static void Section(Viewer v, StringBuilder r, string name, string start, string stop, int seconds)
+        {
+            if (start != null) { v.RunInWsl(start); Thread.Sleep(2500); }
+            int mark = LinuxMark(v);
+            v.RunInWsl(TopCmd);
+            long f0 = Interlocked.Read(ref v.St.FramesDone);
+            string rate = Rate(v, seconds);
+            long f1 = Interlocked.Read(ref v.St.FramesDone);
+            r.AppendLine(string.Format("  {0,-24} {1}", name + ":", rate));
+            if (start != null) r.AppendLine("    " + Pacing(v, f0, f1));
+            r.Append(LinuxCpu(v, mark));
+            lock (v.LinuxLines)
+                for (int i = v.LinuxLines.Count - 1; i >= mark; i--)
+                    if (v.LinuxLines[i].Contains("larp-stream:") && v.LinuxLines[i].Contains("frames/s"))
+                    {
+                        r.AppendLine("    last Linux stats: " + v.LinuxLines[i].Substring(v.LinuxLines[i].IndexOf("larp-stream:") + 13));
+                        break;
+                    }
+            if (stop != null) { v.RunInWsl(stop); Thread.Sleep(1200); }
+        }
+
+        static string Pacing(Viewer v, long f0, long f1)
+        {
+            if (f1 - f0 > FrameStats.Ring - 1) f0 = f1 - (FrameStats.Ring - 1);
+            double period = 1e6 / Math.Max(1, v.RefreshMhzValue);
+            var xs = new List<double>();
+            int stutters = 0;
+            for (long f = f0 + 1; f < f1; f++)
+            {
+                double d = Ms(v.St.PresentRing[(int)(f & (FrameStats.Ring - 1))] - v.St.PresentRing[(int)((f - 1) & (FrameStats.Ring - 1))]);
+                if (d > 50) continue;
+                if (d > 1.5 * period) stutters++;
+                xs.Add(d);
+            }
+            if (xs.Count == 0) return "pacing: no frame";
+            xs.Sort();
+            Func<double, double> q = p => xs[Math.Min(xs.Count - 1, (int)Math.Round(p * (xs.Count - 1)))];
+            return string.Format("pacing: interval median {0:F1} ms, p95 {1:F1}, p99 {2:F1}, max {3:F1}; stutters {4} of {5} ({6:F1} %)",
+                q(0.5), q(0.95), q(0.99), xs[xs.Count - 1], stutters, xs.Count, 100.0 * stutters / xs.Count);
+        }
+
+        // A window's rectangle on the output, in output pixels (logical size x the monitor's scale).
+        static bool WatchWindow(Viewer v, string cls)
+        {
+            int from = LinuxMark(v);
+            v.RunInWsl("hyprctl -j clients > /tmp/larp-c.json; hyprctl -j monitors > /tmp/larp-m.json; python3 -c 'import json\ns=json.load(open(\"/tmp/larp-m.json\"))[0][\"scale\"]\nfor c in json.load(open(\"/tmp/larp-c.json\")):\n  if c[\"class\"]==\"" + cls + "\" and c[\"focusHistoryID\"]==0: print(\"WATCH\", *[round(x*s) for x in c[\"at\"]+c[\"size\"]]); break'");
+            for (int t = 0; t < 40; t++)
+            {
+                Thread.Sleep(50);
+                lock (v.LinuxLines)
+                    for (int i = from; i < v.LinuxLines.Count; i++)
+                    {
+                        int k = v.LinuxLines[i].IndexOf(" WATCH ");
+                        if (k < 0) continue;
+                        var f = v.LinuxLines[i].Substring(k + 7).Split(' ');
+                        v.St.WatchX = int.Parse(f[0]); v.St.WatchY = int.Parse(f[1]);
+                        v.St.WatchW = int.Parse(f[2]); v.St.WatchH = int.Parse(f[3]);
+                        return true;
+                    }
+            }
+            return false;
         }
 
         // --bench-keys: types, by key position, the AZERTY row "a z e r t y", the digit row without

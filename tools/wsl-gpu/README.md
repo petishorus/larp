@@ -11,8 +11,8 @@ the keyboard (AZERTY) and mouse sent back. Design and results: `docs/wsl-gpu/vie
 
 | File | Side | What |
 |---|---|---|
-| `aquamarine-headless-d3d12.patch` | WSL | aquamarine 0.10 patch: headless backend on a render node, d3d12-friendly GBM buffers |
-| `dxg-dmabuf-shim.c` | WSL | preloaded into Hyprland: accepts d3d12 (`dxgresource`) buffers from clients |
+| `aquamarine-headless-d3d12.patch` | WSL | aquamarine patch (0.16.0): headless backend on a render node, d3d12-friendly GBM buffers, refresh period in present events |
+| `dxg-dmabuf-shim.c` | WSL | preloaded into Hyprland: accepts d3d12 (`dxgresource`) buffers from clients; waits for the GPU before a capture is "ready" |
 | `larp-stream.c` | WSL | screencopy → diff → LZ4 → vsock; virtual keyboard and pointer |
 | `hyprland.conf` | WSL | the prototype's Hyprland config |
 | `build.sh` | WSL | builds larp-stream and the shim into `~/.cache/larp-stream` |
@@ -48,10 +48,11 @@ powershell -ExecutionPolicy Bypass -File tools\wsl-gpu\viewer\build-viewer.ps1 -
 
 The viewer starts the WSL side itself (`wsl.exe -d Hypr-Test -- bash .../session.sh`). Log:
 `%LOCALAPPDATA%\LARP\wslview.log`. Options: `--distro`, `--port`, `--streams N`, `--size WxH`,
-`--args "<larp-stream options>"` (`--poll`, `--damage`, `--shm`), `--no-launch` (start
+`--args "<larp-stream options>"` (capture: `--damage` (default), `--hybrid`, `--poll`; `--shm`;
+`--render-hz N`: Hyprland renders at N Hz, the window stays at the screen's rate), `--no-launch` (start
 `session.sh --port P` by hand).
 
-Measure: `LarpView.exe --bench bench.txt` (latency, images/s, then VNC on the same Hyprland if
+Measure (prototype): `LarpView.exe --bench bench.txt` (latency, images/s, then VNC on the same Hyprland if
 `wayvnc` is installed); `--bench-vnc-only --vnc-fps 60`; `--bench-keys` (types the AZERTY test line).
 
 Restart Hyprland: `bash tools/wsl-gpu/session.sh --restart --hyprland-only`.
@@ -76,3 +77,10 @@ shows images/s in the title). Inside, the `rice` command works as in the VM. Res
 `wsl -d LARP-Full-WSL -- bash /mnt/c/.../tools/wsl-gpu/session.sh --full --restart --hyprland-only`.
 Logs: `%LOCALAPPDATA%\LARP\wslview.log` (window and larp-stream), `~/hyprland.log` in the
 instance. Remove it all: `wsl --unregister LARP-Full-WSL` (deletes the instance and its files).
+
+Measure (results: `docs/wsl-gpu/smoothness.md`): `LARP.exe --bench-full bench.txt` (key -> screen in
+Ghostty and foot, images/s and frame pacing for glmark2, kitty and the workspace slide; ~3 minutes,
+per-stage times in the log). Inside the instance, without the window:
+`~/.cache/larp-stream/larp-stream --probe-sync 300` (captures read before Hyprland finished them;
+must be 0) and `--probe-changes 4` (images/s that really change). `LARP_SYNC=0` in Hyprland's
+environment turns off the GPU wait of `dxg-dmabuf-shim.so` (only to measure).
