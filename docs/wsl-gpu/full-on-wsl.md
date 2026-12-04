@@ -6,6 +6,8 @@ rebased, the shim checked, and the base rice applied unchanged"). Nothing of the
 changed. Since [decision 0015](../decisions/0015-larp-on-wsl.md) this is LARP's main engine, and
 its window is called simply "LARP" (`LARP.exe`, an icon on the Desktop).
 **Code:** `tools/wsl-gpu/` (install: its [README](../../tools/wsl-gpu/README.md)).
+**Glitches, latency, smoothness:** [smoothness.md](smoothness.md) (2026-12-04: incomplete captures fixed,
+key -> screen 33 ms in Ghostty and 15 ms in foot, glmark2 117 images/s).
 
 ## Result
 
@@ -101,4 +103,6 @@ feels fluid is for the owner's hand test.
 Those of the viewer ([viewer.md](viewer.md)): no Windows clipboard, sound, several monitors or
 reconnection; Super goes to Hyprland; one machine and one GPU tested. Plus: `larp-edges` (drop a
 window on a screen edge) reads `/dev/input`, which does not exist in WSL, so it stops at start
-("no readable mouse" in `edges.log`); GPU clients reach Hyprland by CPU copy (`wl_shm`).
+("no readable mouse" in `edges.log`); GPU clients reach Hyprland by CPU copy (`wl_shm`); XWayland does not
+start (`/tmp/.X11-unix` belongs to WSLg), so X11-only programs do not run. Latency and smoothness:
+[smoothness.md](smoothness.md).
