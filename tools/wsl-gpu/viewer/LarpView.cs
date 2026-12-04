@@ -347,6 +347,13 @@ namespace LarpView
                 Location = new Point(wa.X + Math.Max(0, (wa.Width - Width) / 2), wa.Y + Math.Max(0, (wa.Height - Height) / 2));
             }
             DesktopW = ClientSize.Width & ~1; DesktopH = ClientSize.Height & ~1;
+            if (DesktopW < 64 || DesktopH < 64)
+            {
+                // Started minimized: the client area is 0x0; take the size it will have when restored.
+                Size frame = SizeFromClientSize(Size.Empty);
+                DesktopW = Math.Max(640, RestoreBounds.Width - frame.Width) & ~1;
+                DesktopH = Math.Max(400, RestoreBounds.Height - frame.Height) & ~1;
+            }
             refreshMhz = RefreshMhz();
             Log("window " + ClientSize.Width + "x" + ClientSize.Height + ", screen " + (refreshMhz / 1000.0) + " Hz");
             if (!Full || Stats)
