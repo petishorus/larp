@@ -1,9 +1,13 @@
-# tools/wsl-gpu — WSL GPU viewer prototype
+# tools/wsl-gpu — Hyprland on the GPU in WSL (viewer prototype, LARP Full on WSL)
 
 Hyprland running headless on the GPU in WSL, shown in a Windows Direct3D window over vsock, with
 the keyboard (AZERTY) and mouse sent back. Design and results: `docs/wsl-gpu/viewer.md`; background:
-`docs/wsl-gpu/feasibility.md`. Prototype only: tested in the throwaway instance `Hypr-Test`,
-never in the owner's own distros.
+`docs/wsl-gpu/feasibility.md`. Two uses, never in the owner's own distros:
+
+- **LARP Full on WSL** (experimental engine, decision 0014; results `docs/wsl-gpu/full-on-wsl.md`):
+  the LARP Full desktop and rices in the Arch instance `LARP-Full-WSL`, in a "LARP Full" window.
+  Install: section "LARP Full on WSL" below.
+- **The prototype** (Hyprland 0.53, `hyprland.conf`) in the throwaway Ubuntu instance `Hypr-Test`.
 
 | File | Side | What |
 |---|---|---|
@@ -14,7 +18,11 @@ never in the owner's own distros.
 | `build.sh` | WSL | builds larp-stream and the shim into `~/.cache/larp-stream` |
 | `session.sh` | WSL | starts Hyprland if needed, creates output `LARP-1`, runs larp-stream |
 | `viewer/LarpView.cs` | Windows | the viewer (C#, raw D3D11, AF_HYPERV listener, keyboard hook, bench) |
-| `viewer/build-viewer.ps1` | Windows | builds `%LOCALAPPDATA%\Programs\LARP\LarpView.exe` |
+| `viewer/build-viewer.ps1` | Windows | builds `LarpView.exe` (prototype) or, with `-Full`, `LARP Full WSL.exe`, in `%LOCALAPPDATA%\Programs\LARP` |
+| `install-wsl.ps1` | Windows | LARP Full on WSL: creates `LARP-Full-WSL`, runs the two scripts below, builds the window |
+| `bootstrap-root.sh` | WSL (root) | pacman keyring, packages pinned to one day of the Arch Linux Archive, the user |
+| `setup-wsl.sh` | WSL | packages, patched aquamarine, larp-stream, LARP tools, the current rice; re-run to update |
+| `bridge-wsl.sh` | WSL | `larp-bridge` for WSL: notices (title bar colors, full screen) to the window through larp-stream |
 
 ## Set up (once)
 
@@ -47,3 +55,24 @@ Measure: `LarpView.exe --bench bench.txt` (latency, images/s, then VNC on the sa
 `wayvnc` is installed); `--bench-vnc-only --vnc-fps 60`; `--bench-keys` (types the AZERTY test line).
 
 Restart Hyprland: `bash tools/wsl-gpu/session.sh --restart --hyprland-only`.
+
+## LARP Full on WSL
+
+Install (from Windows, PowerShell, no admin; about 10 minutes the first time):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\wsl-gpu\install-wsl.ps1
+```
+
+It creates the WSL instance `LARP-Full-WSL` (official Arch Linux image; other instances and
+WSL's own settings are not touched), pins its packages to one day of the Arch Linux Archive
+(`/etc/larp-archive-date`: Hyprland 0.57.2 and aquamarine 0.16.0, the VM's versions), installs
+everything with the rice "Jade & Tide", and builds `LARP Full WSL.exe` ("LARP Full (WSL)" in the
+Start menu). To apply the repository again after a change, run it again, or only
+`wsl -d LARP-Full-WSL -- bash /mnt/c/.../tools/wsl-gpu/setup-wsl.sh`.
+
+Open "LARP Full (WSL)", or `& "$env:LOCALAPPDATA\Programs\LARP\LARP Full WSL.exe"` (`--stats`
+shows images/s in the title). Inside, the `rice` command works as in the VM. Restart Hyprland:
+`wsl -d LARP-Full-WSL -- bash /mnt/c/.../tools/wsl-gpu/session.sh --full --restart --hyprland-only`.
+Logs: `%LOCALAPPDATA%\LARP\wslview.log` (window and larp-stream), `~/hyprland.log` in the
+instance. Remove it all: `wsl --unregister LARP-Full-WSL` (deletes the instance and its files).
