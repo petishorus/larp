@@ -1,23 +1,38 @@
 #!/usr/bin/env bash
-# The WSL side of the viewer prototype: start Hyprland headless on the GPU (patched aquamarine,
-# Mesa d3d12) if it is not running yet, give it an output named LARP-1, then run larp-stream,
-# which connects to the viewer. LarpView.exe starts this through wsl.exe; by hand:
-#   bash tools/wsl-gpu/session.sh [--port 50600] [other larp-stream options]
+# The WSL side of the viewer: start Hyprland headless on the GPU (patched aquamarine, Mesa d3d12)
+# if it is not running yet, give it an output named LARP-1, then run larp-stream, which connects
+# to the viewer. LarpView.exe starts this through wsl.exe; by hand:
+#   bash tools/wsl-gpu/session.sh [--full] [--port 50600] [other larp-stream options]
 #   bash tools/wsl-gpu/session.sh --hyprland-only      # start Hyprland and stop there
 #   bash tools/wsl-gpu/session.sh --restart ...        # stop a running Hyprland first
+# --full: LARP Full on WSL (setup-wsl.sh): Hyprland's own config (~/.config/hypr/hyprland.lua, the
+#   protected base and the rice), log ~/hyprland.log, monitor set in Lua at scale LARP_SCALE
+#   (default 2, as in the VM). Without it: the prototype's config (hyprland.conf, Hyprland 0.53).
 # LARP_NO_SHIM=1: Hyprland without dxg-dmabuf-shim.so (larp-stream then needs --shm).
 # Needs: build.sh run once, aquamarine with aquamarine-headless-d3d12.patch in $AQ_LIB.
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 AQ_LIB="${AQ_LIB:-/opt/aqp/lib}"
 BUILD="${LARP_BUILD:-$HOME/.cache/larp-stream}"
-LOG="${XDG_RUNTIME_DIR:-/tmp}/larp-hyprland.log"
-only=0
-if [ "${1:-}" = "--restart" ]; then
+full=0 only=0 restart=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --full) full=1 ;;
+    --restart) restart=1 ;;
+    --hyprland-only) only=1 ;;
+    *) break ;;
+  esac
   shift
-  pkill -x Hyprland; sleep 1; pkill -9 -x Hyprland
+done
+if [ "$full" = 1 ]; then LOG="$HOME/hyprland.log"; else LOG="${XDG_RUNTIME_DIR:-/tmp}/larp-hyprland.log"; fi
+# Which GPU Mesa d3d12 uses (part of the adapter's name, e.g. NVIDIA or AMD; default: Windows'
+# choice): LARP_GPU, else ~/.config/wsl-desktop/full/gpu. Hyprland and larp-stream must use the
+# same one (they share the capture buffers), so it is exported for both.
+gpu="${LARP_GPU:-$(cat "$HOME/.config/wsl-desktop/full/gpu" 2>/dev/null)}"
+[ -n "$gpu" ] && export MESA_D3D12_DEFAULT_ADAPTER_NAME="$gpu"
+if [ "$restart" = 1 ]; then
+  pkill -x start-hyprland; pkill -x Hyprland; sleep 1; pkill -9 -x Hyprland
 fi
-if [ "${1:-}" = "--hyprland-only" ]; then shift; only=1; fi
 [ -x "$BUILD/larp-stream" ] || { echo "session: $BUILD/larp-stream missing, run tools/wsl-gpu/build.sh" >&2; exit 1; }
 [ -e "$AQ_LIB/libaquamarine.so" ] || { echo "session: patched aquamarine not found in $AQ_LIB" >&2; exit 1; }
 
@@ -33,9 +48,18 @@ if [ -z "${SIG:-}" ]; then
   # The shim lets Hyprland take larp-stream's d3d12 capture buffers (see dxg-dmabuf-shim.c).
   shim="$BUILD/dxg-dmabuf-shim.so"
   [ -n "${LARP_NO_SHIM:-}" ] && shim=""
+  config=(--config "$here/hyprland.conf")
+  if [ "$full" = 1 ]; then
+    config=()
+    cd "$HOME" || exit 1
+    [ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH"
+  fi
+  # Hyprland 0.57 warns on screen when it is not started by its watchdog (as in the VM).
+  launch=(Hyprland)
+  command -v start-hyprland >/dev/null && launch=(start-hyprland --)
   env -u WAYLAND_DISPLAY -u DISPLAY GALLIUM_DRIVER=d3d12 AQ_HEADLESS_RENDER_NODE=/dev/dri/renderD128 \
     LD_LIBRARY_PATH="$AQ_LIB" LD_PRELOAD="$shim" \
-    setsid Hyprland --config "$here/hyprland.conf" >"$LOG" 2>&1 < /dev/null &
+    setsid "${launch[@]}" "${config[@]}" >"$LOG" 2>&1 < /dev/null &
   for _ in $(seq 100); do
     read -r SIG SOCK < <(instance) || true
     [ -n "${SIG:-}" ] && [ -S "$XDG_RUNTIME_DIR/hypr/$SIG/.socket.sock" ] && break
@@ -53,4 +77,6 @@ fi
 [ "$only" = 1 ] && exit 0
 # larp-stream allocates its capture buffers with GBM: Mesa must use d3d12 for the render node.
 export GALLIUM_DRIVER=d3d12
-exec "$BUILD/larp-stream" --output LARP-1 "$@"
+extra=()
+[ "$full" = 1 ] && extra=(--lua --scale "${LARP_SCALE:-2}")
+exec "$BUILD/larp-stream" --output LARP-1 "${extra[@]}" "$@"

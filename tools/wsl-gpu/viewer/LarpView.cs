@@ -313,6 +313,18 @@ namespace LarpView
             lock (typeof(Viewer)) { if (log != null) { log.WriteLine(line); log.Flush(); } }
         }
 
+        // LARP Full on WSL (build-viewer.ps1 -Full, decision 0014): the window of "LARP Full.exe"
+        // (title, icon, start screen, title bar colors of the rice, size kept, F11 full screen)
+        // around this viewer. The start screen and the window helpers come from LarpFull.cs, which
+        // is compiled into the same exe.
+        public bool Full = BuildInfo.Full, Stats;
+        Larp.StartScreen start;
+        bool fullscreen;
+        Rectangle normalBounds;
+        FormWindowState normalState;
+        volatile bool firstFrame;
+        int titleBar = 0x0030120b, titleText = 0x00e9ded9, titleAccent = 0x006ab4d7;   // Jade & Tide, COLORREF
+
         public Viewer()
         {
             Text = "LARP - WSL GPU viewer (prototype)";
@@ -325,19 +337,134 @@ namespace LarpView
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
-            var wa = Screen.FromControl(this).WorkingArea;
-            int w = ReqW, h = ReqH;
-            if (w == 0) { if (wa.Width >= 1960 && wa.Height >= 1140) { w = 1920; h = 1080; } else { w = 1280; h = 720; } }
-            ClientSize = new Size(w, h);
-            DesktopW = w; DesktopH = h;
-            Location = new Point(wa.X + Math.Max(0, (wa.Width - Width) / 2), wa.Y + Math.Max(0, (wa.Height - Height) / 2));
+            if (Full) FullWindow();
+            else
+            {
+                var wa = Screen.FromControl(this).WorkingArea;
+                int w = ReqW, h = ReqH;
+                if (w == 0) { if (wa.Width >= 1960 && wa.Height >= 1140) { w = 1920; h = 1080; } else { w = 1280; h = 720; } }
+                ClientSize = new Size(w, h);
+                Location = new Point(wa.X + Math.Max(0, (wa.Width - Width) / 2), wa.Y + Math.Max(0, (wa.Height - Height) / 2));
+            }
+            DesktopW = ClientSize.Width & ~1; DesktopH = ClientSize.Height & ~1;
             refreshMhz = RefreshMhz();
             Log("window " + ClientSize.Width + "x" + ClientSize.Height + ", screen " + (refreshMhz / 1000.0) + " Hz");
-            titleTimer = new System.Windows.Forms.Timer { Interval = 1000 };
-            titleTimer.Tick += delegate { UpdateTitle(); };
-            titleTimer.Start();
+            if (!Full || Stats)
+            {
+                titleTimer = new System.Windows.Forms.Timer { Interval = 1000 };
+                titleTimer.Tick += delegate { UpdateTitle(); };
+                titleTimer.Start();
+            }
             var t = new Thread(Start) { IsBackground = true, Name = "start" };
             t.Start();
+        }
+
+        static string FullSettings { get { return Path.Combine(Path.GetDirectoryName(LogPath()), "full-wsl-window.txt"); } }
+
+        void FullWindow()
+        {
+            Text = "LARP Full";
+            BackColor = Color.FromArgb(0x0b, 0x12, 0x30);
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            MinimumSize = new Size(640, 400);
+            // Where "LARP Full.exe" opens: 70 % x 75 % of the screen, or the last place (its own file,
+            // else the VM window's, so both open at the same place and size).
+            Rectangle area = Screen.PrimaryScreen.WorkingArea;
+            StartPosition = FormStartPosition.Manual;
+            Bounds = new Rectangle(area.Left + area.Width * 15 / 100, area.Top + area.Height * 12 / 100, area.Width * 70 / 100, area.Height * 75 / 100);
+            foreach (string file in new[] { FullSettings, Path.Combine(Path.GetDirectoryName(LogPath()), "full-window.txt") })
+            {
+                try
+                {
+                    string[] v = File.ReadAllText(file).Trim().Split(',');
+                    var r = new Rectangle(int.Parse(v[0]), int.Parse(v[1]), int.Parse(v[2]), int.Parse(v[3]));
+                    bool found = false;
+                    foreach (Screen sc in Screen.AllScreens)
+                        if (sc.WorkingArea.IntersectsWith(r) && r.Width >= 640 && r.Height >= 400) { Bounds = r; found = true; break; }
+                    if (found && v.Length > 4 && v[4] == "max") WindowState = FormWindowState.Maximized;
+                    if (found) break;
+                }
+                catch { }
+            }
+            start = new Larp.StartScreen { Dock = DockStyle.Fill };
+            start.Close.Click += delegate { Close(); };
+            start.Retry.Click += delegate { Application.Restart(); };
+            Controls.Add(start);
+            start.BringToFront();
+            start.SetStatus("Starting Linux");
+        }
+
+        void SaveWindow()
+        {
+            if (!Full) return;
+            try
+            {
+                Rectangle r = fullscreen ? normalBounds : (WindowState == FormWindowState.Normal ? Bounds : RestoreBounds);
+                bool max = fullscreen ? normalState == FormWindowState.Maximized : WindowState == FormWindowState.Maximized;
+                File.WriteAllText(FullSettings, r.X + "," + r.Y + "," + r.Width + "," + r.Height + (max ? ",max" : ""));
+            }
+            catch { }
+        }
+
+        void TitleColours()
+        {
+            if (!Full || !IsHandleCreated) return;
+            Larp.N.Dwm(Handle, 20, 1);            // dark mode
+            Larp.N.Dwm(Handle, 35, titleBar);     // caption
+            Larp.N.Dwm(Handle, 36, titleText);    // text
+            Larp.N.Dwm(Handle, 34, titleAccent);  // border
+        }
+
+        static int ColorRef(string hex)
+        {
+            int rgb = Convert.ToInt32(hex.TrimStart('#'), 16);
+            return ((rgb & 0xff) << 16) | (rgb & 0xff00) | ((rgb >> 16) & 0xff);
+        }
+
+        void Status(string s)
+        {
+            if (start == null) return;
+            try { BeginInvoke((Action)(() => { if (start.Visible) start.SetStatus(s); })); } catch { }
+        }
+
+        // A notice from Linux (larp-bridge through larp-stream), on the UI thread.
+        void OnNote(string line)
+        {
+            Log("notice: " + line);
+            if (line == "fullscreen") { if (Full) ToggleFullscreen(); return; }
+            if (line.StartsWith("frame "))
+            {
+                string[] c = line.Substring(6).Split(' ');
+                if (c.Length != 3) return;
+                foreach (string x in c) if (!System.Text.RegularExpressions.Regex.IsMatch(x, "^#[0-9a-fA-F]{6}$")) return;
+                titleBar = ColorRef(c[0]); titleText = ColorRef(c[1]); titleAccent = ColorRef(c[2]);
+                TitleColours();
+            }
+        }
+
+        // Full screen (borderless, whole monitor) and back, as in "LARP Full.exe".
+        void ToggleFullscreen()
+        {
+            if (!fullscreen)
+            {
+                normalState = WindowState;
+                if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
+                normalBounds = Bounds;
+                long st = Larp.N.Style(Handle);
+                Larp.N.SetWindowLongPtr(Handle, Larp.N.GWL_STYLE, new IntPtr(st & ~(Larp.N.WS_CAPTION | Larp.N.WS_THICKFRAME)));
+                Rectangle b = Screen.FromControl(this).Bounds;
+                Larp.N.SetWindowPos(Handle, IntPtr.Zero, b.X, b.Y, b.Width, b.Height, Larp.N.SWP_FRAMECHANGED | Larp.N.SWP_NOZORDER);
+                fullscreen = true;
+            }
+            else
+            {
+                long st = Larp.N.Style(Handle);
+                Larp.N.SetWindowLongPtr(Handle, Larp.N.GWL_STYLE, new IntPtr(st | Larp.N.WS_CAPTION | Larp.N.WS_THICKFRAME));
+                Larp.N.SetWindowPos(Handle, IntPtr.Zero, normalBounds.X, normalBounds.Y, normalBounds.Width, normalBounds.Height, Larp.N.SWP_FRAMECHANGED | Larp.N.SWP_NOZORDER);
+                if (normalState == FormWindowState.Maximized) WindowState = FormWindowState.Maximized;
+                fullscreen = false;
+                TitleColours();
+            }
         }
 
         void Start()
@@ -352,7 +479,7 @@ namespace LarpView
                 Listen();
                 if (Launch)
                 {
-                    string args = "-d " + Distro + " -- bash " + Script + " --port " + Port + " " + ExtraArgs;
+                    string args = "-d " + Distro + " -- bash " + Script + (Full ? " --full" : "") + " --port " + Port + " " + ExtraArgs;
                     var psi = new ProcessStartInfo("wsl.exe", args)
                     {
                         UseShellExecute = false, CreateNoWindow = true,
@@ -443,9 +570,30 @@ namespace LarpView
             Put(hello, 0, 0x3157564C); Put(hello, 4, (uint)w); Put(hello, 8, (uint)h);
             Put(hello, 12, refreshMhz); Put(hello, 16, (uint)Streams); Put(hello, 20, 0);
             lock (ctrlLock) ctrl.Send(hello);
-            var t = new Thread(() => { try { var b = new byte[1]; ctrl.Receive(b); } catch { } if (!closing) Fail("the Linux side closed the connection"); })
-            { IsBackground = true, Name = "control" };
+            Status("Starting the desktop");
+            var t = new Thread(ReadControl) { IsBackground = true, Name = "control" };
             t.Start();
+        }
+
+        // Linux -> here on the control connection: notices ("LVN1", length, text) until it closes.
+        void ReadControl()
+        {
+            try
+            {
+                var h = new byte[8];
+                while (!closing)
+                {
+                    Net.RecvAll(ctrl, h, 8);
+                    uint magic = BitConverter.ToUInt32(h, 0), len = BitConverter.ToUInt32(h, 4);
+                    if (magic != 0x314E564C || len > 4096) throw new Exception("bad notice " + magic.ToString("x8"));
+                    var b = new byte[len];
+                    Net.RecvAll(ctrl, b, (int)len);
+                    string line = Encoding.UTF8.GetString(b).Trim();
+                    BeginInvoke((Action)(() => OnNote(line)));
+                }
+            }
+            catch (Exception ex) { if (!closing) Log("control: " + ex.Message); }
+            if (!closing) Fail("the Linux side closed the connection");
         }
 
         void OnData(Socket s, int index)
@@ -550,6 +698,11 @@ namespace LarpView
                     long rx = newFrame ? parts[0].ReceivedTicks : 0;
                     for (int k = 0; k < n; k++) { if (parts[k].ReceivedTicks > rx) rx = parts[k].ReceivedTicks; streams[k].Consumed.Set(); }
                     if (frameTex == IntPtr.Zero) continue;
+                    if (!firstFrame && newFrame)
+                    {
+                        firstFrame = true;
+                        if (start != null) try { Invoke((Action)(() => { start.Visible = false; Focus(); })); } catch { }
+                    }
                     if (fw < bw || fh < bh) ctx.Clear(rtv, 0.06f, 0.12f, 0.16f);
                     ctx.Copy(back, 0, 0, frameTex, new D3D.Box { Right = Math.Min(fw, bw), Bottom = Math.Min(fh, bh), Back = 1 });
                     ctx.Present(0);
@@ -589,7 +742,7 @@ namespace LarpView
             if (statTicks != 0)
             {
                 double sec = (t - statTicks) / (double)Stopwatch.Frequency;
-                Text = string.Format("LARP - WSL GPU viewer (prototype)  -  {0:F0} images/s, {1:F1} MB/s",
+                Text = string.Format((Full ? "LARP Full" : "LARP - WSL GPU viewer (prototype)") + "  -  {0:F0} images/s, {1:F1} MB/s",
                     (f - statFrames) / sec, (b - statBytes) / sec / 1e6);
             }
             statTicks = t; statFrames = f; statBytes = b;
@@ -661,6 +814,7 @@ namespace LarpView
         {
             base.OnHandleCreated(e);
             hwndCache = Handle;
+            TitleColours();
             hookProc = KeyboardHook;
             hook = SetWindowsHookEx(13 /* WH_KEYBOARD_LL */, hookProc, GetModuleHandle(null), 0);
         }
@@ -671,6 +825,11 @@ namespace LarpView
             {
                 var k = (KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT));
                 bool up = (k.flags & 0x80) != 0, ext = (k.flags & 0x01) != 0, alt = (k.flags & 0x20) != 0;
+                if (Full && k.scanCode == 0x57 && !ext)    // F11: full screen, as in "LARP Full.exe"
+                {
+                    if (!up) BeginInvoke((Action)ToggleFullscreen);
+                    return (IntPtr)1;
+                }
                 if ((k.flags & 0x10) == 0 || k.scanCode != 0)      // not a synthetic key without scan code
                 {
                     if ((k.scanCode & 0x200) != 0) return (IntPtr)1;  // AltGr's fake Left Ctrl
@@ -743,6 +902,7 @@ namespace LarpView
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             closing = true;
+            SaveWindow();
             if (hook != IntPtr.Zero) UnhookWindowsHookEx(hook);
             if (cursorHidden) Cursor.Show();
             wake.Set();
@@ -805,7 +965,10 @@ namespace LarpView
                 else if (a == "--bench-vnc-only") v.BenchVncOnly = true;
                 else if (a == "--bench-keys") v.BenchKeys = true;
                 else if (a == "--vnc-fps") v.VncFps = int.Parse(next());
-                else { MessageBox.Show("usage: LarpView [--distro D] [--script S] [--port P] [--streams N] [--size WxH] [--bench FILE] [--no-launch]", "LARP viewer"); return 2; }
+                else if (a == "--full") v.Full = true;
+                else if (a == "--prototype") v.Full = false;
+                else if (a == "--stats") v.Stats = true;
+                else { MessageBox.Show("usage: LarpView [--distro D] [--script S] [--port P] [--streams N] [--size WxH] [--bench FILE] [--no-launch] [--full|--prototype] [--stats]", "LARP viewer"); return 2; }
             }
             Log("LarpView " + string.Join(" ", args));
             Application.Run(v);

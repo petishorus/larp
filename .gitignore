@@ -5,3 +5,4 @@ __pycache__/
 Thumbs.db
 tools/full-proto/.probe/
 .claude/settings.local.json
+tools/wsl-gpu/.probe/

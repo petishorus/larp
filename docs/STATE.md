@@ -4,6 +4,20 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-04 — LARP Full on WSL (criterion 2 of decision 0014)
+
+Done (branch `claude/project-thread-3oi7kk`, PR to `next`):
+- `tools/wsl-gpu/install-wsl.ps1` installs the Arch instance `LARP-Full-WSL` (packages of the
+  Arch Linux Archive of 2026-12-03: Hyprland 0.57.2, aquamarine 0.16.0 patched in `/opt/aqp`),
+  the LARP tools and the base rice; `LARP Full WSL.exe` ("LARP Full (WSL)" in the Start menu) is
+  the window, built with `LarpFull.cs` for the same look. Results: `docs/wsl-gpu/full-on-wsl.md`.
+- Seen on the PC: Jade & Tide, Ghostty, title bars, blur identical in layout to the VM screenshot
+  of the same size; ~115 images/s active, 0 idle; cold start ~5 s.
+- Fixed on the way: `hypr_env` in `linux/full/lib.sh` (unbound `sig` when Hyprland is not running).
+
+To check first (owner): open "LARP Full (WSL)", type, AltGr, dead keys, Super shortcuts, mouse,
+resize the window, F11. Then criteria 3–5 of 0014 (RTX, one hour, components).
+
 ## 2026-12-03 — Hyprland on the GPU in WSL: study + own viewer prototype
 
 Done (published on `main`, branch `wsl-gpu` merged):

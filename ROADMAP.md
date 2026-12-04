@@ -42,6 +42,8 @@ What comes next, in order. Each item links to the decision that explains it.
       the base rice unchanged; RTX forced (and another GPU); 1 h without memory growth; waybar,
       quickshell, kitty, rofi fluid. No Lite mode; the VM stays the engine.
       → [0014](docs/decisions/0014-hyprland-gpu-in-wsl.md)
+      Port done (2026-12-04): `LARP-Full-WSL`, Hyprland 0.57.2, base rice unchanged, window like
+      LARP Full's → [docs/wsl-gpu/full-on-wsl.md](docs/wsl-gpu/full-on-wsl.md). Left: the other criteria.
 - [ ] More official rices from contributors; a gallery page.
 
 ## Done

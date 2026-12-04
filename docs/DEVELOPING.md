@@ -54,6 +54,18 @@ guest connects out to the host (AF_HYPERV on the VM's id, no admin); Hyprland ne
 `dxg-dmabuf-shim.so` preloaded to accept d3d12 capture buffers; Windows has no Python, run
 `tools/check.sh` inside WSL.
 
+**LARP Full on WSL** (experimental second engine, decision 0014; `docs/wsl-gpu/full-on-wsl.md`):
+the same `linux/full/` desktop and rices in the Arch instance `LARP-Full-WSL`, set up by
+`tools/wsl-gpu/install-wsl.ps1` (bootstrap-root.sh, then setup-wsl.sh, the WSL counterpart of
+`setup-arch.sh`: keep their "LARP tools and rices" sections in step), shown by `LARP Full WSL.exe`
+(`build-viewer.ps1 -Full`, which compiles `LarpFull.cs` in for the window). Apply the repository:
+`wsl -d LARP-Full-WSL -- bash /mnt/c/.../tools/wsl-gpu/setup-wsl.sh`. Look at the desktop
+without taking the user's focus: `grim -o LARP-1` inside the instance (with
+`HYPRLAND_INSTANCE_SIGNATURE`, `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY=wayland-1`). Packages are pinned
+to an Arch Linux Archive day (`/etc/larp-archive-date`): moving it is a deliberate re-test.
+Pitfalls: `wsl.exe -d X -- bash -c '$VAR'` expands the variable in an outer shell (use `-e`);
+larp-stream ignores `SIGCHLD`, so a `system()` whose result matters goes through `run_wait()`.
+
 ## The development loop on LARP Full
 
 The repository on Windows is shared with the VM as `/mnt/hgfs/larp`; the VM is reached over SSH
