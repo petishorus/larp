@@ -4,6 +4,7 @@
 **Question:** can our own viewer beat VNC (60 images/s, ~17 ms key → screen in the study) for
 showing a GPU-rendered Hyprland that runs in WSL?
 **Code:** `tools/wsl-gpu/` (how to build and run: its [README](../../tools/wsl-gpu/README.md)).
+**Next step:** the LARP Full desktop on this path, [full-on-wsl.md](full-on-wsl.md).
 
 ## Summary
 
