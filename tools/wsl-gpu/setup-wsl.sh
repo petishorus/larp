@@ -124,4 +124,4 @@ GALLIUM_DRIVER=d3d12 eglinfo -B -p surfaceless 2>/dev/null | grep -m1 'OpenGL ES
 Hyprland --version | head -1
 
 say "Done"
-echo "The window: \"LARP Full (WSL)\" in the Windows Start menu (built by install-wsl.ps1)."
+echo "The window: \"LARP\" on the Windows Desktop and in the Start menu (built by install-wsl.ps1)."

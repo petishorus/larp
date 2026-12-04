@@ -4,6 +4,12 @@ What comes next, in order. Each item links to the decision that explains it.
 
 ## Now
 
+- [ ] **LARP on WSL, the main engine** — the Hyprland desktop of LARP Full in the WSL instance
+      `LARP-Full-WSL`, window `LARP.exe` ("LARP" icon on the Desktop), installed by
+      `tools/wsl-gpu/install-wsl.ps1`. → [0015](docs/decisions/0015-larp-on-wsl.md). Left:
+      - [ ] the owner's hand test: keyboard (AltGr, dead keys, Super), mouse, resize, F11
+      - [ ] clipboard with Windows, sound, reconnection when WSL restarts
+      - [ ] an installer in `windows/` like LARP Lite's; tests on other machines and GPUs
 - [x] **LARP Full prototype** — VMware Workstation + Arch + Hyprland: fluid (glmark2 ~630), no
       memory leak, LARP Full window (resize, full screen, clipboard, pause / resume in 0.6 s,
       cold start ~21 s). Scripts and steps: `tools/full-proto/`.
@@ -25,7 +31,8 @@ What comes next, in order. Each item links to the decision that explains it.
       - [ ] test a personal rice end to end: `rice new demo`, `rice apply`, `rice dev`, `rice reset`,
             `connect-claude.ps1` + MCP
       - [ ] `rice shot base` (preview) and `rice check` [ok] for the base
-- [ ] **LARP Full in the product** — from `tools/full-proto/` to `windows/` (install, update,
+- [ ] **LARP Full in the product** — on hold since [0015](docs/decisions/0015-larp-on-wsl.md)
+      (the VM is no longer the main path). From `tools/full-proto/` to `windows/` (install, update,
       launcher), README and docs. Include snapshots made by LARP Full itself (powered off): with
       the Workstation window hidden, `vmrun snapshot` of a running VM seems stuck.
 - [ ] **Caelestia-like rice for Lite** (`mushoku-v2`): vertical bar, screen frame, tabbed
@@ -43,7 +50,9 @@ What comes next, in order. Each item links to the decision that explains it.
       quickshell, kitty, rofi fluid. No Lite mode; the VM stays the engine.
       → [0014](docs/decisions/0014-hyprland-gpu-in-wsl.md)
       Port done (2026-12-04): `LARP-Full-WSL`, Hyprland 0.57.2, base rice unchanged, window like
-      LARP Full's → [docs/wsl-gpu/full-on-wsl.md](docs/wsl-gpu/full-on-wsl.md). Left: the other criteria.
+      LARP Full's; RTX, 15 min memory and components checked → [docs/wsl-gpu/full-on-wsl.md](docs/wsl-gpu/full-on-wsl.md).
+      Then made the main engine, named "LARP" → [0015](docs/decisions/0015-larp-on-wsl.md)
+      (item in "Now").
 - [ ] More official rices from contributors; a gallery page.
 
 ## Done

@@ -1,6 +1,8 @@
 # 0009 — LARP Full: a VMware virtual machine made to feel like a Windows app
 
-**Status:** proposed (2026-11-28) — prototype running; first results below (2026-11-29)
+**Status:** proposed (2026-11-28) — prototype running; first results below (2026-11-29).
+Since [0015](0015-larp-on-wsl.md) (2026-12-04) the VM is kept as it is but is no longer the main
+path: LARP runs on WSL
 
 ## Context
 
