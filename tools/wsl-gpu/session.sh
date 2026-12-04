@@ -43,6 +43,13 @@ for i in json.load(sys.stdin):
 
 read -r SIG SOCK < <(instance) || true
 if [ -z "${SIG:-}" ]; then
+  # /dev is shared by every WSL instance: when another one starts (Ubuntu's udev), /dev/dri/card0
+  # gets its "video" group, gid 44, which is no group here; Hyprland then cannot open it and
+  # aborts at start. Give this user access again (an ACL entry, nothing else changes).
+  if [ -e /dev/dri/card0 ] && ! { [ -r /dev/dri/card0 ] && [ -w /dev/dri/card0 ]; }; then
+    sudo -n setfacl -m "u:$(id -un):rw" /dev/dri/card0 2>/dev/null ||
+      echo "session: no access to /dev/dri/card0 (see docs/wsl-gpu/full-on-wsl.md)" >&2
+  fi
   echo "session: starting Hyprland (log: $LOG)" >&2
   # Not nested in WSLg: no WAYLAND_DISPLAY / DISPLAY, so aquamarine falls back to headless.
   # The shim lets Hyprland take larp-stream's d3d12 capture buffers (see dxg-dmabuf-shim.c).
@@ -77,6 +84,9 @@ fi
 [ "$only" = 1 ] && exit 0
 # larp-stream allocates its capture buffers with GBM: Mesa must use d3d12 for the render node.
 export GALLIUM_DRIVER=d3d12
+# Commands larp-stream runs for the window (bench, notices) belong to this Hyprland, not to WSLg's
+# X server: without this, an X11 program started that way opens in a WSLg window instead.
+unset DISPLAY
 extra=()
 [ "$full" = 1 ] && extra=(--lua --scale "${LARP_SCALE:-2}")
 exec "$BUILD/larp-stream" --output LARP-1 "${extra[@]}" "$@"

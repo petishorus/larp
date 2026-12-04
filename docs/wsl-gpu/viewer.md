@@ -61,7 +61,8 @@ study's VNC figure** — and the study's figure did not include a viewer's decod
    Hyprland through `zwp_linux_dmabuf_v1`): Hyprland copies on the GPU, larp-stream reads it back
    with `gbm_bo_map` (~1.5–2 ms at 1080p). Three buffers: one being captured, one waiting, one
    being sent; the next capture is asked for before the previous one is processed.
-4. **Pacing.** Hybrid: while the user is active (input, or a changed frame in the last 500 ms),
+4. **Pacing.** (Since [smoothness.md](smoothness.md) the default is to wait for damage; the hybrid mode
+   below is `--hybrid`.) Hybrid: while the user is active (input, or a changed frame in the last 500 ms),
    plain `copy` requests make Hyprland render at the monitor's rate, which follows the Windows
    screen (120 Hz here). When idle, `copy_with_damage` waits for a change and costs nothing. A key or
    mouse event cancels a waiting capture and requests a plain one at once.
