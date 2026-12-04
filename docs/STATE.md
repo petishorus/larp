@@ -4,21 +4,27 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
-## 2026-12-01 — move to Claude Code
+## 2026-12-03 — Hyprland on the GPU in WSL: study + own viewer prototype
 
-Done (chat sessions, Nov 29 – Dec 1):
-- Base rice "Jade & Tide" on LARP Full: title bars (hyprbars), Windows-like placement
-  (Super+arrows, maximize toggle, arrange, show desktop, close all, cascade), taskbar, four desktop
-  dots, rofi start menu and launcher, calendar on the clock, terminal (starship capsule prompt,
-  fastfetch banner, glow + cursor-trail shaders), Firefox, GTK/Qt, jade folders, notifications.
-- Development loop for Claude Code: `tools/vm`, `tools/full-proto/vm.sh`, `dev-vm.sh`,
-  `.claude/` (settings, skills), `docs/DEVELOPING.md`.
+Done (published on `main`, branch `wsl-gpu` merged):
+- Study `docs/wsl-gpu/feasibility.md`: Hyprland 0.53 renders on the GPU (d3d12) headless in WSL
+  with a 2-change aquamarine patch; no kernel work, no `vkms`.
+- Viewer prototype `docs/wsl-gpu/viewer.md`, code `tools/wsl-gpu/`: `larp-stream` (Linux,
+  screencopy → diff → LZ4 → vsock) + `LarpView.exe` (Windows, C#, raw D3D11, keyboard hook).
+  Measured by `LarpView.exe --bench`: 115 images/s at 120 Hz, key → screen median 22.8 ms,
+  idle 0 % CPU; wayvnc on the same Hyprland: ~50 updates/s, 42–48 ms (the study's 17 ms with VNC
+  could not be reproduced). AZERTY verified with keys injected through the protocol.
+- Everything was tested only in the throwaway instance `Hypr-Test` (Hyprland still running there,
+  with `dxg-dmabuf-shim.so` preloaded).
 
 To check first (not yet confirmed by the owner):
-- Window dropped on a screen edge: `larp-edges` now uses a 32 px zone and the bar for the top.
-  `bash tools/vm logs` shows `edges.log`; ask the owner to drag a window with the pointer against
-  the left edge, then against the bar.
-- Ghostty cursor trail (`linux/full/base/assets/ghostty/trail.glsl`): visible when the cursor
-  jumps (Enter, click)? Liked? Terminal still fluid with both shaders?
+- The real keyboard and mouse (the benches bypass the Windows hook):
+  `& "$env:LOCALAPPDATA\Programs\LARP\LarpView.exe"`, then AltGr (`@ # €`), dead keys (`^` + `e`),
+  Super+Return, Super+`&é"`, wheel, Super+drag, window resize. Log: `%LOCALAPPDATA%\LARP\wslview.log`.
 
-Next: see "Rices on LARP Full" in `ROADMAP.md` (LARP taskbar, sound, personal rice test, preview).
+Next:
+- The owner discusses in the LARP Project of Claude Desktop whether this path goes on (Hyprland
+  mode in LARP Lite, or instead of the LARP Full VM); its summary becomes a record in
+  `docs/decisions/` (would revisit 0008/0009).
+- Otherwise: "Rices on LARP Full" in `ROADMAP.md`. Still unconfirmed from 2026-12-01: window drop
+  on screen edges (`larp-edges`, 32 px zones) and the Ghostty cursor trail.
