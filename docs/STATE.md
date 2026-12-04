@@ -16,7 +16,7 @@ Done (branch `claude/project-thread-3oi7kk`, PR to `next`):
 - Fixed on the way: `hypr_env` in `linux/full/lib.sh` (unbound `sig` when Hyprland is not running).
 
 To check first (owner): open "LARP Full (WSL)", type, AltGr, dead keys, Super shortcuts, mouse,
-resize the window, F11. Then criteria 3–5 of 0014 (RTX, one hour, components).
+resize the window, F11. Criteria 3–5 are done (RTX 5060 with LARP_GPU=NVIDIA, memory flat over 15 min, components measured: docs/wsl-gpu/full-on-wsl.md).
 
 ## 2026-12-03 — Hyprland on the GPU in WSL: study + own viewer prototype
 

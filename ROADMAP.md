@@ -43,7 +43,8 @@ What comes next, in order. Each item links to the decision that explains it.
       quickshell, kitty, rofi fluid. No Lite mode; the VM stays the engine.
       → [0014](docs/decisions/0014-hyprland-gpu-in-wsl.md)
       Port done (2026-12-04): `LARP-Full-WSL`, Hyprland 0.57.2, base rice unchanged, window like
-      LARP Full's → [docs/wsl-gpu/full-on-wsl.md](docs/wsl-gpu/full-on-wsl.md). Left: the other criteria.
+      LARP Full's; RTX, 15 min memory and components checked → [docs/wsl-gpu/full-on-wsl.md](docs/wsl-gpu/full-on-wsl.md).
+      Left: the owner's hand test (criterion 1).
 - [ ] More official rices from contributors; a gallery page.
 
 ## Done
