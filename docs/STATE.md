@@ -4,6 +4,23 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-04 (evening) — LARP on WSL: glitches, latency, smoothness
+
+Done (branch `claude/project-thread-j5awh8`, PR to `next`), results in `docs/wsl-gpu/smoothness.md`:
+- The glitches: with an animation on screen, 78 % of captures held rows of the previous image
+  (Hyprland said "ready" before its GPU copy was done; no implicit sync in WSL). The shim now
+  turns Hyprland's `glFlush` into `glFinish`: 0 of 300 (`larp-stream --probe-sync 300`).
+- larp-stream waits for damage by default (plain copies made Hyprland 0.57 repaint everything);
+  the aquamarine patch gives clients the refresh period. Ghostty key -> screen 45 -> 33 ms, foot
+  22 -> 15 ms, glmark2 82 -> 117 images/s, stutters 46 -> 2 %.
+- `session.sh`: gives the user back `/dev/dri/card0` when another WSL instance changed its group
+  (Hyprland aborted at start), and drops WSLg's `DISPLAY` for larp-stream's commands.
+- `LARP.exe --bench-full FILE`: the desktop bench (Ghostty, foot, glmark2, kitty, slide).
+
+To check first (owner): open "LARP" and say whether the glitches are gone. `LARP.exe` itself was
+not rebuilt (only its bench changed); the Linux side is in use as soon as Hyprland restarts.
+Left: workspace slide ~50 images/s (Hyprland side), XWayland, zero-copy GL clients.
+
 ## 2026-12-04 (later) — LARP on WSL becomes "LARP", the main engine (decision 0015)
 
 Done (same branch and PR to `next`):

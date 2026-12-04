@@ -1,6 +1,7 @@
+diff --git a/src/allocator/GBM.cpp b/src/allocator/GBM.cpp
 --- a/src/allocator/GBM.cpp
 +++ b/src/allocator/GBM.cpp
-@@ -168,6 +168,12 @@
+@@ -168,6 +168,12 @@ Aquamarine::CGBMBuffer::CGBMBuffer(const SAllocatorBufferParams& params, Hypruti
  
      uint64_t modifier = DRM_FORMAT_MOD_INVALID;
  
@@ -13,10 +14,31 @@
      if (explicitModifiers.empty()) {
          allocator->backend->log(AQ_LOG_WARNING, "GBM: Using modifier-less allocation");
          bo = gbm_bo_create(allocator->gbmDevice, attrs.size.x, attrs.size.y, attrs.format, flags);
+diff --git a/src/backend/Headless.cpp b/src/backend/Headless.cpp
 --- a/src/backend/Headless.cpp
 +++ b/src/backend/Headless.cpp
-@@ -98,12 +98,22 @@
-     return {makeShared<SPollFD>(timers.timerfd, [this]() { dispatchTimers(); })};
+@@ -29,7 +29,18 @@ bool Aquamarine::CHeadlessOutput::commit() {
+     events.commit.emit();
+     state->consume(snapshot);
+     needsFrame = false;
+-    events.present.emit(IOutput::SPresentEvent{.presented = true});
++    // LARP: give the refresh period and a sequence number, as a real output does. Clients pace
++    // themselves on it (wp_presentation): with 0, GTK (Ghostty) assumes 60 Hz on a 120 Hz screen.
++    int64_t refreshmHz = 60000;
++    if (state->state().mode)
++        refreshmHz = state->state().mode->refreshRate;
++    else if (state->state().customMode)
++        refreshmHz = state->state().customMode->refreshRate;
++    timespec now;
++    clock_gettime(CLOCK_MONOTONIC, &now);
++    static unsigned int seq = 0;
++    events.present.emit(IOutput::SPresentEvent{
++        .presented = true, .when = &now, .seq = ++seq, .refresh = refreshmHz > 0 ? (int)(1000000000000LL / refreshmHz) : 0});
+     return true;
+ }
+ 
+@@ -130,12 +141,22 @@ std::vector<SP<SPollFD>> Aquamarine::CHeadlessBackend::pollFDs() {
+     return {makeShared<SPollFD>(timers.timerfd.get(), [this]() { dispatchTimers(); })};
  }
  
 +// LARP probe: let the headless backend render on a GPU render node (WSL: d3d12 via renderD128).

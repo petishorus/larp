@@ -41,7 +41,9 @@ sudo usermod -aG video,render "$USER"
 say "Patched aquamarine (/opt/aqp)"
 # Hyprland's own aquamarine stays as it is; Hyprland is started with LD_LIBRARY_PATH=/opt/aqp/lib.
 aqv=$(pacman -Q aquamarine | awk '{ sub(/-[0-9]+$/, "", $2); print $2 }')
-if [ "$(cat /opt/aqp/version 2>/dev/null)" = "$aqv" ] && [ -e /opt/aqp/lib/libaquamarine.so ]; then
+# The marker holds the version and the patch's checksum: a changed patch is built again.
+mark="$aqv $(sha256sum "$HERE/aquamarine-headless-d3d12.patch" | cut -c1-16)"
+if [ "$(cat /opt/aqp/version 2>/dev/null)" = "$mark" ] && [ -e /opt/aqp/lib/libaquamarine.so ]; then
   echo "aquamarine $aqv: already built"
 else
   src="$HOME/.cache/larp-aquamarine/aquamarine-$aqv"
@@ -53,7 +55,7 @@ else
   ( cd "$src" && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/aqp \
       -DCMAKE_INSTALL_LIBDIR=lib >/dev/null && cmake --build build -j"$(nproc)" >/dev/null \
       && sudo cmake --install build >/dev/null ) || { warn "aquamarine build failed"; exit 1; }
-  echo "$aqv" | sudo tee /opt/aqp/version >/dev/null
+  echo "$mark" | sudo tee /opt/aqp/version >/dev/null
   echo "aquamarine $aqv: built with the patch"
 fi
 
