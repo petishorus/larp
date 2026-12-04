@@ -8,6 +8,9 @@ What comes next, in order. Each item links to the decision that explains it.
       `LARP-Full-WSL`, window `LARP.exe` ("LARP" icon on the Desktop), installed by
       `tools/wsl-gpu/install-wsl.ps1`. → [0015](docs/decisions/0015-larp-on-wsl.md). Left:
       - [ ] the owner's hand test: keyboard (AltGr, dead keys, Super), mouse, resize, F11
+      - [x] glitches and latency: incomplete captures fixed, key -> screen 33 ms in Ghostty,
+            15 ms in foot, glmark2 117 images/s → [smoothness.md](docs/wsl-gpu/smoothness.md)
+      - [ ] workspace slide ~50 images/s (Hyprland side); XWayland; zero-copy GL clients
       - [ ] clipboard with Windows, sound, reconnection when WSL restarts
       - [ ] an installer in `windows/` like LARP Lite's; tests on other machines and GPUs
 - [x] **LARP Full prototype** — VMware Workstation + Arch + Hyprland: fluid (glmark2 ~630), no

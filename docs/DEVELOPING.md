@@ -66,7 +66,12 @@ without taking the user's focus: `grim -o LARP-1` inside the instance (with
 `HYPRLAND_INSTANCE_SIGNATURE`, `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY=wayland-1`). Packages are pinned
 to an Arch Linux Archive day (`/etc/larp-archive-date`): moving it is a deliberate re-test.
 Pitfalls: `wsl.exe -d X -- bash -c '$VAR'` expands the variable in an outer shell (use `-e`);
-larp-stream ignores `SIGCHLD`, so a `system()` whose result matters goes through `run_wait()`.
+larp-stream ignores `SIGCHLD`, so a `system()` whose result matters goes through `run_wait()`;
+Hyprland 0.57 dispatchers are Lua (`hyprctl dispatch 'hl.dsp.focus({ workspace = 2 })'`); a
+GLX program started from a shell with WSLg's `DISPLAY` opens in WSLg, not on the LARP desktop
+(use the Wayland build, e.g. `glmark2-es2-wayland`). Measure before and after a change to the
+display path: `LARP.exe --bench-full FILE`, and `larp-stream --probe-sync 300` must stay at 0
+(`docs/wsl-gpu/smoothness.md`, `tools/wsl-gpu/README.md`).
 
 ## The development loop on LARP Full
 
