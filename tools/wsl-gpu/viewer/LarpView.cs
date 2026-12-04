@@ -1,0 +1,1233 @@
+// LarpView: the Windows half of the LARP WSL viewer prototype (docs/wsl-gpu/viewer.md).
+//
+// Shows a Hyprland output that runs headless on the GPU inside WSL, and sends the keyboard and
+// mouse back. The Linux half is larp-stream (tools/wsl-gpu/larp-stream.c), started through
+// wsl.exe by this program (session.sh).
+//
+//   transport  Hyper-V sockets (AF_HYPERV): this program listens on the WSL VM, larp-stream
+//              connects to the host over vsock (the other direction needs administrator rights).
+//              One control connection (input, size) and N data connections (frame stripes).
+//   display    Direct3D 11, flip-model swap chain, maximum frame latency 1. Stripes (LZ4 or raw
+//              BGRA) are decoded by one thread per connection and uploaded into a persistent
+//              texture that is copied to the back buffer and presented at once (sync interval 0).
+//   keyboard   low-level hook while the window is in front: Windows scan codes become Linux key
+//              codes, so the layout (AZERTY) is applied on the Linux side; the Windows key goes
+//              to Hyprland, not to the Start menu; AltGr's fake Left Ctrl is dropped.
+//   mouse      absolute position in window pixels, buttons, both wheels.
+//   --bench    measures key -> screen latency and images/s, writes a report, exits.
+//
+// Built by build-viewer.ps1 with the C# compiler of the .NET Framework (C# 5): no SDK needed.
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace LarpView
+{
+    // ---- Hyper-V socket endpoint ------------------------------------------------------------------
+    class HvEndPoint : EndPoint
+    {
+        public const AddressFamily HV = (AddressFamily)34;
+        readonly Guid vm, service;
+        public HvEndPoint(Guid vm, Guid service) { this.vm = vm; this.service = service; }
+        public static Guid ServiceForPort(int port)
+        {
+            return new Guid(port.ToString("x8") + "-facb-11e6-bd58-64006a7986d3");
+        }
+        public override AddressFamily AddressFamily { get { return HV; } }
+        public override SocketAddress Serialize()
+        {
+            var a = new SocketAddress(HV, 36);
+            byte[] v = vm.ToByteArray(), s = service.ToByteArray();
+            for (int i = 0; i < 16; i++) { a[4 + i] = v[i]; a[20 + i] = s[i]; }
+            return a;
+        }
+        public override EndPoint Create(SocketAddress sa) { return new HvEndPoint(vm, service); }
+    }
+
+    // ---- Direct3D 11 through raw COM vtables ------------------------------------------------------
+    static class D3D
+    {
+        [StructLayout(LayoutKind.Sequential)]
+        public struct SwapChainDesc
+        {
+            public uint Width, Height, RefreshNum, RefreshDen, Format, ScanlineOrdering, Scaling;
+            public uint SampleCount, SampleQuality, BufferUsage, BufferCount;
+            public IntPtr OutputWindow;
+            public int Windowed;
+            public uint SwapEffect, Flags;
+        }
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Texture2DDesc
+        {
+            public uint Width, Height, MipLevels, ArraySize, Format, SampleCount, SampleQuality;
+            public uint Usage, BindFlags, CPUAccessFlags, MiscFlags;
+        }
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Box { public uint Left, Top, Front, Right, Bottom, Back; }
+
+        [DllImport("d3d11.dll")]
+        public static extern int D3D11CreateDeviceAndSwapChain(IntPtr adapter, int driverType, IntPtr software,
+            uint flags, IntPtr featureLevels, uint numLevels, uint sdk, ref SwapChainDesc desc,
+            out IntPtr swapChain, out IntPtr device, out int level, out IntPtr context);
+
+        public const uint FORMAT_B8G8R8A8 = 87;
+        public static readonly Guid IID_Texture2D = new Guid("6f15aaf2-d208-4e89-9ab4-489535d34f9c");
+        public static readonly Guid IID_DXGIDevice1 = new Guid("77db970f-6276-48ba-ba28-070143b4392c");
+
+        static IntPtr Fn(IntPtr obj, int index)
+        {
+            return Marshal.ReadIntPtr(Marshal.ReadIntPtr(obj), index * IntPtr.Size);
+        }
+        static T F<T>(IntPtr obj, int index) where T : class
+        {
+            return (T)(object)Marshal.GetDelegateForFunctionPointer(Fn(obj, index), typeof(T));
+        }
+
+        delegate int QIFn(IntPtr self, ref Guid iid, out IntPtr obj);
+        delegate uint ReleaseFn(IntPtr self);
+        delegate int CreateTexture2DFn(IntPtr self, ref Texture2DDesc d, IntPtr init, out IntPtr tex);
+        delegate int CreateRTVFn(IntPtr self, IntPtr res, IntPtr desc, out IntPtr rtv);
+        delegate int SetMaxLatencyFn(IntPtr self, uint n);
+        delegate void UpdateSubresourceFn(IntPtr self, IntPtr dst, uint sub, ref Box box, IntPtr src, uint pitch, uint depthPitch);
+        delegate void CopySubresourceRegionFn(IntPtr self, IntPtr dst, uint dstSub, uint x, uint y, uint z, IntPtr src, uint srcSub, ref Box box);
+        delegate void ClearRTVFn(IntPtr self, IntPtr rtv, float[] color);
+        delegate int PresentFn(IntPtr self, uint sync, uint flags);
+        delegate int GetBufferFn(IntPtr self, uint index, ref Guid iid, out IntPtr surface);
+        delegate int ResizeBuffersFn(IntPtr self, uint count, uint w, uint h, uint format, uint flags);
+
+        public static void Release(IntPtr o) { if (o != IntPtr.Zero) F<ReleaseFn>(o, 2)(o); }
+        public static IntPtr QI(IntPtr o, Guid iid)
+        {
+            IntPtr r; return F<QIFn>(o, 0)(o, ref iid, out r) == 0 ? r : IntPtr.Zero;
+        }
+        public static IntPtr CreateTexture2D(IntPtr dev, ref Texture2DDesc d)
+        {
+            IntPtr t; Check(F<CreateTexture2DFn>(dev, 5)(dev, ref d, IntPtr.Zero, out t), "CreateTexture2D"); return t;
+        }
+        public static IntPtr CreateRTV(IntPtr dev, IntPtr res)
+        {
+            IntPtr r; Check(F<CreateRTVFn>(dev, 9)(dev, res, IntPtr.Zero, out r), "CreateRenderTargetView"); return r;
+        }
+        public static void SetMaximumFrameLatency(IntPtr dev, uint n)
+        {
+            IntPtr d1 = QI(dev, IID_DXGIDevice1);
+            if (d1 == IntPtr.Zero) return;
+            F<SetMaxLatencyFn>(d1, 12)(d1, n); Release(d1);
+        }
+        // Delegates of the immediate context and swap chain, looked up once.
+        public class Ctx
+        {
+            public IntPtr ctx, swap;
+            UpdateSubresourceFn update; CopySubresourceRegionFn copy; ClearRTVFn clear;
+            PresentFn present; GetBufferFn getBuffer; ResizeBuffersFn resize;
+            public Ctx(IntPtr ctx, IntPtr swap)
+            {
+                this.ctx = ctx; this.swap = swap;
+                update = F<UpdateSubresourceFn>(ctx, 48); copy = F<CopySubresourceRegionFn>(ctx, 46);
+                clear = F<ClearRTVFn>(ctx, 50);
+                present = F<PresentFn>(swap, 8); getBuffer = F<GetBufferFn>(swap, 9); resize = F<ResizeBuffersFn>(swap, 13);
+            }
+            public void Update(IntPtr dst, Box b, IntPtr src, uint pitch) { update(ctx, dst, 0, ref b, src, pitch, 0); }
+            public void Copy(IntPtr dst, uint x, uint y, IntPtr src, Box b) { copy(ctx, dst, 0, x, y, 0, src, 0, ref b); }
+            public void Clear(IntPtr rtv, float r, float g, float b) { clear(ctx, rtv, new float[] { r, g, b, 1 }); }
+            public int Present(uint sync) { return present(swap, sync, 0); }
+            public IntPtr BackBuffer()
+            {
+                Guid iid = IID_Texture2D; IntPtr t; Check(getBuffer(swap, 0, ref iid, out t), "GetBuffer"); return t;
+            }
+            public void Resize(uint w, uint h) { Check(resize(swap, 0, w, h, 0, 0), "ResizeBuffers"); }
+        }
+        public static void Check(int hr, string what)
+        {
+            if (hr < 0) throw new Exception(what + " failed: 0x" + hr.ToString("x8"));
+        }
+    }
+
+    // ---- LZ4 block decoder -------------------------------------------------------------------------
+    static unsafe class Lz4
+    {
+        // dst must have at least 8 spare bytes after dstLen (wild copies).
+        public static int Decode(byte* src, int srcLen, byte* dst, int dstLen)
+        {
+            byte* ip = src, iend = src + srcLen, op = dst, oend = dst + dstLen;
+            while (ip < iend)
+            {
+                int token = *ip++;
+                int lit = token >> 4;
+                if (lit == 15) { int b; do { b = *ip++; lit += b; } while (b == 255); }
+                if (op + lit > oend || ip + lit > iend) throw new Exception("lz4: bad literal run");
+                Buffer.MemoryCopy(ip, op, lit, lit);
+                ip += lit; op += lit;
+                if (ip >= iend) break;
+                int offset = ip[0] | (ip[1] << 8); ip += 2;
+                int ml = token & 15;
+                if (ml == 15) { int b; do { b = *ip++; ml += b; } while (b == 255); }
+                ml += 4;
+                byte* m = op - offset;
+                if (m < dst || op + ml > oend) throw new Exception("lz4: bad match");
+                if (offset >= 8)
+                {
+                    byte* e = op + ml;
+                    while (op < e) { *(ulong*)op = *(ulong*)m; op += 8; m += 8; }
+                    op = e;
+                }
+                else
+                {
+                    for (int i = 0; i < ml; i++) op[i] = m[i];
+                    op += ml;
+                }
+            }
+            return (int)(op - dst);
+        }
+    }
+
+    // ---- one data connection: receives and decodes stripes ----------------------------------------
+    class Stripe
+    {
+        public uint Frame, Parts, FW, FH, X, Y, W, H;
+        public byte[] Pixels = new byte[0];
+        public long ReceivedTicks;
+    }
+
+    class DataStream
+    {
+        public readonly int Index;
+        public readonly Socket Sock;
+        public readonly AutoResetEvent Ready = new AutoResetEvent(false);
+        public readonly AutoResetEvent Consumed = new AutoResetEvent(false);
+        public Stripe Current;
+        public long Bytes;
+        readonly Viewer viewer;
+
+        public DataStream(int index, Socket s, Viewer v) { Index = index; Sock = s; viewer = v; }
+
+        public void Run()
+        {
+            var hdr = new byte[56];
+            var comp = new byte[0];
+            var stripes = new Stripe[] { new Stripe(), new Stripe() };
+            int which = 0;
+            try
+            {
+                while (true)
+                {
+                    Net.RecvAll(Sock, hdr, 56);
+                    if (BitConverter.ToUInt32(hdr, 0) != 0x3146564C) throw new Exception("bad stripe magic");
+                    var st = stripes[which]; which ^= 1;
+                    st.Frame = BitConverter.ToUInt32(hdr, 4); st.Parts = BitConverter.ToUInt32(hdr, 8);
+                    st.FW = BitConverter.ToUInt32(hdr, 12); st.FH = BitConverter.ToUInt32(hdr, 16);
+                    st.X = BitConverter.ToUInt32(hdr, 20); st.Y = BitConverter.ToUInt32(hdr, 24);
+                    st.W = BitConverter.ToUInt32(hdr, 28); st.H = BitConverter.ToUInt32(hdr, 32);
+                    int raw = (int)BitConverter.ToUInt32(hdr, 36), cl = (int)BitConverter.ToUInt32(hdr, 40);
+                    if (st.Pixels.Length < raw + 16) st.Pixels = new byte[raw + raw / 4 + 16];
+                    if (cl == 0)
+                    {
+                        Net.RecvAll(Sock, st.Pixels, raw);
+                        Bytes += raw;
+                    }
+                    else
+                    {
+                        if (comp.Length < cl) comp = new byte[cl + cl / 4];
+                        Net.RecvAll(Sock, comp, cl);
+                        Bytes += cl;
+                        unsafe
+                        {
+                            fixed (byte* s = comp) fixed (byte* d = st.Pixels)
+                            {
+                                if (Lz4.Decode(s, cl, d, raw) != raw) throw new Exception("lz4: short stripe");
+                            }
+                        }
+                    }
+                    Bytes += 56;
+                    st.ReceivedTicks = Stopwatch.GetTimestamp();
+                    // Hand it to the renderer; decode the next one into the other buffer meanwhile,
+                    // but never get two stripes ahead.
+                    if (Current != null) Consumed.WaitOne();
+                    Current = st;
+                    Ready.Set();
+                }
+            }
+            catch (Exception e) { viewer.Fail("data connection " + Index + ": " + e.Message); }
+        }
+    }
+
+    static class Net
+    {
+        public static void RecvAll(Socket s, byte[] b, int n)
+        {
+            int o = 0;
+            while (o < n)
+            {
+                int r = s.Receive(b, o, n - o, SocketFlags.None);
+                if (r <= 0) throw new Exception("connection closed");
+                o += r;
+            }
+        }
+    }
+
+    // ---- the window ------------------------------------------------------------------------------
+    class Viewer : Form
+    {
+        // options
+        public string Distro = BuildInfo.Distro, Script = BuildInfo.Script, BenchOut = null, ExtraArgs = "";
+        public bool BenchVncOnly, BenchKeys; public int VncFps;   // bench: only section 5 / only the key test; wayvnc's --max-fps
+        public int Port = 50600, Streams = 4, ReqW = 0, ReqH = 0;
+        public int DesktopW, DesktopH;              // size asked of Hyprland (the window's client area)
+        public bool Launch = true;
+
+        // state
+        Process wsl;
+        Socket ctrl;
+        readonly object ctrlLock = new object();
+        DataStream[] streams;
+        int connectedStreams;
+        Thread renderThread;
+        volatile bool closing;
+        uint refreshMhz;
+        public uint RefreshMhzValue { get { return refreshMhz; } }
+        volatile int pendingW, pendingH;           // back buffer size wanted by the UI
+        readonly AutoResetEvent wake = new AutoResetEvent(false);
+        readonly List<Socket> listeners = new List<Socket>();
+        static StreamWriter log;
+
+        // statistics, written by the render thread
+        public readonly FrameStats St = new FrameStats();
+        public readonly AutoResetEvent FrameEvent = new AutoResetEvent(false);
+        public readonly List<string> LinuxLines = new List<string>();
+        long statFrames, statBytes, statTicks;
+        System.Windows.Forms.Timer titleTimer;
+
+        public static void Log(string s)
+        {
+            string line = DateTime.Now.ToString("HH:mm:ss.fff") + " " + s;
+            lock (typeof(Viewer)) { if (log != null) { log.WriteLine(line); log.Flush(); } }
+        }
+
+        public Viewer()
+        {
+            Text = "LARP - WSL GPU viewer (prototype)";
+            BackColor = Color.Black;
+            SetStyle(ControlStyles.Opaque | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true);
+            KeyPreview = false;
+        }
+
+        // ---------- startup ----------
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            var wa = Screen.FromControl(this).WorkingArea;
+            int w = ReqW, h = ReqH;
+            if (w == 0) { if (wa.Width >= 1960 && wa.Height >= 1140) { w = 1920; h = 1080; } else { w = 1280; h = 720; } }
+            ClientSize = new Size(w, h);
+            DesktopW = w; DesktopH = h;
+            Location = new Point(wa.X + Math.Max(0, (wa.Width - Width) / 2), wa.Y + Math.Max(0, (wa.Height - Height) / 2));
+            refreshMhz = RefreshMhz();
+            Log("window " + ClientSize.Width + "x" + ClientSize.Height + ", screen " + (refreshMhz / 1000.0) + " Hz");
+            titleTimer = new System.Windows.Forms.Timer { Interval = 1000 };
+            titleTimer.Tick += delegate { UpdateTitle(); };
+            titleTimer.Start();
+            var t = new Thread(Start) { IsBackground = true, Name = "start" };
+            t.Start();
+        }
+
+        void Start()
+        {
+            try
+            {
+                if (Launch)
+                {
+                    Log("starting WSL distro " + Distro);
+                    RunWait("wsl.exe", "-d " + Distro + " -- true");
+                }
+                Listen();
+                if (Launch)
+                {
+                    string args = "-d " + Distro + " -- bash " + Script + " --port " + Port + " " + ExtraArgs;
+                    var psi = new ProcessStartInfo("wsl.exe", args)
+                    {
+                        UseShellExecute = false, CreateNoWindow = true,
+                        RedirectStandardError = true, RedirectStandardOutput = true,
+                    };
+                    wsl = Process.Start(psi);
+                    wsl.ErrorDataReceived += (s, a) => LinuxLine(a.Data);
+                    wsl.OutputDataReceived += (s, a) => LinuxLine(a.Data);
+                    wsl.BeginErrorReadLine(); wsl.BeginOutputReadLine();
+                    Log("started: wsl.exe " + args);
+                }
+            }
+            catch (Exception ex) { Fail(ex.Message); }
+        }
+
+        void LinuxLine(string l)
+        {
+            if (l == null) return;
+            Log("[linux] " + l);
+            lock (LinuxLines) LinuxLines.Add(DateTime.Now.ToString("HH:mm:ss") + " " + l);
+        }
+
+        static void RunWait(string exe, string args)
+        {
+            var p = Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true });
+            p.WaitForExit(60000);
+        }
+
+        // The WSL VM's id changes at every boot: listen on every running compute system we may bind.
+        void Listen()
+        {
+            var svc = HvEndPoint.ServiceForPort(Port);
+            using (var k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\HostComputeService\VolatileStore\ComputeSystem"))
+            {
+                if (k == null) throw new Exception("no Hyper-V compute system is running (is WSL 2 up?)");
+                foreach (string name in k.GetSubKeyNames())
+                {
+                    Guid vm;
+                    if (!Guid.TryParse(name, out vm)) continue;
+                    try
+                    {
+                        var s = new Socket(HvEndPoint.HV, SocketType.Stream, (ProtocolType)1);
+                        s.Bind(new HvEndPoint(vm, svc));
+                        s.Listen(16);
+                        listeners.Add(s);
+                        Log("listening on VM " + vm + " port " + Port);
+                        var t = new Thread(() => AcceptLoop(s)) { IsBackground = true, Name = "accept" };
+                        t.Start();
+                    }
+                    catch (Exception ex) { Log("cannot listen on VM " + vm + ": " + ex.Message); }
+                }
+            }
+            if (listeners.Count == 0) throw new Exception("cannot listen on the WSL VM (Hyper-V socket)");
+        }
+
+        void AcceptLoop(Socket l)
+        {
+            try
+            {
+                while (!closing)
+                {
+                    var s = l.Accept();
+                    s.NoDelay = true;
+                    try { s.ReceiveBufferSize = 8 << 20; } catch { }
+                    var h = new byte[8];
+                    Net.RecvAll(s, h, 8);
+                    uint magic = BitConverter.ToUInt32(h, 0), arg = BitConverter.ToUInt32(h, 4);
+                    if (magic == 0x3143564C) OnControl(s);
+                    else if (magic == 0x3144564C) OnData(s, (int)arg);
+                    else { Log("unknown connection, magic " + magic.ToString("x8")); s.Close(); }
+                }
+            }
+            catch (Exception ex) { if (!closing) Log("accept: " + ex.Message); }
+        }
+
+        void OnControl(Socket s)
+        {
+            Log("control connection");
+            streams = new DataStream[Streams];
+            ctrl = s;
+            int w = 0, h = 0;
+            // The window may still be hidden or minimized (0x0): fall back to the size it was given.
+            Invoke((Action)(() => { w = ClientSize.Width; h = ClientSize.Height; }));
+            if (w < 64 || h < 64) { w = DesktopW; h = DesktopH; }
+            w &= ~1; h &= ~1;
+            pendingW = w; pendingH = h;
+            var hello = new byte[24];
+            Put(hello, 0, 0x3157564C); Put(hello, 4, (uint)w); Put(hello, 8, (uint)h);
+            Put(hello, 12, refreshMhz); Put(hello, 16, (uint)Streams); Put(hello, 20, 0);
+            lock (ctrlLock) ctrl.Send(hello);
+            var t = new Thread(() => { try { var b = new byte[1]; ctrl.Receive(b); } catch { } if (!closing) Fail("the Linux side closed the connection"); })
+            { IsBackground = true, Name = "control" };
+            t.Start();
+        }
+
+        void OnData(Socket s, int index)
+        {
+            if (streams == null || index < 0 || index >= streams.Length) { s.Close(); return; }
+            var d = new DataStream(index, s, this);
+            streams[index] = d;
+            new Thread(d.Run) { IsBackground = true, Name = "data" + index, Priority = ThreadPriority.AboveNormal }.Start();
+            if (Interlocked.Increment(ref connectedStreams) == streams.Length)
+            {
+                Log(streams.Length + " data connections");
+                renderThread = new Thread(Render) { IsBackground = true, Name = "render", Priority = ThreadPriority.Highest };
+                renderThread.Start();
+                if (BenchOut != null) new Thread(() => Bench.Run(this)) { IsBackground = true, Name = "bench" }.Start();
+            }
+        }
+
+        static void Put(byte[] b, int o, uint v) { BitConverter.GetBytes(v).CopyTo(b, o); }
+
+        public void Fail(string msg)
+        {
+            if (closing) return;
+            Log("error: " + msg);
+            if (BenchOut != null) { try { File.AppendAllText(BenchOut, "\r\nERROR: " + msg + "\r\n"); } catch { } }
+            try
+            {
+                BeginInvoke((Action)(() =>
+                {
+                    if (BenchOut == null) MessageBox.Show(this, msg + "\n\nLog: " + LogPath(), "LARP viewer", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    Close();
+                }));
+            }
+            catch { }
+        }
+
+        // ---------- rendering ----------
+        void Render()
+        {
+            IntPtr swap = IntPtr.Zero, dev = IntPtr.Zero, ctxp = IntPtr.Zero, back = IntPtr.Zero, rtv = IntPtr.Zero, frameTex = IntPtr.Zero;
+            try
+            {
+                IntPtr hwnd = IntPtr.Zero;
+                Invoke((Action)(() => hwnd = Handle));
+                uint bw = (uint)pendingW, bh = (uint)pendingH;
+                var sd = new D3D.SwapChainDesc
+                {
+                    Width = bw, Height = bh, Format = D3D.FORMAT_B8G8R8A8, SampleCount = 1,
+                    BufferUsage = 0x20, BufferCount = 2, OutputWindow = hwnd, Windowed = 1,
+                    SwapEffect = 4 /* FLIP_DISCARD */, Flags = 0,
+                };
+                int level;
+                D3D.Check(D3D.D3D11CreateDeviceAndSwapChain(IntPtr.Zero, 1, IntPtr.Zero, 0x20, IntPtr.Zero, 0, 7,
+                    ref sd, out swap, out dev, out level, out ctxp), "D3D11CreateDeviceAndSwapChain");
+                D3D.SetMaximumFrameLatency(dev, 1);
+                var ctx = new D3D.Ctx(ctxp, swap);
+                back = ctx.BackBuffer(); rtv = D3D.CreateRTV(dev, back);
+                Log("Direct3D 11 ready (feature level 0x" + level.ToString("x") + "), back buffer " + bw + "x" + bh);
+                uint fw = 0, fh = 0;
+                var parts = new Stripe[streams.Length];
+                var waits = new WaitHandle[] { streams[0].Ready, wake };
+                while (!closing)
+                {
+                    int which = WaitHandle.WaitAny(waits);
+                    if (closing) break;
+                    bool newFrame = which == 0;
+                    long startTicks = Stopwatch.GetTimestamp();
+                    int n = 0;
+                    if (newFrame)
+                    {
+                        parts[0] = streams[0].Current; n = (int)parts[0].Parts;
+                        for (int k = 1; k < n; k++)
+                        {
+                            streams[k].Ready.WaitOne();
+                            parts[k] = streams[k].Current;
+                            if (parts[k].Frame != parts[0].Frame) throw new Exception("stripes out of step");
+                        }
+                    }
+                    long completeTicks = Stopwatch.GetTimestamp();
+                    // Back buffer follows the window.
+                    if ((uint)pendingW != bw || (uint)pendingH != bh)
+                    {
+                        bw = (uint)Math.Max(1, pendingW); bh = (uint)Math.Max(1, pendingH);
+                        D3D.Release(rtv); D3D.Release(back);
+                        ctx.Resize(bw, bh);
+                        back = ctx.BackBuffer(); rtv = D3D.CreateRTV(dev, back);
+                    }
+                    if (newFrame && (parts[0].FW != fw || parts[0].FH != fh))
+                    {
+                        D3D.Release(frameTex);
+                        fw = parts[0].FW; fh = parts[0].FH;
+                        var td = new D3D.Texture2DDesc { Width = fw, Height = fh, MipLevels = 1, ArraySize = 1, Format = D3D.FORMAT_B8G8R8A8, SampleCount = 1, BindFlags = 8 };
+                        frameTex = D3D.CreateTexture2D(dev, ref td);
+                    }
+                    for (int k = 0; k < n; k++)
+                    {
+                        var p = parts[k];
+                        if (p.W == 0 || p.H == 0) continue;
+                        var h = GCHandle.Alloc(p.Pixels, GCHandleType.Pinned);
+                        try { ctx.Update(frameTex, new D3D.Box { Left = p.X, Top = p.Y, Right = p.X + p.W, Bottom = p.Y + p.H, Back = 1 }, h.AddrOfPinnedObject(), p.W * 4); }
+                        finally { h.Free(); }
+                    }
+                    long rx = newFrame ? parts[0].ReceivedTicks : 0;
+                    for (int k = 0; k < n; k++) { if (parts[k].ReceivedTicks > rx) rx = parts[k].ReceivedTicks; streams[k].Consumed.Set(); }
+                    if (frameTex == IntPtr.Zero) continue;
+                    if (fw < bw || fh < bh) ctx.Clear(rtv, 0.06f, 0.12f, 0.16f);
+                    ctx.Copy(back, 0, 0, frameTex, new D3D.Box { Right = Math.Min(fw, bw), Bottom = Math.Min(fh, bh), Back = 1 });
+                    ctx.Present(0);
+                    long presented = Stopwatch.GetTimestamp();
+                    if (newFrame)
+                    {
+                        Interlocked.Exchange(ref St.LastFrameStartTicks, rx);
+                        Interlocked.Exchange(ref St.LastCompleteTicks, completeTicks);
+                        Interlocked.Exchange(ref St.LastPresentTicks, presented);
+                        bool hit = false;
+                        for (int k = 0; k < n; k++)
+                        {
+                            var p = parts[k];
+                            if (p.H > 0 && p.X < St.WatchX + St.WatchW && p.X + p.W > St.WatchX && p.Y < St.WatchY + St.WatchH && p.Y + p.H > St.WatchY) hit = true;
+                        }
+                        if (hit) { Interlocked.Exchange(ref St.LastWatchPresentTicks, presented); Interlocked.Increment(ref St.WatchFrames); }
+                        Interlocked.Increment(ref St.FramesDone);
+                        FrameEvent.Set();
+                    }
+                    Interlocked.Increment(ref St.FramesPresented);
+                }
+            }
+            catch (Exception ex) { Fail("render: " + ex.Message); }
+            finally { D3D.Release(frameTex); D3D.Release(rtv); D3D.Release(back); D3D.Release(ctxp); D3D.Release(swap); D3D.Release(dev); }
+        }
+
+        public long BytesReceived()
+        {
+            long b = 0;
+            if (streams != null) foreach (var s in streams) if (s != null) b += s.Bytes;
+            return b;
+        }
+
+        void UpdateTitle()
+        {
+            long t = Stopwatch.GetTimestamp(), f = Interlocked.Read(ref St.FramesDone), b = BytesReceived();
+            if (statTicks != 0)
+            {
+                double sec = (t - statTicks) / (double)Stopwatch.Frequency;
+                Text = string.Format("LARP - WSL GPU viewer (prototype)  -  {0:F0} images/s, {1:F1} MB/s",
+                    (f - statFrames) / sec, (b - statBytes) / sec / 1e6);
+            }
+            statTicks = t; statFrames = f; statBytes = b;
+        }
+
+        // ---------- input ----------
+        public void SendInput(int type, int a, int b = 0, int c = 0, int d = 0, byte[] extra = null)
+        {
+            var s = ctrl;
+            if (s == null) return;
+            var m = new byte[20 + (extra != null ? extra.Length : 0)];
+            Put(m, 0, (uint)type); Put(m, 4, (uint)a); Put(m, 8, (uint)b); Put(m, 12, (uint)c); Put(m, 16, (uint)d);
+            if (extra != null) extra.CopyTo(m, 20);
+            try { lock (ctrlLock) s.Send(m); } catch { }
+        }
+        public void RunInWsl(string cmd)
+        {
+            var b = Encoding.UTF8.GetBytes(cmd);
+            SendInput(6, b.Length, 0, 0, 0, b);
+        }
+
+        // Linux key codes from set-1 scan codes. Codes 1..88 are the same; extended keys need a table.
+        static int LinuxKey(int scan, bool extended)
+        {
+            if (!extended)
+            {
+                if (scan >= 1 && scan <= 88) return scan;      // ESC .. F12, including 86 = the <> key
+                switch (scan)
+                {
+                    case 0x64: return 183; case 0x65: return 184; case 0x66: return 185; case 0x67: return 186; // F13..F16
+                    case 0x70: return 93;  // KATAKANAHIRAGANA
+                    case 0x73: return 89;  // RO
+                    case 0x79: return 92;  // HENKAN
+                    case 0x7B: return 94;  // MUHENKAN
+                    case 0x7D: return 124; // YEN
+                }
+                return 0;
+            }
+            switch (scan)
+            {
+                case 0x1C: return 96;  // KP Enter
+                case 0x1D: return 97;  // Right Ctrl
+                case 0x35: return 98;  // KP /
+                case 0x37: return 99;  // Print Screen
+                case 0x38: return 100; // Right Alt (AltGr)
+                case 0x45: return 69;  // Num Lock (extended in the hook)
+                case 0x46: return 119; // Pause (Ctrl+Break)
+                case 0x47: return 102; case 0x48: return 103; case 0x49: return 104;
+                case 0x4B: return 105; case 0x4D: return 106;
+                case 0x4F: return 107; case 0x50: return 108; case 0x51: return 109;
+                case 0x52: return 110; case 0x53: return 111;
+                case 0x5B: return 125; case 0x5C: return 126; case 0x5D: return 127;
+            }
+            return 0;
+        }
+
+        // Low-level keyboard hook: only acts while this window is in front.
+        delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
+        [StructLayout(LayoutKind.Sequential)] struct KBDLLHOOKSTRUCT { public uint vkCode, scanCode, flags, time; public IntPtr extra; }
+        [DllImport("user32.dll")] static extern IntPtr SetWindowsHookEx(int id, HookProc fn, IntPtr mod, uint thread);
+        [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr h);
+        [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string name);
+        HookProc hookProc; IntPtr hook;
+        IntPtr hwndCache;
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            hwndCache = Handle;
+            hookProc = KeyboardHook;
+            hook = SetWindowsHookEx(13 /* WH_KEYBOARD_LL */, hookProc, GetModuleHandle(null), 0);
+        }
+
+        IntPtr KeyboardHook(int code, IntPtr wParam, IntPtr lParam)
+        {
+            if (code == 0 && GetForegroundWindow() == hwndCache && ctrl != null)
+            {
+                var k = (KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT));
+                bool up = (k.flags & 0x80) != 0, ext = (k.flags & 0x01) != 0, alt = (k.flags & 0x20) != 0;
+                if ((k.flags & 0x10) == 0 || k.scanCode != 0)      // not a synthetic key without scan code
+                {
+                    if ((k.scanCode & 0x200) != 0) return (IntPtr)1;  // AltGr's fake Left Ctrl
+                    if (k.vkCode == 0x09 && alt) return CallNextHookEx(hook, code, wParam, lParam); // Alt+Tab stays Windows'
+                    int key = LinuxKey((int)(k.scanCode & 0xFF), ext);
+                    if (key != 0) { SendInput(1, key, up ? 0 : 1); return (IntPtr)1; }
+                }
+            }
+            return CallNextHookEx(hook, code, wParam, lParam);
+        }
+
+        protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); SendInput(7, 0); }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            SendInput(2, Clamp(e.X, ClientSize.Width), Clamp(e.Y, ClientSize.Height), ClientSize.Width, ClientSize.Height);
+        }
+        static int Clamp(int v, int max) { return v < 0 ? 0 : v >= max ? max - 1 : v; }
+        static int Btn(MouseButtons b)
+        {
+            switch (b)
+            {
+                case MouseButtons.Left: return 0x110; case MouseButtons.Right: return 0x111;
+                case MouseButtons.Middle: return 0x112; case MouseButtons.XButton1: return 0x113;
+                case MouseButtons.XButton2: return 0x114;
+            }
+            return 0;
+        }
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); SendInput(3, Btn(e.Button), 1); }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); SendInput(3, Btn(e.Button), 0); }
+        protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); SendInput(4, 0, e.Delta); }
+        bool cursorHidden;
+        protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); if (!cursorHidden) { Cursor.Hide(); cursorHidden = true; } }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); if (cursorHidden) { Cursor.Show(); cursorHidden = false; } }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x020E) // WM_MOUSEHWHEEL
+            {
+                SendInput(4, 1, (short)((long)m.WParam >> 16));
+                m.Result = IntPtr.Zero; return;
+            }
+            base.WndProc(ref m);
+        }
+
+        // ---------- resize ----------
+        System.Windows.Forms.Timer resizeTimer;
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (WindowState == FormWindowState.Minimized || ctrl == null) return;
+            if (resizeTimer == null)
+            {
+                resizeTimer = new System.Windows.Forms.Timer { Interval = 150 };
+                resizeTimer.Tick += delegate
+                {
+                    resizeTimer.Stop();
+                    int w = ClientSize.Width & ~1, h = ClientSize.Height & ~1;
+                    if (w < 64 || h < 64) return;
+                    pendingW = ClientSize.Width; pendingH = ClientSize.Height; DesktopW = w; DesktopH = h;
+                    SendInput(5, w, h, (int)refreshMhz);
+                    wake.Set();
+                };
+            }
+            resizeTimer.Stop(); resizeTimer.Start();
+        }
+
+        // ---------- shutdown ----------
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            closing = true;
+            if (hook != IntPtr.Zero) UnhookWindowsHookEx(hook);
+            if (cursorHidden) Cursor.Show();
+            wake.Set();
+            try { if (ctrl != null) ctrl.Close(); } catch { }
+            if (streams != null) foreach (var s in streams) if (s != null) try { s.Sock.Close(); } catch { }
+            foreach (var l in listeners) try { l.Close(); } catch { }
+            try { if (wsl != null && !wsl.HasExited) wsl.Kill(); } catch { }
+            Log("closed");
+            base.OnFormClosing(e);
+        }
+
+        // ---------- screen refresh rate ----------
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct DEVMODE
+        {
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+            public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra;
+            public int dmFields, dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;
+            public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+            public short dmLogPixels;
+            public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency;
+            public int dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight;
+        }
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettings(string dev, int mode, ref DEVMODE dm);
+        uint RefreshMhz()
+        {
+            var dm = new DEVMODE(); dm.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
+            int hz = EnumDisplaySettings(Screen.FromControl(this).DeviceName, -1, ref dm) ? dm.dmDisplayFrequency : 60;
+            if (hz <= 1) hz = 60;
+            // Windows rounds 59.94 down to 59 (and 119.88 to 119): those are the NTSC-style rates.
+            if (hz == 59 || hz == 119 || hz == 143) return (uint)Math.Round((hz + 1) * 1000 / 1.001);
+            return (uint)hz * 1000;
+        }
+
+        // ---------- entry ----------
+        [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
+        public static string LogPath() { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LARP", "wslview.log"); }
+
+        [STAThread]
+        static int Main(string[] args)
+        {
+            try { SetProcessDpiAwarenessContext((IntPtr)(-4)); } catch { }
+            Directory.CreateDirectory(Path.GetDirectoryName(LogPath()));
+            log = new StreamWriter(LogPath(), false, new UTF8Encoding(false));
+            Application.EnableVisualStyles();
+            var v = new Viewer();
+            for (int i = 0; i < args.Length; i++)
+            {
+                string a = args[i];
+                Func<string> next = () => { if (i + 1 >= args.Length) throw new ArgumentException(a + " needs a value"); return args[++i]; };
+                if (a == "--distro") v.Distro = next();
+                else if (a == "--script") v.Script = next();
+                else if (a == "--port") v.Port = int.Parse(next());
+                else if (a == "--streams") v.Streams = Math.Max(1, Math.Min(8, int.Parse(next())));
+                else if (a == "--size") { var p = next().Split('x'); v.ReqW = int.Parse(p[0]); v.ReqH = int.Parse(p[1]); }
+                else if (a == "--bench") v.BenchOut = Path.GetFullPath(next());
+                else if (a == "--no-launch") v.Launch = false;
+                else if (a == "--args") v.ExtraArgs = next();
+                else if (a == "--bench-vnc-only") v.BenchVncOnly = true;
+                else if (a == "--bench-keys") v.BenchKeys = true;
+                else if (a == "--vnc-fps") v.VncFps = int.Parse(next());
+                else { MessageBox.Show("usage: LarpView [--distro D] [--script S] [--port P] [--streams N] [--size WxH] [--bench FILE] [--no-launch]", "LARP viewer"); return 2; }
+            }
+            Log("LarpView " + string.Join(" ", args));
+            Application.Run(v);
+            return 0;
+        }
+    }
+
+
+    // ---- a minimal RFB (VNC) client, to measure wayvnc on the same Hyprland (--bench) ----------
+    // Raw encoding, like the measurements of docs/wsl-gpu/feasibility.md. It keeps one incremental
+    // update request outstanding, as a viewer does, and times complete FramebufferUpdate messages.
+    class VncProbe
+    {
+        Socket s;
+        int bpp, width, height;
+        public long Updates, Bytes, LastUpdateTicks;
+        public readonly AutoResetEvent UpdateEvent = new AutoResetEvent(false);
+        volatile bool stop;
+
+        public VncProbe(int port)
+        {
+            s = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+            s.NoDelay = true;
+            s.ReceiveBufferSize = 16 << 20;
+            s.Connect(new IPEndPoint(IPAddress.Loopback, port));
+            var b = new byte[12];
+            Net.RecvAll(s, b, 12);                                      // "RFB 003.008\n"
+            s.Send(Encoding.ASCII.GetBytes("RFB 003.008\n"));
+            Net.RecvAll(s, b, 1);
+            var types = new byte[b[0]];
+            Net.RecvAll(s, types, types.Length);
+            if (Array.IndexOf(types, (byte)1) < 0) throw new Exception("VNC server wants authentication");
+            s.Send(new byte[] { 1 });                                   // security: None
+            Net.RecvAll(s, b, 4);
+            if (b[0] + b[1] + b[2] + b[3] != 0) throw new Exception("VNC security failed");
+            s.Send(new byte[] { 1 });                                   // ClientInit: shared
+            var init = new byte[24];
+            Net.RecvAll(s, init, 24);
+            width = init[0] << 8 | init[1]; height = init[2] << 8 | init[3]; bpp = init[4] / 8;
+            int nameLen = init[20] << 24 | init[21] << 16 | init[22] << 8 | init[23];
+            Net.RecvAll(s, new byte[nameLen], nameLen);
+            s.Send(new byte[] { 2, 0, 0, 1, 0, 0, 0, 0 });              // SetEncodings: raw only
+            Request(false);
+            new Thread(Read) { IsBackground = true, Name = "vnc" }.Start();
+        }
+
+        public string Size { get { return width + "x" + height; } }
+
+        void Request(bool incremental)
+        {
+            s.Send(new byte[] { 3, (byte)(incremental ? 1 : 0), 0, 0, 0, 0, (byte)(width >> 8), (byte)width, (byte)(height >> 8), (byte)height });
+        }
+
+        public void Key(uint keysym, bool down)
+        {
+            s.Send(new byte[] { 4, (byte)(down ? 1 : 0), 0, 0, (byte)(keysym >> 24), (byte)(keysym >> 16), (byte)(keysym >> 8), (byte)keysym });
+        }
+
+        void Read()
+        {
+            var h = new byte[12];
+            var px = new byte[1 << 20];
+            try
+            {
+                while (!stop)
+                {
+                    Net.RecvAll(s, h, 1);
+                    if (h[0] == 0)
+                    {
+                        Net.RecvAll(s, h, 3);
+                        int n = h[1] << 8 | h[2];
+                        long bytes = 4;
+                        for (int i = 0; i < n; i++)
+                        {
+                            Net.RecvAll(s, h, 12);
+                            int w = h[4] << 8 | h[5], hh = h[6] << 8 | h[7];
+                            int enc = h[8] << 24 | h[9] << 16 | h[10] << 8 | h[11];
+                            bytes += 12;
+                            if (enc != 0) continue;                     // pseudo-encodings carry nothing here
+                            long left = (long)w * hh * bpp;
+                            bytes += left;
+                            while (left > 0) { int c = (int)Math.Min(left, px.Length); Net.RecvAll(s, px, c); left -= c; }
+                        }
+                        Interlocked.Exchange(ref LastUpdateTicks, Stopwatch.GetTimestamp());
+                        Interlocked.Add(ref Bytes, bytes);
+                        Interlocked.Increment(ref Updates);
+                        UpdateEvent.Set();
+                        Request(true);
+                    }
+                    else if (h[0] == 2) { }                             // bell
+                    else if (h[0] == 3) { Net.RecvAll(s, h, 7); int len = h[3] << 24 | h[4] << 16 | h[5] << 8 | h[6]; Net.RecvAll(s, new byte[len], len); }
+                    else throw new Exception("VNC message " + h[0] + " not handled");
+                }
+            }
+            catch (Exception e) { if (!stop) Viewer.Log("vnc: " + e.Message); }
+        }
+
+        public void Close() { stop = true; try { s.Close(); } catch { } }
+    }
+
+    public class FrameStats
+    {
+        public long FramesDone, FramesPresented, LastCompleteTicks, LastPresentTicks, LastFrameStartTicks;
+        public long WatchFrames, LastWatchPresentTicks;  // frames that changed WatchRect (bench)
+        public volatile int WatchX, WatchY, WatchW, WatchH;
+    }
+
+    // ---- --bench: latency and images/s --------------------------------------------------------------
+    static class Bench
+    {
+        static double Ms(long ticks) { return ticks * 1000.0 / Stopwatch.Frequency; }
+
+        static bool WaitQuiet(Viewer v, int quietMs, int maxMs)
+        {
+            var sw = Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < maxMs)
+            {
+                long last = Interlocked.Read(ref v.St.LastCompleteTicks);
+                if (last == 0 || Ms(Stopwatch.GetTimestamp() - last) >= quietMs) return true;
+                Thread.Sleep(5);
+            }
+            return false;
+        }
+
+        static string Stats(List<double> xs)
+        {
+            if (xs.Count == 0) return "no sample";
+            xs.Sort();
+            double sum = 0; foreach (var x in xs) sum += x;
+            Func<double, double> q = p => xs[Math.Min(xs.Count - 1, (int)Math.Round(p * (xs.Count - 1)))];
+            return string.Format("median {0:F1} ms, mean {1:F1}, min {2:F1}, p95 {3:F1}, max {4:F1} ({5} samples)",
+                q(0.5), sum / xs.Count, xs[0], q(0.95), xs[xs.Count - 1], xs.Count);
+        }
+
+        // Keys typed into the terminal: time from sending the key to the frame that shows it.
+        static string Latency(Viewer v, int samples)
+        {
+            var toComplete = new List<double>(); var toPresent = new List<double>(); var toFirstByte = new List<double>();
+            int keyA = 16; // the key right of Tab: "a" on AZERTY
+            int misses = 0;
+            for (int i = 0; i < samples; i++)
+            {
+                WaitQuiet(v, 250, 3000);
+                long c0 = Interlocked.Read(ref v.St.FramesDone);
+                v.FrameEvent.Reset();
+                long t0 = Stopwatch.GetTimestamp();
+                v.SendInput(1, keyA, 1);
+                bool got = false;
+                while (Ms(Stopwatch.GetTimestamp() - t0) < 1000)
+                {
+                    v.FrameEvent.WaitOne(50);
+                    if (Interlocked.Read(ref v.St.FramesDone) > c0) { got = true; break; }
+                }
+                v.SendInput(1, keyA, 0);
+                if (got)
+                {
+                    toFirstByte.Add(Ms(Interlocked.Read(ref v.St.LastFrameStartTicks) - t0));
+                    toComplete.Add(Ms(Interlocked.Read(ref v.St.LastCompleteTicks) - t0));
+                    toPresent.Add(Ms(Interlocked.Read(ref v.St.LastPresentTicks) - t0));
+                }
+                else misses++;
+                Thread.Sleep(120);
+                WaitQuiet(v, 150, 2000);
+                v.SendInput(1, 14, 1); v.SendInput(1, 14, 0); // Backspace
+                Thread.Sleep(120);
+            }
+            return "  key -> stripes received:   " + Stats(toFirstByte) + "\r\n" +
+                   "  key -> frame decoded:      " + Stats(toComplete) + "\r\n" +
+                   "  key -> frame presented:    " + Stats(toPresent) + (misses > 0 ? "\r\n  no frame after the key: " + misses : "") + "\r\n";
+        }
+
+        static string Rate(Viewer v, int seconds)
+        {
+            var me = Process.GetCurrentProcess();
+            TimeSpan cpu0 = me.TotalProcessorTime;
+            long f0 = Interlocked.Read(ref v.St.FramesDone), b0 = v.BytesReceived(), t0 = Stopwatch.GetTimestamp();
+            var perSec = new List<double>();
+            long fl = f0, tl = t0;
+            for (int s = 0; s < seconds; s++)
+            {
+                Thread.Sleep(1000);
+                long f = Interlocked.Read(ref v.St.FramesDone), t = Stopwatch.GetTimestamp();
+                perSec.Add((f - fl) / ((t - tl) / (double)Stopwatch.Frequency)); fl = f; tl = t;
+            }
+            double sec = (Stopwatch.GetTimestamp() - t0) / (double)Stopwatch.Frequency;
+            me.Refresh();
+            double cpu = (me.TotalProcessorTime - cpu0).TotalSeconds / sec * 100;
+            perSec.Sort();
+            return string.Format("{0:F1} images/s (worst second {1:F0}, best {2:F0}), {3:F1} MB/s received, viewer CPU {4:F0}% of one core",
+                (Interlocked.Read(ref v.St.FramesDone) - f0) / sec, perSec[0], perSec[perSec.Count - 1], (v.BytesReceived() - b0) / sec / 1e6, cpu);
+        }
+
+        // CPU of Hyprland, larp-stream and wayvnc over 5 s (top), printed by the Linux side as "CPU" lines.
+        const string TopCmd = "sleep 1; top -b -d 5 -n 2 -p $(pgrep -d, -x 'Hyprland|larp-stream|wayvnc') | awk '/^top -/{n++} n==2 && $1 ~ /^[0-9]+$/ {print \"CPU \" $12 \" \" $9 \"%\"}'";
+        static string LinuxCpu(Viewer v, int fromLine)
+        {
+            var sb = new StringBuilder();
+            lock (v.LinuxLines)
+                for (int i = fromLine; i < v.LinuxLines.Count; i++)
+                {
+                    int k = v.LinuxLines[i].IndexOf(" CPU ");
+                    if (k >= 0) sb.Append((sb.Length > 0 ? ", " : "") + v.LinuxLines[i].Substring(k + 5));
+                }
+            return sb.Length > 0 ? "    Linux CPU (of one core): " + sb + "\r\n" : "";
+        }
+        static int LinuxMark(Viewer v) { lock (v.LinuxLines) return v.LinuxLines.Count; }
+
+        // The terminal's rectangle on the output, from hyprctl (printed by the Linux side).
+        static bool WatchTerminal(Viewer v)
+        {
+            int from = LinuxMark(v);
+            v.RunInWsl("hyprctl clients -j | python3 -c 'import json,sys\nfor c in json.load(sys.stdin):\n  if c[\"class\"]==\"foot\": print(\"FOOT\", *c[\"at\"], *c[\"size\"]); break'");
+            for (int t = 0; t < 40; t++)
+            {
+                Thread.Sleep(50);
+                lock (v.LinuxLines)
+                    for (int i = from; i < v.LinuxLines.Count; i++)
+                    {
+                        int k = v.LinuxLines[i].IndexOf(" FOOT ");
+                        if (k < 0) continue;
+                        var f = v.LinuxLines[i].Substring(k + 6).Split(' ');
+                        v.St.WatchX = int.Parse(f[0]); v.St.WatchY = int.Parse(f[1]);
+                        v.St.WatchW = int.Parse(f[2]); v.St.WatchH = int.Parse(f[3]);
+                        return true;
+                    }
+            }
+            return false;
+        }
+
+        public static void Run(Viewer v)
+        {
+            var r = new StringBuilder();
+            try
+            {
+                r.AppendLine("LARP WSL GPU viewer - bench " + DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
+                r.AppendLine("viewer: " + v.DesktopW + "x" + v.DesktopH + " at " + (v.RefreshMhzValue / 1000.0) + " Hz, " + v.Streams + " data connections");
+                Thread.Sleep(3000);
+                v.RunInWsl("pkill -x weston-simple-e; hyprctl dispatch workspace 1; hyprctl dispatch focuswindow class:foot");
+                Thread.Sleep(1000);
+                if (v.BenchVncOnly) { r.AppendLine(); r.Append(VncSection(v)); throw new OperationCanceledException(); }
+                if (v.BenchKeys) { KeyTest(v); r.AppendLine("keys sent"); throw new OperationCanceledException(); }
+
+                r.AppendLine();
+                r.AppendLine("1. Key typed in a terminal (foot) -> first screen update, idle desktop");
+                r.Append(Latency(v, 40));
+
+                r.AppendLine();
+                r.AppendLine("2. Images/s");
+                int mark = LinuxMark(v);
+                v.RunInWsl(TopCmd);
+                r.AppendLine("  idle desktop:               " + Rate(v, 7));
+                r.Append(LinuxCpu(v, mark));
+                v.RunInWsl("weston-simple-egl -f");
+                Thread.Sleep(2500);
+                mark = LinuxMark(v);
+                v.RunInWsl(TopCmd);
+                r.AppendLine("  fullscreen GL animation:    " + Rate(v, 8));
+                r.Append(LinuxCpu(v, mark));
+                v.RunInWsl("pkill -x weston-simple-e");
+                Thread.Sleep(800);
+                v.RunInWsl("weston-simple-egl");
+                Thread.Sleep(2500);
+                mark = LinuxMark(v);
+                v.RunInWsl(TopCmd);
+                r.AppendLine("  windowed GL animation:      " + Rate(v, 8));
+                r.Append(LinuxCpu(v, mark));
+
+                r.AppendLine();
+                r.AppendLine("3. Key typed in the terminal while the GL animation runs in the next window");
+                v.RunInWsl("hyprctl dispatch focuswindow class:foot");
+                Thread.Sleep(500);
+                if (WatchTerminal(v)) r.Append(LatencyBusy(v, 30));
+                else r.AppendLine("  (terminal not found)");
+                v.RunInWsl("pkill -x weston-simple-e");
+                Thread.Sleep(1000);
+
+                r.AppendLine();
+                v.RunInWsl("for i in $(seq 12); do hyprctl dispatch workspace 2 >/dev/null; sleep 0.35; hyprctl dispatch workspace 1 >/dev/null; sleep 0.35; done");
+                Thread.Sleep(300);
+                r.AppendLine("4. Workspace slide loop:      " + Rate(v, 7));
+                Thread.Sleep(1500);
+                v.RunInWsl("hyprctl dispatch workspace 1");
+                Thread.Sleep(500);
+
+                r.AppendLine();
+                r.Append(VncSection(v));
+
+                r.AppendLine();
+                r.AppendLine("Linux side (larp-stream, last lines):");
+                lock (v.LinuxLines)
+                {
+                    int from = Math.Max(0, v.LinuxLines.Count - 30);
+                    for (int i = from; i < v.LinuxLines.Count; i++) r.AppendLine("  " + v.LinuxLines[i]);
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception e) { r.AppendLine("bench error: " + e); }
+            File.WriteAllText(v.BenchOut, r.ToString());
+            Viewer.Log("bench written to " + v.BenchOut);
+            v.BeginInvoke((Action)(() => v.Close()));
+        }
+
+        // --bench-keys: types, by key position, the AZERTY row "a z e r t y", the digit row without
+        // and with Shift, the <> key, and AltGr combinations, into the terminal. Look at the result.
+        static void KeyTest(Viewer v)
+        {
+            v.RunInWsl("hyprctl dispatch focuswindow class:foot");
+            Thread.Sleep(500);
+            Action<int> tap = k => { v.SendInput(1, k, 1); v.SendInput(1, k, 0); Thread.Sleep(30); };
+            Action<int, int> chord = (m, k) => { v.SendInput(1, m, 1); tap(k); v.SendInput(1, m, 0); Thread.Sleep(30); };
+            tap(57);                                                   // space
+            foreach (int k in new[] { 16, 17, 18, 19, 20, 21 }) tap(k);  // a z e r t y
+            tap(57);
+            foreach (int k in new[] { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }) tap(k);  // & é " ' ( - è _ ç à
+            tap(57);
+            foreach (int k in new[] { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }) chord(42, k);  // 1..0 with Shift
+            tap(57);
+            tap(86); chord(42, 86);                                    // < >
+            tap(57);
+            chord(100, 3); chord(100, 4); chord(100, 18); chord(100, 11); // AltGr: ~ # euro @
+            tap(57);
+            foreach (int k in new[] { 39, 50, 51, 52, 53 }) tap(k);   // m , ; : !
+        }
+
+        // 5. The same through wayvnc on the same Hyprland, larp-stream paused meanwhile.
+        static string VncSection(Viewer v)
+        {
+            var r = new StringBuilder();
+            int fps = v.VncFps > 0 ? v.VncFps : (int)Math.Round(v.RefreshMhzValue / 1000.0);
+            r.AppendLine("5. VNC on the same Hyprland: wayvnc --max-fps=" + fps + ", raw encoding, TCP to WSL's localhost; larp-stream paused");
+            VncProbe vnc = null;
+            v.SendInput(8, 1);
+            try
+            {
+                // As in the feasibility study: wayvnc without GALLIUM_DRIVER (it would pick d3d12 GBM buffers).
+                v.RunInWsl("pkill -x wayvnc; sleep 0.3; env -u GALLIUM_DRIVER wayvnc --max-fps=" + fps + " -o LARP-1 0.0.0.0 5900");
+                for (int t = 0; t < 20 && vnc == null; t++)
+                {
+                    Thread.Sleep(500);
+                    try { vnc = new VncProbe(5900); } catch { }
+                }
+                if (vnc == null) { r.AppendLine("  wayvnc did not answer on localhost:5900"); return r.ToString(); }
+                Thread.Sleep(1500);
+                v.RunInWsl("hyprctl dispatch focuswindow class:foot");
+                Thread.Sleep(500);
+                var lat = new List<double>();
+                for (int i = 0; i < 40; i++)
+                {
+                    VncQuiet(vnc, 250, 3000);
+                    long u0 = Interlocked.Read(ref vnc.Updates);
+                    long t0 = Stopwatch.GetTimestamp();
+                    vnc.Key(0x61, true);                                // "a"
+                    while (Ms(Stopwatch.GetTimestamp() - t0) < 1000 && Interlocked.Read(ref vnc.Updates) == u0) vnc.UpdateEvent.WaitOne(20);
+                    if (Interlocked.Read(ref vnc.Updates) > u0) lat.Add(Ms(Interlocked.Read(ref vnc.LastUpdateTicks) - t0));
+                    vnc.Key(0x61, false);
+                    Thread.Sleep(120);
+                    VncQuiet(vnc, 150, 2000);
+                    vnc.Key(0xff08, true); vnc.Key(0xff08, false);      // BackSpace
+                    Thread.Sleep(120);
+                }
+                r.AppendLine("  key -> update received:     " + Stats(lat) + " (" + vnc.Size + ")");
+                foreach (var test in new[] { "weston-simple-egl -f", "weston-simple-egl" })
+                {
+                    v.RunInWsl(test);
+                    Thread.Sleep(2500);
+                    int mark = LinuxMark(v);
+                    v.RunInWsl(TopCmd);
+                    long n0 = Interlocked.Read(ref vnc.Updates), b0 = Interlocked.Read(ref vnc.Bytes), t0 = Stopwatch.GetTimestamp();
+                    Thread.Sleep(8000);
+                    double sec = Ms(Stopwatch.GetTimestamp() - t0) / 1000;
+                    r.AppendLine(string.Format("  {0,-27} {1:F1} updates/s, {2:F1} MB/s received", (test.EndsWith("-f") ? "fullscreen" : "windowed") + " GL animation:",
+                        (Interlocked.Read(ref vnc.Updates) - n0) / sec, (Interlocked.Read(ref vnc.Bytes) - b0) / sec / 1e6));
+                    r.Append(LinuxCpu(v, mark));
+                    v.RunInWsl("pkill -x weston-simple-e");
+                    Thread.Sleep(1000);
+                }
+            }
+            catch (Exception e) { r.AppendLine("  VNC error: " + e.Message); }
+            finally
+            {
+                if (vnc != null) vnc.Close();
+                v.RunInWsl("pkill -x wayvnc");
+                v.SendInput(8, 0);
+            }
+            return r.ToString();
+        }
+
+        static void VncQuiet(VncProbe vnc, int quietMs, int maxMs)
+        {
+            var sw = Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < maxMs)
+            {
+                long last = Interlocked.Read(ref vnc.LastUpdateTicks);
+                if (last == 0 || Ms(Stopwatch.GetTimestamp() - last) >= quietMs) return;
+                Thread.Sleep(5);
+            }
+        }
+
+        // With an animation on screen every frame changes: wait for the first frame that changes
+        // the terminal's rectangle (the animation's own window is next to it, not over it).
+        static string LatencyBusy(Viewer v, int samples)
+        {
+            var toPresent = new List<double>();
+            int misses = 0;
+            for (int i = 0; i < samples; i++)
+            {
+                Thread.Sleep(150);
+                long t0 = Stopwatch.GetTimestamp();
+                long seen = Interlocked.Read(ref v.St.WatchFrames);
+                v.SendInput(1, 16, 1);
+                bool got = false;
+                while (Ms(Stopwatch.GetTimestamp() - t0) < 1000)
+                {
+                    v.FrameEvent.WaitOne(20);
+                    if (Interlocked.Read(ref v.St.WatchFrames) > seen) { got = true; break; }
+                }
+                v.SendInput(1, 16, 0);
+                if (got) toPresent.Add(Ms(Interlocked.Read(ref v.St.LastWatchPresentTicks) - t0)); else misses++;
+                Thread.Sleep(150);
+                v.SendInput(1, 14, 1); v.SendInput(1, 14, 0);
+            }
+            return "  key -> frame presented:    " + Stats(toPresent) + (misses > 0 ? "\r\n  no frame after the key: " + misses : "") + "\r\n";
+        }
+    }
+}
