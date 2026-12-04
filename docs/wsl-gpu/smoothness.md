@@ -109,3 +109,24 @@ each Ghostty frame is read back (~4 ms at this size) and needs ~8.5 ms, a little
   once a second (also with `--stats`).
 - Inside the instance (Hyprland running, no window needed): `~/.cache/larp-stream/larp-stream
   --probe-sync 300` (incomplete captures) and `--probe-changes 4` (images/s that really change).
+
+## Native-feel audit, first pass (2026-12-05, in progress)
+
+Fixed (measured with `LARP.exe --bench-full`, new sections 1b and 1c):
+- **XWayland**: `session.sh` replaces WSLg's read-only `/tmp/.X11-unix` (made private first, so
+  other instances are not affected) by a 1777 directory; Hyprland starts XWayland (`DISPLAY=:0`)
+  and X11 programs open on the LARP desktop.
+- **Key repeat**: Windows' repeated "down" events are dropped (window and larp-stream); a held
+  key repeats at Hyprland's `repeat_rate` / `repeat_delay`, as on a native session (1.5 s held:
+  25 characters, Hyprland's rate; before: Windows' ~45).
+- **Caps Lock / Num Lock**: the keys go to Windows; Linux gets Windows' state at start, when the
+  window comes back in front and after each press (keypad digits work when Num Lock is on).
+- **Scale and refresh rate follow the screen**: the window sends its DPI; `--scale auto`
+  (default) = Windows scaling to the nearest 0.25 (2 if the window sends none, as before);
+  size, refresh rate and DPI are checked again after a move, a DPI or a display change.
+- Pointer move -> cursor on screen: median 9.7 ms (new measure).
+
+Measured, left: Ghostty key -> screen 33–41 ms (GL clients through `wl_shm`; llvmpipe was
+tried: much worse, ~125 ms); workspace slide ~55–60 images/s with 45 % stutters; Windows
+clipboard, sound, reconnection after a WSL restart, sleep / resume. Wheel: Hyprland already turns
+small Windows deltas into `value120` (high-resolution wheels and touchpads scroll smoothly).

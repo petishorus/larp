@@ -50,6 +50,15 @@ if [ -z "${SIG:-}" ]; then
     sudo -n setfacl -m "u:$(id -un):rw" /dev/dri/card0 2>/dev/null ||
       echo "session: no access to /dev/dri/card0 (see docs/wsl-gpu/full-on-wsl.md)" >&2
   fi
+  # XWayland: WSLg mounts its own read-only /tmp/.X11-unix (writable by others, no sticky bit),
+  # so Hyprland refuses to start XWayland and X11-only programs cannot run. Replace it, in this
+  # instance only, by a plain 1777 directory. The mount is "shared" with WSLg: make it private
+  # first, so the unmount does not spread to the other instances.
+  if mountpoint -q /tmp/.X11-unix 2>/dev/null; then
+    { sudo -n mount --make-private /tmp/.X11-unix && sudo -n umount /tmp/.X11-unix &&
+      sudo -n chmod 1777 /tmp/.X11-unix; } 2>/dev/null ||
+      echo "session: could not free /tmp/.X11-unix, X11 programs will not run" >&2
+  fi
   echo "session: starting Hyprland (log: $LOG)" >&2
   # Not nested in WSLg: no WAYLAND_DISPLAY / DISPLAY, so aquamarine falls back to headless.
   # The shim lets Hyprland take larp-stream's d3d12 capture buffers (see dxg-dmabuf-shim.c).
@@ -88,5 +97,5 @@ export GALLIUM_DRIVER=d3d12
 # X server: without this, an X11 program started that way opens in a WSLg window instead.
 unset DISPLAY
 extra=()
-[ "$full" = 1 ] && extra=(--lua --scale "${LARP_SCALE:-2}")
+[ "$full" = 1 ] && extra=(--lua --scale "${LARP_SCALE:-auto}")
 exec "$BUILD/larp-stream" --output LARP-1 "${extra[@]}" "$@"
