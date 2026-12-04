@@ -253,6 +253,7 @@ namespace Larp
         Image wallpaper, logo;
         Bitmap background;            // wallpaper scaled, softened and darkened for the current size
         public string Status = "Starting";
+        public string Title = "LARP Full";   // the name drawn under the logo
         public string Error;          // null: normal mode
         readonly Stopwatch clock = Stopwatch.StartNew();
         readonly System.Windows.Forms.Timer anim = new System.Windows.Forms.Timer();
@@ -403,7 +404,7 @@ namespace Larp
             var center = new StringFormat { Alignment = StringAlignment.Center };
             using (var title = new Font("Segoe UI Semibold", 26 * s, FontStyle.Regular, GraphicsUnit.Pixel))
             using (var brush = new SolidBrush(Pearl))
-                g.DrawString("LARP Full", title, brush, new PointF(cx, cy + 26 * s), center);
+                g.DrawString(Title, title, brush, new PointF(cx, cy + 26 * s), center);
 
             using (var font = new Font("Segoe UI", 14.5f * s, FontStyle.Regular, GraphicsUnit.Pixel))
             {

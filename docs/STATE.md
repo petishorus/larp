@@ -4,18 +4,32 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-04 (later) — LARP on WSL becomes "LARP", the main engine (decision 0015)
+
+Done (same branch and PR to `next`):
+- Decision [0015](decisions/0015-larp-on-wsl.md) (proposed, owner's choice): LARP stays on WSL and
+  everything is built on it; the VM is kept but gets no new features.
+- The window is `LARP.exe`, title and start screen "LARP"; `install-wsl.ps1` (through
+  `build-viewer.ps1 -Full`) puts a "LARP" shortcut with the LARP logo on the Desktop and in the
+  Start menu, and removes the old "LARP Full (WSL)" entry and `LARP Full WSL.exe`. The VM window
+  still says "LARP Full" (`Larp.StartScreen.Title` defaults to it).
+- Built and opened on the PC: title "LARP", the desktop streams; the Desktop shortcut points to
+  `LARP.exe` with its icon.
+
+Next: the items of "LARP on WSL" in `ROADMAP.md` (hand test first).
+
 ## 2026-12-04 — LARP Full on WSL (criterion 2 of decision 0014)
 
 Done (branch `claude/project-thread-3oi7kk`, PR to `next`):
 - `tools/wsl-gpu/install-wsl.ps1` installs the Arch instance `LARP-Full-WSL` (packages of the
   Arch Linux Archive of 2026-12-03: Hyprland 0.57.2, aquamarine 0.16.0 patched in `/opt/aqp`),
-  the LARP tools and the base rice; `LARP Full WSL.exe` ("LARP Full (WSL)" in the Start menu) is
+  the LARP tools and the base rice; `LARP Full WSL.exe` (now `LARP.exe`, see above) is
   the window, built with `LarpFull.cs` for the same look. Results: `docs/wsl-gpu/full-on-wsl.md`.
 - Seen on the PC: Jade & Tide, Ghostty, title bars, blur identical in layout to the VM screenshot
   of the same size; ~115 images/s active, 0 idle; cold start ~5 s.
 - Fixed on the way: `hypr_env` in `linux/full/lib.sh` (unbound `sig` when Hyprland is not running).
 
-To check first (owner): open "LARP Full (WSL)", type, AltGr, dead keys, Super shortcuts, mouse,
+To check first (owner): open "LARP", type, AltGr, dead keys, Super shortcuts, mouse,
 resize the window, F11. Criteria 3–5 are done (RTX 5060 with LARP_GPU=NVIDIA, memory flat over 15 min, components measured: docs/wsl-gpu/full-on-wsl.md).
 
 ## 2026-12-03 — Hyprland on the GPU in WSL: study + own viewer prototype

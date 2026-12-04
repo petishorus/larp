@@ -2,8 +2,9 @@
 
 **Status:** experimental (2026-12-04), criterion 2 of [decision 0014](../decisions/0014-hyprland-gpu-in-wsl.md)
 ("prototype ported to a throwaway Arch WSL instance with Hyprland 0.57, the aquamarine patch
-rebased, the shim checked, and the base rice applied unchanged"). The VMware VM stays LARP Full's
-engine; nothing of it was changed.
+rebased, the shim checked, and the base rice applied unchanged"). Nothing of the VMware VM was
+changed. Since [decision 0015](../decisions/0015-larp-on-wsl.md) this is LARP's main engine, and
+its window is called simply "LARP" (`LARP.exe`, an icon on the Desktop).
 **Code:** `tools/wsl-gpu/` (install: its [README](../../tools/wsl-gpu/README.md)).
 
 ## Result
@@ -17,7 +18,7 @@ The same desktop as the VM, in a window that looks like "LARP Full.exe":
 | Rice | Jade & Tide (`rice reset`) | the same, applied by the same `rice` command |
 | Renderer | vmwgfx (SVGA3D) | D3D12 (AMD Radeon 890M) through Mesa d3d12 |
 | Screen | window size, scale 2 (`larp-autofit`) | window size, scale 2 (`larp-stream --lua --scale 2`) |
-| Window | `LARP Full.exe`: title "LARP Full", icon, start screen, title bar in the rice's colors, F11, place kept | `LARP Full WSL.exe`: the same (its start screen and helpers are `LarpFull.cs`, compiled in) |
+| Window | `LARP Full.exe`: title "LARP Full", icon, start screen, title bar in the rice's colors, F11, place kept | `LARP.exe` ("LARP" on the Desktop, decision 0015): the same, titled "LARP" (its start screen and helpers are `LarpFull.cs`, compiled in) |
 | Cold start (window → desktop) | ~21 s | ~5 s (WSL instance ~2 s, Hyprland ~1.5 s) |
 | Images/s while active | — | 105–118 at 120 Hz; 0 when idle |
 

@@ -1,7 +1,8 @@
 # 0014 — Hyprland on the GPU in WSL: an experimental second engine for LARP Full rices
 
 **Status:** proposed (2026-12-04) — supersedes [0008](0008-hyprland-on-wsl.md) in part; leaves
-[0009](0009-larp-full-vm.md) unchanged for now
+[0009](0009-larp-full-vm.md) unchanged for now. Superseded in part by
+[0015](0015-larp-on-wsl.md): the WSL path became the main engine (points 2 and 5)
 
 ## Context
 
