@@ -1,0 +1,49 @@
+# tools/wsl-gpu — WSL GPU viewer prototype
+
+Hyprland running headless on the GPU in WSL, shown in a Windows Direct3D window over vsock, with
+the keyboard (AZERTY) and mouse sent back. Design and results: `docs/wsl-gpu/viewer.md`; background:
+`docs/wsl-gpu/feasibility.md`. Prototype only: tested in the throwaway instance `Hypr-Test`,
+never in the owner's own distros.
+
+| File | Side | What |
+|---|---|---|
+| `aquamarine-headless-d3d12.patch` | WSL | aquamarine 0.10 patch: headless backend on a render node, d3d12-friendly GBM buffers |
+| `dxg-dmabuf-shim.c` | WSL | preloaded into Hyprland: accepts d3d12 (`dxgresource`) buffers from clients |
+| `larp-stream.c` | WSL | screencopy → diff → LZ4 → vsock; virtual keyboard and pointer |
+| `hyprland.conf` | WSL | the prototype's Hyprland config |
+| `build.sh` | WSL | builds larp-stream and the shim into `~/.cache/larp-stream` |
+| `session.sh` | WSL | starts Hyprland if needed, creates output `LARP-1`, runs larp-stream |
+| `viewer/LarpView.cs` | Windows | the viewer (C#, raw D3D11, AF_HYPERV listener, keyboard hook, bench) |
+| `viewer/build-viewer.ps1` | Windows | builds `%LOCALAPPDATA%\Programs\LARP\LarpView.exe` |
+
+## Set up (once)
+
+In the test instance (Ubuntu 26.04, Hyprland 0.53 installed):
+
+1. Build aquamarine 0.10.0 with the patch into `/opt/aqp` (the system library stays as it is):
+   `patch -p1 < aquamarine-headless-d3d12.patch`, then
+   `cmake -B build -DCMAKE_INSTALL_PREFIX=/opt/aqp && cmake --build build && sudo cmake --install build`.
+2. `sudo apt install gcc pkg-config libwayland-bin libwayland-dev libxkbcommon-dev liblz4-dev libgbm-dev wayland-protocols curl foot`
+3. `bash tools/wsl-gpu/build.sh`
+
+On Windows (PowerShell, no admin):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\wsl-gpu\viewer\build-viewer.ps1 -Distro Hypr-Test
+```
+
+## Run
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\LARP\LarpView.exe"
+```
+
+The viewer starts the WSL side itself (`wsl.exe -d Hypr-Test -- bash .../session.sh`). Log:
+`%LOCALAPPDATA%\LARP\wslview.log`. Options: `--distro`, `--port`, `--streams N`, `--size WxH`,
+`--args "<larp-stream options>"` (`--poll`, `--damage`, `--shm`), `--no-launch` (start
+`session.sh --port P` by hand).
+
+Measure: `LarpView.exe --bench bench.txt` (latency, images/s, then VNC on the same Hyprland if
+`wayvnc` is installed); `--bench-vnc-only --vnc-fps 60`; `--bench-keys` (types the AZERTY test line).
+
+Restart Hyprland: `bash tools/wsl-gpu/session.sh --restart --hyprland-only`.
