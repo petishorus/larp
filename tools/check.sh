@@ -6,7 +6,7 @@ set -u; cd "$(dirname "$0")/.."; ok=1
 fail() { echo "  ✗ $*"; ok=0; }
 
 SH=(linux/*.sh linux/rice linux/base/*.sh linux/components/*.sh linux/full/*.sh linux/full/components/*.sh
-    linux/full/base/*.sh rices/*/*.sh rices/*/assets/eww/scripts/*.sh tools/*.sh tools/full-proto/*.sh)
+    linux/full/base/*.sh rices/*/*.sh rices/*/assets/eww/scripts/*.sh tools/*.sh tools/full-proto/*.sh tools/wsl-gpu/*.sh)
 for f in "${SH[@]}"; do [ -f "$f" ] && { bash -n "$f" || fail "syntax: $f"; }; done
 if command -v shellcheck >/dev/null; then
   shellcheck -S error -e SC1091 "${SH[@]}" || fail "shellcheck"
@@ -18,7 +18,7 @@ for f in linux/*.py rices/*/assets/eww/scripts/*.py; do
   [ -f "$f" ] && { python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" || fail "python: $f"; }
 done
 
-for f in windows/*.ps1 tools/full-proto/*.ps1 tools/full-proto/window/*.ps1; do
+for f in windows/*.ps1 tools/full-proto/*.ps1 tools/full-proto/window/*.ps1 tools/wsl-gpu/viewer/*.ps1; do
   python3 - "$f" <<'PY' || ok=0
 import sys; b=open(sys.argv[1],'rb').read()
 if not b.startswith(b'\xef\xbb\xbf') or b[3:].startswith(b'\xef\xbb\xbf'): print("  ✗ BOM:", sys.argv[1]); sys.exit(1)
