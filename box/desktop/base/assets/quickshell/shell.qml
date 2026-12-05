@@ -4,12 +4,14 @@
 //   Activities (Super, or the logo of the bar): the desktops, the windows, a search for apps;
 //   the apps grid (Super+A, the button at the bottom of the dock);
 //   the control center / quick settings (Super+S, the right of the bar);
-//   where a window dragged to a screen edge will go (larp-edges: qs ipc call snap place left LARP-1).
+//   where a window dragged to a screen edge will go (larp-edges: qs ipc call snap place left LARP-1);
+//   the window switcher (Alt+Tab: Hyprland's global shortcuts quickshell:switcher-next / -prev).
 // Only the dock and the desktop surface are always loaded; they follow Wayland's events and run no
 // timer. The other views exist only while open.
 //   qs ipc call overview toggle | apps toggle | control toggle     (larp-run overview | apps | settings)
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import QtQuick
 
 ShellRoot {
@@ -18,6 +20,7 @@ ShellRoot {
     property string view: ""           // "", "windows" (Activities) or "apps" (grid)
     property string snapSide: ""       // "", "left", "right" or "maxon": the edge preview
     property string snapScreen: ""
+    property bool switching: false     // the window switcher (Alt+Tab)
 
     IpcHandler {
         target: "control"
@@ -43,6 +46,47 @@ ShellRoot {
         function place(side: string, screen: string): void { root.snapScreen = screen; root.snapSide = side }
         function hide(): void { root.snapSide = "" }
     }
+
+    // Alt+Tab / Alt+Shift+Tab: open the switcher on the window used before, then step through;
+    // Hyprland sends switcher-commit when Alt is let go (hyprland.lua), also when that comes
+    // before the switcher has the keyboard (a quick Alt+Tab)
+    GlobalShortcut {
+        name: "switcher-next"
+        description: "Switch windows (Alt+Tab)"
+        onPressed: { if (switcher.item) switcher.item.step(1); else root.startSwitch(false) }
+    }
+    GlobalShortcut {
+        name: "switcher-prev"
+        description: "Switch windows backward (Alt+Shift+Tab)"
+        onPressed: { if (switcher.item) switcher.item.step(-1); else root.startSwitch(true) }
+    }
+    GlobalShortcut {
+        name: "switcher-commit"
+        description: "Go to the window chosen in the switcher (Alt let go)"
+        onPressed: if (switcher.item) switcher.item.commit()
+    }
+    // the windows, last used first: the switcher's order (follows Hyprland's events, no timer)
+    property var recent: []
+    Connections {
+        target: Hyprland
+        function onActiveToplevelChanged() {
+            const t = Hyprland.activeToplevel
+            if (!t) return
+            root.recent = [t.address].concat(root.recent.filter(a => a !== t.address)).slice(0, 64)
+        }
+    }
+    // go to the chosen window once the switcher has let go of the keyboard (Hyprland keeps the
+    // focus on a layer that holds it); a hidden window comes back the way the dock brings it back
+    property var picked: null
+    function pick(t) { root.picked = t; root.switching = false; goLater.restart() }
+    Timer { id: goLater; interval: 30; onTriggered: { root.goTo(root.picked); root.picked = null } }
+    function goTo(t) {
+        if (!t || !t.wayland) return
+        if (t.workspace && t.workspace.name === "special:hidden") { t.wayland.activate(); return }
+        Hyprland.dispatch("hl.dsp.focus({ window = \"address:0x" + String(t.address).replace(/^0x/, "") + "\" })")
+        Hyprland.dispatch("hl.dsp.window.bring_to_top()")
+    }
+    function startSwitch(back) { root.view = ""; root.open = false; switcher.back = back; root.switching = true }
 
     // the desktop's right-click menu (under the windows)
     Variants {
@@ -77,6 +121,18 @@ ShellRoot {
         SnapPreview {
             side: root.snapSide || "left"
             screen: Quickshell.screens.find(s => s.name === root.snapScreen) ?? Quickshell.screens[0]
+        }
+    }
+
+    LazyLoader {
+        id: switcher
+        property bool back: false
+        active: root.switching
+        Switcher {
+            index: switcher.back ? -1 : 1
+            recent: root.recent
+            onCloseRequested: root.switching = false
+            onPicked: (t) => root.pick(t)
         }
     }
 
