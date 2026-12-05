@@ -58,7 +58,14 @@ done
 # Ghostty effects: a soft glow around bright text, a cursor trail when the cursor jumps
 # (LARP_NO_GLOW=1 in the environment of rice apply: none of them)
 if [ -z "${LARP_NO_GLOW:-}" ]; then
-  printf 'custom-shader = %s\ncustom-shader = %s\n' "$HERE/assets/ghostty/glow.glsl" "$HERE/assets/ghostty/trail.glsl" >> "$FULL/ghostty.conf"
+  if grep -qi microsoft /proc/version 2>/dev/null; then
+    # LARP on WSL: a shader that moves keeps Ghostty drawing every frame, and each frame goes
+    # through the CPU there (more than one core when idle). Only the glow, drawn when the text
+    # changes; no trail (it needs the animation loop).
+    printf 'custom-shader = %s\ncustom-shader-animation = false\n' "$HERE/assets/ghostty/glow.glsl" >> "$FULL/ghostty.conf"
+  else
+    printf 'custom-shader = %s\ncustom-shader = %s\n' "$HERE/assets/ghostty/glow.glsl" "$HERE/assets/ghostty/trail.glsl" >> "$FULL/ghostty.conf"
+  fi
 fi
 ln -sfn "$HERE/assets/fastfetch/logo.txt" "$FULL/fastfetch-logo.txt"   # fastfetch wants a fixed path
 managed "$FULL/fastfetch-logo.txt"
@@ -71,7 +78,9 @@ managed "$FULL/fastfetch-logo.txt"
 # The banner of each new terminal window (not in the shells started inside it)
 if [ -z "${LARP_NO_GREETING:-}${LARP_GREETED:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && command -v fastfetch >/dev/null; then
   export LARP_GREETED=1
-  # the big logo needs about 90 columns: a narrower window gets a compact banner, a tiny one none
+  # the big logo needs about 90 columns: a narrower window gets a compact banner, a tiny one none.
+  # foot starts the shell before the window has its final size: wait for it (at most 0.2 s)
+  [ "${TERM:-}" = foot ] && ( trap 'exit 0' WINCH; sleep 0.2 & wait $! )
   larp_cols=$(tput cols 2>/dev/null || echo 80)
   if [ "$larp_cols" -ge 92 ]; then fastfetch --config "$LARP_FASTFETCH/config.jsonc" 2>/dev/null
   elif [ "$larp_cols" -ge 44 ]; then fastfetch --config "$LARP_FASTFETCH/compact.jsonc" 2>/dev/null; fi

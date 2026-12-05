@@ -19,9 +19,9 @@ scanout, 120 Hz). Status: ✅ as native or close; 🟡 usable but measurably beh
 | Terminal printing fast (kitty) | 120 | 88–95, stutters 3–6 % | 🟡 |
 | Workspace slide | 120 | **78–79** (was 69–71), stutters ~48 % | ❌ (see below) |
 | Key → screen, foot (CPU-drawn) | ~8–12 ms | 14–15 ms | ✅ |
-| Key → screen, Ghostty (the rice's terminal, GL) | ~10–15 ms | 33–58 ms (varies from day to day) | 🟡 |
+| Key → screen, Ghostty (the rice's terminal, GL) | ~10–15 ms | **28–34 ms** (was 38–47; GTK draws with cairo, 2026-12-05) | 🟡 |
 | Mouse move → cursor on screen | 1 frame (hardware cursor) | 9.7 ms median | ✅ |
-| Idle desktop | ~0 % CPU | ~0 %, 0–2 images/s | ✅ |
+| Idle desktop | ~0 % CPU | ~0 %, 0–2 images/s; **Ghostty focused: 2 %** (was 113 %: its shader animation loop) | ✅ |
 | Glitches (captures read too early) | none | 0 of 300 (`--probe-sync`) | ✅ |
 
 **On battery** (Windows "Balanced", 2026-12-05 morning) everything is capped near 60 images/s
@@ -95,11 +95,28 @@ here (it is a Windows power setting).
      Tried without gain: LZ4 acceleration 4 and 8, 8 connections, 8 MB socket send buffers,
      Hyprland at 240 Hz. Left: overlap compression and sending (smaller chunks), or no readback at
      all (share the GPU texture with Windows).
-2. **Ghostty 33–58 ms** (foot 12–16): GL clients reach Hyprland through `wl_shm` (Mesa's Wayland
-   platform cannot hand d3d12 buffers over). Tried without effect: Ghostty without its shaders
-   (glow, trail: 56 ms), software rendering (llvmpipe: ~125 ms), Hyprland at 240 Hz (47 ms).
-   Needs work in Mesa (d3d12 buffers to the compositor), or a CPU-drawn terminal (foot) as the
-   rice's default: a rice choice for the owner.
+2. **Ghostty ~32 ms** (foot 12–16). Where the time goes (2026-12-05, Ghostty 1.4 source): Ghostty
+   draws each frame with OpenGL on the GPU, tries to hand it to GTK as a dma-buf, which Mesa d3d12
+   cannot export in WSL, and falls back to "CPU presentation": it reads the whole frame back
+   (~12 MB at this size) and gives GTK a memory texture. With its default GL renderer, GTK then
+   uploads that texture again, draws the window, and Mesa reads it back once more into `wl_shm`
+   for Hyprland, which uploads it. Four whole-window copies per frame.
+   - **Done:** `GSK_RENDERER=cairo` for GTK 4 programs on WSL (`hyprland.lua`): GTK draws the
+     memory texture straight into `wl_shm`, two copies less. 5 runs: median 28–34 ms, against
+     38–47 with GL (the bench varies by ~5 ms from run to run). Same look (screenshots compared).
+   - **Done:** the rice's shaders made Ghostty run its animation loop while focused: a frame every
+     refresh, each through the copies above, **113 % of a core with nothing happening**. On WSL
+     the base rice keeps the glow with `custom-shader-animation = false` (drawn when the text
+     changes) and drops the cursor trail, which needs the loop. Now 2 %. No effect on latency.
+   - Tried without gain: GTK repainting without waiting for the frame clock (`GDK_DEBUG=no-vsync`
+     through a preload, as Ghostty overwrites `GDK_DEBUG`: 35 ms, more jitter), no shaders at all
+     (34 ms), and earlier software rendering (llvmpipe, ~125 ms) and Hyprland at 240 Hz (47 ms).
+   - **Left:** the two remaining copies (Ghostty's read-back, Hyprland's upload). Removing them
+     means Ghostty drawing into a buffer that can be shared (GBM, as larp-stream's capture
+     buffers) and GTK passing it to Hyprland as a subsurface: a patched Ghostty build, days of
+     work with an uncertain end. Or foot as the rice's terminal: `linux/full/foot.ini` and the
+     base rice's `assets/foot/foot.ini` make it look like the rice's Ghostty (no ligatures, no
+     glow); a choice for the owner.
 3. **Battery**: ~60 images/s; maybe a note in the window, or "Best performance" advice.
 4. Touchpad gestures (Windows precision touchpad → Wayland swipe/pinch), volume control in the
    rice (`pactl` works), the owner's hand tests.
