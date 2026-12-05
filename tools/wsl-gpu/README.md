@@ -73,7 +73,9 @@ Start menu). To apply the repository again after a change, run it again, or only
 `wsl -d LARP-Full-WSL -- bash /mnt/c/.../tools/wsl-gpu/setup-wsl.sh`.
 
 Open "LARP", or `& "$env:LOCALAPPDATA\Programs\LARP\LARP.exe"` (`--stats`
-shows images/s in the title). Inside, the `rice` command works as in the VM. Restart Hyprland:
+shows images/s in the title). The desktop takes the window's size, refresh rate and Windows
+scaling (`LARP_SCALE=N` in the instance forces a scale); the clipboard (text) is shared with
+Windows; if the connection drops (WSL restarted), the window reconnects by itself. Inside, the `rice` command works as in the VM. Restart Hyprland:
 `wsl -d LARP-Full-WSL -- bash /mnt/c/.../tools/wsl-gpu/session.sh --full --restart --hyprland-only`.
 Logs: `%LOCALAPPDATA%\LARP\wslview.log` (window and larp-stream), `~/hyprland.log` in the
 instance. Remove it all: `wsl --unregister LARP-Full-WSL` (deletes the instance and its files).

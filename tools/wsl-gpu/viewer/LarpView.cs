@@ -201,7 +201,7 @@ namespace LarpView
 
     class DataStream
     {
-        public readonly int Index;
+        public readonly int Index, Gen;
         public readonly Socket Sock;
         public readonly AutoResetEvent Ready = new AutoResetEvent(false);
         public readonly AutoResetEvent Consumed = new AutoResetEvent(false);
@@ -210,7 +210,7 @@ namespace LarpView
         public long DecodeTicks, BlockedTicks, Stripes;   // statistics (Viewer.RenderTimes)
         readonly Viewer viewer;
 
-        public DataStream(int index, Socket s, Viewer v) { Index = index; Sock = s; viewer = v; }
+        public DataStream(int index, Socket s, Viewer v, int gen) { Index = index; Sock = s; viewer = v; Gen = gen; }
 
         public void Run()
         {
@@ -263,7 +263,7 @@ namespace LarpView
                     Ready.Set();
                 }
             }
-            catch (Exception e) { viewer.Fail("data connection " + Index + ": " + e.Message); }
+            catch (Exception e) { viewer.Lost(Gen, "data connection " + Index + ": " + e.Message); }
         }
     }
 
@@ -303,6 +303,11 @@ namespace LarpView
         public uint RefreshMhzValue { get { return refreshMhz; } }
         volatile int pendingW, pendingH;           // back buffer size wanted by the UI
         readonly AutoResetEvent wake = new AutoResetEvent(false);
+        // Reconnection: each connection of larp-stream is a generation; losing it (WSL restarted,
+        // Hyprland or larp-stream gone, the PC woke up without the VM) starts everything again.
+        volatile int gen;
+        int reconnecting;
+        readonly ManualResetEvent stopRender = new ManualResetEvent(false);
         readonly List<Socket> listeners = new List<Socket>();
         static StreamWriter log;
 
@@ -573,6 +578,7 @@ namespace LarpView
         {
             Log("control connection");
             streams = new DataStream[Streams];
+            connectedStreams = 0;
             ctrl = s;
             int w = 0, h = 0;
             // The window may still be hidden or minimized (0x0): fall back to the size it was given.
@@ -585,42 +591,52 @@ namespace LarpView
             Put(hello, 12, refreshMhz); Put(hello, 16, (uint)Streams); Put(hello, 20, (uint)dpi);   // flags: DPI
             lock (ctrlLock) ctrl.Send(hello);
             sentW = w; sentH = h; sentMhz = refreshMhz; sentDpi = dpi;
-            BeginInvoke((Action)SendLocks);   // GetKeyState reads the UI thread's keyboard state
+            BeginInvoke((Action)(() => { SendLocks(); ClipToLinux(true); }));   // UI thread: keyboard state, clipboard
             Status("Starting the desktop");
-            var t = new Thread(ReadControl) { IsBackground = true, Name = "control" };
+            int g = gen;
+            var t = new Thread(() => ReadControl(g)) { IsBackground = true, Name = "control" };
             t.Start();
         }
 
         // Linux -> here on the control connection: notices ("LVN1", length, text) until it closes.
-        void ReadControl()
+        void ReadControl(int g)
         {
             try
             {
-                var h = new byte[8];
+                var h = new byte[8]; var sock = ctrl;
                 while (!closing)
                 {
-                    Net.RecvAll(ctrl, h, 8);
+                    Net.RecvAll(sock, h, 8);
                     uint magic = BitConverter.ToUInt32(h, 0), len = BitConverter.ToUInt32(h, 4);
+                    if (magic == 0x3150564C && len <= (16u << 20))   // "LVP1": Linux's clipboard, base64
+                    {
+                        var c = new byte[len];
+                        Net.RecvAll(sock, c, (int)len);
+                        string text = Encoding.UTF8.GetString(Convert.FromBase64String(Encoding.ASCII.GetString(c)));
+                        BeginInvoke((Action)(() => ClipFromLinux(text)));
+                        continue;
+                    }
                     if (magic != 0x314E564C || len > 4096) throw new Exception("bad notice " + magic.ToString("x8"));
                     var b = new byte[len];
-                    Net.RecvAll(ctrl, b, (int)len);
+                    Net.RecvAll(sock, b, (int)len);
                     string line = Encoding.UTF8.GetString(b).Trim();
                     BeginInvoke((Action)(() => OnNote(line)));
                 }
             }
             catch (Exception ex) { if (!closing) Log("control: " + ex.Message); }
-            if (!closing) Fail("the Linux side closed the connection");
+            if (!closing) Lost(g, "the Linux side closed the connection");
         }
 
         void OnData(Socket s, int index)
         {
             if (streams == null || index < 0 || index >= streams.Length) { s.Close(); return; }
-            var d = new DataStream(index, s, this);
+            var d = new DataStream(index, s, this, gen);
             streams[index] = d;
             new Thread(d.Run) { IsBackground = true, Name = "data" + index, Priority = ThreadPriority.AboveNormal }.Start();
             if (Interlocked.Increment(ref connectedStreams) == streams.Length)
             {
                 Log(streams.Length + " data connections");
+                stopRender.Reset();
                 renderThread = new Thread(Render) { IsBackground = true, Name = "render", Priority = ThreadPriority.Highest };
                 renderThread.Start();
                 if (BenchOut != null) new Thread(() => { if (BenchFull) Bench.RunFull(this); else Bench.Run(this); }) { IsBackground = true, Name = "bench" }.Start();
@@ -628,6 +644,52 @@ namespace LarpView
         }
 
         static void Put(byte[] b, int o, uint v) { BitConverter.GetBytes(v).CopyTo(b, o); }
+
+        // The connection to Linux is gone. A bench stops; the window shows its start screen and starts
+        // the Linux side again (the WSL instance and Hyprland too if they are gone), for up to 60 s.
+        public void Lost(int g, string msg)
+        {
+            if (closing || g != gen) return;
+            if (BenchOut != null) { Fail(msg); return; }
+            if (Interlocked.Exchange(ref reconnecting, 1) == 1) return;
+            Log("connection lost (" + msg + "), reconnecting");
+            gen++;
+            try
+            {
+                BeginInvoke((Action)(() =>
+                {
+                    Array.Clear(keysDown, 0, keysDown.Length);
+                    if (start != null) { start.Visible = true; start.BringToFront(); start.SetStatus("Reconnecting to Linux"); }
+                }));
+            }
+            catch { }
+            new Thread(Reconnect) { IsBackground = true, Name = "reconnect" }.Start();
+        }
+
+        void Reconnect()
+        {
+            var old = streams;
+            try { if (ctrl != null) ctrl.Close(); } catch { }
+            ctrl = null;
+            if (old != null) foreach (var d in old) if (d != null) { try { d.Sock.Close(); } catch { } d.Consumed.Set(); }
+            foreach (var l in listeners) try { l.Close(); } catch { }
+            listeners.Clear();
+            try { if (wsl != null && !wsl.HasExited) wsl.Kill(); } catch { }
+            stopRender.Set(); wake.Set();
+            if (renderThread != null) renderThread.Join(5000);
+            renderThread = null; streams = null; connectedStreams = 0; firstFrame = false;
+            Interlocked.Exchange(ref reconnecting, 0);
+            int myGen = gen;
+            Thread.Sleep(1000);
+            if (closing) return;
+            Start();
+            for (int i = 0; i < 600 && !closing; i++)
+            {
+                if (firstFrame || gen != myGen) return;
+                Thread.Sleep(100);
+            }
+            if (!closing && !firstFrame) Fail("could not reconnect to Linux");
+        }
 
         public void Fail(string msg)
         {
@@ -669,24 +731,26 @@ namespace LarpView
                 Log("Direct3D 11 ready (feature level 0x" + level.ToString("x") + "), back buffer " + bw + "x" + bh);
                 uint fw = 0, fh = 0;
                 var parts = new Stripe[streams.Length];
-                var waits = new WaitHandle[] { streams[0].Ready, wake };
+                var waits = new WaitHandle[] { streams[0].Ready, wake, stopRender };
+                var mine = streams;
                 while (!closing)
                 {
                     int which = WaitHandle.WaitAny(waits);
-                    if (closing) break;
+                    if (closing || which == 2) break;
                     bool newFrame = which == 0;
                     long startTicks = Stopwatch.GetTimestamp();
                     int n = 0;
                     if (newFrame)
                     {
-                        parts[0] = streams[0].Current; n = (int)parts[0].Parts;
+                        parts[0] = mine[0].Current; n = (int)parts[0].Parts;
                         for (int k = 1; k < n; k++)
                         {
-                            streams[k].Ready.WaitOne();
-                            parts[k] = streams[k].Current;
+                            if (WaitHandle.WaitAny(new WaitHandle[] { mine[k].Ready, stopRender }) == 1) { n = -1; break; }
+                            parts[k] = mine[k].Current;
                             if (parts[k].Frame != parts[0].Frame) throw new Exception("stripes out of step");
                         }
                     }
+                    if (n < 0) break;
                     long completeTicks = Stopwatch.GetTimestamp();
                     // Back buffer follows the window.
                     if ((uint)pendingW != bw || (uint)pendingH != bh)
@@ -713,7 +777,7 @@ namespace LarpView
                     }
                     long updatedTicks = Stopwatch.GetTimestamp();
                     long rx = newFrame ? parts[0].ReceivedTicks : 0;
-                    for (int k = 0; k < n; k++) { if (parts[k].ReceivedTicks > rx) rx = parts[k].ReceivedTicks; streams[k].Consumed.Set(); }
+                    for (int k = 0; k < n; k++) { if (parts[k].ReceivedTicks > rx) rx = parts[k].ReceivedTicks; mine[k].Consumed.Set(); }
                     if (frameTex == IntPtr.Zero) continue;
                     if (!firstFrame && newFrame)
                     {
@@ -758,7 +822,8 @@ namespace LarpView
             if (now - rtT0 < Stopwatch.Frequency) return;
             double ms = 1000.0 / Stopwatch.Frequency / rtFrames;
             long dec = 0, block = 0, n = 0;
-            foreach (var s in streams) { dec += Interlocked.Exchange(ref s.DecodeTicks, 0); block += Interlocked.Exchange(ref s.BlockedTicks, 0); n += Interlocked.Exchange(ref s.Stripes, 0); }
+            var ss = streams; if (ss == null) return;
+            foreach (var s in ss) { dec += Interlocked.Exchange(ref s.DecodeTicks, 0); block += Interlocked.Exchange(ref s.BlockedTicks, 0); n += Interlocked.Exchange(ref s.Stripes, 0); }
             double sms = n > 0 ? 1000.0 / Stopwatch.Frequency / n : 0;
             Log(string.Format("render: {0} frames/s, per frame: wait for the other stripes {1:F2} ms, upload {2:F2} ms, copy+present {3:F2} ms; per stripe: decode {4:F2} ms, waiting for the renderer {5:F2} ms",
                 rtFrames, rtWait * ms, rtUpdate * ms, rtPresent * ms, dec * sms, block * sms));
@@ -853,6 +918,7 @@ namespace LarpView
             TitleColours();
             hookProc = KeyboardHook;
             hook = SetWindowsHookEx(13 /* WH_KEYBOARD_LL */, hookProc, GetModuleHandle(null), 0);
+            AddClipboardFormatListener(Handle);
         }
 
         IntPtr KeyboardHook(int code, IntPtr wParam, IntPtr lParam)
@@ -923,6 +989,7 @@ namespace LarpView
             }
             // WM_EXITSIZEMOVE (moved, maybe to another screen), WM_DPICHANGED, WM_DISPLAYCHANGE
             if (m.Msg == 0x0232 || m.Msg == 0x02E0 || m.Msg == 0x007E) ScheduleSizeCheck();
+            if (m.Msg == 0x031D) ClipToLinux(false);   // WM_CLIPBOARDUPDATE
             base.WndProc(ref m);
         }
 
@@ -988,6 +1055,39 @@ namespace LarpView
         }
         protected override void OnActivated(EventArgs e) { base.OnActivated(e); SendLocks(); }
         public void RestoreLocks() { try { BeginInvoke((Action)SendLocks); } catch { } }
+
+        // Clipboard shared with Windows (text): Windows -> Linux at connection and on each change,
+        // Linux -> Windows from larp-stream's wl-paste --watch. A text equal to the last one, either
+        // way, is dropped, so nothing loops.
+        [DllImport("user32.dll")] static extern bool AddClipboardFormatListener(IntPtr hwnd);
+        string lastClip;
+        void ClipToLinux(bool atConnect)
+        {
+            if (ctrl == null) return;
+            string text = null;
+            for (int i = 0; i < 5 && text == null; i++)
+            {
+                try { text = Clipboard.ContainsText() ? Clipboard.GetText() : ""; }
+                catch { Thread.Sleep(20); }   // another program holds the clipboard
+            }
+            if (text == null) return;
+            if (!atConnect && text == lastClip) return;
+            lastClip = text;
+            var b = Encoding.UTF8.GetBytes(text);
+            if (b.Length > (16 << 20)) b = new byte[0];
+            SendInput(10, b.Length, 0, 0, 0, b);
+        }
+        void ClipFromLinux(string text)
+        {
+            if (string.IsNullOrEmpty(text) || text == lastClip) return;
+            lastClip = text;
+            for (int i = 0; i < 5; i++)
+            {
+                try { Clipboard.SetText(text); return; }
+                catch { Thread.Sleep(20); }
+            }
+            Log("could not set the Windows clipboard");
+        }
 
         // ---------- shutdown ----------
         protected override void OnFormClosing(FormClosingEventArgs e)
