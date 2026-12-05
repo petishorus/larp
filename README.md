@@ -67,6 +67,7 @@ _None yet: the base look "Jade & Tide" is built in._
 ## Project
 
 - What LARP is for, who it serves, what it is not, how it compares: [docs/VISION.md](docs/VISION.md).
+- Why LARP, and why Hyprland and Arch (GNOME vs Hyprland, Arch vs Ubuntu): [docs/WHY.md](docs/WHY.md).
 - Where it stands and what comes next: [ROADMAP.md](ROADMAP.md); why it is built this way:
   [docs/decisions/](docs/decisions/README.md); the story: [docs/HISTORY.md](docs/HISTORY.md).
 - Develop and test: [docs/DEVELOPING.md](docs/DEVELOPING.md); before every commit
