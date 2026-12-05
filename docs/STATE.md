@@ -4,6 +4,24 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-05 (late afternoon) — Jade & Tide as the main work desktop
+
+**Done** (branch `claude/project-thread-y8xibb`, PR to `next`), applied in `LARP-Full-WSL`:
+- everyday apps in the base rice's `[packages]`, dressed by `apply.sh`: Loupe, Zathura, mpv
+  (+ mpv-mpris), File Roller in Thunar, btop, pavucontrol, gnome-calculator, VS Code (Code - OSS,
+  native Wayland via `~/.config/code-flags.conf`), Neovim, lazygit, eza / bat / fzf / zoxide;
+  `xdg-mime` defaults; rofi calc + emoji; Ghostty tabs styled (`gtk-custom-css`), no reload toast.
+- new waybar: sound, notification bell (`larp-notify`, mako do-not-disturb mode), mpris, compact
+  cpu / memory, control center button. Desktop dots and hidden windows are now signal-only
+  (`"signal": 8`, no `interval`): idle instance ~10 % → ~1 % of a core (a focused Ghostty still
+  costs 3–6 % for its blinking cursor and glow).
+- Quickshell control center (`assets/quickshell/`, `larp-control`), loaded only while open.
+- `ricekit.py` accepts `.yml` / `.yaml` in rice assets (lazygit).
+
+**To check first** (owner): the look of the bar and the control center by hand (click, wheel on
+the volume, do not disturb, night light), VS Code's first start (~15 s cold under WSL).
+Quickshell 0.3.2 warns it was built against Qt 6.12.0 (system 6.12.1): watch for crashes.
+
 ## 2026-12-05 (afternoon) — the terminal: foot dressed like Ghostty, Ghostty faster on WSL
 
 **Done** (branch `claude/project-thread-42401m`, PR to `next`):
