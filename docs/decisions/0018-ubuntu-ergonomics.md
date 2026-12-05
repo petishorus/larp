@@ -79,6 +79,7 @@ instance (`LARP-Ubuntu-Ref`: `ubuntu-desktop-minimal`, GNOME Shell 50.1 run head
 | Apps grid | apps only | apps only: helpers that came with them (About Xfce, YAD, GTK Settings, Archive manager, Volume Control) are hidden, still reachable where they belong | same |
 | Close / shut down | power menu | right click on the power icon, or the LARP menu › Power: **close the window** (the desktop keeps running), restart the desktop, **shut down LARP** (all three tried with the mouse) | adapted to a window |
 | Terminal tabs | Ptyxis: a "+" button | Ghostty: **its own bar of tabs with the "+" button** (and its menu, its tab overview), under LARP's title bar (`window-decoration = client`, `gtk-titlebar-style = tabs`; its window buttons stay hidden by `gtk-decoration-layout`); also New tab in the dock's right-click menu, Ctrl+Shift+T | same (one more row than Ptyxis: LARP's title bar stays, for the same buttons on every window) |
+| Terminal titles and prompt | Ptyxis: the folder, or the running command; prompts as the shell makes them | the same titles (were all "Terminal — ~"); a blank line between a command's output and the next prompt (owner's choice); starship's "scanning timed out" warnings hidden | same |
 | Reduce motion (GNOME 51) | Settings › Accessibility | Settings › Desktop & Dock › **Animations** off: Hyprland's animations off, over the rice's | same |
 
 The owner chose (2026-12-05): Super+D and Super+M as on Ubuntu, Ubuntu's apps, and a Settings
@@ -110,7 +111,11 @@ stays on GNOME 50.1. What 51 changes that matters here: Mutter's frame schedulin
 LARP's own path is measured in `docs/wsl-gpu/smoothness.md`), a Reduce Motion setting (added
 above), passkey login, offline Maps, drawn signatures in Papers, a new file previewer, the touchpad
 turned off when a mouse is plugged (Windows' own setting on WSL). Nothing in its shell layout
-(dock, Activities, quick settings, edge tiling) differs from 50 for this table.
+(dock, Activities, quick settings, edge tiling) differs from 50 for this table: 51 is a modest
+release, with no visual redesign (no new font, accent or corner style; the default fonts stay
+Adwaita Sans / Mono, which are Inter and Iosevka-based, close to LARP's Inter / JetBrains Mono).
+Still different from GNOME, to decide: no Alt+Tab picture switcher, no notification list under
+the clock, no file or settings search in Activities.
 
 Measures of the night's changes (idle 30 s, LARP window open): CPU Hyprland /
 Ghostty / qs / waybar / larp-stream / larp-edges 0.49 / 2.39 / 0.14 / 0 / 0.24 / 0 % of a core

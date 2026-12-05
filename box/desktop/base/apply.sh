@@ -77,12 +77,14 @@ done
 printf 'gtk-custom-css = %s\n' "$HERE/assets/ghostty/tabs.css" >> "$FULL/ghostty.conf"
 ln -sfn "$HERE/assets/fastfetch/logo.txt" "$FULL/fastfetch-logo.txt"   # fastfetch wants a fixed path
 managed "$FULL/fastfetch-logo.txt"
-# The prompt (starship pills), a greeting (fastfetch), and a window title that says what it is
-# and where: "Terminal — ~/projects"
+# The prompt (starship pills), a greeting (fastfetch), and a title for each tab and window, as in
+# GNOME's terminals: the folder at the prompt ("~/projects"), the command while it runs ("htop")
 {
   printf 'export STARSHIP_CONFIG=%q\n' "$HERE/assets/starship.toml"
   printf 'LARP_FASTFETCH=%q\n' "$HERE/assets/fastfetch"
   cat <<'RC'
+# no "[WARN] Scanning current directory timed out" lines in big folders (Windows' own ones)
+export STARSHIP_LOG=error
 # The banner of each new terminal window (not in the shells started inside it)
 if [ -z "${LARP_NO_GREETING:-}${LARP_GREETED:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && command -v fastfetch >/dev/null; then
   export LARP_GREETED=1
@@ -94,9 +96,19 @@ if [ -z "${LARP_NO_GREETING:-}${LARP_GREETED:-}" ] && [ -n "${WAYLAND_DISPLAY:-}
   elif [ "$larp_cols" -ge 44 ]; then fastfetch --config "$LARP_FASTFETCH/compact.jsonc" 2>/dev/null; fi
   unset larp_cols
 fi
-larp_title() { printf '\033]0;Terminal — %s\007' "${PWD/#$HOME/\~}"; }
+larp_title() { printf '\033]0;%s\007' "${PWD/#$HOME/\~}"; larp_ready=1; }
+larp_preexec() { # the first command typed after a prompt (bash has no history of it yet), 40 characters at most
+  [ "${larp_ready:-}" = 1 ] || return 0
+  local c="$BASH_COMMAND"
+  case "$c" in _*|starship*|larp_*) return 0 ;; esac   # the prompt's own hooks (zoxide comes after us)
+  larp_ready=
+  [ "${#c}" -gt 40 ] && c="${c:0:39}…"
+  printf '\033]0;%s\007' "$c"
+}
 command -v starship >/dev/null && eval "$(starship init bash)"
 PROMPT_COMMAND+=(larp_title)   # last: Arch's own title (user@host:dir) is set before it
+# starship uses PS0 on bash 5, not the DEBUG trap; "$_" keeps the last argument for the command
+trap 'larp_preexec "$_"' DEBUG
 # Modern tools, in the rice's colors (they use the terminal palette): eza, bat, fzf, zoxide
 if command -v eza >/dev/null; then
   alias ls='eza --icons=auto --group-directories-first' ll='eza -l --icons=auto --git --group-directories-first' \
