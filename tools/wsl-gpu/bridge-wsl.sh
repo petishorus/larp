@@ -6,7 +6,8 @@
 #   larp-bridge                         (started by the protected base) nothing to run here
 #   larp-bridge notify frame '#0b1230' '#d9dee9' '#d7b46a'   title bar colors of the window
 #   larp-bridge notify fullscreen       full screen on / off
-#   larp-bridge clip-set < file | clip-get   the Wayland clipboard only (no Windows clipboard yet)
+#   larp-bridge clip-set < file | clip-get   the Wayland clipboard, which larp-stream keeps in step
+#                                            with Windows' (text)
 fifo="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/larp-stream.notify"
 case "${1:-}" in
   "") exit 0 ;;

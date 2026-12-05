@@ -70,8 +70,13 @@ larp-stream ignores `SIGCHLD`, so a `system()` whose result matters goes through
 Hyprland 0.57 dispatchers are Lua (`hyprctl dispatch 'hl.dsp.focus({ workspace = 2 })'`); a
 GLX program started from a shell with WSLg's `DISPLAY` opens in WSLg, not on the LARP desktop
 (use the Wayland build, e.g. `glmark2-es2-wayland`). Measure before and after a change to the
-display path: `LARP.exe --bench-full FILE`, and `larp-stream --probe-sync 300` must stay at 0
-(`docs/wsl-gpu/smoothness.md`, `tools/wsl-gpu/README.md`).
+display path, PC plugged in (on battery everything is capped near 60 images/s):
+`LARP.exe --bench-full FILE`, and `larp-stream --probe-sync 300` must stay at 0
+(`docs/wsl-gpu/smoothness.md`, `tools/wsl-gpu/README.md`). What "native" means and where LARP
+stands, criterion by criterion: `docs/wsl-gpu/native-audit.md`. The window and larp-stream speak a
+small protocol (`input_msg` types, `LVN1` notices, `LVP1` clipboard in `larp-stream.c`): change
+both sides together; larp-stream ignores message types it does not know. The window reconnects
+by itself when the connection drops (`Lost` / `Reconnect` in `LarpView.cs`).
 
 ## The development loop on LARP Full
 
