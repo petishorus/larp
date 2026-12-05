@@ -30,6 +30,8 @@ What comes next, in order. Each item links to the decision that explains it.
       - [ ] the owner's choice: Ghostty (~32 ms, ligatures, glow) or foot (~15 ms) as the terminal
       - [ ] workspace slide ~78 images/s (Hyprland ~100 distinct images/s, then LZ4 + send); Ghostty
             ~32 ms (its own read-back left: a patched Ghostty); ~60 images/s on battery
+      - [ ] night light: hyprsunset has no visible effect on WSL (output CTM not in the capture);
+            confirm by eye, then drop or replace the control center button → [TOOLS.md](docs/TOOLS.md)
       - [ ] touchpad gestures, a 1-hour run (volume control: done, in the base rice's bar and control center)
       - [ ] an installer in `windows/` like LARP Lite's; tests on other machines and GPUs
 - [x] **LARP Full prototype** — VMware Workstation + Arch + Hyprland: fluid (glmark2 ~630), no
