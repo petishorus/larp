@@ -109,3 +109,6 @@ each Ghostty frame is read back (~4 ms at this size) and needs ~8.5 ms, a little
   once a second (also with `--stats`).
 - Inside the instance (Hyprland running, no window needed): `~/.cache/larp-stream/larp-stream
   --probe-sync 300` (incomplete captures) and `--probe-changes 4` (images/s that really change).
+
+Next: the native-feel audit, [native-audit.md](native-audit.md) (XWayland, key repeat, lock keys,
+scale, clipboard, reconnection).

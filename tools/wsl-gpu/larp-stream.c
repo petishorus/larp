@@ -60,13 +60,17 @@
 #define MAGIC_VIEW 0x3157564Cu   // "LVW1": the viewer's hello
 #define MAGIC_FRAME 0x3146564Cu  // "LVF1": a stripe header
 #define MAGIC_NOTE 0x314E564Cu   // "LVN1": here -> viewer on the control connection, + length + text
+#define MAGIC_CLIP 0x3150564Cu   // "LVP1": here -> viewer, + length + the clipboard's text in base64
 
 struct viewer_hello {  // viewer -> here, once, on the control connection
-    uint32_t magic, width, height, refresh_mhz, streams, flags;
+    uint32_t magic, width, height, refresh_mhz, streams, flags;  // flags: low 16 bits = Windows DPI
 };
 
 enum { IN_KEY = 1, IN_MOTION = 2, IN_BUTTON = 3, IN_WHEEL = 4, IN_RESIZE = 5, IN_RUN = 6,
-       IN_RELEASE_ALL = 7, IN_PAUSE = 8 };
+       IN_RELEASE_ALL = 7, IN_PAUSE = 8, IN_LOCKS = 9, IN_CLIP = 10 };
+// IN_CLIP: a = length of the Windows clipboard's text (UTF-8) that follows; 0: no text.
+// IN_RESIZE: a = width, b = height, c = refresh (mHz), d = Windows DPI (0: unchanged).
+// IN_LOCKS: a = Caps Lock on, b = Num Lock on (Windows' state, which the lock keys keep).
 
 struct input_msg {  // viewer -> here, on the control connection; IN_RUN is followed by a bytes
     uint32_t type;
@@ -233,12 +237,16 @@ static struct {
     // LARP Full (--lua): the monitor is set in Lua and kept for config reloads; notices from
     // larp-bridge (title bar colors, full screen) come through a FIFO and go to the window
     int lua;
-    const char *scale;
+    const char *scale;             // --scale: a number, or "auto" (the window's Windows DPI / 96)
+    uint32_t dpi;                  // the window's DPI, from the viewer (0: not sent)
     uint32_t render_mhz;           // --render-hz: Hyprland's refresh rate, if not the viewer's
     int notefd;
+    int clipfd;                    // wl-paste --watch: each new Linux clipboard text, base64, one line
+    char *clip;
+    size_t clip_len, clip_cap;
     char note[1024];
     size_t note_len;
-} S = {.scale = "1", .notefd = -1, .pending_buf = -1, .sending_buf = -1, .use_dmabuf = 1, .ctrl = -1, .port = 50600, .want_output = "LARP-1"};
+} S = {.scale = "1", .notefd = -1, .clipfd = -1, .pending_buf = -1, .sending_buf = -1, .use_dmabuf = 1, .ctrl = -1, .port = 50600, .want_output = "LARP-1"};
 
 // Capture mode: 0 = hybrid (plain copies while active, wait for damage when idle: --hybrid), 1 =
 // always plain copies (--poll), 2 = always wait for damage (default, --damage).
@@ -388,12 +396,28 @@ static void send_mods(void) {
 
 static void key(int code, int down) {
     if (code <= 0 || code > 255) return;
+    // Windows repeats a held key; drop the repeats, so clients repeat it at Hyprland's
+    // repeat_rate / repeat_delay, as on a native session (a second "pressed" restarts their timer).
+    if (down && S.keys_down[code]) return;
     if (!down && !S.keys_down[code]) return;
     S.keys_down[code] = (uint8_t)down;
     zwp_virtual_keyboard_v1_key(S.kbd, now_ms(), (uint32_t)code,
                                 down ? WL_KEYBOARD_KEY_STATE_PRESSED : WL_KEYBOARD_KEY_STATE_RELEASED);
     if (xkb_state_update_key(S.xstate, (xkb_keycode_t)code + 8, down ? XKB_KEY_DOWN : XKB_KEY_UP))
         send_mods();
+}
+
+// Caps Lock and Num Lock follow Windows' state (the viewer lets those keys through to Windows).
+static void set_locks(int caps, int num) {
+    xkb_mod_index_t ci = xkb_keymap_mod_get_index(S.keymap, XKB_MOD_NAME_CAPS);
+    xkb_mod_index_t ni = xkb_keymap_mod_get_index(S.keymap, XKB_MOD_NAME_NUM);
+    xkb_mod_mask_t locked = xkb_state_serialize_mods(S.xstate, XKB_STATE_MODS_LOCKED);
+    if (ci != XKB_MOD_INVALID) locked = caps ? locked | (1u << ci) : locked & ~(1u << ci);
+    if (ni != XKB_MOD_INVALID) locked = num ? locked | (1u << ni) : locked & ~(1u << ni);
+    xkb_state_update_mask(S.xstate, xkb_state_serialize_mods(S.xstate, XKB_STATE_MODS_DEPRESSED),
+                          xkb_state_serialize_mods(S.xstate, XKB_STATE_MODS_LATCHED), locked, 0, 0,
+                          xkb_state_serialize_layout(S.xstate, XKB_STATE_LAYOUT_LOCKED));
+    send_mods();
 }
 
 static void button(int code, int down) {
@@ -422,9 +446,21 @@ static int run_wait(const char *cmd) {
     return r;
 }
 
+// The monitor's scale: --scale N, or "auto": the window's Windows scaling (DPI / 96) to the
+// nearest 0.25, as a native session follows the screen; 2 when the viewer sent no DPI.
+static const char *scale_now(void) {
+    static char buf[32];
+    if (strcmp(S.scale, "auto")) return S.scale;
+    double sc = S.dpi ? (double)(int)(S.dpi / 24.0 + 0.5) / 4.0 : 2.0;
+    if (sc < 1) sc = 1;
+    snprintf(buf, sizeof buf, "%g", sc);
+    return buf;
+}
+
 static void set_mode(int w, int h, uint32_t mhz) {
     // The rate Hyprland renders at (--render-hz): by default the viewer screen's.
     uint32_t rmhz = S.render_mhz ? S.render_mhz : mhz;
+    const char *scale = scale_now();
     char cmd[512];
     if (S.lua) {
         // Hyprland 0.57 in Lua (LARP Full): "keyword" is gone. The rule is also written where the
@@ -432,7 +468,7 @@ static void set_mode(int w, int h, uint32_t mhz) {
         // in the VM, so applying a rice keeps the size and the scale.
         char rule[256];
         snprintf(rule, sizeof rule, "hl.monitor({output=\"%s\",mode=\"%dx%d@%.3f\",position=\"0x0\",scale=%s})",
-                 S.output_name, w, h, rmhz / 1000.0, S.scale);
+                 S.output_name, w, h, rmhz / 1000.0, scale);
         // Right after Hyprland starts, eval can fail while the config loads (plugins, rice): retry.
         snprintf(cmd, sizeof cmd, "hyprctl eval '%s' 2>&1 | grep -qx ok", rule);
         int tries = 0;
@@ -449,11 +485,12 @@ static void set_mode(int w, int h, uint32_t mhz) {
         if (f) { fprintf(f, "%s\n", rule); fclose(f); }
     } else {
         snprintf(cmd, sizeof cmd, "hyprctl -q keyword monitor '%s,%dx%d@%.3f,0x0,%s' >/dev/null 2>&1",
-                 S.output_name, w, h, rmhz / 1000.0, S.scale);
+                 S.output_name, w, h, rmhz / 1000.0, scale);
         if (run_wait(cmd) != 0) fprintf(stderr, "larp-stream: %s failed\n", cmd);
     }
     S.period_ns = mhz ? 1000000000000ull / mhz : 16666667ull;
-    fprintf(stderr, "larp-stream: output %s set to %dx%d@%.3f\n", S.output_name, w, h, rmhz / 1000.0);
+    fprintf(stderr, "larp-stream: output %s set to %dx%d@%.3f, scale %s\n", S.output_name, w, h,
+            rmhz / 1000.0, scale);
 }
 
 // A line for the window: "frame <bar> <text> <accent>" or "fullscreen".
@@ -506,6 +543,61 @@ static void send_frame_colors(void) {
     fclose(f);
 }
 
+// ---- clipboard (shared with Windows) -------------------------------------------------------------
+// Windows -> Linux: the window sends its clipboard's text (at start and on each change), wl-copy
+// takes it. Linux -> Windows: wl-paste --watch prints each new text (base64, one line), sent to the
+// window. The window drops a text equal to the last one either way, so nothing loops. The watcher
+// starts after the first text from Windows, so connecting never overwrites Windows' clipboard
+// with an older Linux one.
+static void clip_watch(void) {
+    if (S.clipfd >= 0) return;
+    FILE *f = popen("exec wl-paste -t text --watch sh -c 'base64 -w0; echo' 2>/dev/null", "r");
+    if (!f) { fprintf(stderr, "larp-stream: wl-paste --watch failed, no clipboard to Windows\n"); return; }
+    S.clipfd = fileno(f);
+    fcntl(S.clipfd, F_SETFL, O_NONBLOCK);
+}
+
+static void clip_from_windows(const char *text, size_t len) {
+    if (len > 0) {
+        const char *rt = getenv("XDG_RUNTIME_DIR");
+        char path[300], cmd[400];
+        snprintf(path, sizeof path, "%s/larp-clip.txt", rt ? rt : "/tmp");
+        FILE *f = fopen(path, "w");
+        if (f) {
+            fwrite(text, 1, len, f);
+            fclose(f);
+            snprintf(cmd, sizeof cmd, "wl-copy --type 'text/plain;charset=utf-8' < '%s'", path);
+            if (run_wait(cmd) != 0) fprintf(stderr, "larp-stream: wl-copy failed\n");
+            unlink(path);
+        }
+    }
+    clip_watch();
+}
+
+static void clip_read(void) {
+    for (;;) {
+        if (S.clip_cap - S.clip_len < 65536) {
+            S.clip_cap = S.clip_cap ? S.clip_cap * 2 : 131072;
+            S.clip = realloc(S.clip, S.clip_cap);
+        }
+        ssize_t r = read(S.clipfd, S.clip + S.clip_len, S.clip_cap - S.clip_len);
+        if (r == 0) { close(S.clipfd); S.clipfd = -1; return; }  // wl-paste ended
+        if (r < 0) break;
+        S.clip_len += (size_t)r;
+    }
+    char *nl;
+    while ((nl = memchr(S.clip, '\n', S.clip_len))) {
+        uint32_t len = (uint32_t)(nl - S.clip), h[2] = {MAGIC_CLIP, len};
+        if (len > 0 && len <= (16u << 20) && S.ctrl >= 0)
+            if (send_all(S.ctrl, h, sizeof h) < 0 || send_all(S.ctrl, S.clip, len) < 0)
+                fprintf(stderr, "larp-stream: could not send the clipboard\n");
+        size_t used = (size_t)(nl - S.clip) + 1;
+        memmove(S.clip, nl + 1, S.clip_len - used);
+        S.clip_len -= used;
+    }
+    if (S.clip_len > (24u << 20)) S.clip_len = 0;   // a text too large: dropped
+}
+
 static void run_cmd(const char *cmd) {
     pid_t p = fork();
     if (p == 0) {
@@ -551,7 +643,19 @@ static int handle_input(void) {
         zwlr_virtual_pointer_v1_frame(S.ptr);
         break;
     }
-    case IN_RESIZE: set_mode(m.a, m.b, (uint32_t)m.c); break;
+    case IN_RESIZE:
+        if (m.d > 0) S.dpi = (uint32_t)m.d;
+        set_mode(m.a, m.b, (uint32_t)m.c);
+        break;
+    case IN_LOCKS: set_locks(m.a, m.b); break;
+    case IN_CLIP: {
+        if (m.a < 0 || m.a > (16 << 20)) return -1;
+        char *text = malloc((size_t)m.a + 1);
+        if (!text || recv_all(S.ctrl, text, (size_t)m.a) < 0) { free(text); return -1; }
+        clip_from_windows(text, (size_t)m.a);
+        free(text);
+        break;
+    }
     case IN_RUN: {
         if (m.a <= 0 || m.a > 4096) return -1;
         char *cmd = calloc(1, (size_t)m.a + 1);
@@ -563,7 +667,7 @@ static int handle_input(void) {
     }
     case IN_RELEASE_ALL: release_all(); break;
     case IN_PAUSE: S.paused = m.a; break;  // the bench measures another capture client meanwhile
-    default: fprintf(stderr, "larp-stream: unknown input message %u\n", m.type); return -1;
+    default: fprintf(stderr, "larp-stream: unknown input message %u, ignored\n", m.type); break;
     }
     return 0;
 }
@@ -589,11 +693,12 @@ static void *sender(void *arg) {
             j->comp_cap = bound;
         }
         int swap = j->format == WL_SHM_FORMAT_XBGR8888 || j->format == WL_SHM_FORMAT_ABGR8888;
+        // Read from S.prev, the CPU copy diff_box just brought up to date (top-down, the whole
+        // box), not from the mapped capture buffer: that one is GPU memory, slow to read, and
+        // diff_box read it once already. A whole-screen change (a workspace slide) spent most of
+        // its "compress" time reading it again.
         for (int y = 0; y < j->h; y++) {
-            int sy = j->y + y;
-            if (j->yinv) sy = j->fh - 1 - sy;
-            const uint8_t *s = (const uint8_t *)j->src->data + (size_t)sy * (size_t)j->src->stride +
-                               (size_t)j->x * 4;
+            const uint8_t *s = S.prev + ((size_t)(j->y + y) * (size_t)j->fw + (size_t)j->x) * 4;
             uint8_t *d = j->raw + row * (size_t)y;
             memcpy(d, s, row);
             if (swap)
@@ -1100,6 +1205,7 @@ int main(int argc, char **argv) {
     }
     fprintf(stderr, "larp-stream: viewer %ux%u@%.3f Hz, %d streams\n", vh.width, vh.height,
             vh.refresh_mhz / 1000.0, S.nstreams);
+    S.dpi = vh.flags & 0xffff;
     set_mode((int)vh.width, (int)vh.height, vh.refresh_mhz);
     send_frame_colors();
     notes_open();
@@ -1125,10 +1231,11 @@ int main(int argc, char **argv) {
         wl_display_flush(S.dpy);
         try_dispatch();
         wl_display_flush(S.dpy);
-        struct pollfd p[5] = {{wl_display_get_fd(S.dpy), POLLIN, 0}, {S.ctrl, POLLIN, 0},
-                              {S.donefd, POLLIN, 0}, {tfd, POLLIN, 0}, {S.notefd, POLLIN, 0}};
+        struct pollfd p[6] = {{wl_display_get_fd(S.dpy), POLLIN, 0}, {S.ctrl, POLLIN, 0},
+                              {S.donefd, POLLIN, 0}, {tfd, POLLIN, 0}, {S.notefd, POLLIN, 0},
+                              {S.clipfd, POLLIN, 0}};
         while (wl_display_prepare_read(S.dpy) != 0) wl_display_dispatch_pending(S.dpy);
-        if (poll(p, 5, 1000) < 0 && errno != EINTR) die("poll");
+        if (poll(p, 6, 1000) < 0 && errno != EINTR) die("poll");
         if (p[0].revents & POLLIN) wl_display_read_events(S.dpy);
         else wl_display_cancel_read(S.dpy);
         wl_display_dispatch_pending(S.dpy);
@@ -1155,6 +1262,7 @@ int main(int argc, char **argv) {
             armed = 0;
         }
         if (p[4].revents & POLLIN) notes_read();
+        if (S.clipfd >= 0 && (p[5].revents & (POLLIN | POLLHUP))) clip_read();
         print_stats();
     }
 }
