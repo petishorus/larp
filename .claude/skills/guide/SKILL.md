@@ -21,7 +21,6 @@ Affiche ce guide au propriétaire, puis demande-lui ce qu'il veut faire.
 6. Publier sur GitHub : **`/publish`**.
 
 **Commandes utiles**
-- `/vm-check` : état de la VM, capture, journaux.
 - `/session-end` : clore proprement une tâche.
 - `/publish` : envoyer `next` sur `main`.
 - `/guide` : ce guide.

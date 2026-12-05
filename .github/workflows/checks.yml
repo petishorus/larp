@@ -14,21 +14,18 @@ jobs:
         run: |
           sudo apt-get install -y shellcheck >/dev/null
           bash tools/check.sh
-      - name: Default look generates valid XFCE settings
-        run: |
-          export HOME="$RUNNER_TEMP/home" WSLD_ROOT="$PWD"; mkdir -p "$HOME"
-          bash -c '. linux/lib.sh; printf "SCALE=2\nDPI=96\n" > "$STATE/display.conf"; . "$STATE/display.conf"; apply_base'
-          python3 -c "import glob,xml.dom.minidom as m; fs=glob.glob('$HOME/.config/xfce4/xfconf/xfce-perchannel-xml/*.xml'); [m.parse(f) for f in fs]; print(len(fs),'XML files OK')"
 
   rices:
     name: Rices
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Check every rice (format, preview, sizes, credits, script)
+      - name: Check the base look and every official rice (format, sizes, credits, script)
         run: |
           sudo apt-get install -y shellcheck >/dev/null
-          python3 linux/ricekit.py check $(ls -d rices/*/ | grep -v '/_')
+          python3 linux/ricekit.py check linux/full/base --draft
+          rices=$(ls -d rices/*/ | grep -v '/_' || true)
+          if [ -n "$rices" ]; then python3 linux/ricekit.py check $rices; fi
       - name: README gallery is up to date
         run: python3 linux/ricekit.py gallery --check
 
@@ -41,7 +38,7 @@ jobs:
         shell: powershell
         run: |
           $bad = 0
-          Get-ChildItem windows\*.ps1 | ForEach-Object {
+          Get-ChildItem tools\wsl-gpu\*.ps1, tools\wsl-gpu\viewer\*.ps1 | ForEach-Object {
             $errs = $null
             [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errs)
             if ($errs) { $bad++; Write-Host "::error file=$($_.Name)::$($errs[0].Message) (line $($errs[0].Extent.StartLineNumber))" }

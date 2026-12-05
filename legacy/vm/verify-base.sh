@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # LARP Full: checks for the default rice, in the VM over SSH, Hyprland running:
-#   bash /mnt/hgfs/larp/tools/full-proto/verify-base.sh
+#   bash /mnt/hgfs/larp/legacy/vm/verify-base.sh
 # 1. hidden windows: are they really out of sight?  2. can the base see the end of a window drag
 # (left button released) without stealing clicks? — needed to drop a window on a screen edge.
 # Writes .probe/base.txt. Ends with a config reload (removes the test binds).

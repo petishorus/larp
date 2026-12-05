@@ -5,32 +5,21 @@ the part you touch; `ROADMAP.md` says what is left, `docs/STATE.md` holds the la
 
 ## Code map
 
-### LARP Lite (WSL, released)
+### Set aside: `legacy/` (decision 0017)
+
+`legacy/lite/` is LARP Lite (XFCE in the `WSL-Desktop` instance: `windows/`, `linux/`, its rices
+and `docs/RICES.md`, README as it was); `legacy/vm/` is LARP Full on a VMware VM (the old
+`tools/full-proto/`, driven by `legacy/vm/vm`, its README tells the dev loop). Kept for the record,
+not maintained, checked for syntax only. The shared rice tools (`linux/rice`, `linux/ricekit.py`,
+`linux/rice-mcp.py`) still carry LARP Lite branches (engine `lite`, eww kit): they are removed in
+a later step of 0017; until then those branches point to files that are no longer there.
+
+### The desktop and the rice engine (`linux/`)
 
 | Path | What |
 |---|---|
-| `windows/install.ps1`, `update.ps1`, `uninstall.ps1` | Windows side: creates the `WSL-Desktop` instance, runs the Linux install, shortcuts |
-| `windows/launch.ps1` | the LARP Lite icon: WSLg (default) or RDP, full screen toggle, reopen after a rice |
-| `linux/install.sh` | the Linux base system (XFCE, Xephyr session, tools); safe to re-run |
-| `linux/lib.sh` | helpers for rices (`apt_install`, `write_xsettings`, `managed`…) and the default look |
-| `linux/rice`, `linux/ricekit.py` | the `rice` command (bash) and its Python tooling (check, gallery, info, ask/take, bundle; stdlib only) |
-| `linux/rice-mcp.py` | the `larp` MCP server for Claude Desktop (`rice connect`) |
-| `linux/wsld-frame.py`, `linux/xephyr-session.sh` | the desktop window (title bar, resize) and the X session |
-| `linux/eww-kit/`, `linux/components/` | widget kit and optional components (eww, polybar, rofi…) |
-| `rices/` | official rices; `_template/` for new ones |
-
-### LARP Full (VMware + Arch + Hyprland, in progress — still in `tools/full-proto/`)
-
-| Path | What |
-|---|---|
-| `tools/full-proto/install-full.ps1` | unattended install: Arch ISO (sha256), CIDATA seed (cloud-init), VM creation, SSH key, `connect-claude.ps1` |
-| `tools/full-proto/install-arch.sh`, `firstboot.sh` | guest install (pacstrap, systemd-boot) and first boot (runs setup-arch as the user) |
-| `tools/full-proto/setup-arch.sh` | everything in the guest: packages, LARP tools in `~/.local/bin`, base Hyprland config, title bar plugin, launcher cleanup, re-applies the rice. **The way to apply the repository to the VM** (`tools/vm update`) |
-| `tools/full-proto/window/LarpFull.cs` (+ `build-window.ps1`) | `LARP Full.exe`: hosts the VMware console window, snapshot transitions, DWM cloak, power-on with `vmrun`, bridge client (clipboard, frame colors, full screen) |
-| `tools/full-proto/bridge.py`, `autofit.sh`, `clipboard.sh` | guest side of the window: `larp-bridge` (clipboard any size, notices, monitor.lua), screen size, clipboard |
-| `tools/full-proto/connect-claude.ps1` | SSH key + `%LOCALAPPDATA%\LARP\ssh_config` (host `larp-full`) + Claude Desktop MCP entry |
-| `tools/full-proto/vm.sh`, `tools/vm`, `dev-vm.sh` | the development loop (below) |
-| `tools/full-proto/verify-*.sh` | probes kept for the record (each one answered a question; results in `.probe/`) |
+| `linux/rice`, `linux/ricekit.py` | the `rice` command (bash; hands the engine's commands to `linux/full/rice-full.sh`) and its Python tooling (check, gallery, info, ask/take, bundle, install; stdlib only) |
+| `linux/rice-mcp.py` | the MCP server for AI assistants (`rice connect`) |
 | `linux/full/hyprland.lua` | the **protected base** config: monitor, env, free floating windows, title bars (hyprbars), binds, events; loads `settings.lua` then the rice's `rice.lua` with `pcall(require)` |
 | `linux/full/lib.sh`, `rice-full.sh`, `dev.sh` | the rice engine for Full (`rice apply/reset/dev/shot/new` when the engine is `full`) |
 | `linux/full/session.sh` (`larp-session`) | the rice's programs in process groups (wallpaper, bar, notifications…), welcome notice |
@@ -42,10 +31,10 @@ the part you touch; `ROADMAP.md` says what is left, `docs/STATE.md` holds the la
 | `linux/full/base/` | the default rice "Jade & Tide": waybar (taskbar, desktops, calendar), rofi, mako, starship, fastfetch banner, Ghostty (+ glow and cursor-trail shaders), Firefox userChrome, GTK/Qt colors, jade folders |
 | `linux/full/components/` | optional components a Full rice can require (waybar, quickshell, rofi, eww…) |
 
-Decision records behind it: 0009 (VM), 0013 (rices on Full). The Windows window and installer
-move to `windows/` when LARP Full joins the product (ROADMAP).
+Decision records behind it: 0013 (rices on Full), 0015 (LARP on WSL), 0017 (the Box: these files
+move to `box/desktop/` and `extensions/ricing/` in its step 3).
 
-### WSL GPU prototype (`tools/wsl-gpu/`, not part of the product)
+### LARP on WSL (`tools/wsl-gpu/`, the main engine; moves to `box/` and `distros/arch/` in 0017 step 3)
 
 Hyprland headless on the GPU in WSL, shown by our own Windows viewer over vsock. Build, run and
 bench: `tools/wsl-gpu/README.md`; design and results: `docs/wsl-gpu/viewer.md`. Test only in the
@@ -78,47 +67,19 @@ small protocol (`input_msg` types, `LVN1` notices, `LVP1` clipboard in `larp-str
 both sides together; larp-stream ignores message types it does not know. The window reconnects
 by itself when the connection drops (`Lost` / `Reconnect` in `LarpView.cs`).
 
-## The development loop on LARP Full
+## The development loop
 
-The repository on Windows is shared with the VM as `/mnt/hgfs/larp`; the VM is reached over SSH
-(host `larp-full`). With the LARP Full window open:
-
-```bash
-bash tools/vm doctor        # the whole chain: SSH, shared folder, sudo, Hyprland, grim
-bash tools/vm update        # apply the repository to the VM (setup-arch.sh, ~1 min)
-bash tools/vm restart       # restart Hyprland (needed for larp-edges, plugins, waybar changes)
-bash tools/vm reload        # only re-read hyprland.lua
-bash tools/vm open ghostty  # start an app on the desktop
-bash tools/vm shot          # screenshot → tools/full-proto/.probe/screen.png (look at it)
-bash tools/vm state         # windows, desktops, monitors, plugins, LARP daemons
-bash tools/vm logs          # Hyprland errors, edges.log, rice log
-bash tools/vm run hyprctl clients -j
-bash tools/vm sh 'any command'
-```
-
-For one changed file, copying it is faster than `update`: e.g.
-`bash tools/vm sh 'install -m 755 /mnt/hgfs/larp/linux/full/windows.sh ~/.local/bin/larp-windows'`
-(see the "LARP tools and rices" section of `setup-arch.sh` for where each file goes).
-
-Once per VM: `tools/full-proto/dev-vm.sh` (sudo without a password, tools) — see README of
-`tools/full-proto/`.
-
-Snapshots (`vmrun` is in `C:\Program Files\VMware\VMware Workstation\`): take and restore them
-**with the VM powered off** (`vmrun -T ws stop "<vmx>" soft`, then `snapshot` /
-`revertToSnapshot`). Restoring a snapshot taken while running leaves the guest with a stale
-screen size, a broken shared folder (I/O errors) and no network: power it off and on again.
-`vmrun` shows no progress; a click in the PowerShell window pauses it (QuickEdit) until a key.
-The VM's file is `Documents\Virtual Machines\LARP Full Arch\LARP Full Arch.vmx` (the folder
-`LARP Full` is the old Ubuntu prototype).
-
-Testing LARP Lite: `.\windows\install.ps1 -Quick` from Windows, then reopen LARP Lite; the WSL
-instance is `WSL-Desktop` (`wsl -d WSL-Desktop`).
+On LARP (WSL): edit the repository on Windows, then apply it to the instance with
+`wsl -d LARP-Full-WSL -- bash /mnt/c/.../tools/wsl-gpu/setup-wsl.sh` (or copy one changed file to
+where setup-wsl.sh's "LARP tools and rices" section puts it), reload Hyprland, and look with
+`grim -o LARP-1` (see the section above). The old VM loop (`legacy/vm/vm`) is in
+`legacy/vm/README.md`.
 
 ## Pitfalls learned the hard way
 
 - Hyprland 0.57 is configured in **Lua**. Dispatch with `hyprctl dispatch 'hl.dsp.…'`;
   old-style dispatchers (`dispatch workspace 2`, waybar's `hyprland/workspaces` clicks) are
-  silently ignored. API stubs: `tools/full-proto/.probe/stubs/hl.meta.lua` (dumped from the VM).
+  silently ignored. API stubs: `hl.meta.lua`, dumped from the VM into `tools/full-proto/.probe/stubs/` on the owner's PC (not in git).
   Window dispatchers act on the focused window unless given `window = "address:0x…"`.
 - An unknown config key or keysym shows an error on screen; inside a repeating timer it floods the
   screen with notifications, even under `pcall` (`hl.is_key_down` knows no mouse button).
@@ -151,13 +112,13 @@ instance is `WSL-Desktop` (`wsl -d WSL-Desktop`).
 
 - Branch `next` for work; `main` gets `--no-ff` merges when the owner wants to publish.
 - `bash tools/check.sh` before every commit: syntax, ShellCheck (CI), Python, encodings, rices,
-  README gallery, `rice` command smoke tests, LARP Full smoke test.
+  README gallery, `rice` command smoke tests (engine `full`); `legacy/` syntax only.
 - Messages, docs and code in English; the owner speaks French.
 - Keep `docs/DEVELOPING.md` true when you change how something works; end a session with
   `/session-end` (updates `ROADMAP.md` and `docs/STATE.md`).
 
 ## Working from a claude.ai chat (no access to the PC)
 
-A chat can read the repository on GitHub (`petishorus/larp`) but cannot drive the VM. Use chats for
+A chat can read the repository on GitHub (`petishorus/larp`) but cannot drive the desktop. Use chats for
 decisions, reviews and plans; ask Claude Code on the PC to do and test the work. Start a chat
 with: "Read CLAUDE.md, ROADMAP.md and docs/STATE.md of petishorus/larp, then …".

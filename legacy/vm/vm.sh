@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # LARP Full: the development loop of an AI assistant (or you) on the VM, from Windows over SSH:
-#   ssh -F "$env:LOCALAPPDATA\LARP\ssh_config" larp-full bash /mnt/hgfs/larp/tools/full-proto/vm.sh <command>
+#   ssh -F "$env:LOCALAPPDATA\LARP\ssh_config" larp-full bash /mnt/hgfs/larp/legacy/vm/vm.sh <command>
 # The repository is shared with the VM at /mnt/hgfs/larp, so files written to .probe/ show up in the
-# Windows clone at once (tools/full-proto/.probe/, ignored by git).
+# Windows clone at once (legacy/vm/.probe/, ignored by git).
 #
 #   update            apply the repository to the VM (setup-arch.sh: tools, base, plugins, rice)
 #   reload            hyprctl reload (the base config) — windows stay
@@ -14,7 +14,7 @@
 #   logs              the end of Hyprland's log, edges.log, rice log
 set -u
 REPO=/mnt/hgfs/larp
-PROBE="$REPO/tools/full-proto/.probe"
+PROBE="$REPO/legacy/vm/.probe"
 mkdir -p "$PROBE"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
@@ -32,7 +32,7 @@ desktop_env() { # the environment of the running Hyprland (the newest instance t
 }
 
 case "${1:-}" in
-  update) bash "$REPO/tools/full-proto/setup-arch.sh" ;;
+  update) bash "$REPO/legacy/vm/setup-arch.sh" ;;
   reload) desktop_env && hyprctl reload ;;
   restart)
     desktop_env || exit 1
@@ -42,7 +42,7 @@ case "${1:-}" in
   shot)
     desktop_env || exit 1
     out="$PROBE/${2:-screen}.png"
-    grim "$out" && echo "$out (Windows: tools\\full-proto\\.probe\\${2:-screen}.png)" ;;
+    grim "$out" && echo "$out (Windows: legacy\\vm\\.probe\\${2:-screen}.png)" ;;
   run) shift; desktop_env && "$@" ;;
   open) shift; desktop_env && setsid "$@" >/dev/null 2>&1 < /dev/null & sleep 1 ;;
   state)
