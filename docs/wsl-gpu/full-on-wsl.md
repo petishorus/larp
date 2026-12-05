@@ -26,7 +26,7 @@ The same desktop as the VM, in a window that looks like "LARP Full.exe":
 
 Checked on the PC (2434×1452 window, 200 % Windows scaling): the bar, the wallpaper, Ghostty with
 the fastfetch banner and the starship prompt, the hyprbars title bars, borders, blur and opacity
-match the VM screenshot of the same size (`tools/full-proto/.probe/screen.png`) pixel for pixel
+match the VM screenshot of the same size (`legacy/vm/.probe/screen.png`) pixel for pixel
 in layout. The title bar colors arrive through `larp-bridge notify frame` as in the VM.
 
 Not checked yet (needs the owner): the keyboard and mouse by hand (criterion 1), F11 and the

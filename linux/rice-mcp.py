@@ -3,7 +3,7 @@
 
 LARP Lite: Claude Desktop runs it on Windows through WSL (set up by `rice connect`):
     wsl.exe -d <distro> -- python3 ~/.local/share/wsl-desktop/linux/rice-mcp.py
-LARP Full: through SSH into the VM (set up by tools/full-proto/connect-claude.ps1):
+LARP Full: through SSH into the VM (set up by legacy/vm/connect-claude.ps1):
     ssh.exe -F %LOCALAPPDATA%/LARP/ssh_config larp-full python3 ~/.local/share/wsl-desktop/linux/rice-mcp.py
 It speaks MCP (JSON-RPC 2.0, one message per line on stdin / stdout). Standard library only.
 

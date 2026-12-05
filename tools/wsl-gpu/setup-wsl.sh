@@ -3,7 +3,7 @@
 # as the normal user (sudo without a password, set by bootstrap-root.sh). install-wsl.ps1 runs it;
 # by hand, to apply the repository again (safe to re-run):
 #   wsl -d LARP-Full-WSL -- bash /mnt/c/.../tools/wsl-gpu/setup-wsl.sh
-# Same desktop as the VM (tools/full-proto/setup-arch.sh): Hyprland 0.57 in Lua, the protected base
+# Same desktop as the VM (legacy/vm/setup-arch.sh): Hyprland 0.57 in Lua, the protected base
 # linux/full/hyprland.lua, the LARP tools and the current rice ("Jade & Tide" the first time).
 # Different: no VMware pieces (open-vm-tools, shared folder, autofit, boot menu); Hyprland runs
 # headless on the GPU (Mesa d3d12) with a patched aquamarine in /opt/aqp and dxg-dmabuf-shim.so,
