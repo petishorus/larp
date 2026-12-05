@@ -8,7 +8,7 @@ is Hyprland in a VMware virtual machine fluid enough to build LARP Full on it?
 With VMware Workstation installed (step 1 below), from the repository folder:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\full-proto\install-full.ps1
+powershell -ExecutionPolicy Bypass -File legacy\vm\install-full.ps1
 ```
 
 It asks for a user name and password, downloads the Arch ISO (checksum verified), creates the VM
@@ -24,7 +24,7 @@ see [docs/RICES-FULL.md](../../docs/RICES-FULL.md). Claude Desktop: `connect-cla
 the installer when Claude Desktop is there). `verify-rices.sh` checks in the VM what the rices rely on.
 
 Developing on the VM (with Claude Code or by hand): run `dev-vm.sh` once in the VM (sudo without
-a password, tools), then drive it from Windows with `bash tools/vm …` — see
+a password, tools), then drive it from Windows with `bash legacy/vm/vm …` — see
 [docs/DEVELOPING.md](../../docs/DEVELOPING.md).
 
 The manual steps below remain for the record and for other guests.
@@ -45,7 +45,7 @@ The manual steps below remain for the record and for other guests.
 ## 2. In the VM
 
 **Arch Linux guest (chosen for LARP Full, see decision 0009):** install with `archinstall`
-(profile *Minimal*, plus `openssh git open-vm-tools`), then run `tools/full-proto/setup-arch.sh`
+(profile *Minimal*, plus `openssh git open-vm-tools`), then run `legacy/vm/setup-arch.sh`
 instead of `setup.sh` — Hyprland and niri come straight from Arch's repositories. After a reboot
 the VM console opens straight into Hyprland (`larp-full`); with VMware's *Autofit guest* on, the
 desktop follows the window (`autofit.sh`). `vmware-windows.ps1` (Windows, read-only) lists
@@ -66,7 +66,7 @@ Install Ubuntu Server with the defaults (OpenSSH optional), log in, then:
 ```bash
 sudo apt install -y open-vm-tools
 sudo mkdir -p /mnt/hgfs && sudo vmhgfs-fuse .host:/ /mnt/hgfs -o allow_other
-bash /mnt/hgfs/larp/tools/full-proto/setup.sh
+bash /mnt/hgfs/larp/legacy/vm/setup.sh
 ```
 
 Log out, log in, type `larp-full` (Hyprland), or `larp-niri` to compare with niri. In Hyprland: Super (or Alt) + Enter opens a terminal; run
@@ -82,3 +82,39 @@ Log out, log in, type `larp-full` (Hyprland), or `larp-niri` to compare with nir
   whether VMware warns about it.
 
 Results go in decision 0009, which then becomes *accepted* or *rejected*.
+
+## The development loop (moved from docs/DEVELOPING.md)
+
+The repository on Windows is shared with the VM as `/mnt/hgfs/larp`; the VM is reached over SSH
+(host `larp-full`). With the LARP Full window open:
+
+```bash
+bash legacy/vm/vm doctor        # the whole chain: SSH, shared folder, sudo, Hyprland, grim
+bash legacy/vm/vm update        # apply the repository to the VM (setup-arch.sh, ~1 min)
+bash legacy/vm/vm restart       # restart Hyprland (needed for larp-edges, plugins, waybar changes)
+bash legacy/vm/vm reload        # only re-read hyprland.lua
+bash legacy/vm/vm open ghostty  # start an app on the desktop
+bash legacy/vm/vm shot          # screenshot → legacy/vm/.probe/screen.png (look at it)
+bash legacy/vm/vm state         # windows, desktops, monitors, plugins, LARP daemons
+bash legacy/vm/vm logs          # Hyprland errors, edges.log, rice log
+bash legacy/vm/vm run hyprctl clients -j
+bash legacy/vm/vm sh 'any command'
+```
+
+For one changed file, copying it is faster than `update`: e.g.
+`bash legacy/vm/vm sh 'install -m 755 /mnt/hgfs/larp/linux/full/windows.sh ~/.local/bin/larp-windows'`
+(see the "LARP tools and rices" section of `setup-arch.sh` for where each file goes).
+
+Once per VM: `legacy/vm/dev-vm.sh` (sudo without a password, tools) — see README of
+`legacy/vm/`.
+
+Snapshots (`vmrun` is in `C:\Program Files\VMware\VMware Workstation\`): take and restore them
+**with the VM powered off** (`vmrun -T ws stop "<vmx>" soft`, then `snapshot` /
+`revertToSnapshot`). Restoring a snapshot taken while running leaves the guest with a stale
+screen size, a broken shared folder (I/O errors) and no network: power it off and on again.
+`vmrun` shows no progress; a click in the PowerShell window pauses it (QuickEdit) until a key.
+The VM's file is `Documents\Virtual Machines\LARP Full Arch\LARP Full Arch.vmx` (the folder
+`LARP Full` is the old Ubuntu prototype).
+
+Testing LARP Lite: `.\legacy\lite\windows\install.ps1 -Quick` from Windows, then reopen LARP Lite; the WSL
+instance is `WSL-Desktop` (`wsl -d WSL-Desktop`).

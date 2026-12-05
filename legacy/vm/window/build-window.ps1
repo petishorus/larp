@@ -1,7 +1,7 @@
 ﻿# LARP Full prototype: build "LARP Full.exe" (LarpFull.cs) with the C# compiler that ships with the
 # .NET Framework (no SDK, nothing to install), then put "LARP Full" in the Start menu and on the
 # desktop. Safe to re-run (rebuilds and replaces).
-#   powershell -ExecutionPolicy Bypass -File tools\full-proto\window\build-window.ps1
+#   powershell -ExecutionPolicy Bypass -File legacy\vm\window\build-window.ps1
 # Options: -Vmx <path to the VM's .vmx> (default: Documents\Virtual Machines\LARP Full Arch).
 param([string]$Vmx = "")
 $ErrorActionPreference = "Stop"
@@ -19,7 +19,7 @@ Get-Process -Name "LARP Full" -ErrorAction SilentlyContinue | ForEach-Object {
     throw "LARP Full is still running (after you close it, it waits 15 minutes in the background with the VM paused). Stop it first:  Get-Process LARP Full | Stop-Process -Force"
 }
 
-$src = Join-Path $PSScriptRoot "LarpFull.cs"
+$src = Join-Path $repo "tools\wsl-gpu\viewer\LarpFull.cs"   # shared with LARP.exe
 $icon = Join-Path $repo "assets\wsl-desktop.ico"
 $logo = Join-Path $repo "assets\larp.png"
 $wall = Join-Path $repo "assets\wallpapers\larp-jade-tide.jpg"

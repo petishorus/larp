@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # LARP Full: checks for a desktop with free windows (floating, title bars with buttons, hiding),
 # run in the VM over SSH with Hyprland running:
-#   bash /mnt/hgfs/larp/tools/full-proto/verify-desktop.sh
+#   bash /mnt/hgfs/larp/legacy/vm/verify-desktop.sh
 # 1. window rules: a test window opens floating, centered, sized (then the rule is removed);
 # 2. title bars: builds the official hyprbars plugin with hyprpm (Hyprland's own plugin manager,
 #    official hyprwm repository; a few minutes the first time) and checks it loads;
 # 3. themes available in Arch's official repositories;
 # 4. copies Hyprland's Lua API description (/usr/share/hypr/stubs) and the plugin's documentation
-#    into the shared folder (tools/full-proto/.probe/, not committed), for the LARP code.
+#    into the shared folder (legacy/vm/.probe/, not committed), for the LARP code.
 # Prints a report to paste back. The plugin stays installed but is disabled at the end.
 set -u
 ok()   { printf '  [ok]   %s\n' "$*"; }
@@ -84,4 +84,4 @@ else
     bad "/usr/share/hypr/stubs not found"; ls /usr/share/hypr 2>&1 | head
 fi
 hyprctl version > "$OUT/version.txt" 2>&1
-echo "== Done: the files are in tools/full-proto/.probe (Windows: the same folder of the repository)"
+echo "== Done: the files are in legacy/vm/.probe (Windows: the same folder of the repository)"

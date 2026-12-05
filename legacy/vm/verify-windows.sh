@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # LARP Full: checks for free windows without plugins (Hyprland 0.57 Lua), in the VM over SSH with
-# Hyprland running:   bash /mnt/hgfs/larp/tools/full-proto/verify-windows.sh
+# Hyprland running:   bash /mnt/hgfs/larp/legacy/vm/verify-windows.sh
 # Opens a few test windows for some seconds (they close by themselves). Prints a report.
 set -u
 ok()   { printf '  [ok]   %s\n' "$*"; }

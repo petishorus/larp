@@ -5,7 +5,7 @@
 #        & "$env:LOCALAPPDATA\Programs\LARP\LarpView.exe" --bench bench.txt (measurements)
 # Options of the build: -Distro <WSL instance> (default Hypr-Test), -Shortcut (Start menu entry).
 # -Full: LARP (decisions 0014, 0015): "LARP.exe" for the instance LARP-Full-WSL, with the window of
-#   "LARP Full.exe" (tools/full-proto/window/LarpFull.cs is compiled in for its start screen and
+#   "LARP Full.exe" (tools/wsl-gpu/viewer/LarpFull.cs, made for the VM window, is compiled in for its start screen and
 #   window helpers), and a "LARP" shortcut with the LARP logo on the Desktop and in the Start menu.
 param([string]$Distro = "", [switch]$Shortcut, [switch]$Full)
 $ErrorActionPreference = "Stop"
@@ -35,7 +35,7 @@ namespace LarpView { static class BuildInfo { public const string Script = "$wsl
 # LarpFull.cs (the VM window) is always compiled in: the viewer uses its start screen and window
 # helpers. Its own Main is not used (/main).
 $src = Join-Path $PSScriptRoot "LarpView.cs"
-$fullSrc = Join-Path $repo "tools\full-proto\window\LarpFull.cs"
+$fullSrc = Join-Path $repo "tools\wsl-gpu\viewer\LarpFull.cs"
 $icon = Join-Path $repo "assets\wsl-desktop.ico"
 $logo = Join-Path $repo "assets\larp.png"
 $wall = Join-Path $repo "assets\wallpapers\larp-jade-tide.jpg"

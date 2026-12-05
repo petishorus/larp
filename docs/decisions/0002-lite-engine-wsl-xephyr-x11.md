@@ -1,6 +1,6 @@
 # 0002 — LARP Lite: XFCE on X11, in a dedicated WSL instance, shown through WSLg + Xephyr
 
-**Status:** accepted (1.0 → 1.1, 2026-11-22)
+**Status:** accepted (1.0 → 1.1, 2026-11-22) — set aside by [0017](0017-box-and-extensions.md) (2026-12-05): LARP Lite is kept in `legacy/lite/`, not maintained
 
 ## Context
 

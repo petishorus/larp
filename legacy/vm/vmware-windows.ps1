@@ -1,7 +1,7 @@
 ﻿# LARP Full prototype: list the window tree of VMware Workstation, to see whether the VM display
 # can be hosted in a LARP Full window of our own (decision 0009). Read-only: changes nothing.
 # Run with the VM powered on in VMware Workstation (windowed):
-#   powershell -ExecutionPolicy Bypass -File tools\full-proto\vmware-windows.ps1 > backups\vmware-windows.txt
+#   powershell -ExecutionPolicy Bypass -File legacy\vm\vmware-windows.ps1 > backups\vmware-windows.txt
 Add-Type @"
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
 public static class LarpWin {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # LARP Full: build the official hyprbars plugin (title bars with buttons) straight from its source,
 # against the Hyprland of Arch (no hyprpm), and load it — in the VM over SSH, Hyprland running:
-#   bash /mnt/hgfs/larp/tools/full-proto/verify-hyprbars.sh
+#   bash /mnt/hgfs/larp/legacy/vm/verify-hyprbars.sh
 # The plugin stays loaded until Hyprland restarts (Super+M). Copies its documentation to .probe/.
 set -u
 ok()   { printf '  [ok]   %s\n' "$*"; }
@@ -75,4 +75,4 @@ hyprctl clients -j | jq -r '.[] | "\(.address) \(.class)"' | while read -r a c; 
   info "window $c: $d"
 done | tee "$OUT/hyprbars-decorations.txt"
 hlog | tail -n +"$((n0 + 1))" | grep -iE 'hyprbar|decor|error|ERR|WARN|exception' | cut -c1-240 | tail -n 15 | tee -a "$OUT/hyprbars-load.log" | sed 's/^/         log: /'
-echo "== Done. The plugin stays loaded until Hyprland restarts: take a screenshot now. Files in tools/full-proto/.probe"
+echo "== Done. The plugin stays loaded until Hyprland restarts: take a screenshot now. Files in legacy/vm/.probe"
