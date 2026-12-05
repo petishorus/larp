@@ -120,7 +120,14 @@ where setup-wsl.sh's "LARP tools and rices" section puts it), reload Hyprland, a
 - Ghostty: LARP draws the title bar (hyprbars); Ghostty draws only its bar of tabs under it, with
   the "+" button (`window-decoration = client`, `gtk-titlebar-style = tabs`, styled in the base
   rice's `tabs.css`); its window buttons stay hidden because GTK's `gtk-decoration-layout` is
-  `menu:`. Shaders take absolute paths.
+  `menu:`. `window-theme = ghostty` gives the bar the terminal's own background (with adwaita's,
+  a darker rounded block showed above a lighter strip); no hover transitions in `tabs.css`
+  (under cairo a fading highlight trailed behind the pointer). Tab and window titles: the folder
+  at the prompt, the command while it runs (a DEBUG trap in the base's bashrc; starship uses PS0
+  on bash 5). Shaders take absolute paths.
+- `pkill -USR2 waybar` reloads its style but puts the bar back after the dock's exclusive zone
+  (the bar starts right of the dock): restart them together (`larp-session restart`, through
+  Hyprland).
   On WSL, GTK 4 draws with cairo (`GSK_RENDERER`, set in `hyprland.lua`) and a moving shader
   must not be added: Ghostty's animation loop costs more than a core there (native-audit.md).
 - foot: `box/desktop/foot.ini` (installed as `~/.config/foot/foot.ini`) includes the rice's

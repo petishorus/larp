@@ -25,8 +25,13 @@ plan is `ROADMAP.md`.
   and without these changes, but everything ~2× slower than the reference (frames at ~64/s, as on
   battery, PC on mains): **first thing to look into next** (record 0018, "Against GNOME 51").
 
+Then the owner's second round: the Activities pill centered over the dock (it was 4 px left);
+Ghostty's bar one surface (`window-theme = ghostty`) with no hover trail (no transitions);
+tab titles = the folder, or the running command; a blank line between prompts.
+
 **To check first** (owner, with the mouse): drag a window to the left / right / top edge (the
-frame, then the half); the "+" of Ghostty; the three icons.
+frame, then the half); the "+" of Ghostty and its tab titles; the three icons; the bench again
+on the laptop's own charger (the first one was on a 45 W USB-C charger).
 
 ## 2026-12-05 (night) — the base like Ubuntu 26.04, owner's test feedback (PR 19)
 

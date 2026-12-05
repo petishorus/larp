@@ -2,8 +2,17 @@
    title bar: gtk-titlebar-style = tabs), loaded with gtk-custom-css by apply.sh.
    New tab: the "+" button or Ctrl+Shift+T, next / previous: Ctrl+Tab / Ctrl+Shift+Tab, tab N:
    Alt+N, close: Ctrl+Shift+W. */
+/* No hover / press animations: under WSL GTK draws with cairo, a few images a second, and a fading
+   highlight left a trail behind the pointer across the tabs */
+headerbar, headerbar *, tabbar, tabbar * { transition: none; animation: none; }
+/* One surface: the window itself draws nothing (no rounded block of its own), the bar has the
+   terminal's background and opacity */
+window.background, window, toolbarview, toolbarview > .top-bar, .top-bar {
+  background: transparent; box-shadow: none; border-radius: 0;
+}
 headerbar {
-  background: transparent;
+  background: alpha(#0d1330, 0.82);
+  border-radius: 0;
   box-shadow: none;
   min-height: 34px;
   padding: 0 6px;
@@ -38,7 +47,6 @@ tabbar tab {
   color: #8f9abd;
   font-size: 12px;
   border-bottom: 2px solid transparent;
-  transition: background 120ms ease, color 120ms ease;
 }
 tabbar tab:hover { background: alpha(#5dbba6, 0.12); color: #d9dee9; }
 tabbar tab:selected {
