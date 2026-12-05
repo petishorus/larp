@@ -71,6 +71,17 @@ void glFlush(void) {
     else if (real_flush) real_flush();
 }
 
+/* Only Hyprland needs this library and the patched aquamarine: without this, every program it
+ * starts (terminals, bars, games) inherited LD_PRELOAD and LD_LIBRARY_PATH, so their own glFlush
+ * became a glFinish. The loader read them already, so this process keeps both; start-hyprland
+ * (the watchdog) keeps them too, to start Hyprland again. */
+extern char *program_invocation_short_name;
+__attribute__((constructor)) static void keep_to_hyprland(void) {
+    if (strcmp(program_invocation_short_name, "Hyprland") != 0) return;
+    unsetenv("LD_PRELOAD");
+    unsetenv("LD_LIBRARY_PATH");
+}
+
 int drmCloseBufferHandle(int fd, uint32_t handle) {
     static int (*real)(int, uint32_t);
     if (handle >= FAKE_BASE) return 0;
