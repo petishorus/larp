@@ -15,7 +15,9 @@ plan is `ROADMAP.md`.
   dispatch`): left and right halves, preview captured with grim.
 - **Ghostty**: its own bar of tabs with the "+" button under LARP's title bar
   (`window-decoration = client`, `gtk-titlebar-style = tabs`, `tabs.css`).
-- **Icons**: Papirus' whole Ghostty ghost, VS Code's blue logo, Thunar's drawer (record 0018).
+- **Icons**: Papirus' whole Ghostty ghost, VS Code's blue logo, Thunar's drawer (record 0018);
+  the apps' SVG icons drawn to PNG by librsvg (Qt drew Loupe's on a black square).
+- **Settings › Appearance**: no more wsl-dark.jpg (Lite's) nor `~/Pictures/larp.jpg` (a copy).
 - **GNOME 51** is the latest (2026-09-16, 51.2 in Arch); `LARP-Ubuntu-Ref` stays on 50.1
   (Ubuntu 26.04). Its Reduce Motion is in LARP Settings › Desktop & Dock › Animations.
 - Measures (record 0018, "Against GNOME 51"): nothing costs at idle; Ghostty with its tab bar
