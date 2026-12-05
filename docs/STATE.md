@@ -21,12 +21,12 @@ plan is `ROADMAP.md`.
 - **GNOME 51** is the latest (2026-09-16, 51.2 in Arch); `LARP-Ubuntu-Ref` stays on 50.1
   (Ubuntu 26.04). Its Reduce Motion is in LARP Settings › Desktop & Dock › Animations.
 - Measures (record 0018, "Against GNOME 51"): nothing costs at idle; Ghostty with its tab bar
-  the same as without; `--probe-sync 300` 0. The key → screen bench (`--bench-full`) was **not**
-  run: it types into the open Ghostty, the owner was using LARP.
+  the same as without; `--probe-sync 300` 0. `--bench-full` (3 runs, owner's go): the same with
+  and without these changes, but everything ~2× slower than the reference (frames at ~64/s, as on
+  battery, PC on mains): **first thing to look into next** (record 0018, "Against GNOME 51").
 
 **To check first** (owner, with the mouse): drag a window to the left / right / top edge (the
-frame, then the half); the "+" of Ghostty; the three icons. Then `LARP.exe --bench-full` with
-nothing typed in Ghostty, to compare with the numbers of `docs/wsl-gpu/smoothness.md`.
+frame, then the half); the "+" of Ghostty; the three icons.
 
 ## 2026-12-05 (night) — the base like Ubuntu 26.04, owner's test feedback (PR 19)
 
