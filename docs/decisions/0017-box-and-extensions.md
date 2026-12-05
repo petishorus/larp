@@ -1,0 +1,188 @@
+# 0017 — LARP becomes a Box: a stable base on WSL, default distros, and extensions (Ricing first)
+
+**Status:** proposed (2026-12-05, owner's direction) — builds on [0015](0015-larp-on-wsl.md);
+would supersede [0011](0011-ubuntu-26-04.md) (Ubuntu 26.04 becomes a distro of the Box instead of
+LARP Lite's base) and freeze LARP Lite and the VM ([0002](0002-lite-engine-wsl-xephyr-x11.md),
+[0009](0009-larp-full-vm.md)). **No file moves before this record is accepted.**
+
+## Context
+
+LARP grew as three products side by side: LARP Lite (XFCE in `WSL-Desktop`, Ubuntu 24.04), LARP
+Full (Arch + Hyprland in a VMware VM), and since [0015](0015-larp-on-wsl.md) "LARP": the same
+Hyprland desktop in the Arch WSL instance `LARP-Full-WSL`, shown by `LARP.exe`. The repository
+still mirrors that history: the main engine lives in `tools/wsl-gpu/` (a "prototype" folder),
+its desktop in `linux/full/`, Lite in `windows/` + `linux/`, the VM in `tools/full-proto/`.
+
+The owner wants to look at the project differently:
+
+- a **Box** on top of WSL, secure and stable, that holds several WSL instances of different
+  distributions (mainly Arch, Ubuntu, Debian);
+- two **default distros**, clean and stable: **Arch** (today's LARP) and **Ubuntu 26.04**, both
+  with the "Jade & Tide" look ([0012](0012-visual-identity.md));
+- **extensions** added over time; the first one is **Ricing**, which has its own logic (rice
+  format, engine, components, MCP, official rices);
+- a project others can use: one-click install, updates that do not break, a clear list of what it
+  offers.
+
+### What Ubuntu 26.04 offers for the same desktop (checked 2026-12-05 on packages.ubuntu.com)
+
+| Piece | Arch (pinned archive) | Ubuntu 26.04 (`resolute`) | Consequence |
+|---|---|---|---|
+| Hyprland | 0.57.2, Lua config | **0.53.3** — `.conf` only (Lua arrived in 0.55, `.conf` dropped in 0.57) | the protected base `hyprland.lua` and every `engine = "full"` rice cannot run on the archive's Hyprland |
+| aquamarine | built and patched by LARP | 0.10.0 | LARP patches and builds it anyway (d3d12 headless) |
+| Quickshell | packaged | **not packaged** (Debian sid has 0.2.1) | the control center (PR 10) needs a build |
+| Ghostty / foot | yes | 1.3.0 / 1.25.0 | fine |
+| waybar, rofi, hyprpaper, mako, starship, fastfetch | yes | 0.15.0, 2.0.0, 0.8.3, 1.10.0, 1.22.1, 2.57.1 | fine |
+| hyprbars | built by `larp-plugins` against the installed Hyprland | same | fine once Hyprland is ours |
+
+So "the same rice on Ubuntu" is feasible only if **LARP ships its own Hyprland 0.57.2 stack for
+Ubuntu** (hyprutils, hyprlang, hyprgraphics, hyprcursor, hyprwayland-scanner, aquamarine patched,
+Hyprland, Quickshell), the same versions as on Arch. Running the archive's 0.53 would mean a
+second rice format ([0014](0014-hyprland-gpu-in-wsl.md) point 1 rejected that for Lite already).
+
+### What the Box can and cannot promise
+
+All WSL 2 instances share one VM and one kernel (Microsoft's), and each one can reach Windows
+(`/mnt/c`, running `.exe`). The Box **cannot isolate distros from each other or from Windows** the
+way separate VMs would, and must not claim it. What it can promise is stability and hygiene:
+instances it owns and names, pinned versions, verified downloads, a backup before every change,
+a way back, and never touching the user's other distros.
+
+## Decision
+
+### 1. Three layers
+
+| Layer | What it is | What it owns |
+|---|---|---|
+| **Box** | the product: a Windows side and a common Linux layer | the instances it creates (create, update, back up, restore, remove), `LARP.exe` (window, larp-stream, clipboard, reconnection), the GPU path (patched aquamarine, `dxg-dmabuf-shim`), the **base desktop** (Hyprland 0.57 + protected `hyprland.lua`, session, menu, windows, "Jade & Tide" look), the extension contract |
+| **Distros** | one recipe per distribution, on top of the Box's common layer | bootstrap, pinned package list, how the Hyprland stack is obtained (Arch: archive date; Ubuntu: LARP-built `.deb`s) |
+| **Extensions** | optional, installed per instance | their own commands, files and docs; declared in a manifest the Box reads |
+
+The default look is part of the Box: a fresh Arch or Ubuntu instance opens on the same "Jade &
+Tide" desktop **without** any extension. **Ricing** is the first extension: the `rice` command,
+the rice format ([0003](0003-rice-format.md), [0013](0013-rices-on-larp-full.md)), components,
+the MCP server ([0007](0007-working-with-ai.md)), `rice dev/shot/new`, the official rices. It
+changes the look; it is not needed to have one.
+
+### 2. Default distros
+
+- **Arch** (default, the one we have): instance `LARP-Full-WSL` adopted as is (renaming a WSL
+  instance means export + import, so existing installs keep the name, as in
+  [0010](0010-visible-and-internal-names.md)); new installs are named `LARP-Arch`. Packages stay
+  pinned to an Arch Linux Archive day; moving it is a deliberate re-test.
+- **Ubuntu 26.04 LTS** (second default): instance `LARP-Ubuntu`, Ubuntu's archive for everything
+  except the Hyprland stack and Quickshell, which come from LARP-built packages pinned to the same
+  versions as Arch. Same base desktop, same rices.
+- **Debian**: later, same recipe as Ubuntu, once Ubuntu passes.
+- Each instance gets its own `LARP.exe` window and shortcut ("LARP Arch", "LARP Ubuntu"); the one
+  chosen at install is the "LARP" shortcut.
+
+### 3. The desktop: Ubuntu's ergonomics, not GNOME itself
+
+GNOME Shell is not run. Under WSL it would need its own headless GPU path through mutter, with
+nothing reused from larp-stream, aquamarine or the rice engine. The base desktop keeps Hyprland
+and may take up GNOME/Ubuntu's ergonomics (a dock, an overview of windows and desktops, a sober
+top bar, the control center already there) — that layout is a choice for the base look, decided
+in its own record after the move, for both distros at once.
+
+### 4. Box rules (stability and security)
+
+- Only instances the Box created or adopted are touched; their list is kept in
+  `%LOCALAPPDATA%\LARP\box.json`. The owner's other distros (e.g. `Ubuntu`) are never touched.
+- Every download is pinned and checked (sha256 or the distro's signatures).
+- `update` = back up (`wsl --export`) → update → check → keep the backup until the next good
+  update; `restore` puts the last good state back.
+- Each instance's `wsl.conf` options (interop, automount, systemd) are set by the Box and
+  documented, with the reason for each; no service listens outside the instance.
+- An extension declares what it installs and must remove cleanly; `larp check` runs the Box's
+  checks plus each extension's.
+
+### 5. Extension contract (v0)
+
+A folder `extensions/<name>/` with `extension.toml` (name, version, supported distros, Box
+version, dependencies) and three entry points: `install.sh`, `remove.sh`, `check.sh`, run inside
+an instance. The Ricing extension is the reference; the contract is kept minimal until a second
+extension exists.
+
+### 6. Target layout of the repository
+
+```
+box/
+  windows/          LARP.exe (LarpView.cs, LarpFull.cs window), the Box installer and manager
+  linux/            common layer: larp-stream, dxg-dmabuf-shim, aquamarine patch, bridge, session
+  desktop/          base desktop: hyprland.lua, session/run/menu/windows/edges, plugins, base look
+distros/
+  arch/             bootstrap-root.sh, setup.sh, packages (archive date)
+  ubuntu-26.04/     bootstrap, setup.sh, packages, recipe of the LARP-built Hyprland stack
+extensions/
+  ricing/           rice engine (rice-full.sh, lib.sh, dev.sh, ricekit.py, rice-mcp.py), components,
+                    templates, official rices, docs (RICES-FULL.md)
+legacy/
+  lite/             LARP Lite (windows/*.ps1, linux/install.sh, XFCE rices), frozen
+  vm/               tools/full-proto, frozen
+docs/               box/, distros/, extensions/, decisions/, wsl-gpu/ (studies)
+tools/              development only (check.sh, vm, probes)
+```
+
+### What becomes of the existing parts
+
+| Today | Becomes |
+|---|---|
+| `tools/wsl-gpu/` (larp-stream, shim, patch, viewer, install-wsl.ps1) | `box/linux/`, `box/windows/`; `setup-wsl.sh` / `bootstrap-root.sh` → `distros/arch/` |
+| `linux/full/` minus the rice engine | `box/desktop/` |
+| `linux/full/base/` ("Jade & Tide") | `box/desktop/base/` — applied by the Box, still a valid rice for the engine |
+| `linux/full/rice-full.sh`, `lib.sh`, `dev.sh`, `components/`, `linux/ricekit.py`, `linux/rice-mcp.py`, `rices/_template-full/` | `extensions/ricing/` |
+| LARP Lite (`windows/`, `linux/*` XFCE, Lite rices) | `legacy/lite/`, frozen: bug fixes only; `windows/update.ps1` kept one release as a stub that forwards, for existing installs |
+| LARP Full VM (`tools/full-proto/`) | `legacy/vm/`, frozen |
+| [0011](0011-ubuntu-26-04.md) (Lite on 26.04) | superseded: Ubuntu 26.04 arrives as a Box distro |
+| `docs/wsl-gpu/` | stays (studies and measures) |
+
+## Migration, in order
+
+Each step is its own PR to `next`, with `tools/check.sh` green and the desktop re-applied in
+`LARP-Full-WSL` before the next one.
+
+1. **Accept this record** (owner). Sync `next` with `main` first (PR 10 went straight to `main`).
+2. **Pure moves, no behaviour change**: `tools/wsl-gpu` → `box/` + `distros/arch/`, `linux/full`
+   → `box/desktop/` + `extensions/ricing/`; every path in scripts, `check.sh`, CI, `CLAUDE.md`,
+   `DEVELOPING.md` updated. Test: `setup.sh` re-run in `LARP-Full-WSL`, `rice apply base`,
+   `LARP.exe` rebuilt.
+3. **Split the base look from the rice engine**: the Box applies "Jade & Tide" without the
+   `rice` command installed; the Ricing extension adds it. Test: an instance without the
+   extension opens on the same desktop.
+4. **Box manager v0** (Windows): `larp list / install / update / backup / restore / remove /
+   check`, `box.json`, backup before update. Arch only.
+5. **Extension contract v0**: `extension.toml` + install/remove/check, Ricing as the first one.
+6. **Ubuntu 26.04**: build the pinned Hyprland 0.57.2 stack + Quickshell as `.deb`s in CI (an
+   `ubuntu:26.04` container), published with the release; `distros/ubuntu-26.04/`; go / no-go
+   with 0014's criteria (hand test, glmark2, 15 min memory, waybar/quickshell/Ghostty/rofi fluid,
+   base rice unchanged).
+7. **One-click installer** for the Box (replaces `install-wsl.ps1`), README rewritten around Box
+   + distros + extensions, with the list of tools (inventory under way in another thread).
+8. **Lite and VM to `legacy/`**, frozen.
+9. Debian, then new extensions.
+
+## Alternatives rejected
+
+- **Keep the current layout and only add Ubuntu**: the main engine would stay in a "prototype"
+  folder, and Lite, VM and WSL keep mixing in `windows/`, `linux/`, `tools/`.
+- **Ubuntu with its archive's Hyprland 0.53**: a second config format and a second rice target
+  for the same look.
+- **GNOME on Ubuntu, Hyprland on Arch**: two desktops, two looks to maintain, and no GPU path for
+  GNOME under WSL.
+- **One shared desktop showing apps from every distro** (the Wayland socket shared through
+  `/mnt/wsl`, like Distrobox): lighter, and worth a probe later as an extension, but it does not
+  give "a clean Ubuntu with its own desktop", which is what the owner asked for.
+- **Ricing kept in the core**: the default look would depend on the rice engine, and a user who
+  only wants a stable Linux box would carry the playground.
+
+## Consequences
+
+- One product with one name and one window; distros and extensions can be added without touching
+  the Box.
+- LARP now builds and publishes a Hyprland stack for Ubuntu (CI time, a re-build at each pinned
+  version change). That cost is the price of one rice format.
+- Lite and the VM stop getting features; their users are told before step 8.
+- The paths change once (step 2): branches open at that time must be rebased; internal names of
+  installed instances stay ([0010](0010-visible-and-internal-names.md)).
+- Security is described honestly: hygiene and a way back, not isolation.
