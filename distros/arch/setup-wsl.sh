@@ -21,10 +21,12 @@ warn() { printf '\033[1;33m[!] %s\033[0m\n' "$*"; }
 say "Guest: $(uname -r), packages of $(cat /etc/larp-archive-date 2>/dev/null || echo '?')"
 
 say "Packages"
-# The VM's list (setup-arch.sh) without the VMware and boot pieces, plus what is built here.
-want=(gcc python mesa mesa-utils vulkan-tools
-      hyprland hyprpaper xdg-desktop-portal-hyprland hyprland-guiutils
-      kitty foot waybar swaybg wofi rofi wl-clipboard grim slurp
+# The base only: what the protected base, the LARP tools and Jade & Tide use (audit 2026-12-05,
+# docs/TOOLS.md "The base, package by package"). Ghostty is the terminal, foot the fast one; a
+# rice that wants kitty, wofi or hyprpaper gets it from its component or its [packages].
+want=(gcc python mesa mesa-utils
+      hyprland xdg-desktop-portal-hyprland hyprland-guiutils xdg-user-dirs
+      foot waybar swaybg rofi wl-clipboard grim slurp
       inotify-tools jq lua dconf git papirus-icon-theme
       firefox thunar gvfs tumbler mousepad nwg-look xdg-desktop-portal-gtk mako
       noto-fonts-emoji ttf-nerd-fonts-symbols ghostty libnotify
@@ -38,6 +40,15 @@ for p in "${want[@]}"; do
 done
 sudo pacman -S --noconfirm --needed "${have[@]}" || warn "some packages failed (see above)"
 sudo usermod -aG video,render "$USER"
+# Packages the base used to install and no longer needs: removed, unless the current rice asks for
+# them (its rice.toml names them) or another package depends on them. Reinstall: pacman -S <name>.
+cur_id=$(cat ~/.config/wsl-desktop/current 2>/dev/null || echo base)
+cur_toml=("$REPO/rices/$cur_id/rice.toml" "$HOME/.config/wsl-desktop/rices/$cur_id/rice.toml")
+for p in kitty wofi hyprpaper vulkan-tools; do
+  pacman -Qq "$p" >/dev/null 2>&1 || continue
+  grep -qsw "$p" "${cur_toml[@]}" && continue
+  sudo pacman -Rns --noconfirm "$p" >/dev/null 2>&1 && echo "removed (no longer in the base): $p"
+done
 
 say "Patched aquamarine (/opt/aqp)"
 # Hyprland's own aquamarine stays as it is; Hyprland is started with LD_LIBRARY_PATH=/opt/aqp/lib.
@@ -74,6 +85,15 @@ chmod +x "$W/extensions/ricing/rice" "$W"/extensions/ricing/*.sh "$W"/extensions
 mkdir -p ~/.config/wsl-desktop/full ~/.config/wsl-desktop/rices ~/.config/hypr ~/.config/kitty ~/.local/bin ~/Pictures
 echo full > ~/.config/wsl-desktop/engine
 cp "$REPO/assets/wallpapers/larp-jade-tide.jpg" ~/Pictures/larp.jpg 2>/dev/null || warn "wallpaper not found"
+# The folders of an Ubuntu home (Documents, Downloads, Pictures…; Screenshots for Print), and the
+# file manager's side bar: those folders, then the Windows user folder (kept: the user's own lines).
+LANG=C xdg-user-dirs-update 2>/dev/null
+mkdir -p ~/Pictures/Screenshots ~/.config/gtk-3.0
+bm=~/.config/gtk-3.0/bookmarks; touch "$bm"
+add_bm() { [ -d "$1" ] && ! grep -q "^file://$1\( \|$\)" "$bm" && echo "file://$1 $2" >> "$bm"; }
+for d in Documents Downloads Pictures Music Videos; do add_bm "$HOME/$d" "$d"; done
+winhome=$(cd /mnt/c 2>/dev/null && wslpath -u "$(cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')" 2>/dev/null)
+[ -n "$winhome" ] && add_bm "$winhome" Windows
 ln -sfn "$W/extensions/ricing/rice" ~/.local/bin/rice
 install -m 755 "$W/box/desktop/session.sh" ~/.local/bin/larp-session
 install -m 755 "$W/box/desktop/run.sh" ~/.local/bin/larp-run

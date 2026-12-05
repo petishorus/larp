@@ -55,7 +55,7 @@ list() {
 in_terminal() { # a command in a terminal that stays open (to read what it did)
   local cmd="$1; echo; echo 'Press Enter to close.'; read -r _"
   if command -v ghostty >/dev/null; then ghostty --title=LARP -e sh -c "$cmd" >/dev/null 2>&1 &
-  else kitty --title "LARP" sh -c "$cmd" >/dev/null 2>&1 & fi
+  else foot --title LARP sh -c "$cmd" >/dev/null 2>&1 & fi
 }
 
 keys() {
@@ -74,9 +74,9 @@ keys() {
     "Super+H              hide the window · Super+Shift+H: bring one back" \
     "Super+T              free (floating) or tiled windows" \
     "Super+V              this window free or tiled" \
-    "Super+Tab            next window" \
+    "Super+Tab, Alt+Tab   next window (Alt+Shift+Tab: previous)" \
     "Super+C              clipboard history" \
-    "Print                screenshot of a zone (Shift+Print: whole screen) into Pictures" \
+    "Print                screenshot of a zone (Shift: screen, Alt: window) into Pictures/Screenshots" \
     "Super+F11            full screen of LARP Full on/off" \
     "Super+1…9            workspace 1…9 · Super+Shift+1…9: send the window there" \
     "Super+mouse          left: move a window · right: resize it" \
@@ -141,7 +141,7 @@ case "$(grid "LARP" 4 5 \
   "Show desktop") exec "$BIN/larp-windows" desktop ;;
   "Close all windows") exec "$BIN/larp-windows" close-all ;;
   "Clipboard") clipboard ;;
-  "Screenshot") sleep 0.3; exec hyprshot -m region -o "$HOME/Pictures" ;;
+  "Screenshot") sleep 0.3; exec hyprshot -m region -o "$HOME/Pictures/Screenshots" ;;
   "Pick a color") sleep 0.3; c=$(hyprpicker -a 2>/dev/null) && notify-send -a LARP "Color copied" "$c" ;;
   "Change the look") rices ;;
   "App theme") exec nwg-look ;;

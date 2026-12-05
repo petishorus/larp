@@ -1478,7 +1478,7 @@ namespace LarpView
                 r.AppendLine("LARP - bench of the desktop " + DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
                 r.AppendLine("window: " + v.DesktopW + "x" + v.DesktopH + " at " + (v.RefreshMhzValue / 1000.0) + " Hz, " + v.Streams + " data connections");
                 Thread.Sleep(4000);
-                v.RunInWsl("pkill -f [g]lmark2-es2-wayland; pkill -f \"[c]lass larp-bench-kitty\"; hyprctl dispatch \"hl.dsp.focus({ workspace = 1 })\" >/dev/null; " +
+                v.RunInWsl("pkill -f [g]lmark2-es2-wayland; pkill -f \"[c]lass=larp.bench.term\"; hyprctl dispatch \"hl.dsp.focus({ workspace = 1 })\" >/dev/null; " +
                            "hyprctl clients -j | grep -q '\"class\": \"" + Term + "\"' || { ghostty >/dev/null 2>&1 & sleep 1.5; }; " +
                            Focus(Term));
                 Thread.Sleep(3000);
@@ -1504,7 +1504,7 @@ namespace LarpView
                 r.AppendLine("2. Images/s and pacing (intervals between presented frames; stutter = more than 1.5 refresh periods, gaps over 50 ms not counted)");
                 Section(v, r, "idle desktop", null, null, 5);
                 Section(v, r, "glmark2 window", "glmark2-es2-wayland -s 800x600 --run-forever -b build >/dev/null 2>&1", "pkill -f [g]lmark2-es2-wayland", 8);
-                Section(v, r, "kitty, ~400 lines/s", "kitty --class larp-bench-kitty sh -c 'i=0; while :; do i=$((i+1)); echo line $i; sleep 0.002; done'", "pkill -f \"[c]lass larp-bench-kitty\"", 8);
+                Section(v, r, "Ghostty, ~400 lines/s", "ghostty --class=larp.bench.term -e sh -c 'i=0; while :; do i=$((i+1)); echo line $i; sleep 0.002; done'", "pkill -f \"[c]lass=larp.bench.term\"", 8);
                 Section(v, r, "workspace slide loop", "for i in $(seq 14); do hyprctl dispatch \"hl.dsp.focus({ workspace = 2 })\" >/dev/null; sleep 0.35; hyprctl dispatch \"hl.dsp.focus({ workspace = 1 })\" >/dev/null; sleep 0.35; done", "hyprctl dispatch \"hl.dsp.focus({ workspace = 1 })\" >/dev/null", 8);
                 Thread.Sleep(1500);
 

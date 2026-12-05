@@ -205,7 +205,7 @@ PanelWindow {
                                     panel.run(panel.nightLight ? "setsid hyprsunset -t 4500 >/dev/null 2>&1 &" : "pkill -x hyprsunset") } }
                 Tile { Layout.fillWidth: true; icon: 0xf0570; label: "Tiled windows"; on: panel.tiled
                        onClicked: { panel.tiled = !panel.tiled; panel.run("~/.local/bin/larp-windows mode toggle") } }
-                Tile { Layout.fillWidth: true; icon: 0xf030; label: "Screenshot"; onClicked: panel.runAndClose("hyprshot -m region -o ~/Pictures") }
+                Tile { Layout.fillWidth: true; icon: 0xf030; label: "Screenshot"; onClicked: panel.runAndClose("hyprshot -m region -o ~/Pictures/Screenshots") }
                 Tile { Layout.fillWidth: true; icon: 0xf0ea; label: "Clipboard"; onClicked: panel.runAndClose("~/.local/bin/larp-menu clipboard") }
                 Tile { Layout.fillWidth: true; icon: 0xf1fb; label: "Pick a color"
                        onClicked: panel.runAndClose("c=$(hyprpicker -a) && notify-send -a LARP 'Color copied' \"$c\"") }

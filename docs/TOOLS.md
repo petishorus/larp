@@ -45,7 +45,7 @@ Checked in `LARP-Full-WSL` on 2026-12-05 (Hyprland 0.57.2, packages of the Arch 
 | Hyprland 0.57.2 | the compositor: windows, workspaces, borders, rounding, blur, shadows, animations | Installed | The heart of every rice: `[hyprland]` in `rice.toml` and `assets/hypr/*.lua` change it live, blur and animations included |
 | hyprbars (plugin) | title bars on windows (hide, maximize, close) | Installed (built by `larp-plugins`) | Gives LARP its Windows-like windows; colors come from the rice's `[window]` |
 | Other official plugins (hyprexpo, hyprtrails, hyprwinwrap, borders-plus-plus, hyprfocus…) | overview of workspaces, window trails, a window as wallpaper, double borders | AUR / source | Same source as hyprbars, but `larp-plugins` builds only hyprbars today: wiring one in is a change to LARP, not to a rice |
-| hyprpaper | wallpaper daemon | Installed, unused | LARP sets wallpapers with swaybg (`set_wallpaper`, `[wallpaper]`); hyprpaper is there for rices that want it |
+| hyprpaper | wallpaper daemon | Available (out of the base since 2026-12-05) | LARP sets wallpapers with swaybg (`set_wallpaper`, `[wallpaper]`); a rice that wants hyprpaper lists it in `[packages]` |
 | hyprpicker | color picker on screen | Installed | Pick a color from any window for your palette (control center, or `hyprpicker -a`) |
 | hyprshot | screenshots of a window, zone or screen | Installed | Print / Shift+Print use grim + slurp; hyprshot is a friendlier alternative |
 | hyprcursor | cursor theme format of Hyprland | Installed | Sharp cursors at any scale, if the cursor theme ships in that format |
@@ -75,7 +75,7 @@ Checked in `LARP-Full-WSL` on 2026-12-05 (Hyprland 0.57.2, packages of the Arch 
 |---|---|---|---|
 | rofi 2.1 (Wayland built in) | launcher, window switcher, menus | Installed, Component `rofi` | Super+D and the LARP menu; themed with `.rasi` files. The old `rofi-wayland` is now plain `rofi` |
 | rofi-calc, rofi-emoji | calculator and emoji modes for rofi | Installed (base rice) | Ctrl+Tab in Super+D |
-| wofi | GTK launcher | Installed, Component `wofi` | Simple, CSS styled |
+| wofi | GTK launcher | Component `wofi` (out of the base since 2026-12-05) | Simple, CSS styled; `requires = ["wofi"]` installs it |
 | fuzzel | fast launcher | Available, Component `fuzzel` | Minimal and quick, an ini file to style it |
 | bemenu | dmenu-like menu | Available | For script menus in the dmenu style |
 | tofi, walker, anyrun | launchers | AUR / source | Seen in many rices; not installable by a rice today |
@@ -109,7 +109,7 @@ Checked in `LARP-Full-WSL` on 2026-12-05 (Hyprland 0.57.2, packages of the Arch 
 |---|---|---|---|
 | Ghostty 1.4 | terminal, GPU shaders, native tabs | Installed (default) | The base terminal; glow shader yes, **animated shaders no** on WSL ([0016](decisions/0016-ghostty-on-wsl.md)) |
 | foot | fast CPU terminal | Installed | ~15 ms from key to screen, dressed like Ghostty; no ligatures, no shaders |
-| kitty | GPU terminal, images in the terminal | Installed | Styled by `[terminal]` too |
+| kitty | GPU terminal, images in the terminal | Available (out of the base since 2026-12-05) | Styled by `[terminal]` too; add `"kitty"` to `[packages]` (and `terminal = "kitty"`) |
 | Alacritty, WezTerm | terminals | Available | Not styled by `[terminal]` yet: the rice must ship their config |
 | starship | prompt | Installed | One TOML file for a beautiful prompt in every shell |
 | fastfetch | system info banner with logo | Installed | The screenshot classic; its logo and colors are a rice file |
@@ -173,6 +173,33 @@ Installed with Jade & Tide (`[packages]` of `box/desktop/base/rice.toml`) and th
 `apply.sh`: Firefox, Thunar (+ File Roller), Mousepad, Loupe (images), Zathura (PDF), mpv
 (+ mpv-mpris), pavucontrol, gnome-calculator, playerctl, VS Code (Code - OSS). A rice made with
 `rice new my-rice --like base` keeps them; a rice from scratch lists what it needs.
+
+## The base, package by package
+
+What the setup (`distros/arch/setup-wsl.sh`, list `want`) installs, and why it stays. Audit of
+2026-12-05 against Ubuntu Desktop 26.04: the base keeps one tool per job; other tools stay
+possible for rices and other instances (lines above), not installed by default.
+
+| Package(s) | Kept for |
+|---|---|
+| hyprland, xdg-desktop-portal-hyprland, hyprland-guiutils, hyprpolkitagent | the desktop, its portals, its dialogs, password prompts |
+| gcc, make, pkgconf, cmake, patch, git, hyprwayland-scanner, wayland-protocols, lz4, curl | building the patched aquamarine, larp-stream and the title bars (again at each Hyprland version) |
+| mesa, mesa-utils | the GPU (d3d12); `eglinfo` checks it at the end of the setup |
+| glmark2 | `LARP.exe --bench-full` |
+| python, lua, jq, inotify-tools, dconf, libnotify | the LARP tools, `rice dev`, notifications from scripts |
+| waybar, mako, rofi, swaybg, quickshell (base rice) | the bar, notifications, launcher, wallpaper, dock / Activities / quick settings |
+| ghostty, foot | the terminal (Ghostty) and the fast one (foot, ~15 ms key → screen) |
+| firefox, thunar, gvfs, tumbler, mousepad, xdg-user-dirs | browser, files (trash, thumbnails), text editor, the folders of an Ubuntu home |
+| wl-clipboard, cliphist, grim, slurp, hyprshot, hyprpicker, yad | clipboard and its history, screenshots, color picker, the clock's calendar |
+| fonts, papirus-icon-theme, adw-gtk-theme, capitaine-cursors, qt6ct, nwg-look, xdg-desktop-portal-gtk | the look of GTK and Qt apps; nwg-look is the LARP menu's "App theme" |
+| fastfetch, starship | the terminal's banner and prompt |
+
+Out of the base on 2026-12-05 (the setup removes them unless the current rice names them):
+**kitty** (a third terminal; the bench now scrolls Ghostty), **wofi** (rofi does the same; the
+`wofi` component installs it), **hyprpaper** (unused: swaybg draws the wallpaper),
+**vulkan-tools** (unused). Removing them freed ~90 MB on disk and nothing at run time: none of
+them ran on an idle desktop. Installed by hand during development and not by the setup:
+shellcheck, wtype, hyprlock.
 
 ## Not on WSL
 

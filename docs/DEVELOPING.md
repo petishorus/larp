@@ -55,6 +55,10 @@ without taking the user's focus: `grim -o LARP-1` inside the instance (with
 `HYPRLAND_INSTANCE_SIGNATURE`, `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY=wayland-1`). Packages are pinned
 to an Arch Linux Archive day (`/etc/larp-archive-date`): moving it is a deliberate re-test.
 Pitfalls: `wsl.exe -d X -- bash -c '$VAR'` expands the variable in an outer shell (use `-e`);
+a shell from `wsl.exe` has WSLg's `WAYLAND_DISPLAY=wayland-0`, where the bar, mako and swaybg
+cannot start (`larp-session` takes Hyprland's socket from `hyprctl instances`); a Hyprland started
+by `session.sh --hyprland-only` with no window attached spins at ~100 % of a core: measure with
+`LARP.exe` open;
 larp-stream ignores `SIGCHLD`, so a `system()` whose result matters goes through `run_wait()`;
 Hyprland 0.57 dispatchers are Lua (`hyprctl dispatch 'hl.dsp.focus({ workspace = 2 })'`); a
 GLX program started from a shell with WSLg's `DISPLAY` opens in WSLg, not on the LARP desktop

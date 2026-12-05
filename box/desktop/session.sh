@@ -16,9 +16,15 @@ if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
   for sig in $(ls -t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null); do   # old folders stay after a restart
     HYPRLAND_INSTANCE_SIGNATURE=$sig hyprctl version >/dev/null 2>&1 && { export HYPRLAND_INSTANCE_SIGNATURE=$sig; break; }
   done
-  for s in "$XDG_RUNTIME_DIR"/wayland-*; do
-    case "$s" in *.lock) ;; *) [ -S "$s" ] && { export WAYLAND_DISPLAY="${s##*/}"; break; } ;; esac
-  done
+  # Hyprland's own socket: from a wsl.exe shell, wayland-0 is WSLg's, where the bar, the
+  # notifications and the wallpaper cannot start (no layer shell).
+  sock=$(hyprctl instances -j 2>/dev/null | jq -r --arg s "${HYPRLAND_INSTANCE_SIGNATURE:-}" \
+    '.[] | select(.instance == $s) | .wl_socket' 2>/dev/null)
+  if [ -n "$sock" ]; then export WAYLAND_DISPLAY="$sock"; else
+    for s in "$XDG_RUNTIME_DIR"/wayland-*; do
+      case "$s" in *.lock) ;; *) [ -S "$s" ] && { export WAYLAND_DISPLAY="${s##*/}"; break; } ;; esac
+    done
+  fi
 fi
 
 launch() { # launch <name> <command>

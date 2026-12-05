@@ -42,7 +42,8 @@ if os.getenv("GALLIUM_DRIVER") == "d3d12" then hl.env("GSK_RENDERER", "cairo") e
 
 hl.config({
     cursor = { no_hardware_cursors = true },                -- VMware: no hardware cursor plane
-    input = { kb_layout = "us", follow_mouse = 1 },          -- the layout comes from settings.lua
+    -- like Ubuntu: a click gives the keyboard to a window, the wheel scrolls the one under the pointer
+    input = { kb_layout = "us", follow_mouse = 2 },          -- the layout comes from settings.lua
     misc = { force_default_wallpaper = 0, disable_hyprland_logo = true },
     -- like on Windows: drag the edge of a window (or the gap between two) to resize it
     general = { resize_on_border = true, extend_border_grab_area = 15, hover_icon_on_border = true },
@@ -210,14 +211,19 @@ hl.bind(mod .. " + S", hl.dsp.exec_cmd(run .. "settings"))
 hl.bind(mod .. " + E", hl.dsp.exec_cmd(run .. "files"))
 hl.bind("CTRL + ALT + T", hl.dsp.exec_cmd(run .. "terminal"))
 hl.bind("ALT + F4", hl.dsp.window.close())
+-- Alt+Tab / Alt+Shift+Tab: the next / previous window, brought to the front (Ubuntu, Windows)
+hl.bind("ALT + Tab", function () hl.dispatch(hl.dsp.window.cycle_next()); hl.dispatch(hl.dsp.window.bring_to_top()) end)
+hl.bind("ALT + SHIFT + Tab", function () hl.dispatch(hl.dsp.window.cycle_next({ next = false })); hl.dispatch(hl.dsp.window.bring_to_top()) end)
 for _, k in ipairs({ { mod .. " + Prior", mod .. " + Next" }, { "CTRL + ALT + left", "CTRL + ALT + right" } }) do
     hl.bind(k[1], hl.dsp.focus({ workspace = "r-1" }))
     hl.bind(k[2], hl.dsp.focus({ workspace = "r+1" }))
     hl.bind("SHIFT + " .. k[1], hl.dsp.window.move({ workspace = "r-1" }))
     hl.bind("SHIFT + " .. k[2], hl.dsp.window.move({ workspace = "r+1" }))
 end
-hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m region -o " .. home .. "/Pictures"))
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m output -o " .. home .. "/Pictures"))
+-- Print like Ubuntu: into ~/Pictures/Screenshots and the clipboard; Alt+Print: the active window
+hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m region -o " .. home .. "/Pictures/Screenshots"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m output -o " .. home .. "/Pictures/Screenshots"))
+hl.bind("ALT + Print", hl.dsp.exec_cmd("hyprshot -m window -m active -o " .. home .. "/Pictures/Screenshots"))
 hl.bind(mod .. " + M", hl.dsp.exec_cmd("hyprctl dispatch 'hl.dsp.exit()'"))
 hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + CTRL + left",  hl.dsp.focus({ direction = "left" }))
