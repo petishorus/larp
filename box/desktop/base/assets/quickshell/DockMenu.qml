@@ -30,6 +30,13 @@ PopupWindow {
         for (const t of windows) list.push({ label: t.title || (app.entry ? app.entry.name : app.id), icon: 0xf2d0, act: () => t.activate(), bold: t.activated })
         if (windows.length) list.push({ sep: true })
         list.push({ label: "New window", icon: 0xf067, act: () => menu.runRequested(app) })
+        // a terminal with tabs: a new tab in its window (Ctrl+Shift+T, like Ghostty's own right click › Tab)
+        if (app && app.id.indexOf("ghostty") >= 0 && windows.length)
+            list.push({ label: "New tab", icon: 0xf0415, act: () => {
+                const t = windows.find(w => w.activated) || windows[0]
+                t.activate()
+                Quickshell.execDetached(["sh", "-c", "sleep 0.25; wtype -M ctrl -M shift t -m shift -m ctrl"])
+            } })
         if (app) list.push({ label: app.pinned ? "Unpin from the dock" : "Pin to the dock", icon: 0xf08d, act: () => Pins.toggle(app.id) })
         if (windows.length) list.push({ label: windows.length > 1 ? "Close " + windows.length + " windows" : "Close", icon: 0xf00d, act: () => windows.slice().forEach(t => t.close()), red: true })
         return list

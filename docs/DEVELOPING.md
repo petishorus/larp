@@ -55,6 +55,10 @@ without taking the user's focus: `grim -o LARP-1` inside the instance (with
 `HYPRLAND_INSTANCE_SIGNATURE`, `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY=wayland-1`). Packages are pinned
 to an Arch Linux Archive day (`/etc/larp-archive-date`): moving it is a deliberate re-test.
 Pitfalls: `wsl.exe -d X -- bash -c '$VAR'` expands the variable in an outer shell (use `-e`);
+a shell from `wsl.exe` has WSLg's `WAYLAND_DISPLAY=wayland-0`, where the bar, mako and swaybg
+cannot start (`larp-session` takes Hyprland's socket from `hyprctl instances`); a Hyprland started
+by `session.sh --hyprland-only` with no window attached spins at ~100 % of a core: measure with
+`LARP.exe` open;
 larp-stream ignores `SIGCHLD`, so a `system()` whose result matters goes through `run_wait()`;
 Hyprland 0.57 dispatchers are Lua (`hyprctl dispatch 'hl.dsp.focus({ workspace = 2 })'`); a
 GLX program started from a shell with WSLg's `DISPLAY` opens in WSLg, not on the LARP desktop
@@ -66,6 +70,13 @@ stands, criterion by criterion: `docs/wsl-gpu/native-audit.md`. The window and l
 small protocol (`input_msg` types, `LVN1` notices, `LVP1` clipboard in `larp-stream.c`): change
 both sides together; larp-stream ignores message types it does not know. The window reconnects
 by itself when the connection drops (`Lost` / `Reconnect` in `LarpView.cs`).
+
+**Settings** (record 0018): `box/desktop/settings.sh` (installed as `larp-settings`: `get`, `set KEY
+VALUE`, or no argument to open the window) and its window `box/desktop/settings/shell.qml`
+(Quickshell, a process of its own while open; edits reload live). A new setting is a key in
+`get`, a case in `set_`, and a row in a page; settings Hyprland reads go through `write_lua`
+(the `-- larp-settings:` block of `settings.lua`). Settings that are Windows' open
+`ms-settings:` pages through `explorer.exe`.
 
 ## The development loop
 
@@ -105,6 +116,23 @@ where setup-wsl.sh's "LARP tools and rices" section puts it), reload Hyprland, a
 - foot: `box/desktop/foot.ini` (installed as `~/.config/foot/foot.ini`) includes the rice's
   `larp-rice.ini` (from `[terminal]`, then `assets/foot/foot.ini`); foot reads it at start only.
   foot starts the shell before its window has its final size: the banner waits for it.
+- The LARP window shows Hyprland's screencopy: what Hyprland does at the output (hyprsunset's
+  color matrix, `decoration:screen_shader`) is not in it. Anything meant to be seen goes in a
+  surface (the night light is a click-through overlay layer, `box/desktop/nightlight/`).
+- All WSL instances share one VM and its `/dev/dri`. Another instance running systemd (udev)
+  re-owns `card0` / `renderD128` with its own group ids, and Hyprland then fails at start
+  (`CBackend::create() failed!`). The reference instance `LARP-Ubuntu-Ref` runs with
+  `systemd=false` for that; to repair: `chgrp video /dev/dri/card0; chgrp render /dev/dri/renderD128`
+  as root in `LARP-Full-WSL`.
+- They share its network too: when the reference instance booted with systemd, `eth0` of
+  `LARP-Full-WSL` lost its IPv4 address and DNS failed (`Could not resolve host`). Repair as root:
+  `ip addr add <old address>/20 dev eth0; ip route add default via <gateway>; ip addr add
+  10.255.255.254/32 dev lo` (the addresses from `ip -4 addr` before), or `wsl --shutdown`.
+- A `qs` started from a `wsl.exe` shell (setup-wsl.sh, `rice apply` from Windows) lacks Hyprland's
+  env (`QT_QPA_PLATFORMTHEME=qt6ct`: wrong icons); restart the session through Hyprland
+  (`hyprctl dispatch 'hl.dsp.exec_cmd("…/larp-session restart")'`) before judging the look.
+- App icons: `Papirus-Jade` links each app's own icon (hicolor, else pixmaps) into `apps-own`;
+  putting `hicolor` first in `Inherits` is not enough for Qt.
 - Windows `.ps1`: UTF-8 with BOM and CRLF, PowerShell 5.1 (`-cnotmatch` for case-sensitive
   checks, `$LASTEXITCODE` after native commands).
 

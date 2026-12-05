@@ -16,9 +16,11 @@ What comes next, in order. Each item links to the decision that explains it.
             contract v0; 7. one-click installer; 8. Lite-only code out of the rice tools;
             9. later: Ubuntu 26.04, Debian
 - [ ] **The base desktop with Ubuntu's ergonomics** ([0018](docs/decisions/0018-ubuntu-ergonomics.md)): dock that
-      is also the taskbar, Activities, apps grid, sober top bar, Ubuntu's shortcuts. Done in
-      Jade & Tide; left: the owner's review and hand test (Super alone, dock clicks, drag a
-      window onto a desktop), window pictures of Activities slow on WSL (1–3 s)
+      is also the taskbar, Activities, apps grid, sober top bar, Ubuntu's shortcuts, a Settings
+      app, desktop right-click menu, apps' own icons, night light; checked against a reference
+      Ubuntu 26.04 instance (`LARP-Ubuntu-Ref`). Clocks / Characters / Disks added, a "New tab"
+      for Ghostty in the dock. Left: the owner's look at it all, window
+      pictures of Activities slow on WSL (1–3 s)
 - [ ] **LARP on WSL, the main engine** — the Hyprland desktop of LARP Full in the WSL instance
       `LARP-Full-WSL`, window `LARP.exe` ("LARP" icon on the Desktop), installed by
       `box/windows/install-wsl.ps1`. → [0015](docs/decisions/0015-larp-on-wsl.md). Left:

@@ -81,7 +81,7 @@ Logs: `%LOCALAPPDATA%\LARP\wslview.log` (window and larp-stream), `~/hyprland.lo
 instance. Remove it all: `wsl --unregister LARP-Full-WSL` (deletes the instance and its files).
 
 Measure (results: `docs/wsl-gpu/smoothness.md`): `LARP.exe --bench-full bench.txt` (key -> screen in
-Ghostty and foot, images/s and frame pacing for glmark2, kitty and the workspace slide; ~3 minutes,
+Ghostty and foot, images/s and frame pacing for glmark2, Ghostty printing and the workspace slide; ~3 minutes,
 per-stage times in the log). Inside the instance, without the window:
 `~/.cache/larp-stream/larp-stream --probe-sync 300` (captures read before Hyprland finished them;
 must be 0) and `--probe-changes 4` (images/s that really change). `LARP_SYNC=0` in Hyprland's
