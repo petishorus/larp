@@ -1,53 +1,70 @@
 {
-  // Jade & Tide bar. Buttons: LARP menu, terminal, files, web, arrange the windows, the desktops
-  // (four dots), then the taskbar (one icon per window); clock (click: calendar); app icons
-  // (tray), keyboard layout, hidden windows, system, full screen, power.
-  // Icons: Symbols Nerd Font (ttf-nerd-fonts-symbols).
+  // Jade & Tide bar. Left: the LARP menu, the four desktops (dots), the taskbar (one icon per
+  // window). Center: the clock (click: calendar) and what is playing. Right: app icons (tray),
+  // hidden windows, sound, notifications, system, keyboard layout, control center, power.
+  // Nothing polls fast: the desktops and hidden windows follow Hyprland's events (signal 8),
+  // cpu and memory read every 5 s. Icons: Symbols Nerd Font (ttf-nerd-fonts-symbols), written
+  // as \u escapes so that every editor shows them.
   "layer": "top",
   "position": "top",
   "height": 34,
   "margin": "8 14 0 14",
   "spacing": 2,
-  "modules-left": ["custom/larp", "custom/terminal", "custom/files", "custom/web", "custom/arrange", "group/desktops", "wlr/taskbar"],
-  "modules-center": ["clock"],
-  "modules-right": ["tray", "hyprland/language", "custom/hidden", "cpu", "memory", "custom/desktop", "custom/fullscreen", "custom/power"],
-  "custom/larp":       { "format": "", "tooltip-format": "LARP menu (Super+Escape)", "on-click": "~/.local/bin/larp-menu" },
-  "custom/terminal":   { "format": "", "tooltip-format": "Terminal (Super+Enter)", "on-click": "~/.local/bin/larp-run terminal" },
-  "custom/files":      { "format": "", "tooltip-format": "Files", "on-click": "~/.local/bin/larp-run files" },
-  "custom/web":        { "format": "", "tooltip-format": "Web browser", "on-click": "~/.local/bin/larp-run browser" },
-  "custom/arrange":    { "format": "󰕰", "tooltip-format": "Arrange the windows side by side (Super+G)\nRight click: free or tiled windows (Super+T)",
-                         "on-click": "~/.local/bin/larp-windows arrange", "on-click-right": "~/.local/bin/larp-windows mode toggle" },
+  "modules-left": ["custom/larp", "group/desktops", "wlr/taskbar"],
+  "modules-center": ["clock", "mpris"],
+  "modules-right": ["tray", "custom/hidden", "pulseaudio", "custom/notify", "group/system", "hyprland/language", "custom/control", "custom/power"],
+
+  "custom/larp": { "format": "", "tooltip-format": "LARP menu (Super+Escape)\nRight click: apps (Super+D)",
+                   "on-click": "~/.local/bin/larp-menu", "on-click-right": "~/.local/bin/larp-run launcher" },
+
   // Desktops (workspaces): four dots, the current one in gold, a busy one filled, an empty one
-  // hollow. Click: go there; right click: send the active window there. Super+1…4 too.
-  "custom/ws1": { "exec": "~/.local/bin/larp-windows ws 1", "return-type": "json", "interval": 5, "signal": 8,
-                   "on-click": "~/.local/bin/larp-windows ws-go 1", "on-click-right": "~/.local/bin/larp-windows ws-send 1" },
-  "custom/ws2": { "exec": "~/.local/bin/larp-windows ws 2", "return-type": "json", "interval": 5, "signal": 8,
-                   "on-click": "~/.local/bin/larp-windows ws-go 2", "on-click-right": "~/.local/bin/larp-windows ws-send 2" },
-  "custom/ws3": { "exec": "~/.local/bin/larp-windows ws 3", "return-type": "json", "interval": 5, "signal": 8,
-                   "on-click": "~/.local/bin/larp-windows ws-go 3", "on-click-right": "~/.local/bin/larp-windows ws-send 3" },
-  "custom/ws4": { "exec": "~/.local/bin/larp-windows ws 4", "return-type": "json", "interval": 5, "signal": 8,
-                   "on-click": "~/.local/bin/larp-windows ws-go 4", "on-click-right": "~/.local/bin/larp-windows ws-send 4" },
+  // hollow. Click: go there; right click: send the active window there.
+  "custom/ws1": { "exec": "~/.local/bin/larp-windows ws 1", "return-type": "json", "signal": 8,
+                  "on-click": "~/.local/bin/larp-windows ws-go 1", "on-click-right": "~/.local/bin/larp-windows ws-send 1" },
+  "custom/ws2": { "exec": "~/.local/bin/larp-windows ws 2", "return-type": "json", "signal": 8,
+                  "on-click": "~/.local/bin/larp-windows ws-go 2", "on-click-right": "~/.local/bin/larp-windows ws-send 2" },
+  "custom/ws3": { "exec": "~/.local/bin/larp-windows ws 3", "return-type": "json", "signal": 8,
+                  "on-click": "~/.local/bin/larp-windows ws-go 3", "on-click-right": "~/.local/bin/larp-windows ws-send 3" },
+  "custom/ws4": { "exec": "~/.local/bin/larp-windows ws 4", "return-type": "json", "signal": 8,
+                  "on-click": "~/.local/bin/larp-windows ws-go 4", "on-click-right": "~/.local/bin/larp-windows ws-send 4" },
   "group/desktops": { "orientation": "horizontal", "modules": ["custom/ws1", "custom/ws2", "custom/ws3", "custom/ws4"] },
+
+  // Taskbar: click a window to bring it to the front, click the active one to hide it (like
+  // Windows), middle click to close it. A hidden window comes back when clicked.
+  "wlr/taskbar": { "format": "{icon}", "icon-size": 20, "icon-theme": "Papirus-Dark", "tooltip-format": "{title}",
+                   "on-click": "minimize-raise", "on-click-middle": "close", "active-first": false,
+                   "ignore-list": ["LARP Calendar", "larp-calendar"] },
+
   "clock": { "format": "{:%a %d %b  %H:%M}", "tooltip-format": "{:%A %d %B %Y}  ·  click: calendar",
              "on-click": "~/.local/bin/larp-menu calendar",
              "calendar": { "mode": "month", "weeks-pos": "", "on-scroll": 1,
                            "format": { "months": "<span color='#f2dca0'><b>{}</b></span>", "weekdays": "<span color='#5dbba6'>{}</span>",
                                        "today": "<span color='#0b1230' background='#d7b46a'><b>{}</b></span>" } },
              "actions": { "on-scroll-up": "shift_up", "on-scroll-down": "shift_down" } },
-  // Taskbar: click a window to bring it to the front, click the active one to hide it (like
-  // Windows), middle click to close it. A hidden window comes back when clicked.
-  "wlr/taskbar": { "format": "{icon}", "icon-size": 20, "icon-theme": "Papirus-Dark", "tooltip-format": "{title}\n{app_id}",
-                   "on-click": "minimize-raise", "on-click-middle": "close", "active-first": false,
-                   "ignore-list": ["LARP Calendar", "larp-calendar"] },
-  "custom/desktop":    { "format": "󰍹", "tooltip-format": "Show the desktop (Super+Shift+D), again: the windows come back",
-                         "on-click": "~/.local/bin/larp-windows desktop" },
+  // What is playing (Firefox, mpv…): shown only while something plays or is paused
+  "mpris": { "format": "{status_icon}  {dynamic}", "dynamic-order": ["title", "artist"], "dynamic-len": 36,
+             "status-icons": { "playing": "", "paused": "" },
+             "tooltip-format": "{player}: {title}\n{artist}  ·  click: play / pause, right click: next",
+             "on-click": "playerctl play-pause", "on-click-right": "playerctl next" },
+
   "tray": { "icon-size": 18, "spacing": 8 },
+  "custom/hidden": { "exec": "~/.local/bin/larp-windows bar", "return-type": "json", "signal": 8,
+                     "on-click": "~/.local/bin/larp-windows restore", "on-click-right": "~/.local/bin/larp-windows restore-all" },
+  // Sound (through Windows): wheel changes the volume, click mutes, right click: the mixer
+  "pulseaudio": { "format": "{icon}  {volume}%", "format-muted": "  muted",
+                  "format-icons": { "default": ["", "", ""], "headphone": "" },
+                  "scroll-step": 5, "on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle", "on-click-right": "pavucontrol",
+                  "tooltip-format": "{desc}: {volume}%\nWheel: volume, click: mute, right click: mixer" },
+  // Notifications: click: do not disturb on / off; right click: the last one again
+  "custom/notify": { "exec": "~/.local/bin/larp-notify bar", "return-type": "json", "signal": 9,
+                     "on-click": "~/.local/bin/larp-notify dnd", "on-click-right": "~/.local/bin/larp-notify history" },
+  // System: one compact block (click: btop)
+  "cpu":    { "format": "󰘚 {usage}%", "interval": 5, "tooltip": false, "on-click": "ghostty -e btop" },
+  "memory": { "format": "󰍛 {percentage}%", "interval": 5, "tooltip-format": "Memory: {used:0.1f} / {total:0.1f} GiB",
+              "on-click": "ghostty -e btop" },
+  "group/system": { "orientation": "horizontal", "modules": ["cpu", "memory"] },
   "hyprland/language": { "format": "{short}", "tooltip-format": "Keyboard: {long} (click to change it)",
                          "on-click": "~/.local/bin/larp-run editor ~/.config/wsl-desktop/full/settings.lua" },
-  "cpu": { "format": "cpu {usage}%", "interval": 5 },
-  "memory": { "format": "mem {percentage}%", "interval": 5 },
-  "custom/hidden":     { "exec": "~/.local/bin/larp-windows bar", "return-type": "json", "interval": 2,
-                         "on-click": "~/.local/bin/larp-windows restore", "on-click-right": "~/.local/bin/larp-windows restore-all" },
-  "custom/fullscreen": { "format": "", "tooltip-format": "Full screen on/off (Super+F11)", "on-click": "~/.local/bin/larp-bridge notify fullscreen" },
-  "custom/power":      { "format": "", "tooltip-format": "Restart or shut down", "on-click": "~/.local/bin/larp-menu power" }
+  "custom/control": { "format": "󰒓", "tooltip-format": "Control center", "on-click": "~/.local/bin/larp-control" },
+  "custom/power":   { "format": "", "tooltip-format": "Restart or shut down", "on-click": "~/.local/bin/larp-menu power" }
 }

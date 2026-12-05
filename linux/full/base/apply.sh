@@ -67,6 +67,12 @@ if [ -z "${LARP_NO_GLOW:-}" ]; then
     printf 'custom-shader = %s\ncustom-shader = %s\n' "$HERE/assets/ghostty/glow.glsl" "$HERE/assets/ghostty/trail.glsl" >> "$FULL/ghostty.conf"
   fi
 fi
+# The rice's own commands for its bar and widgets (assets/bin/<name>.sh -> ~/.local/bin/<name>)
+for f in "$HERE"/assets/bin/*.sh; do
+  [ -f "$f" ] || continue
+  install -m 755 "$f" "$BIN/$(basename "$f" .sh)"; managed "$BIN/$(basename "$f" .sh)"
+done
+
 # Ghostty's native tabs (Ctrl+Shift+T) in Jade & Tide: a slim bar, the current tab underlined in gold
 printf 'gtk-custom-css = %s\n' "$HERE/assets/ghostty/tabs.css" >> "$FULL/ghostty.conf"
 ln -sfn "$HERE/assets/fastfetch/logo.txt" "$FULL/fastfetch-logo.txt"   # fastfetch wants a fixed path
