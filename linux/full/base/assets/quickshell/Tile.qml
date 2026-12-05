@@ -1,0 +1,33 @@
+// A square button of the control center: an icon, a label, lit (gold) when its feature is on
+import QtQuick
+
+Rectangle {
+    id: tile
+    property int icon: 0
+    property string label: ""
+    property bool on: false
+    signal clicked()
+
+    implicitWidth: 104; implicitHeight: 70
+    radius: 14
+    color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.22) : (area.containsMouse ? Theme.surface2 : Theme.surface)
+    border.width: 1
+    border.color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.7) : Qt.rgba(0.23, 0.27, 0.47, 0.6)
+    Behavior on color { ColorAnimation { duration: 120 } }
+
+    Column {
+        anchors.centerIn: parent
+        spacing: 6
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: Theme.ic(tile.icon); font.family: Theme.icons; font.pixelSize: 19
+            color: tile.on ? Theme.gold : Theme.text
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: tile.label; font.family: Theme.font; font.pixelSize: 11
+            color: tile.on ? Theme.bright : Theme.dim
+        }
+    }
+    MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tile.clicked() }
+}

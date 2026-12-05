@@ -1,11 +1,11 @@
 # 0017 — LARP becomes a Box: a stable base on WSL, Arch as the default distro, and extensions (Ricing first)
 
-**Status:** proposed (2026-12-05, owner's direction; revised the same day: Arch only for now,
-Ubuntu later; revised again: LARP Lite and the VM set aside completely) — builds on
-[0015](0015-larp-on-wsl.md); would supersede [0011](0011-ubuntu-26-04.md) (Ubuntu 26.04 becomes a
-future distro of the Box instead of LARP Lite's base) and set aside LARP Lite and the VM
+**Status:** accepted (2026-12-05, by the owner; proposed the same day, then revised: Arch only for
+now, Ubuntu later; LARP Lite and the VM set aside completely) — builds on
+[0015](0015-larp-on-wsl.md); supersedes [0011](0011-ubuntu-26-04.md) (Ubuntu 26.04 becomes a
+future distro of the Box instead of LARP Lite's base) and sets aside LARP Lite and the VM
 ([0002](0002-lite-engine-wsl-xephyr-x11.md), [0009](0009-larp-full-vm.md)), kept in `legacy/`.
-**No file moves before this record is accepted.**
+Migration: steps 1–2 done (2026-12-05).
 
 ## Context
 

@@ -3,6 +3,7 @@ __pycache__/
 *.zip
 .DS_Store
 Thumbs.db
-tools/full-proto/.probe/
+legacy/vm/.probe/
 .claude/settings.local.json
 tools/wsl-gpu/.probe/
+tools/full-proto/.probe/
