@@ -22,7 +22,7 @@ be justified, questioned, or revisited with the facts that led to it.
 | [0014](0014-hyprland-gpu-in-wsl.md) | Hyprland on the GPU in WSL: an experimental second engine for LARP Full rices, no Lite mode, the VM stays | proposed — superseded in part by [0015](0015-larp-on-wsl.md) |
 | [0015](0015-larp-on-wsl.md) | LARP runs on WSL: the Hyprland desktop in WSL becomes the main engine, named "LARP", icon on the Desktop | proposed |
 | [0016](0016-ghostty-on-wsl.md) | Ghostty on WSL: GTK draws with cairo, no moving shader; foot dressed like Ghostty as a fallback | proposed |
-| [0017](0017-box-and-extensions.md) | LARP becomes a Box: a stable base on WSL, Arch as the default distro (Ubuntu later), extensions (Ricing first); LARP Lite and the VM set aside in `legacy/` | proposed |
+| [0017](0017-box-and-extensions.md) | LARP becomes a Box: a stable base on WSL, Arch as the default distro (Ubuntu later), extensions (Ricing first); LARP Lite and the VM set aside in `legacy/` | accepted |
 
 The story in order is in [docs/HISTORY.md](../HISTORY.md); what comes next in
 [ROADMAP.md](../../ROADMAP.md).
