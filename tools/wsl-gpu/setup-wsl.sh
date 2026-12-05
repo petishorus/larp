@@ -103,6 +103,10 @@ mkdir -p ~/.config/ghostty
 cp "$W/linux/full/ghostty.conf" ~/.config/ghostty/config
 touch ~/.config/wsl-desktop/full/ghostty.conf
 ln -sfn ~/.config/wsl-desktop/full/ghostty.conf ~/.config/ghostty/larp-rice
+mkdir -p ~/.config/foot
+cp "$W/linux/full/foot.ini" ~/.config/foot/foot.ini
+touch ~/.config/wsl-desktop/full/foot.ini
+ln -sfn ~/.config/wsl-desktop/full/foot.ini ~/.config/foot/larp-rice.ini
 cp "$W/linux/full/hyprland.lua" ~/.config/hypr/hyprland.lua
 cp "$W/linux/full/kitty.conf" ~/.config/kitty/kitty.conf
 touch ~/.config/wsl-desktop/full/kitty.conf
