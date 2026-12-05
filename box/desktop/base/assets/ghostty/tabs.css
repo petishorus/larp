@@ -1,6 +1,28 @@
-/* Jade & Tide — Ghostty's tab bar (libadwaita AdwTabBar), loaded with gtk-custom-css by apply.sh.
-   New tab: Ctrl+Shift+T, next / previous: Ctrl+Tab / Ctrl+Shift+Tab, tab N: Alt+N,
-   close: Ctrl+Shift+W. The bar shows only when there are two tabs or more. */
+/* Jade & Tide — Ghostty's bar of tabs (libadwaita AdwTabBar inside its header bar, under LARP's
+   title bar: gtk-titlebar-style = tabs), loaded with gtk-custom-css by apply.sh.
+   New tab: the "+" button or Ctrl+Shift+T, next / previous: Ctrl+Tab / Ctrl+Shift+Tab, tab N:
+   Alt+N, close: Ctrl+Shift+W. */
+headerbar {
+  background: transparent;
+  box-shadow: none;
+  min-height: 34px;
+  padding: 0 6px;
+  border-bottom: 1px solid alpha(#d7b46a, 0.22);
+}
+headerbar button {
+  min-height: 26px;
+  min-width: 26px;
+  margin: 0 1px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: transparent;
+  color: #8f9abd;
+  box-shadow: none;
+}
+headerbar button:hover { background: alpha(#5dbba6, 0.16); color: #eef3f8; }
+headerbar button:active, headerbar button:checked { background: alpha(#d7b46a, 0.18); color: #eef3f8; }
+headerbar tabbar .box { border-bottom: none; padding: 4px 6px 0 6px; min-height: 0; }
+headerbar splitbutton > separator { background: transparent; }
 tabbar .box {
   background: transparent;
   min-height: 30px;

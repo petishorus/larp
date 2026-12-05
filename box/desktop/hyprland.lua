@@ -250,3 +250,5 @@ for _, f in ipairs({ larp .. "settings.lua", larp .. "rice.lua" }) do
         if not ok then print("LARP: " .. f .. ": " .. tostring(err)) end
     end
 end
+-- Animations off in Settings (GNOME's "Reduce motion"): over what the rice chose
+if _G.larp_animations == false then pcall(hl.config, { animations = { enabled = false } }) end

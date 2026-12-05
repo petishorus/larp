@@ -26,7 +26,7 @@ a later step of 0017; until then those branches point to files that are no longe
 | `box/desktop/run.sh` (`larp-run`) | terminal / launcher / files / browser / editor, overridable by the rice; overview / apps / settings (the rice's Quickshell IPC, else the launcher and the LARP menu) |
 | `box/desktop/menu.sh` + `menu.rasi` (`larp-menu`) | the LARP start menu (rofi grid), power, rices, shortcuts, clipboard, calendar (yad) |
 | `box/desktop/windows.sh` (`larp-windows`) | hide/restore, snap (halves, maximize), arrange (grid), show desktop, close all, desktop dots |
-| `box/desktop/edges.py` (`larp-edges`) | drop a dragged window on a screen edge (reads the left button from `/dev/input`) |
+| `box/desktop/edges.py` (`larp-edges`) | drop a dragged window on a screen edge (reads the left button from `/dev/input`, on WSL from larp-stream's FIFO `$XDG_RUNTIME_DIR/larp-buttons`); while held on an edge, the rice's Quickshell shows where it goes (`qs ipc call snap place left LARP-1`, `SnapPreview.qml`) |
 | `box/desktop/plugins.sh` (`larp-plugins`) | builds hyprbars from source for the installed Hyprland, loads it, rebuilds after an update |
 | `box/desktop/base/` | the default rice "Jade & Tide": Ubuntu's ergonomics (record 0018): a sober waybar (Activities, desktops, clock, quick settings), a Quickshell dock + Activities + apps grid + control center, rofi, mako, starship, fastfetch banner, Ghostty (+ glow and cursor-trail shaders), Firefox userChrome, GTK/Qt colors, jade folders |
 | `extensions/ricing/components/` | optional components a Full rice can require (waybar, quickshell, rofi, eww…) |
@@ -101,6 +101,13 @@ where setup-wsl.sh's "LARP tools and rices" section puts it), reload Hyprland, a
   LARP's actions use `--cursor`; its clicks never reach binds.
 - The end of a drag is invisible to the config: `larp-edges` reads `/dev/input` (user in `input`).
   In the VM window the pointer stops ~20–30 px before the screen edges: edge zones are 32 px.
+  On WSL `/dev/input` has no mouse (the clicks come from the window through larp-stream's virtual
+  pointer): larp-stream writes `1` / `0` for the left button into the FIFO larp-edges makes
+  (`$XDG_RUNTIME_DIR/larp-buttons`; no reader, nothing written). Test without a mouse:
+  `printf 1 > $XDG_RUNTIME_DIR/larp-buttons`, move the window and the cursor with `hyprctl
+  dispatch`, `printf 0 > …`; the log is `~/.cache/wsl-desktop/full/edges.log`.
+- A Quickshell IPC function must not be called `show`: `qs ipc call TARGET show …` is read as
+  `qs ipc show` (hence `snap place` / `snap hide`).
 - A daemon started by Hyprland survives Super+M: new copies must replace old ones
   (`larp-edges` kills the previous pid), else they talk to a dead instance. Same for
   `hyprctl` from scripts: pick the runtime dir whose `hyprctl` answers (`hypr_env`).
@@ -110,7 +117,10 @@ where setup-wsl.sh's "LARP tools and rices" section puts it), reload Hyprland, a
 - `managed` and other lib.sh helpers must keep their loop variables `local`.
 - Arch's `/etc/bash.bashrc` sets the terminal title through `PROMPT_COMMAND` (an array): append
   to it (`PROMPT_COMMAND+=(…)`) to win.
-- Ghostty: `window-decoration = none` (LARP draws the title bar); shaders take absolute paths.
+- Ghostty: LARP draws the title bar (hyprbars); Ghostty draws only its bar of tabs under it, with
+  the "+" button (`window-decoration = client`, `gtk-titlebar-style = tabs`, styled in the base
+  rice's `tabs.css`); its window buttons stay hidden because GTK's `gtk-decoration-layout` is
+  `menu:`. Shaders take absolute paths.
   On WSL, GTK 4 draws with cairo (`GSK_RENDERER`, set in `hyprland.lua`) and a moving shader
   must not be added: Ghostty's animation loop costs more than a core there (native-audit.md).
 - foot: `box/desktop/foot.ini` (installed as `~/.config/foot/foot.ini`) includes the rice's
