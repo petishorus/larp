@@ -4,6 +4,23 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-05 (afternoon) — the terminal: foot dressed like Ghostty, Ghostty faster on WSL
+
+**Done** (branch `claude/project-thread-42401m`, PR to `next`):
+- foot looks like the rice's Ghostty: `linux/full/foot.ini` (installed by both setup scripts),
+  `foot_conf` in `ricekit.py` (`[terminal]` → `larp-rice.ini`), the base rice's
+  `assets/foot/foot.ini` (line height, padding, beam cursor, selection). Screenshots side by side:
+  identical but for ligatures and the glow. The banner waits for foot's final size. Ghostty stays
+  the default terminal.
+- Ghostty on WSL: `GSK_RENDERER=cairo` (`hyprland.lua`, only when Mesa runs on d3d12): key →
+  screen ~40 → ~32 ms (5 bench runs, ±5 ms). The base rice on WSL keeps the glow without the
+  animation loop and drops the cursor trail: Ghostty idle 113 % → 2 % of a core. Why and what is
+  left: `docs/wsl-gpu/native-audit.md` item 2, record 0016.
+- Applied in `LARP-Full-WSL` (rice applied, Hyprland reloaded, Ghostty restarted).
+
+**To check first** (owner): the look of foot vs Ghostty, and choose the terminal; whether losing
+the cursor trail on WSL is fine. Then the 6 hand tests of the morning (below).
+
 ## 2026-12-05 — LARP on WSL: native-feel audit, first pass
 
 **Done** (branch `claude/project-thread-3xfwvm`, PR #8 to `next`): a grid of criteria against a

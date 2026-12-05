@@ -35,6 +35,10 @@ end
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
+-- LARP on WSL (Mesa d3d12): GL programs reach Hyprland through the CPU (Mesa cannot hand d3d12
+-- buffers over), so GTK 4 (Ghostty) draws its window with cairo straight into shared memory: one
+-- GPU upload and one read-back less per frame, ~8 ms less from key to screen in Ghostty.
+if os.getenv("GALLIUM_DRIVER") == "d3d12" then hl.env("GSK_RENDERER", "cairo") end
 
 hl.config({
     cursor = { no_hardware_cursors = true },                -- VMware: no hardware cursor plane
