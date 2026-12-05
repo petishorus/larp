@@ -8,7 +8,7 @@
   // every editor shows them.
   "layer": "top",
   "position": "top",
-  "height": 32,
+  "height": 28,
   "margin": "0",   // flush with the top of the screen, full width, as on Ubuntu
   "spacing": 2,
   "modules-left": ["custom/larp", "group/desktops"],

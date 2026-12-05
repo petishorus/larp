@@ -17,12 +17,12 @@ PanelWindow {
 
     anchors { top: true; bottom: true; left: true }
     // flush with the left edge, from the bar to the bottom, as on Ubuntu
-    implicitWidth: 64
+    implicitWidth: 52
     color: "transparent"
     WlrLayershell.namespace: "larp-dock"
     WlrLayershell.layer: WlrLayer.Top
 
-    readonly property int cell: 50
+    readonly property int cell: 46
     readonly property var ignored: ["larp-calendar", "LARP Calendar"]
 
     // the windows hidden by LARP (minimize button, Super+H, a click on the active app): dim dots
@@ -98,11 +98,11 @@ PanelWindow {
         Rectangle {
             id: gridButton
             anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; bottomMargin: 8 }
-            width: dock.cell; height: dock.cell; radius: 14
+            width: dock.cell; height: dock.cell; radius: 12
             color: dock.appsOpen ? Qt.rgba(0.84, 0.71, 0.42, 0.22) : (ga.containsMouse ? Theme.surface2 : "transparent")
             Text {
                 anchors.centerIn: parent
-                text: Theme.ic(0xf003b); font.family: Theme.icons; font.pixelSize: 22
+                text: Theme.ic(0xf003b); font.family: Theme.icons; font.pixelSize: 20
                 color: dock.appsOpen ? Theme.gold : Theme.text
             }
             MouseArea { id: ga; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: dock.showApps() }

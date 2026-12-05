@@ -73,7 +73,7 @@ instance (`LARP-Ubuntu-Ref`: `ubuntu-desktop-minimal`, GNOME Shell 50.1 run head
 | Default apps | Text Editor, Papers, Resources, Showtime, Ptyxis, Files | **Text Editor, Papers, Resources** (owner's go; Jade & Tide through gtk.css and a GtkSourceView scheme), mpv, Ghostty, Thunar | close |
 | Power, screen blank, lock | yes | Windows does it (sleep, lock); Settings › Power opens Windows' page | not on WSL |
 | Night light | quick settings, Displays | **a warm veil**: a click-through Quickshell surface on the overlay layer (`box/desktop/nightlight/`, three strengths), in the quick settings and Settings › Displays. hyprsunset and `decoration:screen_shader` change the screen but not the picture LARP's window shows (screencopy), so they looked off | **works** (measured in the window's picture) |
-| Top bar, dock | flush with the edges: a 32 px bar across the top, the dock from the bar to the bottom | **the same** (they floated with margins and rounded corners before), in Jade & Tide's navy with a thin gold line | same |
+| Top bar, dock | flush with the edges: a 32 px bar, a 66 px dock with 48 px icons (at 1920×1080) | **the same, in proportion** to LARP's 1440×877 desktop: a 28 px bar, a 52 px dock with 34 px icons (they floated with margins and rounded corners before), in Jade & Tide's navy with a thin gold line | same |
 | Right click on the desktop | a menu: new folder, terminal, background, display settings | **a menu**: open a terminal, Files, change background, display settings, Settings, shortcuts (`Desktop.qml`, a transparent surface under the windows) | close (no desktop icons) |
 | App icons | Yaru, apps keep their own | the apps' **own icons** (linked first in `Papirus-Jade`), Papirus for folders and symbols | same |
 | Apps grid | apps only | apps only: helpers that came with them (About Xfce, YAD, GTK Settings, Archive manager, Volume Control) are hidden, still reachable where they belong | same |
@@ -96,6 +96,10 @@ Hyprland / larp-stream / waybar / qs 0.20 / 0.17 / 0.03 / 0 % before, 0.03 / 0.0
 after (both at the noise level); memory used in the instance 1284 → 1305 MB (noise; Thunar had
 been opened); packages 662 → 656, disk 6.7 → 6.6 GB. Nothing here touches the display path, so
 the key → screen bench was not run again.
+
+Third pass (flush bar and dock, desktop menu, own icons, overlay night light), same conditions:
+CPU Hyprland / larp-stream / waybar / qs 0.07 / 0.03 / 0 / 0 % (noise); memory (PSS) Hyprland
+190 → 175 MB, qs 136 → 176 MB (the desktop surface and the apps' own icons), waybar 36 → 35 MB.
 
 ## Known limits
 

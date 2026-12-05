@@ -20,7 +20,7 @@ Item {
     width: size; height: size
 
     Rectangle {
-        anchors.fill: parent; radius: 14
+        anchors.fill: parent; radius: 12
         color: item.active ? Qt.rgba(0.84, 0.71, 0.42, 0.18) : (area.containsMouse ? Theme.surface2 : "transparent")
         border.width: item.active ? 1 : 0
         border.color: Qt.rgba(0.84, 0.71, 0.42, 0.5)
@@ -30,8 +30,8 @@ Item {
     Image {
         id: icon
         anchors.centerIn: parent
-        width: 36; height: 36
-        sourceSize.width: 72; sourceSize.height: 72     // sharp at scale 2
+        width: 34; height: 34
+        sourceSize.width: 68; sourceSize.height: 68     // sharp at scale 2
         source: Quickshell.iconPath(item.iconName, "application-x-executable")
         asynchronous: true
         smooth: true
@@ -41,7 +41,7 @@ Item {
 
     // one dot per window (at most 3), on the left edge
     Column {
-        anchors { left: parent.left; leftMargin: -5; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; leftMargin: -3; verticalCenter: parent.verticalCenter }
         spacing: 3
         Repeater {
             model: Math.min(3, item.windows.length)
