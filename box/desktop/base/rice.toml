@@ -14,11 +14,15 @@ requires = ["waybar", "mako", "rofi", "quickshell"]   # quickshell: the control 
 [packages]
 pacman = ["papirus-icon-theme", "inter-font", "ttf-jetbrains-mono", "ttf-nerd-fonts-symbols", "adw-gtk-theme",
           "capitaine-cursors", "starship",
-          # everyday apps, dressed by apply.sh: images, PDF, video, archives, monitor, sound, calculator
-          "loupe", "zathura", "zathura-pdf-mupdf", "mpv", "mpv-mpris", "file-roller", "thunar-archive-plugin", "btop",
-          "pavucontrol", "gnome-calculator", "playerctl", "hyprsunset",
+          # everyday apps, Ubuntu 26.04's where Arch has them, dressed by apply.sh: images (Loupe), PDF
+          # (Papers), video, archives, system monitor (Resources), sound, calculator, clocks, characters
+          # (emoji, symbols), disks (the WSL virtual disks; Windows' own drives stay out of reach)
+          "loupe", "papers", "mpv", "mpv-mpris", "file-roller", "thunar-archive-plugin", "resources",
+          "pavucontrol", "gnome-calculator", "gnome-clocks", "gnome-characters", "gnome-disk-utility", "playerctl",
           # code: VS Code (Code - OSS); the terminal: editor, git, and modern tools (eza, bat, fzf, zoxide, ripgrep, fd)
           "neovim", "code", "lazygit", "eza", "bat", "fzf", "zoxide", "ripgrep", "fd",
+          # wtype: the dock's "New tab" for Ghostty types Ctrl+Shift+T into it
+          "wtype",
           # rofi: calculator and emoji in the launcher
           "rofi-calc", "rofi-emoji"]
 

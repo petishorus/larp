@@ -50,6 +50,57 @@ The bench window did not open at the same size, so the slide numbers do not comp
 nothing shows a cost. Ghostty's ~90 ms is far from the 32 ms of the morning: a separate question
 (battery, focus, cursor blink), not this change.
 
+## Against Ubuntu Desktop 26.04, element by element (2026-12-05)
+
+Compared with Ubuntu 26.04's documentation and release notes (GNOME 50, Wayland only; default
+apps Ptyxis, Files, Text Editor, Loupe, Papers, Showtime, Resources), then with a reference
+instance (`LARP-Ubuntu-Ref`: `ubuntu-desktop-minimal`, GNOME Shell 50.1 run headless, screenshots).
+
+| Element | Ubuntu 26.04 | LARP base | State |
+|---|---|---|---|
+| Dock, Activities, apps grid, quick settings | yes | yes (above) | same |
+| Super, Super+A, Super+S, Super+E, Ctrl+Alt+T, Alt+F4, Super+Page Up/Down, Super+arrows, Super+H | yes | yes | same |
+| Alt+Tab / Alt+Shift+Tab | window switcher | next / previous window, brought to the front | **added**, no switcher picture |
+| Focus | click to focus | was focus follows the mouse | **now click to focus** (`follow_mouse = 2`; the wheel still scrolls the window under the pointer) |
+| Print, Shift+Print, Alt+Print | screenshot UI, into `~/Pictures/Screenshots` + clipboard | zone, screen, **active window (added)**, into `~/Pictures/Screenshots` (was `~/Pictures`) + clipboard | close |
+| Home folders | Documents, Downloads, Pictures… | **now the same** (`xdg-user-dirs`), in the file manager's side bar with the **Windows** user folder | same, plus Windows |
+| Drag a window to the top / a side | maximize / half | the same (`larp-edges`), double-click on the title bar maximizes | same |
+| Notifications | list in the clock's menu, do not disturb | bell: do not disturb, last notification again | simpler, no list |
+| Search | apps, files, settings, calculator | Activities: apps and windows; rofi: calculator, emoji | no file or settings search |
+| Settings app | one app (network, display, sound, appearance, keyboard, users…) | **LARP Settings** (`larp-settings`, Quickshell, Jade & Tide): Network, Displays (+ night light), Sound, Notifications, Appearance (look, background), Desktop & Dock, Default Apps (Ghostty or foot), Keyboard, Mouse & Touchpad, Power, Date & Time, System; what belongs to Windows opens Windows' own page | **added** (owner's go, 2026-12-05) |
+| Super+D, Super+M, Super+L | show desktop, notification list, lock | **show desktop**; **the last notification again** (leave the desktop: Super+Shift+M); nothing (Windows locks) | **as Ubuntu** (owner's go); launcher: Alt+F2 (Ubuntu), Super+R, Alt+D |
+| Super+1…9 | open the nth dock app | go to desktop n | differs, on purpose (rices, record 0013) |
+| Default apps | Text Editor, Papers, Resources, Clocks, Characters, Disks, Showtime, Ptyxis, Files | **Text Editor, Papers, Resources, Clocks, Characters, Disks** (owner's go; Clocks, Characters and Disks cost ~103 MB on disk, nothing while closed; Jade & Tide through gtk.css and a GtkSourceView scheme), mpv, Ghostty, Thunar | close |
+| Power, screen blank, lock | yes | Windows does it (sleep, lock); Settings › Power opens Windows' page | not on WSL |
+| Night light | quick settings, Displays | **a warm veil**: a click-through Quickshell surface on the overlay layer (`box/desktop/nightlight/`, three strengths), in the quick settings and Settings › Displays. hyprsunset and `decoration:screen_shader` change the screen but not the picture LARP's window shows (screencopy), so they looked off | **works** (measured in the window's picture) |
+| Top bar, dock | flush with the edges: a 32 px bar, a 66 px dock with 48 px icons (at 1920×1080) | **the same, in proportion** to LARP's 1440×877 desktop: a 28 px bar, a 52 px dock with 34 px icons (they floated with margins and rounded corners before), in Jade & Tide's navy with a thin gold line | same |
+| Right click on the desktop | a menu: new folder, terminal, background, display settings | **a menu**: open a terminal, Files, change background, display settings, Settings, shortcuts (`Desktop.qml`, a transparent surface under the windows) | close (no desktop icons) |
+| App icons | Yaru, apps keep their own | the apps' **own icons** (linked first in `Papirus-Jade`), Papirus for folders and symbols | same |
+| Apps grid | apps only | apps only: helpers that came with them (About Xfce, YAD, GTK Settings, Archive manager, Volume Control) are hidden, still reachable where they belong | same |
+| Close / shut down | power menu | right click on the power icon, or the LARP menu › Power: **close the window** (the desktop keeps running), restart the desktop, **shut down LARP** (all three tried with the mouse) | adapted to a window |
+| Terminal tabs | Ptyxis: a "+" button | Ghostty: **New tab** in the dock's right-click menu (it types Ctrl+Shift+T into the window with `wtype`), Ctrl+Shift+T, or right click › Tab › New Tab; the tab bar shows from two tabs | close; a "+" in the window would need Ghostty's own title bar, which LARP replaces |
+
+The owner chose (2026-12-05): Super+D and Super+M as on Ubuntu, Ubuntu's apps, and a Settings
+app now. Still different: no notification list, no file or settings search in Activities, no
+picture in Alt+Tab, Super+1…9 for desktops.
+
+The Settings app is its own Quickshell process (`box/desktop/settings/`), started by the
+quick settings' gear, the apps grid ("Settings") or the LARP menu, and gone when its window
+closes: ~115 MB and no CPU while open, nothing while closed. It writes the user's choices to
+`~/.config/wsl-desktop/full/settings.env`; those Hyprland reads (keyboard, mouse, focus, night
+light) become a block at the end of `settings.lua`, then Hyprland reloads. A background chosen
+there (`user-wallpaper.conf`) and the terminal (`user-apps.conf`) stay when the look changes.
+
+Measures of these changes (idle 30 s, empty desktop, LARP window open, PC on battery): CPU
+Hyprland / larp-stream / waybar / qs 0.20 / 0.17 / 0.03 / 0 % before, 0.03 / 0.03 / 0 / 0 %
+after (both at the noise level); memory used in the instance 1284 → 1305 MB (noise; Thunar had
+been opened); packages 662 → 656, disk 6.7 → 6.6 GB. Nothing here touches the display path, so
+the key → screen bench was not run again.
+
+Third pass (flush bar and dock, desktop menu, own icons, overlay night light), same conditions:
+CPU Hyprland / larp-stream / waybar / qs 0.07 / 0.03 / 0 / 0 % (noise); memory (PSS) Hyprland
+190 → 175 MB, qs 136 → 176 MB (the desktop surface and the apps' own icons), waybar 36 → 35 MB.
+
 ## Known limits
 
 - Under WSL Hyprland hands out the window pictures of Activities 1 to 3 s after it opens; the app

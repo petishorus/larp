@@ -50,7 +50,7 @@ PanelWindow {
             "pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | grep -o '[0-9]*%' | head -1; " +
             "pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null; " +
             "echo dnd=$(makoctl mode 2>/dev/null | grep -cx do-not-disturb); " +
-            "echo night=$(pgrep -cx hyprsunset); " +
+            "echo night=$(grep -cx night_light=1 ~/.config/wsl-desktop/full/settings.env 2>/dev/null); " +
             "echo windows=$(cat ~/.config/wsl-desktop/full/windows 2>/dev/null); " +
             "head -1 /proc/stat; grep -E '^(MemTotal|MemAvailable):' /proc/meminfo; " +
             "echo disk $(df -P / | tail -1); cut -d' ' -f1 /proc/uptime; echo host=$(uname -n)"]
@@ -202,10 +202,10 @@ PanelWindow {
                        onClicked: { panel.dnd = !panel.dnd; panel.run("~/.local/bin/larp-notify dnd") } }
                 Tile { Layout.fillWidth: true; icon: 0xf186; label: "Night light"; on: panel.nightLight
                        onClicked: { panel.nightLight = !panel.nightLight
-                                    panel.run(panel.nightLight ? "setsid hyprsunset -t 4500 >/dev/null 2>&1 &" : "pkill -x hyprsunset") } }
+                                    panel.run("~/.local/bin/larp-settings set night_light " + (panel.nightLight ? 1 : 0)) } }
                 Tile { Layout.fillWidth: true; icon: 0xf0570; label: "Tiled windows"; on: panel.tiled
                        onClicked: { panel.tiled = !panel.tiled; panel.run("~/.local/bin/larp-windows mode toggle") } }
-                Tile { Layout.fillWidth: true; icon: 0xf030; label: "Screenshot"; onClicked: panel.runAndClose("hyprshot -m region -o ~/Pictures") }
+                Tile { Layout.fillWidth: true; icon: 0xf030; label: "Screenshot"; onClicked: panel.runAndClose("hyprshot -m region -o ~/Pictures/Screenshots") }
                 Tile { Layout.fillWidth: true; icon: 0xf0ea; label: "Clipboard"; onClicked: panel.runAndClose("~/.local/bin/larp-menu clipboard") }
                 Tile { Layout.fillWidth: true; icon: 0xf1fb; label: "Pick a color"
                        onClicked: panel.runAndClose("c=$(hyprpicker -a) && notify-send -a LARP 'Color copied' \"$c\"") }
@@ -258,8 +258,9 @@ PanelWindow {
                 spacing: 8
                 Repeater {
                     model: [
+                        { icon: 0xf013, label: "Settings", cmd: "~/.local/bin/larp-settings", tint: "gold" },
                         { icon: 0xf303, label: "LARP menu", cmd: "~/.local/bin/larp-menu", tint: "gold" },
-                        { icon: 0xf011, label: "Restart or shut down", cmd: "~/.local/bin/larp-menu power", tint: "red" }
+                        { icon: 0xf011, label: "Power", cmd: "~/.local/bin/larp-menu power", tint: "red" }
                     ]
                     delegate: Rectangle {
                         required property var modelData

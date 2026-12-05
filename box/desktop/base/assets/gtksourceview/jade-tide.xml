@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Jade & Tide for GtkSourceView 5 (GNOME Text Editor), written for LARP's base rice (MIT) -->
+<style-scheme id="jade-tide" name="Jade &amp; Tide" version="1.0" kind="dark">
+  <author>LARP</author>
+  <description>Navy, jade and gold: the colors of LARP's base look</description>
+
+  <color name="navy"   value="#0b1230"/>
+  <color name="deep"   value="#0d1330"/>
+  <color name="card"   value="#141c45"/>
+  <color name="line"   value="#1f2a5a"/>
+  <color name="mute"   value="#5b6890"/>
+  <color name="dim"    value="#8f9abd"/>
+  <color name="text"   value="#d9dee9"/>
+  <color name="bright" value="#eef3f8"/>
+  <color name="gold"   value="#d7b46a"/>
+  <color name="sand"   value="#f2dca0"/>
+  <color name="jade"   value="#5dbba6"/>
+  <color name="mint"   value="#a6dcbc"/>
+  <color name="sky"    value="#8cc4ff"/>
+  <color name="cyan"   value="#4cc6ee"/>
+  <color name="violet" value="#9b93e8"/>
+  <color name="rose"   value="#e8788a"/>
+
+  <style name="text"                    foreground="text" background="deep"/>
+  <style name="selection"               foreground="bright" background="#2b3a6e"/>
+  <style name="cursor"                  foreground="gold"/>
+  <style name="current-line"            background="#121a40"/>
+  <style name="current-line-number"     foreground="gold" background="#121a40"/>
+  <style name="line-numbers"            foreground="mute" background="deep"/>
+  <style name="right-margin"            foreground="line" background="#101739"/>
+  <style name="draw-spaces"             foreground="line"/>
+  <style name="bracket-match"           foreground="sand" background="line" bold="true"/>
+  <style name="bracket-mismatch"        foreground="rose" underline="error"/>
+  <style name="search-match"            foreground="navy" background="gold"/>
+  <style name="map-overlay"             background="#141c4588"/>
+
+  <style name="def:comment"             foreground="dim" italic="true"/>
+  <style name="def:shebang"             foreground="dim" bold="true"/>
+  <style name="def:doc-comment-element" foreground="violet"/>
+  <style name="def:string"              foreground="mint"/>
+  <style name="def:special-char"        foreground="cyan"/>
+  <style name="def:character"           foreground="mint"/>
+  <style name="def:number"              foreground="sand"/>
+  <style name="def:floating-point"      foreground="sand"/>
+  <style name="def:boolean"             foreground="sand"/>
+  <style name="def:constant"            foreground="sand"/>
+  <style name="def:keyword"             foreground="gold" bold="true"/>
+  <style name="def:builtin"             foreground="jade"/>
+  <style name="def:type"                foreground="jade"/>
+  <style name="def:function"            foreground="sky"/>
+  <style name="def:identifier"          foreground="text"/>
+  <style name="def:preprocessor"        foreground="violet"/>
+  <style name="def:statement"           foreground="gold"/>
+  <style name="def:operator"            foreground="cyan"/>
+  <style name="def:heading"             foreground="gold" bold="true"/>
+  <style name="def:link-text"           foreground="sky" underline="single"/>
+  <style name="def:emphasis"            italic="true"/>
+  <style name="def:strong-emphasis"     bold="true"/>
+  <style name="def:inline-code"         foreground="mint"/>
+  <style name="def:error"               foreground="rose" underline="error"/>
+  <style name="def:warning"             foreground="sand" underline="error"/>
+  <style name="def:note"                foreground="navy" background="jade" bold="true"/>
+  <style name="def:insert"              foreground="jade"/>
+  <style name="def:delete"              foreground="rose"/>
+</style-scheme>
