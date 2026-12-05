@@ -13,6 +13,7 @@ Start every session here, then read only what the task needs:
 | Code map, dev loop, testing on the VM, pitfalls | `docs/DEVELOPING.md` |
 | A rice for LARP Lite | `docs/RICES.md`, template `rices/_template/`, examples `rices/hacker/`, `rices/command-center/` |
 | A rice for LARP Full / the base look "Jade & Tide" | `docs/RICES-FULL.md`, `linux/full/base/`, template `rices/_template-full/` |
+| Which ricing tools exist for LARP on WSL (installed, available, not on WSL) | `docs/TOOLS.md` |
 | Why a design choice | `docs/decisions/` (index in its README), `docs/HISTORY.md` |
 
 ## Rules that always apply
