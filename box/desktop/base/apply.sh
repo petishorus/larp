@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Jade & Tide everywhere: the wallpaper (LARP's own, decision 0012) and the colors of GTK apps
-# (GTK 3 with adw-gtk3, GTK 4 / libadwaita: Thunar, Mousepad, Ghostty's title bar, dialogs, Firefox).
+# (GTK 3 with adw-gtk3: Thunar; GTK 4 / libadwaita: Text Editor, Papers, Resources, Loupe, Ghostty's title bar, dialogs, Firefox).
 set_wallpaper "$WSLD_ROOT/assets/wallpapers/larp-jade-tide.jpg"
 
 jade_tide_css() {
@@ -114,8 +114,9 @@ command -v nvim >/dev/null && export EDITOR=nvim VISUAL=nvim
 RC
 } | shell_rc
 
-# The everyday apps in Jade & Tide: PDF (zathura), video (mpv), git (lazygit), monitor (btop),
-# editor (Neovim). Their settings are read straight from the rice (live with rice dev).
+# The everyday apps in Jade & Tide: video (mpv), git (lazygit), editor (Neovim); zathura and btop
+# when you install them (Papers and Resources, the defaults, are GTK 4: gtk.css above),
+# their settings read straight from the rice (live with rice dev).
 link_config zathura "$HERE"
 link_config mpv "$HERE"
 mkdir -p "$CFG/lazygit" "$CFG/btop/themes" "$HOME/.local/share/nvim/site/colors"
@@ -127,6 +128,17 @@ if [ ! -e "$CFG/btop/btop.conf" ]; then                     # btop rewrites its 
   printf 'color_theme = "jade-tide"\ntheme_background = false\nrounded_corners = true\nvim_keys = true\n' > "$CFG/btop/btop.conf"
 else
   sed -i 's/^color_theme = .*/color_theme = "jade-tide"/; s/^theme_background = .*/theme_background = false/' "$CFG/btop/btop.conf"
+fi
+# Text Editor (Ubuntu's): Jade & Tide colors in its pages (GtkSourceView scheme), dark, line numbers
+mkdir -p "$HOME/.local/share/gtksourceview-5/styles"
+ln -sfn "$HERE/assets/gtksourceview/jade-tide.xml" "$HOME/.local/share/gtksourceview-5/styles/jade-tide.xml"
+managed "$HOME/.local/share/gtksourceview-5/styles/jade-tide.xml"
+if command -v gsettings >/dev/null && gsettings list-keys org.gnome.TextEditor >/dev/null 2>&1; then
+  gsettings set org.gnome.TextEditor style-scheme 'jade-tide'
+  gsettings set org.gnome.TextEditor style-variant 'dark'
+  gsettings set org.gnome.TextEditor show-line-numbers true
+  gsettings set org.gnome.TextEditor highlight-current-line true
+  gsettings set org.gnome.TextEditor restore-session false
 fi
 if [ ! -e "$CFG/nvim" ]; then                               # your own Neovim setup is left alone
   mkdir -p "$CFG/nvim"; ln -sfn "$HERE/assets/nvim/init.lua" "$CFG/nvim/init.lua"; managed "$CFG/nvim"
@@ -141,11 +153,11 @@ fi
 if command -v xdg-mime >/dev/null; then
   mime() { local app="$1"; shift; [ -f "/usr/share/applications/$app" ] && xdg-mime default "$app" "$@" 2>/dev/null; }
   mime org.gnome.Loupe.desktop image/png image/jpeg image/gif image/webp image/bmp image/tiff image/svg+xml image/avif
-  mime org.pwmt.zathura-pdf-mupdf.desktop application/pdf application/epub+zip
+  mime org.gnome.Papers.desktop application/pdf application/epub+zip application/x-cbz image/vnd.djvu
   mime mpv.desktop video/mp4 video/x-matroska video/webm video/quicktime video/x-msvideo audio/mpeg audio/flac audio/ogg audio/x-wav audio/mp4
   mime org.gnome.FileRoller.desktop application/zip application/x-tar application/x-compressed-tar \
        application/x-xz-compressed-tar application/x-7z-compressed application/vnd.rar application/zstd
-  mime org.xfce.mousepad.desktop text/plain
+  mime org.gnome.TextEditor.desktop text/plain
   mime code-oss.desktop text/x-python text/x-shellscript application/json text/markdown text/x-csrc text/x-c++src application/javascript
   mime thunar.desktop inode/directory
   mime firefox.desktop text/html x-scheme-handler/http x-scheme-handler/https

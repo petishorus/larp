@@ -6,12 +6,12 @@
 --  What stays here, whatever the rice: the screen that follows the LARP Full window, LARP's helpers
 --  (window size, clipboard, bridge to Windows), the keyboard layout, and these shortcuts
 --  (Super, or Alt when Windows keeps the Super key):
---    Super+Enter terminal · Super+D apps · Super+Escape LARP menu · Super+Q close · Super+H hide
+--    Super+Enter terminal · Alt+F2, Super+R, Alt+D apps · Super+Escape LARP menu · Super+Q close · Super+H hide
 --    Super+Shift+H hidden windows · Super+V free/tiled window · Super+T free/tiled windows (all)
 --    Super+Left/Right half of the screen · Super+Up maximize · Super+Down back / hide
---    Super+G arrange the windows · Super+Shift+D show the desktop · Super+Tab next window
+--    Super+G arrange the windows · Super+D show the desktop · Super+Tab, Alt+Tab next window
 --    Super+F11 full screen
---    Super+1…9 workspace · Super+Shift+1…9 move to workspace · Super+M leave
+--    Super+1…9 workspace · Super+Shift+1…9 move to workspace · Super+M last notification · Super+Shift+M leave
 --    Super+left/right mouse drag / resize · window edges: resize · Print: screenshot of a zone
 --    Super+C: clipboard history
 --  Windows are free by default, like on Windows: they open floating and centered, with a title bar
@@ -183,7 +183,7 @@ if _G.larp_edge_timer then pcall(function () _G.larp_edge_timer:set_enabled(fals
 local run = home .. "/.local/bin/larp-run "
 for _, m in ipairs({ "SUPER", "ALT" }) do
     hl.bind(m .. " + RETURN", hl.dsp.exec_cmd(run .. "terminal"))
-    hl.bind(m .. " + D", hl.dsp.exec_cmd(run .. "launcher"))
+    if m == "ALT" then hl.bind(m .. " + D", hl.dsp.exec_cmd(run .. "launcher")) end   -- Super+D: the desktop (Ubuntu)
     hl.bind(m .. " + F11", hl.dsp.exec_cmd(home .. "/.local/bin/larp-bridge notify fullscreen"))
     hl.bind(m .. " + Escape", hl.dsp.exec_cmd(home .. "/.local/bin/larp-menu"))
 end
@@ -196,7 +196,9 @@ hl.bind(mod .. " + right", hl.dsp.exec_cmd(lw .. "snap right"))
 hl.bind(mod .. " + up",    hl.dsp.exec_cmd(lw .. "snap max"))
 hl.bind(mod .. " + down",  hl.dsp.exec_cmd(lw .. "snap restore"))
 hl.bind(mod .. " + G",     hl.dsp.exec_cmd(lw .. "arrange"))
-hl.bind(mod .. " + SHIFT + D", hl.dsp.exec_cmd(lw .. "desktop"))      -- show the desktop / bring the windows back
+hl.bind(mod .. " + D", hl.dsp.exec_cmd(lw .. "desktop"))              -- show the desktop / bring the windows back (Ubuntu)
+hl.bind(mod .. " + R", hl.dsp.exec_cmd(run .. "launcher"))             -- the launcher: Super+R (Windows), Alt+F2 (Ubuntu)
+hl.bind("ALT + F2", hl.dsp.exec_cmd(run .. "launcher"))
 hl.bind(mod .. " + Tab",   function () hl.dispatch(hl.dsp.window.cycle_next()); hl.dispatch(hl.dsp.window.bring_to_top()) end)
 hl.bind(mod .. " + SHIFT + H", hl.dsp.exec_cmd(home .. "/.local/bin/larp-windows restore"))
 hl.bind(mod .. " + T", hl.dsp.exec_cmd(home .. "/.local/bin/larp-windows mode toggle"))
@@ -224,7 +226,9 @@ end
 hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m region -o " .. home .. "/Pictures/Screenshots"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m output -o " .. home .. "/Pictures/Screenshots"))
 hl.bind("ALT + Print", hl.dsp.exec_cmd("hyprshot -m window -m active -o " .. home .. "/Pictures/Screenshots"))
-hl.bind(mod .. " + M", hl.dsp.exec_cmd("hyprctl dispatch 'hl.dsp.exit()'"))
+-- Super+M shows the notifications on Ubuntu: here the last one again; leaving the desktop is Super+Shift+M
+hl.bind(mod .. " + M", hl.dsp.exec_cmd(home .. "/.local/bin/larp-notify history 2>/dev/null || makoctl restore"))
+hl.bind(mod .. " + SHIFT + M", hl.dsp.exec_cmd("hyprctl dispatch 'hl.dsp.exit()'"))
 hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + CTRL + left",  hl.dsp.focus({ direction = "left" }))
 hl.bind(mod .. " + CTRL + right", hl.dsp.focus({ direction = "right" }))

@@ -19,7 +19,6 @@ if [ "${1:-}" = calendar ]; then
 fi
 # A second click on the button (or Super+Escape again) closes the menu
 if pgrep -x rofi >/dev/null || pgrep -x wofi >/dev/null; then pkill -x rofi; pkill -x wofi; exit 0; fi
-SETTINGS="$HOME/.config/wsl-desktop/full/settings.lua"
 THEME="$HOME/.local/share/wsl-desktop/box/desktop/menu.rasi"
 RICE_THEME="$HOME/.config/rofi/larp-menu.rasi"          # a rice's own (assets/rofi/larp-menu.rasi)
 [ -f "$RICE_THEME" ] && THEME="$RICE_THEME"
@@ -61,7 +60,8 @@ in_terminal() { # a command in a terminal that stays open (to read what it did)
 keys() {
   printf '%s\n' \
     "Super+Enter          terminal" \
-    "Super+D              apps" \
+    "Super / Super+A      Activities / all the apps · Alt+F2, Super+R: launcher" \
+    "Super+S              quick settings (its gear: Settings)" \
     "Super+Escape         this menu" \
     "Title bar            drag: move · double-click: maximize · buttons: hide, maximize, close" \
     "Window edges         drag them to resize" \
@@ -69,7 +69,7 @@ keys() {
     "Super+Up             maximize (again: back)" \
     "Super+Down           back to its size, else hide it" \
     "Super+G              arrange the windows side by side / in a grid" \
-    "Super+Shift+D        show the desktop (again: the windows come back)" \
+    "Super+D              show the desktop (again: the windows come back)" \
     "Super+Q              close the window" \
     "Super+H              hide the window · Super+Shift+H: bring one back" \
     "Super+T              free (floating) or tiled windows" \
@@ -81,8 +81,9 @@ keys() {
     "Super+1…9            workspace 1…9 · Super+Shift+1…9: send the window there" \
     "Super+mouse          left: move a window · right: resize it" \
     "Ctrl+C / Ctrl+V      copy / paste in the terminal (shared with Windows)" \
-    "Super+M              leave Hyprland (it starts again)" \
-    "(Alt works instead of Super for Enter, D, Escape and F11)" | list "Keyboard shortcuts" 760 >/dev/null
+    "Super+M              the last notification again" \
+    "Super+Shift+M        leave Hyprland (it starts again)" \
+    "(Alt works instead of Super for Enter, Escape and F11; Alt+D: launcher)" | list "Keyboard shortcuts" 760 >/dev/null
 }
 
 rices() {
@@ -122,12 +123,12 @@ esac
 case "$(grid "LARP" 4 5 \
     "Apps|$(icon appgrid xfce4-appfinder)" "Terminal|$(icon utilities-terminal)" \
     "Files|$(icon system-file-manager org.xfce.thunar)" "Web browser|$(icon firefox web-browser)" \
-    "Text editor|$(icon org.xfce.mousepad accessories-text-editor)" "Arrange windows|$(icon x-tile mosaic preferences-system-windows)" \
+    "Text editor|$(icon org.gnome.TextEditor accessories-text-editor)" "Arrange windows|$(icon x-tile mosaic preferences-system-windows)" \
     "Hidden windows|$(icon multitasking-view deepin-multitasking-view window_list)" "Show desktop|$(icon user-desktop preferences-desktop-wallpaper desktop)" \
     "Close all windows|$(icon xfce4-session window-close application-exit system-log-out)" "Free or tiled|$(icon preferences-system-windows kwin)" \
     "Clipboard|$(icon clipit xfce4-clipman-plugin gpaste)" "Screenshot|$(icon applets-screenshooter org.xfce.screenshooter)" \
     "Pick a color|$(icon gcolor3 kcolorchooser colorpicker)" "Change the look|$(icon preferences-desktop-theme-global preferences-desktop-theme)" \
-    "App theme|$(icon preferences-desktop-theme-applications gtk-theme-config)" "Keyboard layout|$(icon org.xfce.settings.keyboard preferences-desktop-keyboard)" \
+    "App theme|$(icon preferences-desktop-theme-applications gtk-theme-config)" "Settings|$(icon preferences-system org.gnome.Settings gnome-control-center)" \
     "Shortcuts|$(icon khotkeys key_bindings preferences-desktop-keyboard-shortcuts)" "Full screen|$(icon preferences-desktop-display display)" \
     "Power|$(icon system-shutdown)")" in
   "Apps") exec "$BIN/larp-run" launcher ;;
@@ -145,7 +146,7 @@ case "$(grid "LARP" 4 5 \
   "Pick a color") sleep 0.3; c=$(hyprpicker -a 2>/dev/null) && notify-send -a LARP "Color copied" "$c" ;;
   "Change the look") rices ;;
   "App theme") exec nwg-look ;;
-  "Keyboard layout") exec "$BIN/larp-run" editor "$SETTINGS" ;;
+  "Settings") exec "$BIN/larp-settings" ;;
   "Shortcuts") keys ;;
   "Full screen") "$BIN/larp-bridge" notify fullscreen >/dev/null ;;
   "Power") power ;;

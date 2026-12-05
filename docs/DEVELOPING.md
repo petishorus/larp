@@ -71,6 +71,13 @@ small protocol (`input_msg` types, `LVN1` notices, `LVP1` clipboard in `larp-str
 both sides together; larp-stream ignores message types it does not know. The window reconnects
 by itself when the connection drops (`Lost` / `Reconnect` in `LarpView.cs`).
 
+**Settings** (record 0018): `box/desktop/settings.sh` (installed as `larp-settings`: `get`, `set KEY
+VALUE`, or no argument to open the window) and its window `box/desktop/settings/shell.qml`
+(Quickshell, a process of its own while open; edits reload live). A new setting is a key in
+`get`, a case in `set_`, and a row in a page; settings Hyprland reads go through `write_lua`
+(the `-- larp-settings:` block of `settings.lua`). Settings that are Windows' open
+`ms-settings:` pages through `explorer.exe`.
+
 ## The development loop
 
 On LARP (WSL): edit the repository on Windows, then apply it to the instance with

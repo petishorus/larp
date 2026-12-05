@@ -28,7 +28,7 @@ want=(gcc python mesa mesa-utils
       hyprland xdg-desktop-portal-hyprland hyprland-guiutils xdg-user-dirs
       foot waybar swaybg rofi wl-clipboard grim slurp
       inotify-tools jq lua dconf git papirus-icon-theme
-      firefox thunar gvfs tumbler mousepad nwg-look xdg-desktop-portal-gtk mako
+      firefox thunar gvfs tumbler gnome-text-editor nwg-look xdg-desktop-portal-gtk mako
       noto-fonts-emoji ttf-nerd-fonts-symbols ghostty libnotify
       hyprpolkitagent cliphist hyprpicker hyprshot adw-gtk-theme capitaine-cursors qt6ct
       inter-font ttf-jetbrains-mono noto-fonts glmark2 fastfetch starship yad
@@ -40,15 +40,20 @@ for p in "${want[@]}"; do
 done
 sudo pacman -S --noconfirm --needed "${have[@]}" || warn "some packages failed (see above)"
 sudo usermod -aG video,render "$USER"
-# Packages the base used to install and no longer needs: removed, unless the current rice asks for
-# them (its rice.toml names them) or another package depends on them. Reinstall: pacman -S <name>.
-cur_id=$(cat ~/.config/wsl-desktop/current 2>/dev/null || echo base)
-cur_toml=("$REPO/rices/$cur_id/rice.toml" "$HOME/.config/wsl-desktop/rices/$cur_id/rice.toml")
-for p in kitty wofi hyprpaper vulkan-tools; do
-  pacman -Qq "$p" >/dev/null 2>&1 || continue
-  grep -qsw "$p" "${cur_toml[@]}" && continue
-  sudo pacman -Rns --noconfirm "$p" >/dev/null 2>&1 && echo "removed (no longer in the base): $p"
-done
+# Packages the base used to install and no longer needs (audit of 2026-12-05): removed once, unless
+# the current rice asks for them (its rice.toml names them) or another package depends on them.
+# Installed again later by hand (pacman -S <name>), they stay: the marker below is not passed twice.
+retired=~/.config/wsl-desktop/retired-2026-12-05
+if [ ! -e "$retired" ]; then
+  cur_id=$(cat ~/.config/wsl-desktop/current 2>/dev/null || echo base)
+  cur_toml=("$REPO/rices/$cur_id/rice.toml" "$HOME/.config/wsl-desktop/rices/$cur_id/rice.toml")
+  for p in kitty wofi hyprpaper vulkan-tools mousepad zathura-pdf-mupdf zathura btop; do
+    pacman -Qq "$p" >/dev/null 2>&1 || continue
+    grep -qsw "$p" "${cur_toml[@]}" && continue
+    sudo pacman -Rns --noconfirm "$p" >/dev/null 2>&1 && echo "removed (no longer in the base): $p"
+  done
+  mkdir -p "${retired%/*}"; touch "$retired"
+fi
 
 say "Patched aquamarine (/opt/aqp)"
 # Hyprland's own aquamarine stays as it is; Hyprland is started with LD_LIBRARY_PATH=/opt/aqp/lib.
@@ -101,6 +106,7 @@ install -m 755 "$W/box/desktop/menu.sh" ~/.local/bin/larp-menu
 install -m 755 "$W/box/desktop/windows.sh" ~/.local/bin/larp-windows
 install -m 755 "$W/box/desktop/plugins.sh" ~/.local/bin/larp-plugins
 install -m 755 "$W/box/desktop/edges.py" ~/.local/bin/larp-edges
+install -m 755 "$W/box/desktop/settings.sh" ~/.local/bin/larp-settings
 # The WSL side of the window: larp-bridge talks to LarpView.exe through larp-stream (title bar
 # colors, full screen, clipboard). No larp-autofit / larp-clipboard: larp-stream sets the screen size.
 install -m 755 "$BOX/bridge-wsl.sh" ~/.local/bin/larp-bridge
@@ -108,6 +114,16 @@ rm -f ~/.local/bin/larp-autofit ~/.local/bin/larp-clipboard
 grep -q '.local/bin' ~/.bash_profile 2>/dev/null || echo '[ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH"' >> ~/.bash_profile
 grep -q '.local/bin' ~/.bashrc 2>/dev/null || echo '[ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
 mkdir -p ~/.local/share/applications
+# Settings (Ubuntu's Settings app, box/desktop/settings/): in the apps grid and the launcher
+printf '[Desktop Entry]
+Type=Application
+Name=Settings
+Comment=Sound, appearance, keyboard, mouse, night light, system
+Icon=preferences-system
+Exec=%s/.local/bin/larp-settings
+Categories=Settings;System;
+Keywords=preferences;control;center;settings;
+' "$HOME" > ~/.local/share/applications/larp-settings.desktop
 for app in foot foot-server footclient qv4l2 qvidcap xgps xgpsspeed cmake-gui rofi rofi-theme-selector \
            thunar-bulk-rename thunar-settings qt6ct avahi-discover bssh bvnc lstopo jconsole-java-openjdk \
            jshell-java-openjdk electron uuctl vim; do
