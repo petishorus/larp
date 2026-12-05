@@ -155,7 +155,7 @@ fi
 if [ ! -e "$CFG/nvim" ]; then                               # your own Neovim setup is left alone
   mkdir -p "$CFG/nvim"; ln -sfn "$HERE/assets/nvim/init.lua" "$CFG/nvim/init.lua"; managed "$CFG/nvim"
 fi
-# VS Code (Code - OSS) in Jade & Tide, a native Wayland window, no AI panel. Settings of your own
+# VS Code (Code - OSS, not in the base: installed by you) in Jade & Tide, a native Wayland window, no AI panel. Settings of your own
 # (a file without our "// LARP" line) are left alone.
 if command -v code >/dev/null; then
   vsc="$CFG/Code - OSS/User"
@@ -185,8 +185,7 @@ if command -v xdg-mime >/dev/null; then
   mime mpv.desktop video/mp4 video/x-matroska video/webm video/quicktime video/x-msvideo audio/mpeg audio/flac audio/ogg audio/x-wav audio/mp4
   mime org.gnome.FileRoller.desktop application/zip application/x-tar application/x-compressed-tar \
        application/x-xz-compressed-tar application/x-7z-compressed application/vnd.rar application/zstd
-  mime org.gnome.TextEditor.desktop text/plain
-  mime code-oss.desktop text/x-python text/x-shellscript application/json text/markdown text/x-csrc text/x-c++src application/javascript
+  mime org.gnome.TextEditor.desktop text/plain text/x-python text/x-shellscript application/json text/markdown        text/x-csrc text/x-c++src application/javascript
   mime thunar.desktop inode/directory
   mime firefox.desktop text/html x-scheme-handler/http x-scheme-handler/https
 fi

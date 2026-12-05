@@ -7,7 +7,7 @@ import Quickshell.Io
 
 Singleton {
     id: pins
-    readonly property var defaults: ["thunar", "firefox", "com.mitchellh.ghostty", "code-oss"]
+    readonly property var defaults: ["firefox", "thunar", "com.mitchellh.ghostty", "org.gnome.TextEditor"]
     property var ids: defaults
 
     function has(id) { return ids.indexOf(id) >= 0 }
