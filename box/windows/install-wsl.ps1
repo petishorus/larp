@@ -37,6 +37,7 @@ Say "Desktop (setup-wsl.sh)"
 if ($LASTEXITCODE -ne 0) { throw "setup-wsl.sh failed (see above)." }
 
 Say "Window"
-Get-Process -Name "LARP", "LARP Full WSL" -ErrorAction SilentlyContinue | Stop-Process
+$open = Get-Process -Name "LARP", "LARP Full WSL" -ErrorAction SilentlyContinue
+if ($open) { $open | Stop-Process -Force; $open | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue }   # the build needs the file free
 & (Join-Path $PSScriptRoot "build-viewer.ps1") -Full -Distro $Distro
 Write-Host "`nLARP is ready: the LARP icon on the Desktop or in the Start menu. Log: $env:LOCALAPPDATA\LARP\wslview.log"
