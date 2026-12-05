@@ -124,6 +124,10 @@ where setup-wsl.sh's "LARP tools and rices" section puts it), reload Hyprland, a
   (`CBackend::create() failed!`). The reference instance `LARP-Ubuntu-Ref` runs with
   `systemd=false` for that; to repair: `chgrp video /dev/dri/card0; chgrp render /dev/dri/renderD128`
   as root in `LARP-Full-WSL`.
+- They share its network too: when the reference instance booted with systemd, `eth0` of
+  `LARP-Full-WSL` lost its IPv4 address and DNS failed (`Could not resolve host`). Repair as root:
+  `ip addr add <old address>/20 dev eth0; ip route add default via <gateway>; ip addr add
+  10.255.255.254/32 dev lo` (the addresses from `ip -4 addr` before), or `wsl --shutdown`.
 - A `qs` started from a `wsl.exe` shell (setup-wsl.sh, `rice apply` from Windows) lacks Hyprland's
   env (`QT_QPA_PLATFORMTHEME=qt6ct`: wrong icons); restart the session through Hyprland
   (`hyprctl dispatch 'hl.dsp.exec_cmd("…/larp-session restart")'`) before judging the look.
