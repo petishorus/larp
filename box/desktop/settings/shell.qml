@@ -380,6 +380,8 @@ ShellRoot {
                   Toggle { on: root.s.tiled === "1"; onToggled: root.set("tiled", "") } }
             SRow { title: "Click to focus"; sub: "On: a click gives a window the keyboard (Ubuntu). Off: the pointer does"
                   Toggle { on: root.s.follow_mouse !== "1"; onToggled: root.set("follow_mouse", on ? 1 : 2, 1200) } }
+            SRow { title: "Animations"; sub: "Off: windows and desktops change at once (GNOME's Reduce motion)"
+                  Toggle { on: root.s.animations !== "0"; onToggled: root.set("animations", on ? 0 : 1, 1200) } }
         }
         Group { title: "Dock"; note: "The dock is the taskbar: click an app to open it or bring it to the front; right-click it to pin it."
             SRow { first: true; title: "Put the dock back as it was"; sub: "Files, Firefox, Terminal, Code"; clickable: true

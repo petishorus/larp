@@ -420,6 +420,21 @@ static void set_locks(int caps, int num) {
     send_mods();
 }
 
+// The left button, told to larp-edges (drop a window on a screen edge): on WSL there is no mouse
+// under /dev/input for it to read, every click comes through here. A FIFO it creates in
+// $XDG_RUNTIME_DIR; nobody reading it (no larp-edges) = nothing written, nothing waits.
+static void tell_buttons(int down) {
+    const char *dir = getenv("XDG_RUNTIME_DIR");
+    if (!dir) return;
+    char path[512];
+    snprintf(path, sizeof path, "%s/larp-buttons", dir);
+    int fd = open(path, O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) return;                      // no FIFO, or no reader (ENXIO)
+    wl_display_flush(S.dpy);                 // Hyprland gets the button before larp-edges asks it
+    if (write(fd, down ? "1" : "0", 1) < 0) { /* full or gone: the next click tells again */ }
+    close(fd);
+}
+
 static void button(int code, int down) {
     int i = code - BTN_LEFT;
     if (i < 0 || i >= 8) return;
@@ -428,6 +443,7 @@ static void button(int code, int down) {
     zwlr_virtual_pointer_v1_button(S.ptr, now_ms(), (uint32_t)code,
                                    down ? WL_POINTER_BUTTON_STATE_PRESSED : WL_POINTER_BUTTON_STATE_RELEASED);
     zwlr_virtual_pointer_v1_frame(S.ptr);
+    if (code == BTN_LEFT) tell_buttons(down);
 }
 
 static void release_all(void) {

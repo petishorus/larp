@@ -64,7 +64,7 @@ instance (`LARP-Ubuntu-Ref`: `ubuntu-desktop-minimal`, GNOME Shell 50.1 run head
 | Focus | click to focus | was focus follows the mouse | **now click to focus** (`follow_mouse = 2`; the wheel still scrolls the window under the pointer) |
 | Print, Shift+Print, Alt+Print | screenshot UI, into `~/Pictures/Screenshots` + clipboard | zone, screen, **active window (added)**, into `~/Pictures/Screenshots` (was `~/Pictures`) + clipboard | close |
 | Home folders | Documents, Downloads, Pictures… | **now the same** (`xdg-user-dirs`), in the file manager's side bar with the **Windows** user folder | same, plus Windows |
-| Drag a window to the top / a side | maximize / half | the same (`larp-edges`), double-click on the title bar maximizes | same |
+| Drag a window to the top / a side | maximize / half, a frame shows where it goes | the same (`larp-edges`), double-click on the title bar maximizes; **on WSL it did nothing until 2026-12-05 (night)**: no mouse under `/dev/input` there, so larp-stream now tells larp-edges the left button (a FIFO); **a jade frame** shows where the window will go while it is held on the edge (`SnapPreview.qml`) | same |
 | Notifications | list in the clock's menu, do not disturb | bell: do not disturb, last notification again | simpler, no list |
 | Search | apps, files, settings, calculator | Activities: apps and windows; rofi: calculator, emoji | no file or settings search |
 | Settings app | one app (network, display, sound, appearance, keyboard, users…) | **LARP Settings** (`larp-settings`, Quickshell, Jade & Tide): Network, Displays (+ night light), Sound, Notifications, Appearance (look, background), Desktop & Dock, Default Apps (Ghostty or foot), Keyboard, Mouse & Touchpad, Power, Date & Time, System; what belongs to Windows opens Windows' own page | **added** (owner's go, 2026-12-05) |
@@ -75,10 +75,11 @@ instance (`LARP-Ubuntu-Ref`: `ubuntu-desktop-minimal`, GNOME Shell 50.1 run head
 | Night light | quick settings, Displays | **a warm veil**: a click-through Quickshell surface on the overlay layer (`box/desktop/nightlight/`, three strengths), in the quick settings and Settings › Displays. hyprsunset and `decoration:screen_shader` change the screen but not the picture LARP's window shows (screencopy), so they looked off | **works** (measured in the window's picture) |
 | Top bar, dock | flush with the edges: a 32 px bar, a 66 px dock with 48 px icons (at 1920×1080) | **the same, in proportion** to LARP's 1440×877 desktop: a 28 px bar, a 52 px dock with 34 px icons (they floated with margins and rounded corners before), in Jade & Tide's navy with a thin gold line | same |
 | Right click on the desktop | a menu: new folder, terminal, background, display settings | **a menu**: open a terminal, Files, change background, display settings, Settings, shortcuts (`Desktop.qml`, a transparent surface under the windows) | close (no desktop icons) |
-| App icons | Yaru, apps keep their own | the apps' **own icons** (linked first in `Papirus-Jade`), Papirus for folders and symbols | same |
+| App icons | Yaru, apps keep their own | the apps' **own icons** (linked first in `Papirus-Jade`), Papirus for folders and symbols; three exceptions where the own icon is not the known one (owner's choice): Papirus' whole Ghostty ghost, VS Code's blue logo (Code - OSS ships a generic one), Thunar's drawer (its own is a hammer) | same |
 | Apps grid | apps only | apps only: helpers that came with them (About Xfce, YAD, GTK Settings, Archive manager, Volume Control) are hidden, still reachable where they belong | same |
 | Close / shut down | power menu | right click on the power icon, or the LARP menu › Power: **close the window** (the desktop keeps running), restart the desktop, **shut down LARP** (all three tried with the mouse) | adapted to a window |
-| Terminal tabs | Ptyxis: a "+" button | Ghostty: **New tab** in the dock's right-click menu (it types Ctrl+Shift+T into the window with `wtype`), Ctrl+Shift+T, or right click › Tab › New Tab; the tab bar shows from two tabs | close; a "+" in the window would need Ghostty's own title bar, which LARP replaces |
+| Terminal tabs | Ptyxis: a "+" button | Ghostty: **its own bar of tabs with the "+" button** (and its menu, its tab overview), under LARP's title bar (`window-decoration = client`, `gtk-titlebar-style = tabs`; its window buttons stay hidden by `gtk-decoration-layout`); also New tab in the dock's right-click menu, Ctrl+Shift+T | same (one more row than Ptyxis: LARP's title bar stays, for the same buttons on every window) |
+| Reduce motion (GNOME 51) | Settings › Accessibility | Settings › Desktop & Dock › **Animations** off: Hyprland's animations off, over the rice's | same |
 
 The owner chose (2026-12-05): Super+D and Super+M as on Ubuntu, Ubuntu's apps, and a Settings
 app now. Still different: no notification list, no file or settings search in Activities, no
@@ -100,6 +101,23 @@ the key → screen bench was not run again.
 Third pass (flush bar and dock, desktop menu, own icons, overlay night light), same conditions:
 CPU Hyprland / larp-stream / waybar / qs 0.07 / 0.03 / 0 / 0 % (noise); memory (PSS) Hyprland
 190 → 175 MB, qs 136 → 176 MB (the desktop surface and the apps' own icons), waybar 36 → 35 MB.
+
+## Against GNOME 51 (2026-12-05, night)
+
+The latest GNOME is 51 "A Coruña" (released 2026-09-16; Arch's archive of 2026-12-03 has
+gnome-shell and mutter 51.2; Ubuntu 26.10 ships it). Ubuntu 26.04 LTS, and so `LARP-Ubuntu-Ref`,
+stays on GNOME 50.1. What 51 changes that matters here: Mutter's frame scheduling (smoother;
+LARP's own path is measured in `docs/wsl-gpu/smoothness.md`), a Reduce Motion setting (added
+above), passkey login, offline Maps, drawn signatures in Papers, a new file previewer, the touchpad
+turned off when a mouse is plugged (Windows' own setting on WSL). Nothing in its shell layout
+(dock, Activities, quick settings, edge tiling) differs from 50 for this table.
+
+Measures of the night's changes (idle 30 s, LARP window open): CPU Hyprland /
+Ghostty / qs / waybar / larp-stream / larp-edges 0.49 / 2.39 / 0.14 / 0 / 0.24 / 0 % of a core
+(Ghostty: its blinking cursor, as before). A Ghostty with its own bar of tabs vs without, side by
+side: 311 vs 325 MB, the same CPU. Mouse button held 10 s (larp-edges looking ~20 times a second
+for the preview, through Hyprland's socket): larp-edges 1.1 %, Hyprland 1.4 %, only while held.
+`larp-stream --probe-sync 300`: 0 incomplete captures.
 
 ## Known limits
 

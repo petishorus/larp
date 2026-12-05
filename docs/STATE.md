@@ -4,9 +4,31 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-05 (late night) — window snapping on WSL, Ghostty's "+", known icons, GNOME 51
+
+**Done** (branch `claude/project-thread-tl0adi`, PR to `next`), applied in `LARP-Full-WSL`
+(larp-stream rebuilt and restarted, `rice reset`, Hyprland reloaded):
+- **Dropping a window on a screen edge did nothing on WSL** (`edges.log`: "no readable mouse":
+  no mouse under `/dev/input`). larp-stream now writes the left button into a FIFO that
+  larp-edges reads; while the window is held on an edge, a jade frame shows where it will go
+  (`SnapPreview.qml`, `qs ipc call snap place|hide`). Tested by simulation (FIFO + `hyprctl
+  dispatch`): left and right halves, preview captured with grim.
+- **Ghostty**: its own bar of tabs with the "+" button under LARP's title bar
+  (`window-decoration = client`, `gtk-titlebar-style = tabs`, `tabs.css`).
+- **Icons**: Papirus' whole Ghostty ghost, VS Code's blue logo, Thunar's drawer (record 0018).
+- **GNOME 51** is the latest (2026-09-16, 51.2 in Arch); `LARP-Ubuntu-Ref` stays on 50.1
+  (Ubuntu 26.04). Its Reduce Motion is in LARP Settings › Desktop & Dock › Animations.
+- Measures (record 0018, "Against GNOME 51"): nothing costs at idle; Ghostty with its tab bar
+  the same as without; `--probe-sync 300` 0. The key → screen bench (`--bench-full`) was **not**
+  run: it types into the open Ghostty, the owner was using LARP.
+
+**To check first** (owner, with the mouse): drag a window to the left / right / top edge (the
+frame, then the half); the "+" of Ghostty; the three icons. Then `LARP.exe --bench-full` with
+nothing typed in Ghostty, to compare with the numbers of `docs/wsl-gpu/smoothness.md`.
+
 ## 2026-12-05 (night) — the base like Ubuntu 26.04, owner's test feedback (PR 19)
 
-**Done** (PR 19 to `next`, waiting for the owner's go to merge): record 0018 completed. A lighter
+**Done** (PR 19, merged into `next` and published to `main`, commit 61bb5cf): record 0018 completed. A lighter
 package list (kitty, wofi, hyprpaper, zathura, btop… retired), click to focus, Alt+Tab, Super+D /
 Super+M, Print into `~/Pictures/Screenshots`, home folders; Papers, Resources, Text Editor;
 **LARP Settings** (`larp-settings`, Quickshell). Then the owner's 11 points, checked against a
@@ -27,7 +49,7 @@ systemd also took the shared network (repair in `docs/DEVELOPING.md`).
 
 **To check first** (owner): the look of the thinner bar and dock, the new apps.
 
-**Next:** publish `next` to `main` when the owner asks; then the roadmap (0017 step 4).
+**Next:** the roadmap (0017 step 4).
 
 ## 2026-12-05 (end of day) — Ubuntu's ergonomics, WHY and VISION; everything published
 

@@ -228,6 +228,17 @@ for d in idx["Icon Theme"]["Directories"].split(","):
 # Apps keep their own icons, as on Ubuntu: the icon an app installs (hicolor, else pixmaps) is
 # linked here, so that it wins over Papirus' restyled one (Qt and GTK both read this folder first).
 apps_dir = "apps-own"
+# Except where the app's own icon is not the one people know (owner's choice): Ghostty's whole
+# ghost, VS Code's blue logo (Code - OSS ships a generic one), Thunar's drawer (its own: a hammer).
+# Papirus draws those; they are linked from the installed theme, nothing is copied.
+papirus = {"com.mitchellh.ghostty": "com.mitchellh.ghostty",
+           "com.visualstudio.code.oss": "com.visualstudio.code",
+           "org.xfce.thunar": "org.xfce.thunar"}
+for icon, alt in papirus.items():
+    p = f"{src}/64x64/apps/{alt}.svg"
+    if os.path.exists(p):
+        os.makedirs(os.path.join(dst, apps_dir), exist_ok=True)
+        os.symlink(p, os.path.join(dst, apps_dir, icon + ".svg"))
 for name in os.listdir("/usr/share/applications"):
     if not name.endswith(".desktop"):
         continue
@@ -236,7 +247,7 @@ for name in os.listdir("/usr/share/applications"):
                      if l.startswith("Icon=")), "")
     except OSError:
         continue
-    if not icon or "/" in icon:
+    if not icon or "/" in icon or icon in papirus:
         continue
     cands = [f"/usr/share/icons/hicolor/scalable/apps/{icon}.svg"]
     cands += [f"/usr/share/icons/hicolor/{s}x{s}/apps/{icon}.png" for s in (512, 256, 192, 128, 96, 64, 48)]
