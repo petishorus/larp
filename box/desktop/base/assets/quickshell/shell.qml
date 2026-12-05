@@ -4,11 +4,13 @@
 //   Activities (Super, or the logo of the bar): the desktops, the windows, a search for apps;
 //   the apps grid (Super+A, the button at the bottom of the dock);
 //   the control center / quick settings (Super+S, the right of the bar);
+//   the date menu: the notifications and a calendar (a click on the clock, Super+M);
 //   where a window dragged to a screen edge will go (larp-edges: qs ipc call snap place left LARP-1);
 //   the window switcher (Alt+Tab: Hyprland's global shortcuts quickshell:switcher-next / -prev).
 // Only the dock and the desktop surface are always loaded; they follow Wayland's events and run no
 // timer. The other views exist only while open.
 //   qs ipc call overview toggle | apps toggle | control toggle     (larp-run overview | apps | settings)
+//   qs ipc call datemenu toggle                                     (larp-run calendar)
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
@@ -21,6 +23,7 @@ ShellRoot {
     property string snapSide: ""       // "", "left", "right" or "maxon": the edge preview
     property string snapScreen: ""
     property bool switching: false     // the window switcher (Alt+Tab)
+    property bool dateMenu: false      // the notifications and the calendar (the clock, Super+M)
 
     IpcHandler {
         target: "control"
@@ -39,6 +42,13 @@ ShellRoot {
         function toggle(): void { root.view = root.view === "apps" ? "" : "apps" }
         function open(): void { root.view = "apps" }
         function dismiss(): void { root.view = "" }
+    }
+
+    IpcHandler {
+        target: "datemenu"
+        function toggle(): void { root.dateMenu = !root.dateMenu }
+        function open(): void { root.dateMenu = true }
+        function dismiss(): void { root.dateMenu = false }
     }
 
     IpcHandler {
@@ -134,6 +144,11 @@ ShellRoot {
             onCloseRequested: root.switching = false
             onPicked: (t) => root.pick(t)
         }
+    }
+
+    LazyLoader {
+        active: root.dateMenu
+        DateMenu { onCloseRequested: root.dateMenu = false }
     }
 
     LazyLoader {

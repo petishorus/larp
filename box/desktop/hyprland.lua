@@ -244,8 +244,9 @@ end
 hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m region -o " .. home .. "/Pictures/Screenshots"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m output -o " .. home .. "/Pictures/Screenshots"))
 hl.bind("ALT + Print", hl.dsp.exec_cmd("hyprshot -m window -m active -o " .. home .. "/Pictures/Screenshots"))
--- Super+M shows the notifications on Ubuntu: here the last one again; leaving the desktop is Super+Shift+M
-hl.bind(mod .. " + M", hl.dsp.exec_cmd(home .. "/.local/bin/larp-notify history 2>/dev/null || makoctl restore"))
+-- Super+M shows the notifications on Ubuntu (the date menu of the clock: larp-run calendar);
+-- leaving the desktop is Super+Shift+M
+hl.bind(mod .. " + M", hl.dsp.exec_cmd(run .. "calendar"))
 hl.bind(mod .. " + SHIFT + M", hl.dsp.exec_cmd("hyprctl dispatch 'hl.dsp.exit()'"))
 hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + CTRL + left",  hl.dsp.focus({ direction = "left" }))
