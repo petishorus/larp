@@ -146,7 +146,7 @@ case "${1:-}" in
     echo "  4. rice check $2          (ready to share)" ;;
   connect)
     echo "On LARP Full, Claude Desktop reaches your rices over SSH. On Windows, in the LARP folder:"
-    echo "  powershell -ExecutionPolicy Bypass -File tools\\full-proto\\connect-claude.ps1"
+    echo "  powershell -ExecutionPolicy Bypass -File legacy\\vm\\connect-claude.ps1"
     echo "Then quit Claude Desktop completely, open it again: + > Connectors lists \"larp-full\"." ;;
   kit)
     echo "The eww widget kit is made for LARP Lite (X11). On LARP Full, use waybar or quickshell (see rice new)."; exit 1 ;;

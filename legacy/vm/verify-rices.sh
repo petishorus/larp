@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # LARP Full: checks what decision 0013 (rices on LARP Full) relies on, in the running VM.
-#   bash /mnt/hgfs/larp/tools/full-proto/verify-rices.sh        (over SSH, Hyprland running)
+#   bash /mnt/hgfs/larp/legacy/vm/verify-rices.sh        (over SSH, Hyprland running)
 # Read-only, except a few seconds of a test setting: hyprland.lua is backed up, a probe module is
 # required, then everything is restored and reloaded. Prints a report to paste back.
 set -u

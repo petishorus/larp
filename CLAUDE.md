@@ -1,18 +1,21 @@
 # LARP — notes for AI assistants (Claude Code, Claude chats, Copilot, Cursor…)
 
 **LARP — Linux Aesthetic Rice Playground**: a Linux desktop one click away from Windows, made to be
-riced. **LARP Lite** (released): an XFCE desktop in a dedicated WSL instance (Ubuntu 24.04) in its
-own window. **LARP Full** (in progress): Arch + Hyprland 0.57 (Lua config) in a VMware VM, shown in
-its own window (`LARP Full.exe`). The look is changed with **rices**.
+riced. **LARP** is Arch + Hyprland 0.57 (Lua config) in the WSL instance `LARP-Full-WSL`, on the GPU,
+shown by `LARP.exe` (decision 0015). It is being restructured as a **Box** (a stable base on WSL
+that owns its instances) with **extensions**, Ricing first (decision 0017). The look is changed
+with **rices**. LARP Lite (XFCE) and LARP Full on a VMware VM are **set aside** in `legacy/`: do
+not change them unless the owner asks.
 
 Start every session here, then read only what the task needs:
 
 | Task | Read |
 |---|---|
 | Where the project stands, what is left | `ROADMAP.md` (and `docs/STATE.md` for the latest session notes) |
-| Code map, dev loop, testing on the VM, pitfalls | `docs/DEVELOPING.md` |
-| A rice for LARP Lite | `docs/RICES.md`, template `rices/_template/`, examples `rices/hacker/`, `rices/command-center/` |
-| A rice for LARP Full / the base look "Jade & Tide" | `docs/RICES-FULL.md`, `linux/full/base/`, template `rices/_template-full/` |
+| Code map, dev loop, testing on WSL, pitfalls | `docs/DEVELOPING.md` |
+| A rice / the base look "Jade & Tide" | `docs/RICES-FULL.md`, `linux/full/base/`, template `rices/_template-full/` |
+| The Box, its migration steps | `docs/decisions/0017-box-and-extensions.md` |
+| Which ricing tools exist for LARP on WSL (installed, available, not on WSL) | `docs/TOOLS.md` |
 | Why a design choice | `docs/decisions/` (index in its README), `docs/HISTORY.md` |
 
 ## Rules that always apply
@@ -41,11 +44,10 @@ He is new to Claude Code. Remind him, briefly and only when it applies:
 - a design question → a discussion in the LARP Project of Claude Desktop, then its summary here.
 `/guide` shows him the whole routine (in French).
 
-## Driving the desktops
+## Driving the desktop
 
-- **LARP Full** (from the owner's Windows PC): `bash tools/vm <command>` drives the VM over SSH —
-  `doctor`, `update`, `restart`, `shot`, `state`, `logs`, `run`, `open`, `sh '<cmd>'`. Screenshots
-  land in `tools/full-proto/.probe/`; look at them yourself. Details: `docs/DEVELOPING.md`.
-- **LARP Lite**: `rice apply/dev/shot/reset` act on the live desktop and refuse to run outside it;
-  ask the owner to run them in a terminal inside the LARP Lite window.
+- **LARP** (Arch WSL instance `LARP-Full-WSL`): apply the repository with
+  `wsl -d LARP-Full-WSL -- bash /mnt/c/.../tools/wsl-gpu/setup-wsl.sh`; look at the desktop with
+  `grim -o LARP-1` inside the instance (details and pitfalls: `docs/DEVELOPING.md`).
 - Ask the owner only for what needs a human: judging the look, a mouse gesture, a choice.
+- `legacy/vm/vm` still drives the old VM and `legacy/lite/` holds LARP Lite: set aside, not tested.

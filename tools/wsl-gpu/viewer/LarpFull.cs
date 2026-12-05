@@ -3,7 +3,7 @@
 // One window, nothing of VMware on screen. The app starts (or resumes) the VM through vmrun;
 // VMware Workstation opens it in a window that is caught the moment it appears (WinEvent hook) and
 // never shown. Only its VM view - the host of vmware-vmx's own, GPU-accelerated display window - is
-// moved into this window. The guest side (tools/full-proto, larp-autofit and larp-clipboard) talks
+// moved into this window. The guest side (legacy/vm, larp-autofit and larp-clipboard) talks
 // back through VMware Tools guest variables:
 //   larp.size      this window -> guest: view size in pixels, applied by larp-autofit
 //   larp.ready     guest -> this window: the desktop is up (lift the start screen)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # LARP Full prototype — run INSIDE the VMware guest (Ubuntu Server 26.04), as your normal user:
 #   sudo mkdir -p /mnt/hgfs && sudo vmhgfs-fuse .host:/ /mnt/hgfs -o allow_other
-#   bash /mnt/hgfs/larp/tools/full-proto/setup.sh
+#   bash /mnt/hgfs/larp/legacy/vm/setup.sh
 # Installs Hyprland and a few tools, writes a test config (blur, shadows, animations, Jade & Tide
 # wallpaper) and the `larp-full` launcher. Safe to re-run. Decision record: docs/decisions/0009.
 set -u

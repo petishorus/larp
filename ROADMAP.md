@@ -4,6 +4,16 @@ What comes next, in order. Each item links to the decision that explains it.
 
 ## Now
 
+- [ ] **LARP as a Box** — a stable base on WSL, Arch as the default distro (Ubuntu 26.04
+      later, same "Jade & Tide" desktop), extensions (Ricing first); LARP Lite and the VM set
+      aside in `legacy/`. Accepted 2026-12-05 → [0017](docs/decisions/0017-box-and-extensions.md)
+      - [x] 1. `next` synced with `main`
+      - [x] 2. LARP Lite and the VM moved to `legacy/` (syntax checks only), README and docs about LARP
+            on WSL only
+      - [ ] 3. moves to `box/`, `distros/arch/`, `extensions/ricing/` (no behaviour change)
+      - [ ] 4. base look applied without the rice engine; 5. Box manager v0; 6. extension
+            contract v0; 7. one-click installer; 8. Lite-only code out of the rice tools;
+            9. later: Ubuntu 26.04, Debian
 - [ ] **LARP on WSL, the main engine** — the Hyprland desktop of LARP Full in the WSL instance
       `LARP-Full-WSL`, window `LARP.exe` ("LARP" icon on the Desktop), installed by
       `tools/wsl-gpu/install-wsl.ps1`. → [0015](docs/decisions/0015-larp-on-wsl.md). Left:
@@ -24,12 +34,10 @@ What comes next, in order. Each item links to the decision that explains it.
       - [ ] an installer in `windows/` like LARP Lite's; tests on other machines and GPUs
 - [x] **LARP Full prototype** — VMware Workstation + Arch + Hyprland: fluid (glmark2 ~630), no
       memory leak, LARP Full window (resize, full screen, clipboard, pause / resume in 0.6 s,
-      cold start ~21 s). Scripts and steps: `tools/full-proto/`.
+      cold start ~21 s). Scripts and steps: `legacy/vm/` (set aside, 0017).
       → [0009](docs/decisions/0009-larp-full-vm.md)
-- [x] **LARP Full unattended install** — `tools/full-proto/install-full.ps1`: ISO to Hyprland in
+- [x] **LARP Full unattended install** — `legacy/vm/install-full.ps1`: ISO to Hyprland in
       about 3 minutes (tested on a fresh VM, 2026-11-29).
-- [ ] **LARP Lite on Ubuntu 26.04** — install in a fresh instance, fix differences, then default.
-      → [0011](docs/decisions/0011-ubuntu-26-04.md)
 
 ## Next
 
@@ -42,16 +50,9 @@ What comes next, in order. Each item links to the decision that explains it.
             Loupe, mpv, btop…), new bar (sound, notifications, player), Quickshell control center,
             Ghostty tabs; idle desktop ~10 % -> ~1 % of a core
       - [ ] a LARP taskbar: icon + short title, hidden windows dimmed, grouped by app
-      - [ ] sound in the VM (VMware audio + PipeWire)
       - [ ] test a personal rice end to end: `rice new demo`, `rice apply`, `rice dev`, `rice reset`,
             `connect-claude.ps1` + MCP
       - [ ] `rice shot base` (preview) and `rice check` [ok] for the base
-- [ ] **LARP Full in the product** — on hold since [0015](docs/decisions/0015-larp-on-wsl.md)
-      (the VM is no longer the main path). From `tools/full-proto/` to `windows/` (install, update,
-      launcher), README and docs. Include snapshots made by LARP Full itself (powered off): with
-      the Workstation window hidden, `vmrun snapshot` of a running VM seems stuck.
-- [ ] **Caelestia-like rice for Lite** (`mushoku-v2`): vertical bar, screen frame, tabbed
-      dashboard, rofi launcher with wallpaper picker, colors from the wallpaper.
 - [x] Rename the GitHub repository to match the name (`petishorus/larp`; old links keep working).
 
 ## Later
@@ -69,6 +70,11 @@ What comes next, in order. Each item links to the decision that explains it.
       Then made the main engine, named "LARP" → [0015](docs/decisions/0015-larp-on-wsl.md)
       (item in "Now").
 - [ ] More official rices from contributors; a gallery page.
+
+## Set aside (decision [0017](docs/decisions/0017-box-and-extensions.md), code in `legacy/`)
+
+LARP Lite on Ubuntu 26.04 ([0011](docs/decisions/0011-ubuntu-26-04.md), superseded); LARP Full
+(VM) in the product; the Caelestia-like rice for Lite (`mushoku-v2`); sound in the VM.
 
 ## Done
 

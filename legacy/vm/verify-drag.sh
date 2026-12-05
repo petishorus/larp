@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # LARP Full: can the base tell when the left mouse button is held (a window being dragged by its
 # title bar)? In the VM over SSH, Hyprland running:
-#   bash /mnt/hgfs/larp/tools/full-proto/verify-drag.sh
+#   bash /mnt/hgfs/larp/legacy/vm/verify-drag.sh
 # For 12 s it notes, 10 times a second, what hl.is_key_down(272) says (272 = left button) and where
 # the active window is. Writes .probe/drag.txt.
 set -u
