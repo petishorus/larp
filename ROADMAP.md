@@ -7,11 +7,16 @@ What comes next, in order. Each item links to the decision that explains it.
 - [ ] **LARP on WSL, the main engine** — the Hyprland desktop of LARP Full in the WSL instance
       `LARP-Full-WSL`, window `LARP.exe` ("LARP" icon on the Desktop), installed by
       `tools/wsl-gpu/install-wsl.ps1`. → [0015](docs/decisions/0015-larp-on-wsl.md). Left:
-      - [ ] the owner's hand test: keyboard (AltGr, dead keys, Super), mouse, resize, F11
+      - [ ] the owner's hand test: keyboard (AltGr, dead keys, Super), mouse, resize, F11,
+            clipboard, sleep → list in [native-audit.md](docs/wsl-gpu/native-audit.md)
+      - [x] native-feel audit, first pass: XWayland, key repeat, Caps/Num Lock, scale and refresh
+            rate per screen, clipboard with Windows (text), reconnection, sound through WSLg
+            → [native-audit.md](docs/wsl-gpu/native-audit.md)
       - [x] glitches and latency: incomplete captures fixed, key -> screen 33 ms in Ghostty,
             15 ms in foot, glmark2 117 images/s → [smoothness.md](docs/wsl-gpu/smoothness.md)
-      - [ ] workspace slide ~50 images/s (Hyprland side); XWayland; zero-copy GL clients
-      - [ ] clipboard with Windows, sound, reconnection when WSL restarts
+      - [ ] workspace slide ~55–60 images/s (larp-stream: LZ4 of whole-screen changes); Ghostty
+            33–41 ms (GL clients through `wl_shm`); ~60 images/s on battery
+      - [ ] touchpad gestures, a volume control in the rice, a 1-hour run
       - [ ] an installer in `windows/` like LARP Lite's; tests on other machines and GPUs
 - [x] **LARP Full prototype** — VMware Workstation + Arch + Hyprland: fluid (glmark2 ~630), no
       memory leak, LARP Full window (resize, full screen, clipboard, pause / resume in 0.6 s,

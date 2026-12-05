@@ -1,0 +1,104 @@
+# LARP on WSL — does it feel like a native Arch?
+
+**Status:** first audit (2026-12-04/05), on top of [smoothness.md](smoothness.md). Goal set by the
+owner before any new feature: LARP must feel like an Arch Linux installed on the PC. Each
+criterion has a native reference, a measure on LARP, and what was done.
+**Machine:** Radeon 890M laptop, screen 120 Hz, window 2434×1452, Windows scaling 200 %, rice
+Jade & Tide. **Measure:** `LARP.exe --bench-full FILE` (sections 1b and 1c are new) unless noted.
+
+## The grid
+
+"Native" is what a native Arch + Hyprland gives on the same screen (hardware cursor, direct
+scanout, 120 Hz). Status: ✅ as native or close; 🟡 usable but measurably behind; ❌ missing.
+
+### Smoothness and latency (on mains power)
+
+| Criterion | Native | LARP | Status |
+|---|---|---|---|
+| GL animation in a window (glmark2) | 120 images/s | 114–117, stutters 2–5 % | ✅ |
+| Terminal printing fast (kitty) | 120 | 88–95, stutters 3–6 % | 🟡 |
+| Workspace slide | 120 | 55–60, stutters ~45 % | ❌ (see below) |
+| Key → screen, foot (CPU-drawn) | ~8–12 ms | 14–15 ms | ✅ |
+| Key → screen, Ghostty (the rice's terminal, GL) | ~10–15 ms | 33–41 ms | 🟡 |
+| Mouse move → cursor on screen | 1 frame (hardware cursor) | 9.7 ms median | ✅ |
+| Idle desktop | ~0 % CPU | ~0 %, 0–2 images/s | ✅ |
+| Glitches (captures read too early) | none | 0 of 300 (`--probe-sync`) | ✅ |
+
+**On battery** (Windows "Balanced", 2026-12-05 morning) everything is capped near 60 images/s
+(glmark2 52, kitty 67, slide 52) and Ghostty's key → screen goes up to ~67 ms. The window is
+still told 120 Hz; the GPU runs slower on battery. Plug the PC in to judge smoothness. Not changed
+here (it is a Windows power setting).
+
+### Input
+
+| Criterion | Native | LARP | Status |
+|---|---|---|---|
+| AZERTY, AltGr, dead keys | xkb `fr` | the same xkb `fr` keymap in Linux; bench types `azerty &é"'(-è_çà`, `~#€@` | ✅ (hand test left) |
+| Held key repeat | Hyprland's `repeat_rate` / `repeat_delay` | **fixed**: before, Windows' repeats were sent as new presses (~45 characters in 1.5 s); now 25, Hyprland's rate | ✅ |
+| Caps Lock / Num Lock | keyboard lights = state | **fixed**: before, Linux kept its own state (Num Lock off: the keypad moved the cursor); now Windows' state is sent at start, on focus and after each press | ✅ |
+| Super, Super+keys | Hyprland | Hyprland (Start menu does not open); Win+L and Ctrl+Alt+Del stay Windows' (cannot be caught) | ✅ |
+| Alt+Tab | Hyprland | stays Windows' (to leave the window) | by design |
+| Mouse buttons, drag outside the window | yes | yes (Windows captures the mouse while a button is down) | ✅ |
+| Wheel, high-resolution wheel, touchpad | `value120` | Hyprland turns small Windows deltas into `value120` (smooth); no touchpad gestures (pinch, 3-finger swipe) | 🟡 |
+| Cursor shapes (text, resize, hand) | yes | yes (Hyprland draws the cursor) | ✅ |
+
+### Window, screen and apps
+
+| Criterion | Native | LARP | Status |
+|---|---|---|---|
+| Resize | — | desktop follows the window ~150 ms after the drag | ✅ (hand test left) |
+| F11 / full screen | — | borderless full screen | ✅ (hand test left) |
+| Scale = Windows scaling | per screen | **fixed**: was always 2; now the window's DPI (to 0.25), re-read after a move to another screen | ✅ |
+| Refresh rate = screen's | per screen | **fixed**: was read once; now re-read after a move or a display change | ✅ |
+| X11 programs (XWayland) | yes | **fixed**: WSLg's read-only `/tmp/.X11-unix` blocked XWayland; now replaced in this instance only | ✅ |
+| Clipboard with Windows | — | **new**: text both ways (wl-copy / wl-paste on Linux) | ✅ (text only) |
+| Sound | PipeWire | through WSLg's PulseAudio server (`PULSE_SERVER` reaches Hyprland's apps); no volume control in the rice | 🟡 |
+| GL clients zero-copy | dma-buf | `wl_shm` (a readback per frame) | 🟡 |
+
+### Stability
+
+| Criterion | LARP | Status |
+|---|---|---|
+| WSL instance restarted / Hyprland or larp-stream gone | **new**: the window shows "Reconnecting to Linux" and comes back by itself (terminate of the instance: desktop back in ~9 s, Hyprland restarted) | ✅ |
+| Sleep / resume | the connection survives if the WSL VM does; otherwise the reconnection above | hand test left |
+| Long sessions | 15 min with no memory growth ([full-on-wsl.md](full-on-wsl.md)); 1 h not done | 🟡 |
+
+## What was changed
+
+- `session.sh`: frees `/tmp/.X11-unix` (makes WSLg's shared mount private, then unmounts it, in
+  this instance only; `/mnt/wslg/.X11-unix` and the other instances keep theirs) so Hyprland starts
+  XWayland; `--scale auto` by default (`LARP_SCALE` still forces a number).
+- `larp-stream.c`: drops repeated "pressed" events; `IN_LOCKS` (Caps / Num Lock state); the
+  window's DPI in the hello's `flags` and in `IN_RESIZE`; `IN_CLIP` and `LVP1` (clipboard);
+  unknown messages are ignored instead of closing.
+- `LarpView.cs`: lock keys go to Windows and their state to Linux; key repeat dropped; DPI,
+  refresh rate and size re-checked on move / DPI / display change, size rounded so that the
+  logical size is whole; clipboard listener; reconnection (`Lost`, `Reconnect`); bench sections 1b
+  (mouse → screen) and 1c (key repeat, lock keys).
+
+## Left, in order of how much it shows
+
+1. **Workspace slide ~55–60 images/s.** During a slide the whole screen changes every frame:
+   larp-stream compresses ~14 MB per frame (LZ4 ~3–6 ms per stripe) and sends ~120–170 MB/s; with
+   8 connections instead of 4 it gained ~10 % on battery, not enough to change the default. Real
+   fixes: send frames without LZ4 when most of the screen changed (the vsock is fast enough), or
+   share the GPU texture with Windows (no readback, no copy).
+2. **Ghostty 33–41 ms** (foot 15): GL clients reach Hyprland through `wl_shm` (Mesa's Wayland
+   platform cannot hand d3d12 buffers over). Software rendering was tried: much worse (~125 ms).
+   Needs work in Mesa, or a CPU-drawn terminal (foot) as the rice's default.
+3. **Battery**: ~60 images/s; maybe a note in the window, or "Best performance" advice.
+4. Touchpad gestures (Windows precision touchpad → Wayland swipe/pinch), volume control in the
+   rice (`pactl` works), the 1-hour run, the owner's hand tests.
+
+## Hand tests (owner)
+
+Open "LARP" from the Desktop, PC plugged in, then:
+
+1. Type in the terminal: `@ # €` (AltGr), `^` then `e` → `ê`, hold a key (it repeats evenly).
+2. Caps Lock and Num Lock: the keyboard light and the typing agree; the keypad types digits.
+3. Super shortcuts of the rice, the wheel / touchpad in Firefox, Super+drag a window.
+4. Resize the window, F11 twice, move it to another screen if you have one.
+5. Copy text in Windows, paste in LARP (Ctrl+Shift+V in the terminal), and the other way.
+6. Sleep the PC, wake it: LARP comes back by itself (or after "Reconnecting to Linux").
+
+Say what felt wrong, and when.
