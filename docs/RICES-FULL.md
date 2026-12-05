@@ -147,6 +147,9 @@ Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 |---|---|
 | Super+Enter | terminal (`[hyprland] terminal`) |
 | Super+D | apps (`[hyprland] launcher`) |
+| Super (alone) / Super+A / Super+S | Activities (windows and desktops) / the apps grid / quick settings (`larp-run overview`, `apps`, `settings`: the rice's Quickshell if it offers them, else the launcher and the LARP menu) |
+| Super+E / Ctrl+Alt+T / Alt+F4 | files / terminal / close the window (as on Ubuntu) |
+| Super+Page Up / Page Down, Ctrl+Alt+Left / Right | previous / next desktop (with Shift: take the window along) |
 | Super+Escape | LARP menu, a start menu of icons: apps, files, web, editor, windows, change the look, settings, full screen, restart, shut down (`larp-menu`) |
 | Super+Q | close the window |
 | Super+H / Super+Shift+H | hide the window / bring a hidden window back (also: its title bar button, the bar) |
@@ -175,8 +178,9 @@ buttons hide, maximize, close; drag it to move the window, double-click it to ma
 edges resize them, they stick to the screen edges and to each other while dragged, and may go
 partly out of the screen. The title bars take the colors of the rice's `[window]` (the LARP Full
 window's own title bar); the apps' own buttons are turned off (`gtk-decoration-layout`). A hidden
-window comes back when it is activated (the taskbar of the bar, `larp-windows bring <address>`):
-`wlr/taskbar` with `"on-click": "minimize-raise"` works like the Windows taskbar. Super+T (or
+window comes back when it is activated (the dock, a taskbar, `larp-windows bring <address>`): a
+foreign-toplevel taskbar (Quickshell `ToplevelManager`, waybar `wlr/taskbar` with `"on-click":
+"minimize-raise"`) works like the Windows taskbar: setting `minimized` hides the window. Super+T (or
 the LARP menu) switches new windows to tiling; the choice is the user's
 (`~/.config/wsl-desktop/full/windows`), not the rice's. Hidden windows wait in the special
 workspace `hidden`; `larp-windows bar` is a waybar module that lists them.
@@ -185,17 +189,29 @@ The apps every rice can count on (installed with LARP Full): Ghostty (terminal;
 `[terminal]` also styles kitty and foot), kitty, foot, Firefox, Thunar (files), Mousepad (text editor), nwg-look
 (GTK theme and fonts), rofi, wofi, starship (prompt); `larp-run terminal | launcher |
 files | browser | editor` opens the one the rice chose. A rice's bar should keep a button for
-`larp-menu`, `larp-bridge notify fullscreen` and `larp-menu power` (the template and `base` do).
+`larp-menu`, `larp-bridge notify fullscreen` and `larp-menu power` (the template does; `base` has
+them in its control center and on the right click of its logo and power glyph). A rice whose
+Quickshell has `IpcHandler` targets `overview`, `apps` and `control` (each with `toggle()`) gets
+Super, Super+A and Super+S; `base` is the example.
 The LARP menu uses rofi with LARP's look (`linux/full/menu.rasi`); a rice may give its own as
 `assets/rofi/larp-menu.rasi` (with `requires = ["rofi"]`). Without a `[hyprland] launcher`, Super+D
 opens rofi with the rice's `assets/rofi/config.rasi`, else with the LARP menu's look.
 
 **The default look, Jade & Tide** (`linux/full/base/`), is a complete daily desktop and a good
 model:
-- its bar (waybar): LARP button, desktops, taskbar, clock and what is playing (mpris), sound,
-  notification bell (do not disturb, `larp-notify`), cpu / memory, keyboard, full screen, control
-  center, power. Nothing polls fast: the desktop dots and hidden windows only run on Hyprland's
-  events (`"signal": 8`, sent by the base), which keeps an idle desktop near 1 % of a core;
+- Ubuntu's ergonomics ([0018](decisions/0018-ubuntu-ergonomics.md)): a sober top bar (waybar):
+  Activities (the logo) and the desktop dots, the clock and what is playing (mpris) in the middle,
+  the keyboard layout and one quick-settings block (sound, notification bell, power glyph) that
+  opens the control center. Nothing polls: the desktop dots only run on Hyprland's events
+  (`"signal": 8`, sent by the base), the bell on `larp-notify`'s (`"signal": 9`);
+- a dock on the left in Quickshell (`assets/quickshell/Dock.qml`), which is also the taskbar:
+  pinned apps (`~/.config/wsl-desktop/full/dock-pins`, the user's file), then the open ones, a
+  dot per window (gold: active, dim: hidden), the apps grid at the bottom. Click: start, bring to
+  the front, or hide the active window (like Windows); middle click: a new window; right click:
+  its windows, pin / unpin, close. It follows Wayland's toplevel events and runs no timer;
+- Activities and the apps grid (`Overview.qml`, `AppGrid.qml`; Super, Super+A): the desktops with
+  their windows, the windows of the current desktop side by side (pictures taken once), drag a
+  window onto a desktop to move it, type to search the apps. They exist only while open;
 - a control center in Quickshell (`assets/quickshell/`, `larp-control`): quick apps, volume, do
   not disturb, night light (hyprsunset), tiled windows, screenshot, clipboard, color picker, full
   screen, desktop, look, player, CPU / memory / disk, power. It is a `LazyLoader`: nothing runs

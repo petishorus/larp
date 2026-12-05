@@ -23,12 +23,12 @@ a later step of 0017; until then those branches point to files that are no longe
 | `linux/full/hyprland.lua` | the **protected base** config: monitor, env, free floating windows, title bars (hyprbars), binds, events; loads `settings.lua` then the rice's `rice.lua` with `pcall(require)` |
 | `linux/full/lib.sh`, `rice-full.sh`, `dev.sh` | the rice engine for Full (`rice apply/reset/dev/shot/new` when the engine is `full`) |
 | `linux/full/session.sh` (`larp-session`) | the rice's programs in process groups (wallpaper, bar, notifications…), welcome notice |
-| `linux/full/run.sh` (`larp-run`) | terminal / launcher / files / browser / editor, overridable by the rice |
+| `linux/full/run.sh` (`larp-run`) | terminal / launcher / files / browser / editor, overridable by the rice; overview / apps / settings (the rice's Quickshell IPC, else the launcher and the LARP menu) |
 | `linux/full/menu.sh` + `menu.rasi` (`larp-menu`) | the LARP start menu (rofi grid), power, rices, shortcuts, clipboard, calendar (yad) |
 | `linux/full/windows.sh` (`larp-windows`) | hide/restore, snap (halves, maximize), arrange (grid), show desktop, close all, desktop dots |
 | `linux/full/edges.py` (`larp-edges`) | drop a dragged window on a screen edge (reads the left button from `/dev/input`) |
 | `linux/full/plugins.sh` (`larp-plugins`) | builds hyprbars from source for the installed Hyprland, loads it, rebuilds after an update |
-| `linux/full/base/` | the default rice "Jade & Tide": waybar (taskbar, desktops, calendar), rofi, mako, starship, fastfetch banner, Ghostty (+ glow and cursor-trail shaders), Firefox userChrome, GTK/Qt colors, jade folders |
+| `linux/full/base/` | the default rice "Jade & Tide": Ubuntu's ergonomics (record 0018): a sober waybar (Activities, desktops, clock, quick settings), a Quickshell dock + Activities + apps grid + control center, rofi, mako, starship, fastfetch banner, Ghostty (+ glow and cursor-trail shaders), Firefox userChrome, GTK/Qt colors, jade folders |
 | `linux/full/components/` | optional components a Full rice can require (waybar, quickshell, rofi, eww…) |
 
 Decision records behind it: 0013 (rices on Full), 0015 (LARP on WSL), 0017 (the Box: these files
