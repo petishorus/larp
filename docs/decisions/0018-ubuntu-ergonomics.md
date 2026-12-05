@@ -53,8 +53,8 @@ nothing shows a cost. Ghostty's ~90 ms is far from the 32 ms of the morning: a s
 ## Against Ubuntu Desktop 26.04, element by element (2026-12-05)
 
 Compared with Ubuntu 26.04's documentation and release notes (GNOME 50, Wayland only; default
-apps Ptyxis, Files, Text Editor, Loupe, Papers, Showtime, Resources). No reference instance was
-made: the docs were enough.
+apps Ptyxis, Files, Text Editor, Loupe, Papers, Showtime, Resources), then with a reference
+instance (`LARP-Ubuntu-Ref`: `ubuntu-desktop-minimal`, GNOME Shell 50.1 run headless, screenshots).
 
 | Element | Ubuntu 26.04 | LARP base | State |
 |---|---|---|---|
@@ -72,7 +72,13 @@ made: the docs were enough.
 | Super+1…9 | open the nth dock app | go to desktop n | differs, on purpose (rices, record 0013) |
 | Default apps | Text Editor, Papers, Resources, Showtime, Ptyxis, Files | **Text Editor, Papers, Resources** (owner's go; Jade & Tide through gtk.css and a GtkSourceView scheme), mpv, Ghostty, Thunar | close |
 | Power, screen blank, lock | yes | Windows does it (sleep, lock); Settings › Power opens Windows' page | not on WSL |
-| Night light | quick settings, Displays | **a warm screen shader drawn by Hyprland** (`decoration:screen_shader`, three strengths), in the quick settings and Settings › Displays; hyprsunset had no effect on WSL | **works** |
+| Night light | quick settings, Displays | **a warm veil**: a click-through Quickshell surface on the overlay layer (`box/desktop/nightlight/`, three strengths), in the quick settings and Settings › Displays. hyprsunset and `decoration:screen_shader` change the screen but not the picture LARP's window shows (screencopy), so they looked off | **works** (measured in the window's picture) |
+| Top bar, dock | flush with the edges: a 32 px bar across the top, the dock from the bar to the bottom | **the same** (they floated with margins and rounded corners before), in Jade & Tide's navy with a thin gold line | same |
+| Right click on the desktop | a menu: new folder, terminal, background, display settings | **a menu**: open a terminal, Files, change background, display settings, Settings, shortcuts (`Desktop.qml`, a transparent surface under the windows) | close (no desktop icons) |
+| App icons | Yaru, apps keep their own | the apps' **own icons** (linked first in `Papirus-Jade`), Papirus for folders and symbols | same |
+| Apps grid | apps only | apps only: helpers that came with them (About Xfce, YAD, GTK Settings, Archive manager, Volume Control) are hidden, still reachable where they belong | same |
+| Close / shut down | power menu | right click on the power icon, or the LARP menu › Power: **close the window** (the desktop keeps running), restart the desktop, **shut down LARP** | adapted to a window |
+| Terminal tabs | Ptyxis: a "+" button | Ghostty: Ctrl+Shift+T, or right click › Tab › New Tab; the tab bar shows from two tabs | no "+" button |
 
 The owner chose (2026-12-05): Super+D and Super+M as on Ubuntu, Ubuntu's apps, and a Settings
 app now. Still different: no notification list, no file or settings search in Activities, no

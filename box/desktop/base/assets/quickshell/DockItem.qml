@@ -30,8 +30,8 @@ Item {
     Image {
         id: icon
         anchors.centerIn: parent
-        width: 34; height: 34
-        sourceSize.width: 68; sourceSize.height: 68     // sharp at scale 2
+        width: 36; height: 36
+        sourceSize.width: 72; sourceSize.height: 72     // sharp at scale 2
         source: Quickshell.iconPath(item.iconName, "application-x-executable")
         asynchronous: true
         smooth: true

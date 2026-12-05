@@ -6,6 +6,7 @@
 #   larp-bridge                         (started by the protected base) nothing to run here
 #   larp-bridge notify frame '#0b1230' '#d9dee9' '#d7b46a'   title bar colors of the window
 #   larp-bridge notify fullscreen       full screen on / off
+#   larp-bridge notify quit             close the window (the desktop keeps running in WSL)
 #   larp-bridge clip-set < file | clip-get   the Wayland clipboard, which larp-stream keeps in step
 #                                            with Windows' (text)
 fifo="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/larp-stream.notify"
@@ -19,5 +20,5 @@ case "${1:-}" in
     echo ok ;;
   clip-set) exec wl-copy ;;
   clip-get) exec wl-paste -n ;;
-  *) echo "usage: larp-bridge [notify frame BAR TEXT ACCENT | notify fullscreen | clip-set | clip-get]" >&2; exit 2 ;;
+  *) echo "usage: larp-bridge [notify frame BAR TEXT ACCENT | notify fullscreen | notify quit | clip-set | clip-get]" >&2; exit 2 ;;
 esac

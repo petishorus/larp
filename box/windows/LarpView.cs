@@ -451,6 +451,7 @@ namespace LarpView
         {
             Log("notice: " + line);
             if (line == "fullscreen") { if (Full) ToggleFullscreen(); return; }
+            if (line == "quit") { Close(); return; }   // the power menu of the desktop (larp-menu power)
             if (line.StartsWith("frame "))
             {
                 string[] c = line.Substring(6).Split(' ');

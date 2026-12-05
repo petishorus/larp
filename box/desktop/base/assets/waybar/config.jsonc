@@ -1,19 +1,19 @@
 {
   // Jade & Tide bar, sober as on Ubuntu. Left: Activities (the logo: the overview of windows and
   // desktops) and the four desktops (dots). Center: the clock (click: calendar) and what is
-  // playing. Right: app icons (tray), keyboard layout, and one block for the quick settings
+  // playing. Right: app icons (tray) and one block for the quick settings
   // (sound, notifications, the control center). The open windows are in the dock on the left.
   // Nothing polls: the desktops follow Hyprland's events (signal 8), the bell larp-notify
   // (signal 9). Icons: Symbols Nerd Font (ttf-nerd-fonts-symbols), written as \u escapes so that
   // every editor shows them.
   "layer": "top",
   "position": "top",
-  "height": 34,
-  "margin": "8 14 0 14",
+  "height": 32,
+  "margin": "0",   // flush with the top of the screen, full width, as on Ubuntu
   "spacing": 2,
   "modules-left": ["custom/larp", "group/desktops"],
   "modules-center": ["clock", "mpris"],
-  "modules-right": ["tray", "hyprland/language", "group/quick"],
+  "modules-right": ["tray", "group/quick"],   // no layout indicator: one layout, like Ubuntu (Settings › Keyboard)
 
   "custom/larp": { "format": "\uf303", "tooltip-format": "Activities (Super)\nRight click: the LARP menu (Super+Escape)",
                    "on-click": "~/.local/bin/larp-run overview", "on-click-right": "~/.local/bin/larp-menu" },
@@ -43,9 +43,6 @@
              "on-click": "playerctl play-pause", "on-click-right": "playerctl next" },
 
   "tray": { "icon-size": 18, "spacing": 8 },
-  "hyprland/language": { "format": "{short}", "tooltip-format": "Keyboard: {long} (click to change it)",
-                         "on-click": "~/.local/bin/larp-run editor ~/.config/wsl-desktop/full/settings.lua" },
-
   // Quick settings, one block as on Ubuntu: a click anywhere opens the control center (Super+S).
   // Sound (through Windows): wheel changes the volume, middle click mutes, right click: the mixer
   "pulseaudio": { "format": "{icon}", "format-muted": "\uf026",
