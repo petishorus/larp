@@ -100,7 +100,7 @@ larp_title() { printf '\033]0;%s\007' "${PWD/#$HOME/\~}"; larp_ready=1; }
 larp_preexec() { # the first command typed after a prompt (bash has no history of it yet), 40 characters at most
   [ "${larp_ready:-}" = 1 ] || return 0
   local c="$BASH_COMMAND"
-  case "$c" in _*|starship*|larp_*) return 0 ;; esac   # the prompt's own hooks (zoxide comes after us)
+  case "$c" in _*|starship*|larp_*|\\*|builtin*) return 0 ;; esac   # the prompt's own hooks (zoxide after us; \builtin true)
   larp_ready=
   [ "${#c}" -gt 40 ] && c="${c:0:39}…"
   printf '\033]0;%s\007' "$c"

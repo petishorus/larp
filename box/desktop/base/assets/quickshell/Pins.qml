@@ -10,6 +10,13 @@ Singleton {
     readonly property var defaults: ["firefox", "thunar", "com.mitchellh.ghostty", "org.gnome.TextEditor"]
     property var ids: defaults
 
+    // start an app; one that runs in a terminal (Neovim…) in the user's terminal, as Quickshell's
+    // execute() would start it with no window
+    function run(e) {
+        if (!e) return
+        if (e.runInTerminal) Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/larp-run", "terminal", "-e"].concat(e.command))
+        else e.execute()
+    }
     function has(id) { return ids.indexOf(id) >= 0 }
     function toggle(id) {
         const next = has(id) ? ids.filter(x => x !== id) : ids.concat([id])

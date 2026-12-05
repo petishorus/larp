@@ -936,7 +936,9 @@ namespace LarpView
                 if ((k.flags & 0x10) == 0 || k.scanCode != 0)      // not a synthetic key without scan code
                 {
                     if ((k.scanCode & 0x200) != 0) return (IntPtr)1;  // AltGr's fake Left Ctrl
-                    if (k.vkCode == 0x09 && alt) return CallNextHookEx(hook, code, wParam, lParam); // Alt+Tab stays Windows'
+                    // Alt+Tab goes to LARP's window switcher (owner, 2026-12-06); Ctrl+Alt+Tab stays
+                    // Windows', to leave the window with the keyboard
+                    if (k.vkCode == 0x09 && alt && (keysDown[29] || keysDown[97])) return CallNextHookEx(hook, code, wParam, lParam);
                     if (k.vkCode == 0x14 || k.vkCode == 0x90)         // Caps Lock, Num Lock: see SendLocks
                     {
                         if (up) BeginInvoke((Action)ScheduleLocks);
