@@ -139,7 +139,7 @@ PanelWindow {
                         { icon: 0xf120, label: "Terminal", cmd: "~/.local/bin/larp-run terminal" },
                         { icon: 0xf07b, label: "Files", cmd: "~/.local/bin/larp-run files" },
                         { icon: 0xf269, label: "Web", cmd: "~/.local/bin/larp-run browser" },
-                        { icon: 0xf121, label: "Editor", cmd: "~/.local/bin/larp-run editor" }
+                        { icon: 0xf121, label: "Code", cmd: "command -v code >/dev/null && code || ~/.local/bin/larp-run editor" }
                     ]
                     delegate: Rectangle {
                         required property var modelData

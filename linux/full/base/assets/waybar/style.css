@@ -39,8 +39,8 @@ tooltip label { color: #d9dee9; }
 #system { padding: 0 4px; }
 #cpu, #memory { color: #a6dcbc; padding: 0 6px; }
 #language { color: #f2dca0; font-weight: 600; }
-#custom-control, #custom-power { font-size: 15px; padding: 0 10px; border-radius: 10px; }
-#custom-control { color: #d9dee9; }
+#custom-fullscreen, #custom-control, #custom-power { font-size: 15px; padding: 0 10px; border-radius: 10px; }
+#custom-control, #custom-fullscreen { color: #d9dee9; }
 #custom-power { color: #e8788a; margin-right: 4px; }
 #pulseaudio:hover, #custom-notify:hover, #cpu:hover, #memory:hover, #language:hover,
-#custom-control:hover, #custom-power:hover, #custom-hidden:hover, #mpris:hover { background: rgba(215, 180, 106, 0.18); }
+#custom-fullscreen:hover, #custom-control:hover, #custom-power:hover, #custom-hidden:hover, #mpris:hover { background: rgba(215, 180, 106, 0.18); }

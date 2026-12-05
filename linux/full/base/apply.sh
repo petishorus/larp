@@ -131,6 +131,12 @@ fi
 if [ ! -e "$CFG/nvim" ]; then                               # your own Neovim setup is left alone
   mkdir -p "$CFG/nvim"; ln -sfn "$HERE/assets/nvim/init.lua" "$CFG/nvim/init.lua"; managed "$CFG/nvim"
 fi
+# VS Code (Code - OSS) in Jade & Tide, a native Wayland window. Your own settings are left alone.
+if command -v code >/dev/null; then
+  vsc="$CFG/Code - OSS/User"
+  if [ ! -e "$vsc/settings.json" ]; then mkdir -p "$vsc"; cp "$HERE/assets/code/settings.json" "$vsc/settings.json"; fi
+  [ -e "$CFG/code-flags.conf" ] || printf -- '--ozone-platform-hint=auto\n--enable-wayland-ime\n' > "$CFG/code-flags.conf"
+fi
 # Which app opens what (double click in Thunar, links, xdg-open)
 if command -v xdg-mime >/dev/null; then
   mime() { local app="$1"; shift; [ -f "/usr/share/applications/$app" ] && xdg-mime default "$app" "$@" 2>/dev/null; }
@@ -140,6 +146,7 @@ if command -v xdg-mime >/dev/null; then
   mime org.gnome.FileRoller.desktop application/zip application/x-tar application/x-compressed-tar \
        application/x-xz-compressed-tar application/x-7z-compressed application/vnd.rar application/zstd
   mime org.xfce.mousepad.desktop text/plain
+  mime code-oss.desktop text/x-python text/x-shellscript application/json text/markdown text/x-csrc text/x-c++src application/javascript
   mime thunar.desktop inode/directory
   mime firefox.desktop text/html x-scheme-handler/http x-scheme-handler/https
 fi

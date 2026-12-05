@@ -12,7 +12,7 @@
   "spacing": 2,
   "modules-left": ["custom/larp", "group/desktops", "wlr/taskbar"],
   "modules-center": ["clock", "mpris"],
-  "modules-right": ["tray", "custom/hidden", "pulseaudio", "custom/notify", "group/system", "hyprland/language", "custom/control", "custom/power"],
+  "modules-right": ["tray", "custom/hidden", "pulseaudio", "custom/notify", "group/system", "hyprland/language", "custom/fullscreen", "custom/control", "custom/power"],
 
   "custom/larp": { "format": "", "tooltip-format": "LARP menu (Super+Escape)\nRight click: apps (Super+D)",
                    "on-click": "~/.local/bin/larp-menu", "on-click-right": "~/.local/bin/larp-run launcher" },
@@ -65,6 +65,7 @@
   "group/system": { "orientation": "horizontal", "modules": ["cpu", "memory"] },
   "hyprland/language": { "format": "{short}", "tooltip-format": "Keyboard: {long} (click to change it)",
                          "on-click": "~/.local/bin/larp-run editor ~/.config/wsl-desktop/full/settings.lua" },
+  "custom/fullscreen": { "format": "\uf065", "tooltip-format": "Full screen on/off (Super+F11)", "on-click": "~/.local/bin/larp-bridge notify fullscreen" },
   "custom/control": { "format": "󰒓", "tooltip-format": "Control center", "on-click": "~/.local/bin/larp-control" },
   "custom/power":   { "format": "", "tooltip-format": "Restart or shut down", "on-click": "~/.local/bin/larp-menu power" }
 }
