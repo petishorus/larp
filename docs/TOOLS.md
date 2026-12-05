@@ -165,13 +165,14 @@ Checked in `LARP-Full-WSL` on 2026-12-05 (Hyprland 0.57.2, packages of the Arch 
 | swappy, satty | annotate a screenshot | Available | Arrows and blur before sharing your rice |
 | wf-recorder | screen recording | Available | Record a video of your rice (uses the same capture as grim, which works) |
 | OBS Studio | recording / streaming | Available, to test | Screen capture goes through PipeWire; WirePlumber is not installed in the instance, so this may need work |
-| wl-clipboard, cliphist, wtype | clipboard, clipboard history, typing text from scripts | Installed | Super+C history; text is shared with the Windows clipboard |
+| wl-clipboard, cliphist, wtype | clipboard, clipboard history, typing text from scripts | Installed (wtype: base rice, the dock's "New tab" for Ghostty) | Super+C history; text is shared with the Windows clipboard |
 
 ## Everyday apps the base rice dresses
 
 Installed with Jade & Tide (`[packages]` of `box/desktop/base/rice.toml`) and themed by its
 `apply.sh`, Ubuntu 26.04's apps where Arch has them: Firefox, Thunar (+ File Roller), Text Editor, Loupe (images), Papers (PDF), Resources (system monitor), mpv
-(+ mpv-mpris), pavucontrol, gnome-calculator, playerctl, VS Code (Code - OSS). A rice made with
+(+ mpv-mpris), pavucontrol, Calculator, Clocks, Characters, Disks (gnome-calculator, gnome-clocks,
+gnome-characters, gnome-disk-utility), playerctl, VS Code (Code - OSS). A rice made with
 `rice new my-rice --like base` keeps them; a rice from scratch lists what it needs. Zathura, btop and Mousepad
 left the base on 2026-12-05 for Papers, Resources and Text Editor; zathura and btop are still dressed
 when you install them.

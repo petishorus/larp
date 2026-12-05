@@ -6,7 +6,7 @@ plan is `ROADMAP.md`.
 
 ## 2026-12-05 (night) — the base like Ubuntu 26.04, owner's test feedback (PR 19)
 
-**Done** (PR 19, merged into `next`, not yet into `main`): record 0018 completed. A lighter
+**Done** (PR 19 to `next`, waiting for the owner's go to merge): record 0018 completed. A lighter
 package list (kitty, wofi, hyprpaper, zathura, btop… retired), click to focus, Alt+Tab, Super+D /
 Super+M, Print into `~/Pictures/Screenshots`, home folders; Papers, Resources, Text Editor;
 **LARP Settings** (`larp-settings`, Quickshell). Then the owner's 11 points, checked against a
@@ -20,11 +20,14 @@ noise level, qs +40 MB.
 **Watch out:** `LARP-Ubuntu-Ref` must keep `systemd=false`: its udev took `/dev/dri` from
 LARP and Hyprland stopped starting (repair in `docs/DEVELOPING.md`).
 
-**To check first** (owner): open the power menu by hand (right click on the power icon, or
-LARP menu › Power) and try its three choices; the look of the thinner bar and dock.
+Then the gaps: Clocks, Characters and Disks in the base (~103 MB on disk); "New tab" for Ghostty
+in the dock's right-click menu (`wtype` Ctrl+Shift+T); the power menu's three choices and the
+new tab tried with the mouse in the LARP window. Network incident: the reference instance's
+systemd also took the shared network (repair in `docs/DEVELOPING.md`).
 
-**Next:** a "+" button for Ghostty tabs (or not); Clocks / Characters / Disks if wanted;
-publish `next` to `main` when the owner asks; then the roadmap (0017 step 4).
+**To check first** (owner): the look of the thinner bar and dock, the new apps.
+
+**Next:** publish `next` to `main` when the owner asks; then the roadmap (0017 step 4).
 
 ## 2026-12-05 (end of day) — Ubuntu's ergonomics, WHY and VISION; everything published
 
