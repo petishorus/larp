@@ -104,7 +104,7 @@ bar    = "#1a1b26"
 text   = "#c0caf5"
 accent = "#7aa2f7"
 
-[terminal]                         # Ghostty and kitty (more Ghostty settings: assets/ghostty/config)
+[terminal]                         # Ghostty, kitty and foot (more: assets/ghostty/config, assets/foot/foot.ini)
 font       = "JetBrains Mono 11"
 foreground = "#c0caf5"
 background = "#1a1b26"
@@ -182,13 +182,35 @@ the LARP menu) switches new windows to tiling; the choice is the user's
 workspace `hidden`; `larp-windows bar` is a waybar module that lists them.
 
 The apps every rice can count on (installed with LARP Full): Ghostty (terminal;
-`[terminal]` also styles kitty), kitty, Firefox, Thunar (files), Mousepad (text editor), nwg-look
+`[terminal]` also styles kitty and foot), kitty, foot, Firefox, Thunar (files), Mousepad (text editor), nwg-look
 (GTK theme and fonts), rofi, wofi, starship (prompt); `larp-run terminal | launcher |
 files | browser | editor` opens the one the rice chose. A rice's bar should keep a button for
 `larp-menu`, `larp-bridge notify fullscreen` and `larp-menu power` (the template and `base` do).
 The LARP menu uses rofi with LARP's look (`linux/full/menu.rasi`); a rice may give its own as
 `assets/rofi/larp-menu.rasi` (with `requires = ["rofi"]`). Without a `[hyprland] launcher`, Super+D
 opens rofi with the rice's `assets/rofi/config.rasi`, else with the LARP menu's look.
+
+**The default look, Jade & Tide** (`linux/full/base/`), is a complete daily desktop and a good
+model:
+- its bar (waybar): LARP button, desktops, taskbar, clock and what is playing (mpris), sound,
+  notification bell (do not disturb, `larp-notify`), cpu / memory, keyboard, full screen, control
+  center, power. Nothing polls fast: the desktop dots and hidden windows only run on Hyprland's
+  events (`"signal": 8`, sent by the base), which keeps an idle desktop near 1 % of a core;
+- a control center in Quickshell (`assets/quickshell/`, `larp-control`): quick apps, volume, do
+  not disturb, night light (hyprsunset), tiled windows, screenshot, clipboard, color picker, full
+  screen, desktop, look, player, CPU / memory / disk, power. It is a `LazyLoader`: nothing runs
+  while it is closed;
+- its everyday apps, installed by `[packages]` and dressed by `apply.sh`: Loupe (images), Zathura
+  (PDF), mpv (+ mpris), File Roller in Thunar, btop, pavucontrol, a calculator, VS Code (Code - OSS,
+  native Wayland, written only when you have no settings of your own), Neovim (color scheme, a
+  small `init.lua` only without a config of your own), lazygit, and eza / bat / fzf / zoxide in the
+  shell; files open in the right app (`xdg-mime`). Ghostty's native tabs (Ctrl+Shift+T) get a slim
+  tab bar (`assets/ghostty/tabs.css`). rofi has a calculator and emoji (Ctrl+Tab in Super+D);
+- its own commands: `assets/bin/<name>.sh`, installed by its `apply.sh` as `~/.local/bin/<name>`
+  (removed with the rice).
+
+Rice files are text: images, fonts and config formats (`.css`, `.conf`, `.json(c)`, `.yml`,
+`.lua`, `.qml`, `.rasi`…); anything else goes in `[[download]]`.
 
 ## Live mode: rice dev
 
