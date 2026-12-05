@@ -200,6 +200,22 @@ hl.bind(mod .. " + Tab",   function () hl.dispatch(hl.dsp.window.cycle_next()); 
 hl.bind(mod .. " + SHIFT + H", hl.dsp.exec_cmd(home .. "/.local/bin/larp-windows restore"))
 hl.bind(mod .. " + T", hl.dsp.exec_cmd(home .. "/.local/bin/larp-windows mode toggle"))
 hl.bind(mod .. " + C", hl.dsp.exec_cmd(home .. "/.local/bin/larp-menu clipboard"))
+-- Ubuntu's shortcuts: Super alone = Activities, Super+A = the apps, Super+S = quick settings,
+-- Super+E = files, Ctrl+Alt+T = terminal, Alt+F4 = close, Super+Page Up / Page Down and
+-- Ctrl+Alt+Left / Right = the previous / next desktop (with Shift: take the window along).
+-- The views come from the rice (larp-run falls back on the launcher and the LARP menu).
+hl.bind(mod .. " + Super_L", hl.dsp.exec_cmd(run .. "overview"), { release = true })
+hl.bind(mod .. " + A", hl.dsp.exec_cmd(run .. "apps"))
+hl.bind(mod .. " + S", hl.dsp.exec_cmd(run .. "settings"))
+hl.bind(mod .. " + E", hl.dsp.exec_cmd(run .. "files"))
+hl.bind("CTRL + ALT + T", hl.dsp.exec_cmd(run .. "terminal"))
+hl.bind("ALT + F4", hl.dsp.window.close())
+for _, k in ipairs({ { mod .. " + Prior", mod .. " + Next" }, { "CTRL + ALT + left", "CTRL + ALT + right" } }) do
+    hl.bind(k[1], hl.dsp.focus({ workspace = "r-1" }))
+    hl.bind(k[2], hl.dsp.focus({ workspace = "r+1" }))
+    hl.bind("SHIFT + " .. k[1], hl.dsp.window.move({ workspace = "r-1" }))
+    hl.bind("SHIFT + " .. k[2], hl.dsp.window.move({ workspace = "r+1" }))
+end
 hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m region -o " .. home .. "/Pictures"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m output -o " .. home .. "/Pictures"))
 hl.bind(mod .. " + M", hl.dsp.exec_cmd("hyprctl dispatch 'hl.dsp.exit()'"))

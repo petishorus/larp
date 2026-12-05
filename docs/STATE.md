@@ -4,6 +4,23 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-05 (late) — the base desktop takes Ubuntu's ergonomics; docs/WHY.md
+
+**Done** (branch `claude/project-thread-puofo6`, PR to `next`): `docs/WHY.md` (GNOME vs
+Hyprland, Arch vs Ubuntu 26.04), linked from the README. Jade & Tide with Ubuntu's layout
+(record 0018): a Quickshell dock on the left that is also the taskbar (owner's choice), Activities
+(Super) and the apps grid (Super+A) in Quickshell, a sober waybar, the control center as quick
+settings (Super+S), Ubuntu's shortcuts in the protected base, `larp-run overview | apps |
+settings`. Measured before / after with `LARP.exe --bench-full` and 30 s idle: no cost (numbers in
+0018). Applied in `LARP-Full-WSL` by hand (files copied, Hyprland reloaded, waybar and qs
+restarted); a run of `setup-wsl.sh` does the same.
+
+**To check first** (owner, in the LARP window): Super alone opens Activities (and not after
+Super+1), dock clicks (start, front, hide, middle click, right-click menu, pin), drag a window
+onto a desktop in Activities, Super+Page Up/Down, Alt+F4. The look of all of it.
+
+**Next:** why Hyprland hands out window pictures 1–3 s late on WSL; then the Box step 3.
+
 ## 2026-12-05 (evening) — the Box, steps 1 and 2: Lite and the VM set aside in `legacy/`
 
 **Done** (branch `claude/box-step1-2`, PR to `next`): decision 0017 accepted. `next` synced with
