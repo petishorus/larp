@@ -156,10 +156,10 @@ Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 | Super+Left / Right | the window on the left / right half of the screen |
 | Super+Up / Super+Down | maximize (again: back) / back to its size, else hide (also: double-click its title bar) |
 | Super+G | arrange the windows of the workspace side by side / in a grid (`larp-windows arrange`) |
-| Super+Tab | next window |
+| Super+Tab, Alt+Tab (Alt+Shift+Tab) | next (previous) window |
 | Super+V / Super+T | this window free or tiled / free or tiled for all new windows |
 | Super+C | clipboard history |
-| Print / Shift+Print | screenshot of a zone / of the screen, into Pictures |
+| Print / Shift+Print / Alt+Print | screenshot of a zone / the screen / the active window, into Pictures/Screenshots (and the clipboard) |
 | Super+F11 | full screen of the LARP Full window on Windows |
 | Super+Ctrl+arrows | focus |
 | Super+1…9 / Super+Shift+1…9 | workspace / move the window there |

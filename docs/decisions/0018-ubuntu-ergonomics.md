@@ -50,6 +50,39 @@ The bench window did not open at the same size, so the slide numbers do not comp
 nothing shows a cost. Ghostty's ~90 ms is far from the 32 ms of the morning: a separate question
 (battery, focus, cursor blink), not this change.
 
+## Against Ubuntu Desktop 26.04, element by element (2026-12-05)
+
+Compared with Ubuntu 26.04's documentation and release notes (GNOME 50, Wayland only; default
+apps Ptyxis, Files, Text Editor, Loupe, Papers, Showtime, Resources). No reference instance was
+made: the docs were enough.
+
+| Element | Ubuntu 26.04 | LARP base | State |
+|---|---|---|---|
+| Dock, Activities, apps grid, quick settings | yes | yes (above) | same |
+| Super, Super+A, Super+S, Super+E, Ctrl+Alt+T, Alt+F4, Super+Page Up/Down, Super+arrows, Super+H | yes | yes | same |
+| Alt+Tab / Alt+Shift+Tab | window switcher | next / previous window, brought to the front | **added**, no switcher picture |
+| Focus | click to focus | was focus follows the mouse | **now click to focus** (`follow_mouse = 2`; the wheel still scrolls the window under the pointer) |
+| Print, Shift+Print, Alt+Print | screenshot UI, into `~/Pictures/Screenshots` + clipboard | zone, screen, **active window (added)**, into `~/Pictures/Screenshots` (was `~/Pictures`) + clipboard | close |
+| Home folders | Documents, Downloads, Pictures… | **now the same** (`xdg-user-dirs`), in the file manager's side bar with the **Windows** user folder | same, plus Windows |
+| Drag a window to the top / a side | maximize / half | the same (`larp-edges`), double-click on the title bar maximizes | same |
+| Notifications | list in the clock's menu, do not disturb | bell: do not disturb, last notification again | simpler, no list |
+| Search | apps, files, settings, calculator | Activities: apps and windows; rofi: calculator, emoji | no file or settings search |
+| Settings app | one app (network, display, sound, appearance, keyboard, users…) | quick settings + LARP menu + nwg-look + pavucontrol | **missing**: to decide (below) |
+| Super+D, Super+V / Super+M, Super+L | show desktop, notification list, lock | launcher; float / **quits the desktop**; nothing | **differs**: to decide (below) |
+| Super+1…9 | open the nth dock app | go to desktop n | differs, on purpose (rices, record 0013) |
+| Default apps | Text Editor, Papers, Resources, Showtime, Ptyxis, Files | Mousepad, Zathura, btop, mpv, Ghostty, Thunar | different tools for the same jobs; to decide (below) |
+| Power, screen blank, lock, night light | yes | Windows does it (sleep, lock, night light) | not on WSL |
+
+Left for the owner (visible choices): Super+M quitting the desktop (an Ubuntu habit opens the
+notifications there); Super+D; Ubuntu's apps (Papers, Resources, Text Editor) in place of
+Zathura, btop and Mousepad; a Settings app of LARP's own.
+
+Measures of these changes (idle 30 s, empty desktop, LARP window open, PC on battery): CPU
+Hyprland / larp-stream / waybar / qs 0.20 / 0.17 / 0.03 / 0 % before, 0.03 / 0.03 / 0 / 0 %
+after (both at the noise level); memory used in the instance 1284 → 1305 MB (noise; Thunar had
+been opened); packages 662 → 656, disk 6.7 → 6.6 GB. Nothing here touches the display path, so
+the key → screen bench was not run again.
+
 ## Known limits
 
 - Under WSL Hyprland hands out the window pictures of Activities 1 to 3 s after it opens; the app
