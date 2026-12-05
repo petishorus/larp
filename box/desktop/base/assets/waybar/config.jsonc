@@ -1,0 +1,60 @@
+{
+  // Jade & Tide bar, sober as on Ubuntu. Left: Activities (the logo: the overview of windows and
+  // desktops) and the four desktops (dots). Center: the clock (click: calendar) and what is
+  // playing. Right: app icons (tray) and one block for the quick settings
+  // (sound, notifications, the control center). The open windows are in the dock on the left.
+  // Nothing polls: the desktops follow Hyprland's events (signal 8), the bell larp-notify
+  // (signal 9). Icons: Symbols Nerd Font (ttf-nerd-fonts-symbols), written as \u escapes so that
+  // every editor shows them.
+  "layer": "top",
+  "position": "top",
+  "height": 28,
+  "margin": "0",   // flush with the top of the screen, full width, as on Ubuntu
+  "spacing": 2,
+  "modules-left": ["custom/larp", "group/desktops"],
+  "modules-center": ["clock", "mpris"],
+  "modules-right": ["tray", "group/quick"],   // no layout indicator: one layout, like Ubuntu (Settings › Keyboard)
+
+  "custom/larp": { "format": "\uf303", "tooltip-format": "Activities (Super)\nRight click: the LARP menu (Super+Escape)",
+                   "on-click": "~/.local/bin/larp-run overview", "on-click-right": "~/.local/bin/larp-menu" },
+
+  // Desktops (workspaces): four dots, the current one in gold, a busy one filled, an empty one
+  // hollow. Click: go there; right click: send the active window there.
+  "custom/ws1": { "exec": "~/.local/bin/larp-windows ws 1", "return-type": "json", "signal": 8,
+                  "on-click": "~/.local/bin/larp-windows ws-go 1", "on-click-right": "~/.local/bin/larp-windows ws-send 1" },
+  "custom/ws2": { "exec": "~/.local/bin/larp-windows ws 2", "return-type": "json", "signal": 8,
+                  "on-click": "~/.local/bin/larp-windows ws-go 2", "on-click-right": "~/.local/bin/larp-windows ws-send 2" },
+  "custom/ws3": { "exec": "~/.local/bin/larp-windows ws 3", "return-type": "json", "signal": 8,
+                  "on-click": "~/.local/bin/larp-windows ws-go 3", "on-click-right": "~/.local/bin/larp-windows ws-send 3" },
+  "custom/ws4": { "exec": "~/.local/bin/larp-windows ws 4", "return-type": "json", "signal": 8,
+                  "on-click": "~/.local/bin/larp-windows ws-go 4", "on-click-right": "~/.local/bin/larp-windows ws-send 4" },
+  "group/desktops": { "orientation": "horizontal", "modules": ["custom/ws1", "custom/ws2", "custom/ws3", "custom/ws4"] },
+
+  "clock": { "format": "{:%a %d %b  %H:%M}", "tooltip-format": "{:%A %d %B %Y}  ·  click: calendar",
+             "on-click": "~/.local/bin/larp-menu calendar",
+             "calendar": { "mode": "month", "weeks-pos": "", "on-scroll": 1,
+                           "format": { "months": "<span color='#f2dca0'><b>{}</b></span>", "weekdays": "<span color='#5dbba6'>{}</span>",
+                                       "today": "<span color='#0b1230' background='#d7b46a'><b>{}</b></span>" } },
+             "actions": { "on-scroll-up": "shift_up", "on-scroll-down": "shift_down" } },
+  // What is playing (Firefox, mpv…): shown only while something plays or is paused
+  "mpris": { "format": "{status_icon}  {dynamic}", "dynamic-order": ["title", "artist"], "dynamic-len": 36,
+             "status-icons": { "playing": "\uf04b", "paused": "\uf04c" },
+             "tooltip-format": "{player}: {title}\n{artist}  ·  click: play / pause, right click: next",
+             "on-click": "playerctl play-pause", "on-click-right": "playerctl next" },
+
+  "tray": { "icon-size": 18, "spacing": 8 },
+  // Quick settings, one block as on Ubuntu: a click anywhere opens the control center (Super+S).
+  // Sound (through Windows): wheel changes the volume, middle click mutes, right click: the mixer
+  "pulseaudio": { "format": "{icon}", "format-muted": "\uf026",
+                  "format-icons": { "default": ["\uf026", "\uf027", "\uf028"], "headphone": "\uf025" },
+                  "scroll-step": 5, "on-click": "~/.local/bin/larp-run settings",
+                  "on-click-middle": "pactl set-sink-mute @DEFAULT_SINK@ toggle", "on-click-right": "pavucontrol",
+                  "tooltip-format": "{desc}: {volume}%\nWheel: volume, middle click: mute, right click: mixer" },
+  // Notifications: middle click: do not disturb on / off; right click: the last one again
+  "custom/notify": { "exec": "~/.local/bin/larp-notify bar", "return-type": "json", "signal": 9,
+                     "on-click": "~/.local/bin/larp-run settings",
+                     "on-click-middle": "~/.local/bin/larp-notify dnd", "on-click-right": "~/.local/bin/larp-notify history" },
+  "custom/control": { "format": "\uf011", "tooltip-format": "Quick settings (Super+S)\nRight click: restart or shut down",
+                      "on-click": "~/.local/bin/larp-run settings", "on-click-right": "~/.local/bin/larp-menu power" },
+  "group/quick": { "orientation": "horizontal", "modules": ["pulseaudio", "custom/notify", "custom/control"] }
+}

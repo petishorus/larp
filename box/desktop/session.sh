@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  LARP Full — the programs of the current rice (larp-session start | stop | restart | wallpaper)
+#  Started by the protected Hyprland base when the desktop starts, restarted by `rice apply` and
+#  `rice dev`: wallpaper (swaybg, rotation), then each line of ~/.config/wsl-desktop/full/session.list
+#  ("name<TAB>command": bar, widgets, notifications…). Each program runs in its own process group,
+#  so a restart stops all of it. Logs: ~/.cache/wsl-desktop/full/<name>.log
+# =============================================================================
+set -u
+FULL="$HOME/.config/wsl-desktop/full"
+RUN="$HOME/.cache/wsl-desktop/full"
+mkdir -p "$RUN"
+
+if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  for sig in $(ls -t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null); do   # old folders stay after a restart
+    HYPRLAND_INSTANCE_SIGNATURE=$sig hyprctl version >/dev/null 2>&1 && { export HYPRLAND_INSTANCE_SIGNATURE=$sig; break; }
+  done
+fi
+# Hyprland's own socket, always: from a wsl.exe shell, WAYLAND_DISPLAY is WSLg's wayland-0, where
+# the bar, the notifications and the wallpaper cannot start (no layer shell).
+sock=$(hyprctl instances -j 2>/dev/null | jq -r --arg s "${HYPRLAND_INSTANCE_SIGNATURE:-}" \
+  '.[] | select(.instance == $s) | .wl_socket' 2>/dev/null)
+if [ -n "$sock" ]; then export WAYLAND_DISPLAY="$sock"
+elif [ -z "${WAYLAND_DISPLAY:-}" ]; then
+  for s in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/wayland-*; do
+    case "$s" in *.lock) ;; *) [ -S "$s" ] && { export WAYLAND_DISPLAY="${s##*/}"; break; } ;; esac
+  done
+fi
+
+launch() { # launch <name> <command>
+  # setsid runs it as the leader of a new process group (stopped as a whole later)
+  setsid sh -c "$2" >"$RUN/$1.log" 2>&1 < /dev/null &
+  echo "$! $1" >> "$RUN/pids"
+}
+
+stop() {
+  [ -f "$RUN/pids" ] || return 0
+  local pid name
+  while read -r pid name; do
+    [ -n "$pid" ] && kill -TERM -- "-$pid" 2>/dev/null
+  done < "$RUN/pids"
+  sleep 0.3
+  while read -r pid name; do
+    [ -n "$pid" ] && kill -KILL -- "-$pid" 2>/dev/null
+  done < "$RUN/pids"
+  rm -f "$RUN/pids"
+}
+
+wallpaper_cmd() {
+  # your own choice (Settings › Appearance) wins over the rice's
+  local conf="$FULL/wallpaper.conf"
+  [ -f "$FULL/user-wallpaper.conf" ] && conf="$FULL/user-wallpaper.conf"
+  [ -f "$conf" ] || return 1
+  local WP="" CYCLE=0
+  # shellcheck disable=SC1091
+  . "$conf"
+  [ -e "$WP" ] || return 1
+  if [ -d "$WP" ]; then
+    # A folder: a random image, another one every CYCLE minutes
+    printf 'while :; do f=$(find %q -maxdepth 1 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \\) | shuf -n 1); [ -n "$f" ] || exit 1; swaybg -m fill -i "$f" & p=$!; if [ %d -gt 0 ]; then sleep %d; kill $p; else wait $p; exit; fi; done' \
+      "$WP" "$CYCLE" "$((CYCLE * 60))"
+  else
+    printf 'exec swaybg -m fill -i %q' "$WP"
+  fi
+}
+
+start() {
+  local cmd name
+  if cmd=$(wallpaper_cmd); then launch wallpaper "$cmd"; fi
+  [ -s "$FULL/cursor" ] && hyprctl setcursor "$(cat "$FULL/cursor")" 24 >/dev/null 2>&1
+  [ -x "$HOME/.local/bin/larp-settings" ] && "$HOME/.local/bin/larp-settings" night   # the night light, if on
+  [ -f "$FULL/session.list" ] || return 0
+  while IFS=$'\t' read -r name cmd; do
+    [ -n "$name" ] && [ -n "$cmd" ] && launch "$name" "$cmd"
+  done < "$FULL/session.list"
+}
+
+welcome() { # once per user: how to find one's way (the LARP menu, the essentials)
+  local mark="$HOME/.config/wsl-desktop/full/welcomed"
+  [ -e "$mark" ] && return 0
+  ( sleep 4
+    notify-send -a LARP -t 20000 "Welcome to LARP Full" \
+      "The LARP menu: the first button of the bar, or Super+Escape.\nSuper+Enter: terminal · Super: Activities · Super+A: apps · Super+arrows: place a window\nShortcuts: LARP menu › Shortcuts" 2>/dev/null \
+      && mkdir -p "${mark%/*}" && touch "$mark" ) >/dev/null 2>&1 &
+}
+
+case "${1:-start}" in
+  start) stop; start; welcome ;;
+  stop) stop ;;
+  restart) stop; start ;;
+  wallpaper)   # only the wallpaper again (rice dev)
+    if [ -f "$RUN/pids" ]; then
+      while read -r pid name; do [ "$name" = wallpaper ] && kill -TERM -- "-$pid" 2>/dev/null; done < "$RUN/pids"
+      grep -v ' wallpaper$' "$RUN/pids" > "$RUN/pids.new"; mv "$RUN/pids.new" "$RUN/pids"
+    fi
+    if cmd=$(wallpaper_cmd); then launch wallpaper "$cmd"; fi ;;
+  *) echo "Usage: larp-session start | stop | restart | wallpaper"; exit 1 ;;
+esac

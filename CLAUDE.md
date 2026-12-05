@@ -13,7 +13,7 @@ Start every session here, then read only what the task needs:
 |---|---|
 | Where the project stands, what is left | `ROADMAP.md` (and `docs/STATE.md` for the latest session notes) |
 | Code map, dev loop, testing on WSL, pitfalls | `docs/DEVELOPING.md` |
-| A rice / the base look "Jade & Tide" | `docs/RICES-FULL.md`, `linux/full/base/`, template `rices/_template-full/` |
+| A rice / the base look "Jade & Tide" | `docs/RICES-FULL.md`, `box/desktop/base/`, template `rices/_template-full/` |
 | The Box, its migration steps | `docs/decisions/0017-box-and-extensions.md` |
 | Which ricing tools exist for LARP on WSL (installed, available, not on WSL) | `docs/TOOLS.md` |
 | Why a design choice | `docs/decisions/` (index in its README), `docs/HISTORY.md` |
@@ -26,7 +26,7 @@ Start every session here, then read only what the task needs:
 - Windows `.ps1` files: UTF-8 **with BOM** and **CRLF**, PowerShell 5.1, messages in English.
 - Never touch the owner's other WSL distros (his personal one is `Ubuntu`); never change the
   GitHub repository's visibility.
-- Rices: `python3 linux/ricekit.py check <dir>` must pass; credit every file the author did not
+- Rices: `python3 extensions/ricing/ricekit.py check <dir>` must pass; credit every file the author did not
   make, never guess a license; no HoYoverse images, characters or emblems.
 - New important design choice → a record in `docs/decisions/` (next number, linked in the index).
 - Keep these docs true: when you change how something works, update `docs/DEVELOPING.md`; at the
@@ -47,7 +47,7 @@ He is new to Claude Code. Remind him, briefly and only when it applies:
 ## Driving the desktop
 
 - **LARP** (Arch WSL instance `LARP-Full-WSL`): apply the repository with
-  `wsl -d LARP-Full-WSL -- bash /mnt/c/.../tools/wsl-gpu/setup-wsl.sh`; look at the desktop with
+  `wsl -d LARP-Full-WSL -- bash /mnt/c/.../distros/arch/setup-wsl.sh`; look at the desktop with
   `grim -o LARP-1` inside the instance (details and pitfalls: `docs/DEVELOPING.md`).
 - Ask the owner only for what needs a human: judging the look, a mouse gesture, a choice.
 - `legacy/vm/vm` still drives the old VM and `legacy/lite/` holds LARP Lite: set aside, not tested.

@@ -3,7 +3,7 @@
 **Status:** prototype (2026-12-03), branch `wsl-gpu`, step 4 of [the feasibility study](feasibility.md).
 **Question:** can our own viewer beat VNC (60 images/s, ~17 ms key → screen in the study) for
 showing a GPU-rendered Hyprland that runs in WSL?
-**Code:** `tools/wsl-gpu/` (how to build and run: its [README](../../tools/wsl-gpu/README.md)).
+**Code:** `box/` and `distros/arch/` (how to build and run: its [README](../../box/README.md)).
 **Next step:** the LARP Full desktop on this path, [full-on-wsl.md](full-on-wsl.md).
 
 ## Summary
@@ -51,7 +51,7 @@ study's VNC figure** — and the study's figure did not include a viewer's decod
 1. **Start.** `LarpView.exe` listens on AF_HYPERV (address family 34) with the VmId of the WSL
    utility VM (read from `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\HostComputeService\
    VolatileStore\ComputeSystem`) and service id `{port:x8}-facb-11e6-bd58-64006a7986d3`, then runs
-   `wsl.exe -d Hypr-Test -- bash tools/wsl-gpu/session.sh --port 50600`. Linux connects to the host
+   `wsl.exe -d Hypr-Test -- bash box/linux/session.sh --port 50600`. Linux connects to the host
    (CID 2): **guest → host needs no admin rights**; host → guest timed out.
 2. **Session.** `session.sh` starts Hyprland headless on the GPU if needed, creates output
    `LARP-1` and runs `larp-stream`. The viewer's hello carries its size and the screen's refresh

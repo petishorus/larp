@@ -114,7 +114,7 @@ here (it is a Windows power setting).
    - **Left:** the two remaining copies (Ghostty's read-back, Hyprland's upload). Removing them
      means Ghostty drawing into a buffer that can be shared (GBM, as larp-stream's capture
      buffers) and GTK passing it to Hyprland as a subsurface: a patched Ghostty build, days of
-     work with an uncertain end. Or foot as the rice's terminal: `linux/full/foot.ini` and the
+     work with an uncertain end. Or foot as the rice's terminal: `box/desktop/foot.ini` and the
      base rice's `assets/foot/foot.ini` make it look like the rice's Ghostty (no ligatures, no
      glow); a choice for the owner.
 3. **Battery**: ~60 images/s; maybe a note in the window, or "Best performance" advice.

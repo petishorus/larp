@@ -97,7 +97,7 @@ shadow_color     = "#05081acc"
 animations       = "default"       # default, fast or none (curves and styles: assets/hypr/rice.lua)
 layout           = "dwindle"       # dwindle or master
 terminal         = "kitty"         # opened by Super+Enter
-launcher         = "rofi -show drun"   # opened by Super+D
+launcher         = "rofi -show drun"   # opened by Alt+F2, Super+R
 
 [window]                           # title bar of the LARP Full window on Windows, and of every window
 bar    = "#1a1b26"
@@ -131,7 +131,7 @@ source  = "https://unsplash.com/…"
 
 Everything else goes in **`assets/hypr/rice.lua`**, plain Hyprland 0.57 Lua (`hl.config`,
 `hl.bind`, `hl.curve`, `hl.animation`…; reference: <https://wiki.hypr.land>). Example: the default
-look, `linux/full/base/`.
+look, `box/desktop/base/`.
 
 What `rice apply` does, in order: packages → components (installed, configuration linked) →
 downloads → GTK look → wallpaper → Hyprland settings, terminal, window colors → `apply.sh` → reload
@@ -139,14 +139,15 @@ of Hyprland and restart of the rice's programs. Nothing closes: the desktop chan
 
 ## The protected base
 
-`~/.config/hypr/hyprland.lua` belongs to LARP (`linux/full/hyprland.lua`). It keeps working
+`~/.config/hypr/hyprland.lua` belongs to LARP (`box/desktop/hyprland.lua`). It keeps working
 whatever the rice does: the screen that follows the LARP Full window, the clipboard shared with
 Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 
 | Keys | Action |
 |---|---|
 | Super+Enter | terminal (`[hyprland] terminal`) |
-| Super+D | apps (`[hyprland] launcher`) |
+| Alt+F2, Super+R, Alt+D | the launcher (`[hyprland] launcher`) |
+| Super+D | show the desktop (again: the windows come back), as on Ubuntu |
 | Super (alone) / Super+A / Super+S | Activities (windows and desktops) / the apps grid / quick settings (`larp-run overview`, `apps`, `settings`: the rice's Quickshell if it offers them, else the launcher and the LARP menu) |
 | Super+E / Ctrl+Alt+T / Alt+F4 | files / terminal / close the window (as on Ubuntu) |
 | Super+Page Up / Page Down, Ctrl+Alt+Left / Right | previous / next desktop (with Shift: take the window along) |
@@ -156,18 +157,18 @@ Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 | Super+Left / Right | the window on the left / right half of the screen |
 | Super+Up / Super+Down | maximize (again: back) / back to its size, else hide (also: double-click its title bar) |
 | Super+G | arrange the windows of the workspace side by side / in a grid (`larp-windows arrange`) |
-| Super+Tab | next window |
+| Super+Tab, Alt+Tab (Alt+Shift+Tab) | next (previous) window |
 | Super+V / Super+T | this window free or tiled / free or tiled for all new windows |
 | Super+C | clipboard history |
-| Print / Shift+Print | screenshot of a zone / of the screen, into Pictures |
+| Print / Shift+Print / Alt+Print | screenshot of a zone / the screen / the active window, into Pictures/Screenshots (and the clipboard) |
 | Super+F11 | full screen of the LARP Full window on Windows |
 | Super+Ctrl+arrows | focus |
 | Super+1…9 / Super+Shift+1…9 | workspace / move the window there |
-| Super+M | leave Hyprland |
+| Super+M / Super+Shift+M | the last notification again / leave Hyprland |
 | Super+mouse left / right | drag / resize |
 | window edges (or the gap between two windows) | drag them to resize |
 
-Enter, D, Escape and F11 also work with Alt (Windows may keep the Super key). The base then loads your
+Enter, Escape and F11 also work with Alt (and Alt+D opens the launcher) (Windows may keep the Super key). The base then loads your
 settings (`~/.config/wsl-desktop/full/settings.lua`: keyboard layout…) and the rice. A rice never
 sets `hl.monitor` or `kb_layout` and puts its own shortcuts on other keys; `rice check` refuses the
 first and warns about the second. An error in the rice's Lua leaves the base working.
@@ -193,11 +194,11 @@ files | browser | editor` opens the one the rice chose. A rice's bar should keep
 them in its control center and on the right click of its logo and power glyph). A rice whose
 Quickshell has `IpcHandler` targets `overview`, `apps` and `control` (each with `toggle()`) gets
 Super, Super+A and Super+S; `base` is the example.
-The LARP menu uses rofi with LARP's look (`linux/full/menu.rasi`); a rice may give its own as
-`assets/rofi/larp-menu.rasi` (with `requires = ["rofi"]`). Without a `[hyprland] launcher`, Super+D
+The LARP menu uses rofi with LARP's look (`box/desktop/menu.rasi`); a rice may give its own as
+`assets/rofi/larp-menu.rasi` (with `requires = ["rofi"]`). Without a `[hyprland] launcher`, Alt+F2
 opens rofi with the rice's `assets/rofi/config.rasi`, else with the LARP menu's look.
 
-**The default look, Jade & Tide** (`linux/full/base/`), is a complete daily desktop and a good
+**The default look, Jade & Tide** (`box/desktop/base/`), is a complete daily desktop and a good
 model:
 - Ubuntu's ergonomics ([0018](decisions/0018-ubuntu-ergonomics.md)): a sober top bar (waybar):
   Activities (the logo) and the desktop dots, the clock and what is playing (mpris) in the middle,
@@ -221,7 +222,7 @@ model:
   native Wayland, written only when you have no settings of your own), Neovim (color scheme, a
   small `init.lua` only without a config of your own), lazygit, and eza / bat / fzf / zoxide in the
   shell; files open in the right app (`xdg-mime`). Ghostty's native tabs (Ctrl+Shift+T) get a slim
-  tab bar (`assets/ghostty/tabs.css`). rofi has a calculator and emoji (Ctrl+Tab in Super+D);
+  tab bar (`assets/ghostty/tabs.css`). rofi has a calculator and emoji (Ctrl+Tab in the launcher, Alt+F2);
 - its own commands: `assets/bin/<name>.sh`, installed by its `apply.sh` as `~/.local/bin/<name>`
   (removed with the rice).
 
@@ -249,7 +250,7 @@ rice dev my-rice        # leave it running (Ctrl+C stops it)
 ## Components
 
 `requires = [...]`: `waybar`, `quickshell`, `eww`, `rofi`, `fuzzel`, `wofi`, `mako`, `swaync`,
-`dunst` — details and the configuration file each one needs: `linux/full/components/README.md`.
+`dunst` — details and the configuration file each one needs: `extensions/ricing/components/README.md`.
 A component's configuration is the folder `assets/<component>/` of the rice, linked as
 `~/.config/<component>`. Bars, widgets and notifications start with the desktop and are restarted
 when the rice changes (logs: `~/.cache/wsl-desktop/full/<name>.log`).
@@ -261,7 +262,7 @@ X11 `:windowtype` of LARP Lite (the eww kit of LARP Lite is X11 only).
 ## apply.sh
 
 Run after `rice.toml`, on every apply (keep it idempotent; no `rice_begin`/`rice_end`). Helpers
-(`linux/full/lib.sh`):
+(`extensions/ricing/lib.sh`):
 
 | Helper | Effect |
 |---|---|
