@@ -4,8 +4,8 @@ What comes next, in order. Each item links to the decision that explains it.
 
 ## Now
 
-- [ ] **LARP as a Box** — a stable base on WSL, default distros Arch and Ubuntu 26.04 with the
-      same "Jade & Tide" desktop, extensions (Ricing first); target layout and migration steps.
+- [ ] **LARP as a Box** — a stable base on WSL, Arch as the default distro (Ubuntu 26.04
+      later, same "Jade & Tide" desktop), extensions (Ricing first); target layout and migration steps.
       Owner's review before any file moves. → [0017](docs/decisions/0017-box-and-extensions.md)
 - [ ] **LARP on WSL, the main engine** — the Hyprland desktop of LARP Full in the WSL instance
       `LARP-Full-WSL`, window `LARP.exe` ("LARP" icon on the Desktop), installed by
