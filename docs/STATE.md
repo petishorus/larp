@@ -41,7 +41,8 @@ simulation (global shortcuts, wtype, grim), not yet by hand.
 quick Alt+Tab (the key codes of the real keyboard were not testable here); a click on the clock,
 Clear and the crosses; typing in Activities; drag a window to the left / right / top edge (the
 frame, then the half); the "+" of Ghostty and its tab titles; the bench again on the laptop's own
-charger (the first one was on a 45 W USB-C charger): it needs the LARP window closed.
+charger: done on 2026-12-06, still ~2× slower than the reference (record 0018): try Windows'
+"Best performance" power mode next. LARP.exe rebuilt (Alt+Tab to LARP, Ctrl+Alt+Tab to Windows).
 
 ## 2026-12-05 (night) — the base like Ubuntu 26.04, owner's test feedback (PR 19)
 

@@ -133,6 +133,12 @@ pointer 17–18 ms (9.7), glmark2 75–86 images/s (117), workspace slide 44 (78
 ~64 a second (`wait+capture` ~15.6 ms) as on battery, on the same Radeon 890M at 120 Hz:
 the cause is outside these changes (Windows' power or GPU state, to investigate).
 
+Run again on the laptop's own charger (2026-12-06, owner; the first three were on a 45 W USB-C
+charger), Windows power mode "Balanced": Ghostty 42 ms, foot 18 ms, pointer 16.7 ms, glmark2 94
+images/s, Ghostty printing 64, slide 44. The same (glmark2 a little better): the charger is not
+the cause. Frames still come at ~64 a second; next to try: Windows' power mode "Best
+performance", then the GPU driver's state (to compare with the reference's conditions).
+
 ## Known limits
 
 - Under WSL Hyprland hands out the window pictures of Activities 1 to 3 s after it opens; the app
