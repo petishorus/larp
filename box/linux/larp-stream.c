@@ -464,7 +464,7 @@ static void set_mode(int w, int h, uint32_t mhz) {
     char cmd[512];
     if (S.lua) {
         // Hyprland 0.57 in Lua (LARP Full): "keyword" is gone. The rule is also written where the
-        // protected base (linux/full/hyprland.lua) loads it on every reload, as larp-autofit does
+        // protected base (box/desktop/hyprland.lua) loads it on every reload, as larp-autofit does
         // in the VM, so applying a rice keeps the size and the scale.
         char rule[256];
         snprintf(rule, sizeof rule, "hl.monitor({output=\"%s\",mode=\"%dx%d@%.3f\",position=\"0x0\",scale=%s})",

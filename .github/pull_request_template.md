@@ -15,7 +15,7 @@
 - [ ] Tried with `rice apply <name>` (and `rice reset` afterwards)
 - [ ] `preview.jpg` taken with `rice shot <name>`
 - [ ] Every image, font or theme I did not make is in `[[credits]]`, with its license
-- [ ] README gallery updated (`python3 linux/ricekit.py gallery`)
+- [ ] README gallery updated (`python3 extensions/ricing/ricekit.py gallery`)
 
 ## For a code change
 

@@ -11,7 +11,7 @@ What comes next, in order. Each item links to the decision that explains it.
       - [x] 2. LARP Lite and the VM moved to `legacy/` (syntax checks only), README and docs about LARP
             on WSL only
       - [x] the vision ([VISION.md](docs/VISION.md)) and the reasoning ([WHY.md](docs/WHY.md))
-      - [ ] 3. moves to `box/`, `distros/arch/`, `extensions/ricing/` (no behaviour change)
+      - [x] 3. moved to `box/`, `distros/arch/`, `extensions/ricing/` (no behaviour change)
       - [ ] 4. base look applied without the rice engine; 5. Box manager v0; 6. extension
             contract v0; 7. one-click installer; 8. Lite-only code out of the rice tools;
             9. later: Ubuntu 26.04, Debian
@@ -21,7 +21,7 @@ What comes next, in order. Each item links to the decision that explains it.
       window onto a desktop), window pictures of Activities slow on WSL (1–3 s)
 - [ ] **LARP on WSL, the main engine** — the Hyprland desktop of LARP Full in the WSL instance
       `LARP-Full-WSL`, window `LARP.exe` ("LARP" icon on the Desktop), installed by
-      `tools/wsl-gpu/install-wsl.ps1`. → [0015](docs/decisions/0015-larp-on-wsl.md). Left:
+      `box/windows/install-wsl.ps1`. → [0015](docs/decisions/0015-larp-on-wsl.md). Left:
       - [ ] the owner's hand test: keyboard (AltGr, dead keys, Super), mouse, resize, F11,
             clipboard, sleep → list in [native-audit.md](docs/wsl-gpu/native-audit.md)
       - [x] native-feel audit, first pass: XWayland, key repeat, Caps/Num Lock, scale and refresh

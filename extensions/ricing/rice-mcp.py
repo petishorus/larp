@@ -2,9 +2,9 @@
 """LARP — MCP server for Claude Desktop (and any MCP client): make rices with an AI.
 
 LARP Lite: Claude Desktop runs it on Windows through WSL (set up by `rice connect`):
-    wsl.exe -d <distro> -- python3 ~/.local/share/wsl-desktop/linux/rice-mcp.py
+    wsl.exe -d <distro> -- python3 ~/.local/share/wsl-desktop/extensions/ricing/rice-mcp.py
 LARP Full: through SSH into the VM (set up by legacy/vm/connect-claude.ps1):
-    ssh.exe -F %LOCALAPPDATA%/LARP/ssh_config larp-full python3 ~/.local/share/wsl-desktop/linux/rice-mcp.py
+    ssh.exe -F %LOCALAPPDATA%/LARP/ssh_config larp-full python3 ~/.local/share/wsl-desktop/extensions/ricing/rice-mcp.py
 It speaks MCP (JSON-RPC 2.0, one message per line on stdin / stdout). Standard library only.
 
 The assistant can read, write and delete the files of the user's rices, check them, read the logs,
@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ricekit as rk  # noqa: E402
 
-ROOT = os.path.dirname(HERE)
+ROOT = os.path.dirname(os.path.dirname(HERE))   # extensions/ricing/ -> the LARP root
 USER_RICES = os.path.expanduser("~/.config/wsl-desktop/rices")
 BACKUPS = os.path.expanduser("~/.cache/wsl-desktop/take-backup")
 RICE_CMD = os.path.join(HERE, "rice")
@@ -107,10 +107,10 @@ def t_guide(a):
     if FULL:
         doc = re.split(r"\n## (?=Sharing your rice)", rk._doc("docs/RICES-FULL.md"))[0]
         parts = [INSTRUCTIONS_FULL, RULES_FULL, "=== DOCUMENTATION ===", doc, rk._doc("rices/_template-full/RECIPES.md"),
-                 "Components (requires = [...]):\n" + rk._doc("linux/full/components/README.md"),
-                 "The protected base (LARP's, never edited by a rice):\n" + rk._doc("linux/full/hyprland.lua")]
-        for ex in ("linux/full/base/rice.toml", "linux/full/base/assets/hypr/rice.lua",
-                   "linux/full/base/assets/waybar/config.jsonc", "linux/full/base/assets/waybar/style.css"):
+                 "Components (requires = [...]):\n" + rk._doc("extensions/ricing/components/README.md"),
+                 "The protected base (LARP's, never edited by a rice):\n" + rk._doc("box/desktop/hyprland.lua")]
+        for ex in ("box/desktop/base/rice.toml", "box/desktop/base/assets/hypr/rice.lua",
+                   "box/desktop/base/assets/waybar/config.jsonc", "box/desktop/base/assets/waybar/style.css"):
             parts.append(f"EXAMPLE (the default look of LARP Full) — {ex}:\n" + rk._doc(ex))
         return "\n\n".join(parts)
     doc = rk._doc("docs/RICES.md")

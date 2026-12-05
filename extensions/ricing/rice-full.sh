@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  rice — the commands that differ on LARP Full (Arch + Hyprland in the VMware VM)
-#  Called by linux/rice when ~/.config/wsl-desktop/engine says "full":
+#  Called by extensions/ricing/rice when ~/.config/wsl-desktop/engine says "full":
 #    rice list | apply <id> [--from <folder>] | reset | dev <id> [--from <folder>] | shot <id>
 #    rice new <id> [--like <rice>] | info base | connect | kit
 #  The rest (check, info, install, update, remove, ask, take, get, sha, edit, export, log) is the
@@ -11,10 +11,10 @@
 set -uo pipefail
 export WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
 # shellcheck disable=SC1091
-. "$WSLD_ROOT/linux/full/lib.sh"
+. "$WSLD_ROOT/extensions/ricing/lib.sh"
 USER_RICES="$HOME/.config/wsl-desktop/rices"
 LOG="$HOME/.cache/wsl-desktop/rice.log"
-BASE="$WSLD_ROOT/linux/full/base"
+BASE="$WSLD_ROOT/box/desktop/base"
 
 engine_of_dir() { python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1]+"/rice.toml","rb")).get("engine","lite"))' "$1" 2>/dev/null; }
 
@@ -74,7 +74,7 @@ case "${1:-}" in
         "$(case "$d" in "$USER_RICES"*) echo '  [yours]' ;; esac)"
     done ;;
   info)
-    [ "${2:-}" = base ] || exec bash "$WSLD_ROOT/linux/rice" "$@"
+    [ "${2:-}" = base ] || exec bash "$WSLD_ROOT/extensions/ricing/rice" "$@"
     python3 "$KIT" info "$BASE" ;;
   apply)
     [ -n "${2:-}" ] || { echo "Usage: rice apply <name>  (see: rice list)"; exit 1; }
@@ -98,7 +98,7 @@ case "${1:-}" in
     fi
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
     [ "$d" = "$BASE" ] && { echo "base is built in: make your own copy (rice new my-rice --like base)"; exit 1; }
-    WSLD_DEV_FROM="$from" exec bash "$WSLD_ROOT/linux/full/dev.sh" "$d" ;;
+    WSLD_DEV_FROM="$from" exec bash "$WSLD_ROOT/extensions/ricing/dev.sh" "$d" ;;
   shot)
     [ -n "${2:-}" ] || { echo "Usage: rice shot <name>"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
@@ -150,5 +150,5 @@ case "${1:-}" in
     echo "Then quit Claude Desktop completely, open it again: + > Connectors lists \"larp-full\"." ;;
   kit)
     echo "The eww widget kit is made for LARP Lite (X11). On LARP Full, use waybar or quickshell (see rice new)."; exit 1 ;;
-  *) exec bash "$WSLD_ROOT/linux/rice" "$@" ;;
+  *) exec bash "$WSLD_ROOT/extensions/ricing/rice" "$@" ;;
 esac
