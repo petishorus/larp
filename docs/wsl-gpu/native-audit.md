@@ -29,6 +29,24 @@ scanout, 120 Hz). Status: ✅ as native or close; 🟡 usable but measurably beh
 still told 120 Hz; the GPU runs slower on battery. Plug the PC in to judge smoothness. Not changed
 here (it is a Windows power setting).
 
+**2026-12-06, on mains, the ~64 images/s came back** (Windows' mode read, not changed: Balanced,
+whose mains overlay is already "Best performance"). Searched on LARP's side, at the reference size
+(2434×1452):
+- Not a code regression: since the reference (06b4c92) `larp-stream.c` gained only the button
+  FIFO and the faster slide, `LarpView.cs` only the Alt+Tab change; Hyprland's config changes
+  (keys, the switcher, `follow_mouse`) do not draw. The desktop layer off: the same.
+- Not the viewer: Linux reports ~97 frames/s sent while the window shows 69, but Hyprland alone
+  (`--probe-changes`, glmark2, no window) renders only ~105; the Radeon 890M is busier or slower
+  than on the reference day. A 1 ms Windows timer held by a process: pointer 16.9 → 12.8 ms,
+  images/s unchanged.
+- **Linux on the RTX 5060** (`LARP_GPU=NVIDIA`, see [full-on-wsl.md](full-on-wsl.md)): glmark2
+  **119 images/s, stutters 0.2 %**, Ghostty printing 88, slide 54; but from an idle desktop the
+  first reaction is slow (Ghostty key 82 ms, foot 26, pointer 22.5: the NVIDIA GPU sleeps
+  between bursts; with glmark2 running, a key shows in 4.6 ms). Not made the default: the owner's
+  choice (smoothness under load vs reaction from idle and battery).
+- Likely cause, not checked: the laptop's own performance mode (ASUS Armoury Crate's Silent /
+  Performance / Turbo caps the APU's power, apart from Windows' mode).
+
 ### Input
 
 | Criterion | Native | LARP | Status |
