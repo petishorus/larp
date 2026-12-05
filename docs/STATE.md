@@ -19,6 +19,22 @@ the repository), open LARP, `rice reset`. If something is wrong, it is a path th
 
 **Next:** 0017 step 3 (moves to `box/`, `distros/arch/`, `extensions/ricing/`).
 
+## 2026-12-05 (afternoon) — the ricing toolbox: `docs/TOOLS.md`
+
+**Done** (PR #12, merged into `next`): `docs/TOOLS.md` lists ~100 ricing tools for LARP on WSL by
+category (compositor, bars and widgets, launchers, notifications, wallpapers, terminals, GTK / Qt /
+icons / cursors, fonts, palettes, capture), each with its role, its state (installed / component /
+available in the official repositories / AUR only / not on WSL) and why it matters, plus a "Why
+LARP" introduction for new users. Every line checked with `pacman -Q` / `pacman -Si` in
+`LARP-Full-WSL` (archive 2026/12/03, Jade & Tide applied). Linked from `CLAUDE.md`.
+
+**To check first** (owner, by eye): the night light. `hyprsunset -t 2500` runs, but a grim
+capture is identical with and without it: the color change happens at the monitor's output, which
+the LARP window never sees. If confirmed, the control center's night light button does nothing on
+WSL: remove it or replace it (e.g. a warm tint drawn by a Hyprland shader, `decoration:screen_shader`).
+
+**Next:** keep `docs/TOOLS.md` true when a component, the setup or the base rice adds a tool.
+
 ## 2026-12-05 (late afternoon) — Jade & Tide as the main work desktop
 
 **Done** (branch `claude/project-thread-y8xibb`, PR to `next`), applied in `LARP-Full-WSL`:
