@@ -1,0 +1,37 @@
+# Jade & Tide — Zathura (PDF reader). Linked to ~/.config/zathura by the base rice.
+set font                    "Inter 11"
+set default-bg              "#0d1330"
+set default-fg              "#d9dee9"
+set statusbar-bg            "#0b1230"
+set statusbar-fg            "#8f9abd"
+set statusbar-h-padding     12
+set statusbar-v-padding     6
+set inputbar-bg             "#0b1230"
+set inputbar-fg             "#eef3f8"
+set notification-bg         "#141c45"
+set notification-fg         "#d9dee9"
+set notification-error-bg   "#141c45"
+set notification-error-fg   "#e8788a"
+set notification-warning-bg "#141c45"
+set notification-warning-fg "#f2dca0"
+set highlight-color         "rgba(215,180,106,0.35)"
+set highlight-active-color  "rgba(93,187,166,0.45)"
+set completion-bg           "#141c45"
+set completion-fg           "#d9dee9"
+set completion-group-bg     "#0b1230"
+set completion-group-fg     "#d7b46a"
+set completion-highlight-bg "#2b5f57"
+set completion-highlight-fg "#eef3f8"
+set index-bg                "#0d1330"
+set index-fg                "#d9dee9"
+set index-active-bg         "#2b5f57"
+set index-active-fg         "#eef3f8"
+# pages: dark like the rest (Ctrl+R switches to the original colors)
+set recolor                 true
+set recolor-keephue         true
+set recolor-lightcolor      "#0d1330"
+set recolor-darkcolor       "#d9dee9"
+set page-padding            8
+set adjust-open             "width"
+set selection-clipboard     clipboard
+set guioptions              "s"

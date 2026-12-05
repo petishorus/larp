@@ -1,0 +1,19 @@
+# Jade & Tide — lazygit (linked to ~/.config/lazygit/config.yml by the base rice)
+gui:
+  nerdFontsVersion: "3"
+  border: rounded
+  theme:
+    activeBorderColor: ["#d7b46a", bold]
+    inactiveBorderColor: ["#3a4677"]
+    searchingActiveBorderColor: ["#5dbba6", bold]
+    optionsTextColor: ["#4cc6ee"]
+    selectedLineBgColor: ["#1f2a5a"]
+    inactiveViewSelectedLineBgColor: ["#141c45"]
+    cherryPickedCommitFgColor: ["#9b93e8"]
+    cherryPickedCommitBgColor: ["#141c45"]
+    markedBaseCommitFgColor: ["#d7b46a"]
+    unstagedChangesColor: ["#e8788a"]
+    defaultFgColor: ["#d9dee9"]
+git:
+  paging:
+    colorArg: always
