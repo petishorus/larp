@@ -1,10 +1,11 @@
 # 0017 — LARP becomes a Box: a stable base on WSL, Arch as the default distro, and extensions (Ricing first)
 
 **Status:** proposed (2026-12-05, owner's direction; revised the same day: Arch only for now,
-Ubuntu later) — builds on [0015](0015-larp-on-wsl.md); would supersede
-[0011](0011-ubuntu-26-04.md) (Ubuntu 26.04 becomes a future distro of the Box instead of LARP
-Lite's base) and freeze LARP Lite and the VM ([0002](0002-lite-engine-wsl-xephyr-x11.md),
-[0009](0009-larp-full-vm.md)). **No file moves before this record is accepted.**
+Ubuntu later; revised again: LARP Lite and the VM set aside completely) — builds on
+[0015](0015-larp-on-wsl.md); would supersede [0011](0011-ubuntu-26-04.md) (Ubuntu 26.04 becomes a
+future distro of the Box instead of LARP Lite's base) and set aside LARP Lite and the VM
+([0002](0002-lite-engine-wsl-xephyr-x11.md), [0009](0009-larp-full-vm.md)), kept in `legacy/`.
+**No file moves before this record is accepted.**
 
 ## Context
 
@@ -65,7 +66,18 @@ the rice format ([0003](0003-rice-format.md), [0013](0013-rices-on-larp-full.md)
 the MCP server ([0007](0007-working-with-ai.md)), `rice dev/shot/new`, the official rices. It
 changes the look; it is not needed to have one.
 
-### 2. Distros: Arch now, Ubuntu later
+### 2. LARP Lite and the VM are set aside
+
+Owner's choice (2026-12-05): the project goes fully into the Box on WSL with Arch. **LARP Lite**
+(XFCE, `WSL-Desktop`) and **LARP Full on a VMware VM** (`tools/full-proto/`) are set aside
+completely: no fixes, no features, no tests in CI beyond what keeps the repository green. Their
+code is kept as it is in `legacy/` for the record and for anyone who wants to read it. Their
+decision records stay, with a status saying they are set aside. Files they share with the Box
+(`linux/ricekit.py`, `linux/rice-mcp.py`, the `rice` command, the rice format) are not
+"legacy": they go to `extensions/ricing/`, and their Lite-only branches (engine `lite`, eww kit,
+XFCE) are removed later from there, in their own step.
+
+### 3. Distros: Arch now, Ubuntu later
 
 The Box is designed for several distros from the start (the `distros/` layer, `box.json`, the
 extension manifest's supported distros), but **Arch is the only default distro for now**
@@ -84,7 +96,7 @@ take on once the Box is stable on Arch.
   second distro arrives, shortcuts become "LARP Arch", "LARP Ubuntu"…, and the default one keeps
   the "LARP" shortcut.
 
-### 3. The desktop: Ubuntu's ergonomics, not GNOME itself
+### 4. The desktop: Ubuntu's ergonomics, not GNOME itself
 
 GNOME Shell is not run. Under WSL it would need its own headless GPU path through mutter, with
 nothing reused from larp-stream, aquamarine or the rice engine. The base desktop keeps Hyprland
@@ -92,7 +104,7 @@ and may take up GNOME/Ubuntu's ergonomics (a dock, an overview of windows and de
 top bar, the control center already there) — that layout is a choice for the base look, decided
 in its own record after the move, for every distro at once.
 
-### 4. Box rules (stability and security)
+### 5. Box rules (stability and security)
 
 - Only instances the Box created or adopted are touched; their list is kept in
   `%LOCALAPPDATA%\LARP\box.json`. The owner's other distros (e.g. `Ubuntu`) are never touched.
@@ -104,14 +116,14 @@ in its own record after the move, for every distro at once.
 - An extension declares what it installs and must remove cleanly; `larp check` runs the Box's
   checks plus each extension's.
 
-### 5. Extension contract (v0)
+### 6. Extension contract (v0)
 
 A folder `extensions/<name>/` with `extension.toml` (name, version, supported distros, Box
 version, dependencies) and three entry points: `install.sh`, `remove.sh`, `check.sh`, run inside
 an instance. The Ricing extension is the reference; the contract is kept minimal until a second
 extension exists.
 
-### 6. Target layout of the repository
+### 7. Target layout of the repository
 
 ```
 box/
@@ -125,8 +137,8 @@ extensions/
   ricing/           rice engine (rice-full.sh, lib.sh, dev.sh, ricekit.py, rice-mcp.py), components,
                     templates, official rices, docs (RICES-FULL.md)
 legacy/
-  lite/             LARP Lite (windows/*.ps1, linux/install.sh, XFCE rices), frozen
-  vm/               tools/full-proto, frozen
+  lite/             LARP Lite (windows/*.ps1, linux/install.sh, XFCE rices), set aside
+  vm/               tools/full-proto, set aside
 docs/               box/, distros/, extensions/, decisions/, wsl-gpu/ (studies)
 tools/              development only (check.sh, vm, probes)
 ```
@@ -139,8 +151,8 @@ tools/              development only (check.sh, vm, probes)
 | `linux/full/` minus the rice engine | `box/desktop/` |
 | `linux/full/base/` ("Jade & Tide") | `box/desktop/base/` — applied by the Box, still a valid rice for the engine |
 | `linux/full/rice-full.sh`, `lib.sh`, `dev.sh`, `components/`, `linux/ricekit.py`, `linux/rice-mcp.py`, `rices/_template-full/` | `extensions/ricing/` |
-| LARP Lite (`windows/`, `linux/*` XFCE, Lite rices) | `legacy/lite/`, frozen: bug fixes only; `windows/update.ps1` kept one release as a stub that forwards, for existing installs |
-| LARP Full VM (`tools/full-proto/`) | `legacy/vm/`, frozen |
+| LARP Lite (`windows/`, `linux/*` XFCE, Lite rices) | `legacy/lite/`, set aside: kept as is, not maintained |
+| LARP Full VM (`tools/full-proto/`) | `legacy/vm/`, set aside: kept as is, not maintained |
 | [0011](0011-ubuntu-26-04.md) (Lite on 26.04) | superseded: Ubuntu 26.04 arrives later as a Box distro |
 | `docs/wsl-gpu/` | stays (studies and measures) |
 
@@ -150,20 +162,24 @@ Each step is its own PR to `next`, with `tools/check.sh` green and the desktop r
 `LARP-Full-WSL` before the next one.
 
 1. **Accept this record** (owner). Sync `next` with `main` first (PR 10 went straight to `main`).
-2. **Pure moves, no behaviour change**: `tools/wsl-gpu` → `box/` + `distros/arch/`, `linux/full`
-   → `box/desktop/` + `extensions/ricing/`; every path in scripts, `check.sh`, CI, `CLAUDE.md`,
+2. **Lite and VM to `legacy/`** (`legacy/lite/`, `legacy/vm/`): pure moves, shared files left
+   in place for step 3; `check.sh` and CI stop checking `legacy/` beyond syntax; README and
+   `CLAUDE.md` describe only LARP on WSL; records 0002, 0009, 0011 marked set aside or superseded.
+3. **Pure moves, no behaviour change**: `tools/wsl-gpu` → `box/` + `distros/arch/`, `linux/full`
+   → `box/desktop/` + `extensions/ricing/`, shared rice tooling (`ricekit.py`, `rice-mcp.py`,
+   `rice`) → `extensions/ricing/`; every path in scripts, `check.sh`, CI, `CLAUDE.md`,
    `DEVELOPING.md` updated. Test: `setup.sh` re-run in `LARP-Full-WSL`, `rice apply base`,
    `LARP.exe` rebuilt.
-3. **Split the base look from the rice engine**: the Box applies "Jade & Tide" without the
+4. **Split the base look from the rice engine**: the Box applies "Jade & Tide" without the
    `rice` command installed; the Ricing extension adds it. Test: an instance without the
    extension opens on the same desktop.
-4. **Box manager v0** (Windows): `larp list / install / update / backup / restore / remove /
+5. **Box manager v0** (Windows): `larp list / install / update / backup / restore / remove /
    check`, `box.json`, backup before update. Arch only.
-5. **Extension contract v0**: `extension.toml` + install/remove/check, Ricing as the first one.
-6. **One-click installer** for the Box (replaces `install-wsl.ps1`), README rewritten around Box
+6. **Extension contract v0**: `extension.toml` + install/remove/check, Ricing as the first one.
+7. **One-click installer** for the Box (replaces `install-wsl.ps1`), README rewritten around Box
    + extensions, with the list of tools (inventory under way in another thread).
-7. **Lite and VM to `legacy/`**, frozen.
-8. **Later, once the Box is stable on Arch — Ubuntu 26.04**: build the pinned Hyprland 0.57.2
+8. **Clean the Ricing extension of Lite-only code** (engine `lite`, eww kit, XFCE helpers).
+9. **Later, once the Box is stable on Arch — Ubuntu 26.04**: build the pinned Hyprland 0.57.2
    stack + Quickshell as `.deb`s in CI (an `ubuntu:26.04` container), published with the
    release; `distros/ubuntu-26.04/`; go / no-go with 0014's criteria (hand test, glmark2, 15 min
    memory, waybar/quickshell/Ghostty/rofi fluid, base rice unchanged). Then Debian, and new
@@ -192,7 +208,10 @@ Each step is its own PR to `next`, with `tools/check.sh` green and the desktop r
 - Arch alone keeps the work focused on one distro while the Box takes shape. When Ubuntu comes,
   LARP will build and publish a Hyprland stack for it (CI time, a re-build at each pinned version
   change): the price of one rice format.
-- Lite and the VM stop getting features; their users are told before step 8.
+- Lite and the VM are no longer maintained. Existing Lite installs keep working as they are;
+  `update.ps1` from the new `main` will no longer find its files, which is accepted since Lite
+  is set aside (the move is said in the release notes).
+- The visible names drop "Lite" and "Full": the product is "LARP".
 - The paths change once (step 2): branches open at that time must be rebased; internal names of
   installed instances stay ([0010](0010-visible-and-internal-names.md)).
 - Security is described honestly: hygiene and a way back, not isolation.
