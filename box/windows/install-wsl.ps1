@@ -1,5 +1,5 @@
 ﻿# LARP (Hyprland in WSL, decisions 0014 and 0015): install everything, from Windows.
-#   powershell -ExecutionPolicy Bypass -File tools\wsl-gpu\install-wsl.ps1
+#   powershell -ExecutionPolicy Bypass -File box\windows\install-wsl.ps1
 # 1. creates the WSL instance LARP-Full-WSL from the official Arch Linux image (your other WSL
 #    instances are not touched, nor WSL's own settings);
 # 2. bootstrap-root.sh: pacman keyring, packages pinned to one day of the Arch Linux Archive, your
@@ -26,17 +26,17 @@ if ((Get-Distros) -notcontains $Distro) {
 }
 
 Say "System and user ($User)"
-$bootArgs = @("-d", $Distro, "-u", "root", "--", "bash", "$wslRepo/tools/wsl-gpu/bootstrap-root.sh", $User)
+$bootArgs = @("-d", $Distro, "-u", "root", "--", "bash", "$wslRepo/distros/arch/bootstrap-root.sh", $User)
 if ($ArchiveDate) { $bootArgs += $ArchiveDate }
 & wsl.exe @bootArgs
 if ($LASTEXITCODE -ne 0) { throw "bootstrap-root.sh failed (see above)." }
 & wsl.exe --terminate $Distro *> $null   # the default user and groups apply from the next start
 
 Say "Desktop (setup-wsl.sh)"
-& wsl.exe -d $Distro -- bash "$wslRepo/tools/wsl-gpu/setup-wsl.sh"
+& wsl.exe -d $Distro -- bash "$wslRepo/distros/arch/setup-wsl.sh"
 if ($LASTEXITCODE -ne 0) { throw "setup-wsl.sh failed (see above)." }
 
 Say "Window"
 Get-Process -Name "LARP", "LARP Full WSL" -ErrorAction SilentlyContinue | Stop-Process
-& (Join-Path $PSScriptRoot "viewer\build-viewer.ps1") -Full -Distro $Distro
+& (Join-Path $PSScriptRoot "build-viewer.ps1") -Full -Distro $Distro
 Write-Host "`nLARP is ready: the LARP icon on the Desktop or in the Start menu. Log: $env:LOCALAPPDATA\LARP\wslview.log"

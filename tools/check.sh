@@ -7,8 +7,8 @@ set -u; cd "$(dirname "$0")/.."; ok=1
 fail() { echo "  ✗ $*"; ok=0; }
 
 shopt -s nullglob
-SH=(linux/rice linux/full/*.sh linux/full/components/*.sh linux/full/base/*.sh rices/*/*.sh tools/*.sh
-    tools/wsl-gpu/*.sh)
+SH=(extensions/ricing/rice extensions/ricing/*.sh box/desktop/*.sh extensions/ricing/components/*.sh box/desktop/base/*.sh rices/*/*.sh tools/*.sh
+    box/linux/*.sh distros/arch/*.sh)
 shopt -u nullglob
 for f in "${SH[@]}"; do [ -f "$f" ] && { bash -n "$f" || fail "syntax: $f"; }; done
 if command -v shellcheck >/dev/null; then
@@ -17,11 +17,11 @@ else
   echo "  (shellcheck not installed: sudo apt install shellcheck — the CI runs it anyway)"
 fi
 
-for f in linux/*.py linux/full/*.py; do
+for f in extensions/ricing/*.py box/desktop/*.py; do
   [ -f "$f" ] && { python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" || fail "python: $f"; }
 done
 
-for f in tools/wsl-gpu/*.ps1 tools/wsl-gpu/viewer/*.ps1; do
+for f in box/windows/*.ps1; do
   python3 - "$f" <<'PY' || ok=0
 import sys; b=open(sys.argv[1],'rb').read()
 if not b.startswith(b'\xef\xbb\xbf') or b[3:].startswith(b'\xef\xbb\xbf'): print("  ✗ BOM:", sys.argv[1]); sys.exit(1)
@@ -37,10 +37,10 @@ done < <(find legacy -name '*.py')
 
 mapfile -t RICES < <(ls -d rices/*/ | grep -v '/_')
 if [ "${#RICES[@]}" -gt 0 ]; then
-  python3 linux/ricekit.py check "${RICES[@]}" >/dev/null || { python3 linux/ricekit.py check "${RICES[@]}"; ok=0; }
+  python3 extensions/ricing/ricekit.py check "${RICES[@]}" >/dev/null || { python3 extensions/ricing/ricekit.py check "${RICES[@]}"; ok=0; }
 fi
-python3 linux/ricekit.py gallery --check >/dev/null || fail "README gallery out of date: python3 linux/ricekit.py gallery"
-python3 linux/ricekit.py check linux/full/base --draft >/dev/null || { python3 linux/ricekit.py check linux/full/base --draft; ok=0; }
+python3 extensions/ricing/ricekit.py gallery --check >/dev/null || fail "README gallery out of date: python3 extensions/ricing/ricekit.py gallery"
+python3 extensions/ricing/ricekit.py check box/desktop/base --draft >/dev/null || { python3 extensions/ricing/ricekit.py check box/desktop/base --draft; ok=0; }
 
 # Smoke test of the shared rice commands (new, check, install, update, export, remove, take, MCP)
 # on LARP's engine (engine = "full"), without a desktop
@@ -50,44 +50,44 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   export HOME="$T/home" WSLD_ROOT="$PWD"; mkdir -p "$HOME/.config/wsl-desktop"; unset XRDP_SESSION WSLD_TRANSPORT
   echo full > "$HOME/.config/wsl-desktop/engine"
   R="$HOME/.config/wsl-desktop/rices"
-  bash linux/rice new demo >/dev/null
+  bash extensions/ricing/rice new demo >/dev/null
   grep -q 'id *= *"demo"' "$R/demo/rice.toml"
-  bash linux/rice list | grep -q demo
+  bash extensions/ricing/rice list | grep -q demo
   cp docs/showcase.jpg "$R/demo/preview.jpg"
-  bash linux/rice check demo >/dev/null || { bash linux/rice check demo; exit 1; }
+  bash extensions/ricing/rice check demo >/dev/null || { bash extensions/ricing/rice check demo; exit 1; }
   cp -r "$R/demo" "$T/demo2"; sed -i 's/^id .*/id = "demo2"/' "$T/demo2/rice.toml"
   # install from a relative path, then update from elsewhere
-  (cd "$T" && bash "$OLDPWD/linux/rice" install ./demo2 --yes >/dev/null)
+  (cd "$T" && bash "$OLDPWD/extensions/ricing/rice" install ./demo2 --yes >/dev/null)
   case "$(cat "$R/demo2/.source")" in /*) ;; *) echo "  ✗ .source is not absolute"; exit 1 ;; esac
-  (cd / && bash "$OLDPWD/linux/rice" update demo2 >/dev/null <<< y)
+  (cd / && bash "$OLDPWD/extensions/ricing/rice" update demo2 >/dev/null <<< y)
   test -f "$R/demo2/rice.toml"
   # installing a rice onto itself must not delete it
-  python3 linux/ricekit.py install "$R/demo2" "$R" --yes >/dev/null 2>&1 || true
+  python3 extensions/ricing/ricekit.py install "$R/demo2" "$R" --yes >/dev/null 2>&1 || true
   test -f "$R/demo2/rice.toml"
   # dev / shot refuse to run outside the desktop
   for c in shot dev; do
-    if bash linux/rice "$c" demo >/dev/null 2>&1; then echo "  ✗ rice $c ran outside the desktop"; exit 1; fi
+    if bash extensions/ricing/rice "$c" demo >/dev/null 2>&1; then echo "  ✗ rice $c ran outside the desktop"; exit 1; fi
   done
   # export to a folder of its own (README + .gitignore, no .source), never over an existing rice
-  bash linux/rice export demo2 "$T/exp" >/dev/null
+  bash extensions/ricing/rice export demo2 "$T/exp" >/dev/null
   test -f "$T/exp/rice.toml" && test -f "$T/exp/README.md" && test -f "$T/exp/.gitignore" && test ! -e "$T/exp/.source"
   grep -q "rice install" "$T/exp/README.md"
-  if bash linux/rice export demo2 "$T/exp" >/dev/null 2>&1; then echo "  ✗ export overwrote a rice"; exit 1; fi
-  python3 linux/ricekit.py check "$T/exp" --draft >/dev/null 2>&1 || { python3 linux/ricekit.py check "$T/exp" --draft; exit 1; }
-  echo y | bash linux/rice remove demo2 >/dev/null; test ! -e "$R/demo2"
+  if bash extensions/ricing/rice export demo2 "$T/exp" >/dev/null 2>&1; then echo "  ✗ export overwrote a rice"; exit 1; fi
+  python3 extensions/ricing/ricekit.py check "$T/exp" --draft >/dev/null 2>&1 || { python3 extensions/ricing/ricekit.py check "$T/exp" --draft; exit 1; }
+  echo y | bash extensions/ricing/rice remove demo2 >/dev/null; test ! -e "$R/demo2"
   # ask / take: the chat round trip, with a path outside the rice refused, and undo
-  python3 linux/ricekit.py bundle "$R/demo" | grep -q "=== FILE: rice.toml ==="
+  python3 extensions/ricing/ricekit.py bundle "$R/demo" | grep -q "=== FILE: rice.toml ==="
   printf '=== FILE: notes.txt ===\nhi\n=== END FILE ===\n=== FILE: ../x.txt ===\nno\n=== END FILE ===\n' > "$T/ans"
-  bash linux/rice take demo "$T/ans" >/dev/null
+  bash extensions/ricing/rice take demo "$T/ans" >/dev/null
   test -f "$R/demo/notes.txt" && test ! -e "$R/x.txt"
-  bash linux/rice take demo --undo >/dev/null; test ! -e "$R/demo/notes.txt"
+  bash extensions/ricing/rice take demo --undo >/dev/null; test ! -e "$R/demo/notes.txt"
   # MCP server (rice connect): handshake, a write inside the rice, a refused path, undo
   printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
     '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
     '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"write_file","arguments":{"rice":"demo","path":"notes.txt","content":"hi"}}}' \
     '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"read_file","arguments":{"rice":"demo","path":"../../x"}}}' \
     '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"undo","arguments":{"rice":"demo"}}}' \
-    | python3 linux/rice-mcp.py > "$T/mcp.out"
+    | python3 extensions/ricing/rice-mcp.py > "$T/mcp.out"
   python3 - "$T/mcp.out" <<'PY'
 import json, sys
 r = {m["id"]: m["result"] for m in map(json.loads, open(sys.argv[1]))}
@@ -102,30 +102,30 @@ PY
   set -e
   export HOME="$T/full" WSLD_ROOT="$PWD"; mkdir -p "$HOME/.config/wsl-desktop"; echo full > "$HOME/.config/wsl-desktop/engine"
   R="$HOME/.config/wsl-desktop/rices"
-  bash linux/rice new fdemo >/dev/null
+  bash extensions/ricing/rice new fdemo >/dev/null
   grep -q 'engine *= *"full"' "$R/fdemo/rice.toml" && test -f "$R/fdemo/assets/wallpapers/larp-tide.jpg"
-  python3 linux/ricekit.py check "$R/fdemo" --draft >/dev/null || { python3 linux/ricekit.py check "$R/fdemo" --draft; exit 1; }
-  bash linux/rice list | grep -q fdemo
-  if bash linux/rice list | grep -q command-center; then echo "  ✗ LARP Lite rices listed on LARP Full"; exit 1; fi
-  bash linux/rice new flike --like base >/dev/null
-  python3 linux/ricekit.py check "$R/flike" --draft >/dev/null || { python3 linux/ricekit.py check "$R/flike" --draft; exit 1; }
-  python3 linux/ricekit.py full-write "$R/flike" "$T/fw" >/dev/null
+  python3 extensions/ricing/ricekit.py check "$R/fdemo" --draft >/dev/null || { python3 extensions/ricing/ricekit.py check "$R/fdemo" --draft; exit 1; }
+  bash extensions/ricing/rice list | grep -q fdemo
+  if bash extensions/ricing/rice list | grep -q command-center; then echo "  ✗ LARP Lite rices listed on LARP Full"; exit 1; fi
+  bash extensions/ricing/rice new flike --like base >/dev/null
+  python3 extensions/ricing/ricekit.py check "$R/flike" --draft >/dev/null || { python3 extensions/ricing/ricekit.py check "$R/flike" --draft; exit 1; }
+  python3 extensions/ricing/ricekit.py full-write "$R/flike" "$T/fw" >/dev/null
   grep -q 'gaps_out = 14' "$T/fw/rice.lua" && grep -q 'pcall(require' "$T/fw/rice.lua" && grep -q '^color15 ' "$T/fw/kitty.conf"
   test "$(cat "$T/fw/frame.conf")" = "#0b1230 #d9dee9 #d7b46a"
   if command -v luac >/dev/null; then luac -p "$T/fw/rice.lua"; fi
   # the engines refuse each other's settings
   cp -r "$R/fdemo" "$T/bad"; sed -i 's/^pacman = .*/apt = ["cmatrix"]/' "$T/bad/rice.toml"
-  if python3 linux/ricekit.py check "$T/bad" --draft >/dev/null; then echo "  ✗ apt accepted in a LARP Full rice"; exit 1; fi
+  if python3 extensions/ricing/ricekit.py check "$T/bad" --draft >/dev/null; then echo "  ✗ apt accepted in a LARP Full rice"; exit 1; fi
   printf 'hl.monitor({ output = "" })\n' > "$T/bad/assets/hypr/rice.lua"; sed -i 's/^apt = .*/pacman = []/' "$T/bad/rice.toml"
-  if python3 linux/ricekit.py check "$T/bad" --draft >/dev/null; then echo "  ✗ hl.monitor accepted in a rice"; exit 1; fi
-  if python3 linux/ricekit.py install "$R/fdemo" "$T/lite-rices" --yes >/dev/null 2>&1 <<< n && \
-     HOME="$T/home" python3 linux/ricekit.py install "$R/fdemo" "$T/lite-rices" --yes >/dev/null 2>&1; then
+  if python3 extensions/ricing/ricekit.py check "$T/bad" --draft >/dev/null; then echo "  ✗ hl.monitor accepted in a rice"; exit 1; fi
+  if python3 extensions/ricing/ricekit.py install "$R/fdemo" "$T/lite-rices" --yes >/dev/null 2>&1 <<< n && \
+     HOME="$T/home" python3 extensions/ricing/ricekit.py install "$R/fdemo" "$T/lite-rices" --yes >/dev/null 2>&1; then
     echo "  ✗ a LARP Full rice installed on LARP Lite"; exit 1
   fi
-  python3 linux/ricekit.py bundle "$R/fdemo" | grep -q "LARP Full: Hyprland"
+  python3 extensions/ricing/ricekit.py bundle "$R/fdemo" | grep -q "LARP Full: Hyprland"
   printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
     '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
-    '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"guide","arguments":{}}}' | python3 linux/rice-mcp.py > "$T/mcpf.out"
+    '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"guide","arguments":{}}}' | python3 extensions/ricing/rice-mcp.py > "$T/mcpf.out"
   python3 - "$T/mcpf.out" <<'PY'
 import json, sys
 r = {m["id"]: m["result"] for m in map(json.loads, open(sys.argv[1]))}

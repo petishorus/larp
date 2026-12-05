@@ -2,7 +2,7 @@
 # Build larp-stream (the Linux half of the WSL viewer prototype) and dxg-dmabuf-shim.so (preloaded
 # into Hyprland) into ~/.cache/larp-stream.
 # Run inside the test instance (Hypr-Test), as the normal user:
-#   bash tools/wsl-gpu/build.sh
+#   bash box/linux/build.sh
 # Needs: gcc pkg-config wayland-scanner libwayland-dev libxkbcommon-dev liblz4-dev libgbm-dev wayland-protocols curl
 #   sudo apt install gcc pkg-config libwayland-bin libwayland-dev libxkbcommon-dev liblz4-dev libgbm-dev wayland-protocols curl
 set -euo pipefail

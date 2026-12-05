@@ -20,7 +20,7 @@ fi
 # A second click on the button (or Super+Escape again) closes the menu
 if pgrep -x rofi >/dev/null || pgrep -x wofi >/dev/null; then pkill -x rofi; pkill -x wofi; exit 0; fi
 SETTINGS="$HOME/.config/wsl-desktop/full/settings.lua"
-THEME="$HOME/.local/share/wsl-desktop/linux/full/menu.rasi"
+THEME="$HOME/.local/share/wsl-desktop/box/desktop/menu.rasi"
 RICE_THEME="$HOME/.config/rofi/larp-menu.rasi"          # a rice's own (assets/rofi/larp-menu.rasi)
 [ -f "$RICE_THEME" ] && THEME="$RICE_THEME"
 

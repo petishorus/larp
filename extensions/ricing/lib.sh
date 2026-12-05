@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 # =============================================================================
-#  LARP Full — linux/full/lib.sh
+#  LARP Full — extensions/ricing/lib.sh
 #  Helpers of `rice apply` in the LARP Full VM (Arch + Hyprland), and the ones a rice's apply.sh may
-#  use. The protected base (~/.config/hypr/hyprland.lua, from linux/full/hyprland.lua) loads what is
+#  use. The protected base (~/.config/hypr/hyprland.lua, from box/desktop/hyprland.lua) loads what is
 #  written here: ~/.config/wsl-desktop/full/{rice.lua,settings.lua}; the rice's programs (bar,
 #  wallpaper, notifications…) are started by larp-session from session.list. See decision 0013.
 # =============================================================================
 
 WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
-KIT="$WSLD_ROOT/linux/ricekit.py"
+KIT="$WSLD_ROOT/extensions/ricing/ricekit.py"
 CFG="$HOME/.config"
 BIN="$HOME/.local/bin"
 STATE="$CFG/wsl-desktop"
@@ -117,7 +117,7 @@ rice_end() {
   if hypr_env; then
     say "Reloading the desktop"
     hyprctl reload >/dev/null 2>&1 || true
-    bash "$WSLD_ROOT/linux/full/session.sh" restart
+    bash "$WSLD_ROOT/box/desktop/session.sh" restart
     pkill -USR1 -x kitty 2>/dev/null || true          # kitty rereads its config
     pkill -USR2 -x ghostty 2>/dev/null || true        # ghostty too
     if [ -s "$FULL/frame.conf" ] && [ -x "$BIN/larp-bridge" ]; then
@@ -146,7 +146,7 @@ apply_full() {
   for c in "${R_REQUIRES[@]}"; do
     say "Component: $c"
     # shellcheck disable=SC1090
-    if . "$WSLD_ROOT/linux/full/components/$c.sh" && component_install; then
+    if . "$WSLD_ROOT/extensions/ricing/components/$c.sh" && component_install; then
       component_setup "$d"
     else
       warn "Component $c could not be installed."

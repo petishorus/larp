@@ -6,7 +6,7 @@
 APPS="$HOME/.config/wsl-desktop/full/apps.conf"
 TERMINAL=ghostty
 LAUNCHER="rofi -show drun -show-icons"   # the rice's ~/.config/rofi, else the LARP menu's look
-[ -f "$HOME/.config/rofi/config.rasi" ] || LAUNCHER="$LAUNCHER -theme $HOME/.local/share/wsl-desktop/linux/full/menu.rasi"
+[ -f "$HOME/.config/rofi/config.rasi" ] || LAUNCHER="$LAUNCHER -theme $HOME/.local/share/wsl-desktop/box/desktop/menu.rasi"
 command -v rofi >/dev/null || LAUNCHER="wofi --show drun --allow-images --insensitive"
 FILES=thunar
 BROWSER=firefox

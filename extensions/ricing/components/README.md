@@ -2,7 +2,7 @@
 
 Software a LARP Full rice asks for with `requires = ["…"]` in its `rice.toml` (`engine = "full"`).
 Each `<name>.sh` defines `component_install` (idempotent) and `component_setup <rice dir>`, sourced
-by `rice apply` with the helpers of `linux/full/lib.sh`. The configuration is a folder of the rice,
+by `rice apply` with the helpers of `extensions/ricing/lib.sh`. The configuration is a folder of the rice,
 `assets/<name>/`, linked as `~/.config/<name>`: `rice dev` shows every change at once. Programs
 that keep running (bar, widgets, notifications) are started with the desktop and restarted when the
 rice changes (`larp-session`).

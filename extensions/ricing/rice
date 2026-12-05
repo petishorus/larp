@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  rice — manage the look of LARP Lite (and LARP Full: linux/full/rice-full.sh)
+#  rice — manage the look of LARP Lite (and LARP Full: extensions/ricing/rice-full.sh)
 #    rice list                 available rices (* = active)
 #    rice info <name>          details: author, packages, downloads, script
 #    rice apply <name> [--from <folder>]  apply a rice (--from: copy it from that folder first)
@@ -35,19 +35,19 @@ export WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
 # LARP Full (the VMware VM, Hyprland): its own apply / reset / dev / shot / new / list (decision 0013)
 if [ "$(cat "$HOME/.config/wsl-desktop/engine" 2>/dev/null)" = full ]; then
   case "${1:-}" in
-    apply|reset|dev|shot|new|list|ls|connect|kit) exec bash "$WSLD_ROOT/linux/full/rice-full.sh" "$@" ;;
-    info) [ "${2:-}" = base ] && exec bash "$WSLD_ROOT/linux/full/rice-full.sh" "$@" ;;
+    apply|reset|dev|shot|new|list|ls|connect|kit) exec bash "$WSLD_ROOT/extensions/ricing/rice-full.sh" "$@" ;;
+    info) [ "${2:-}" = base ] && exec bash "$WSLD_ROOT/extensions/ricing/rice-full.sh" "$@" ;;
   esac
 fi
 USER_RICES="$HOME/.config/wsl-desktop/rices"
 LOG="$HOME/.cache/wsl-desktop/rice.log"
-KIT="$WSLD_ROOT/linux/ricekit.py"
+KIT="$WSLD_ROOT/extensions/ricing/ricekit.py"
 
 # Folder of a rice: your own / installed ones first, then the bundled ones. A path also works.
 find_rice() {
   case "$1" in */*|.) [ -d "$1" ] && { (cd "$1" && pwd); return 0; } ;; esac
   if [ "$1" = base ] && [ "$(cat "$HOME/.config/wsl-desktop/engine" 2>/dev/null)" = full ]; then
-    echo "$WSLD_ROOT/linux/full/base"; return 0
+    echo "$WSLD_ROOT/box/desktop/base"; return 0
   fi
   for d in "$USER_RICES/$1" "$WSLD_ROOT/rices/$1"; do
     if [ -f "$d/rice.toml" ] || [ -f "$d/apply.sh" ]; then echo "$d"; return 0; fi
@@ -312,7 +312,7 @@ open = ["topbar", "dock", "left", "right"]   # windows defined in assets/eww/eww
     for p in "$(wslpath "$local_app")"/Claude-Data/claude_* "$(wslpath "$local_app")"/Packages/Claude_*/LocalCache/Roaming/Claude; do
       [ -d "$p" ] && cfgs+=("$p/claude_desktop_config.json")
     done
-    python3 "$KIT" connect "${WSL_DISTRO_NAME:-WSL-Desktop}" "$(id -un)" "$WSLD_ROOT/linux/rice-mcp.py" "${cfgs[@]}" || exit 1
+    python3 "$KIT" connect "${WSL_DISTRO_NAME:-WSL-Desktop}" "$(id -un)" "$WSLD_ROOT/extensions/ricing/rice-mcp.py" "${cfgs[@]}" || exit 1
     echo "Done. Claude Desktop rewrites this file while it runs: if it was open, quit it completely now, run rice connect again, then open it."
     echo "Then:"
     echo "  1. Quit Claude Desktop completely (right-click its icon near the clock > Quit) and open it again."
