@@ -14,7 +14,7 @@ What comes next, in order. Each item links to the decision that explains it.
             → [native-audit.md](docs/wsl-gpu/native-audit.md)
       - [x] glitches and latency: incomplete captures fixed, key -> screen 33 ms in Ghostty,
             15 ms in foot, glmark2 117 images/s → [smoothness.md](docs/wsl-gpu/smoothness.md)
-      - [ ] workspace slide ~70 images/s (Hyprland hands over uneven frames, not the transport); Ghostty
+      - [ ] workspace slide ~78 images/s (Hyprland ~100 distinct images/s, then LZ4 + send); Ghostty
             33–58 ms (GL clients through `wl_shm`); ~60 images/s on battery
       - [ ] touchpad gestures, a volume control in the rice, a 1-hour run
       - [ ] an installer in `windows/` like LARP Lite's; tests on other machines and GPUs
