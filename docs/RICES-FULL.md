@@ -218,7 +218,7 @@ model:
   screen, desktop, look, player, CPU / memory / disk, power. It is a `LazyLoader`: nothing runs
   while it is closed;
 - its everyday apps, installed by `[packages]` and dressed by `apply.sh`: Loupe (images), Zathura
-  (PDF), mpv (+ mpris), File Roller in Thunar, btop, pavucontrol, a calculator, VS Code (Code - OSS,
+  (PDF), mpv (+ mpris), File Roller in Thunar, btop, pavucontrol, a calculator, VS Code when you install it (Code - OSS,
   native Wayland, written only when you have no settings of your own), Neovim (color scheme, a
   small `init.lua` only without a config of your own), lazygit, and eza / bat / fzf / zoxide in the
   shell; files open in the right app (`xdg-mime`). Ghostty's native tabs (Ctrl+Shift+T) get a slim

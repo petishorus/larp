@@ -20,7 +20,9 @@ What comes next, in order. Each item links to the decision that explains it.
       app, desktop right-click menu, apps' own icons, night light; checked against a reference
       Ubuntu 26.04 instance (`LARP-Ubuntu-Ref`) and GNOME 51. Clocks / Characters / Disks added,
       Ghostty's "+" for tabs, windows dropped on a screen edge (now on WSL too, with a preview
-      frame), known icons for Ghostty / VS Code / Thunar, an Animations switch. Left: the
+      frame), known icons for Ghostty / VS Code / Thunar, an Animations switch; GNOME's Alt+Tab
+      with pictures, date menu with the notifications, search of files / settings / sums; no VS
+      Code in the base, Disk Usage / Fonts / Logs added. Left: the
       owner's look at it all and the key → screen bench, window pictures of Activities slow on
       WSL (1–3 s)
 - [ ] **LARP on WSL, the main engine** — the Hyprland desktop of LARP Full in the WSL instance

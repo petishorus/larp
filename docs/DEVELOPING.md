@@ -23,12 +23,12 @@ a later step of 0017; until then those branches point to files that are no longe
 | `box/desktop/hyprland.lua` | the **protected base** config: monitor, env, free floating windows, title bars (hyprbars), binds, events; loads `settings.lua` then the rice's `rice.lua` with `pcall(require)` |
 | `extensions/ricing/lib.sh`, `rice-full.sh`, `dev.sh` | the rice engine for Full (`rice apply/reset/dev/shot/new` when the engine is `full`) |
 | `box/desktop/session.sh` (`larp-session`) | the rice's programs in process groups (wallpaper, bar, notifications…), welcome notice |
-| `box/desktop/run.sh` (`larp-run`) | terminal / launcher / files / browser / editor, overridable by the rice; overview / apps / settings (the rice's Quickshell IPC, else the launcher and the LARP menu) |
+| `box/desktop/run.sh` (`larp-run`) | terminal / launcher / files / browser / editor, overridable by the rice; overview / apps / settings / calendar (the rice's Quickshell IPC, else the launcher, the LARP menu and its calendar) |
 | `box/desktop/menu.sh` + `menu.rasi` (`larp-menu`) | the LARP start menu (rofi grid), power, rices, shortcuts, clipboard, calendar (yad) |
 | `box/desktop/windows.sh` (`larp-windows`) | hide/restore, snap (halves, maximize), arrange (grid), show desktop, close all, desktop dots |
 | `box/desktop/edges.py` (`larp-edges`) | drop a dragged window on a screen edge (reads the left button from `/dev/input`, on WSL from larp-stream's FIFO `$XDG_RUNTIME_DIR/larp-buttons`); while held on an edge, the rice's Quickshell shows where it goes (`qs ipc call snap place left LARP-1`, `SnapPreview.qml`) |
 | `box/desktop/plugins.sh` (`larp-plugins`) | builds hyprbars from source for the installed Hyprland, loads it, rebuilds after an update |
-| `box/desktop/base/` | the default rice "Jade & Tide": Ubuntu's ergonomics (record 0018): a sober waybar (Activities, desktops, clock, quick settings), a Quickshell dock + Activities + apps grid + control center, rofi, mako, starship, fastfetch banner, Ghostty (+ glow and cursor-trail shaders), Firefox userChrome, GTK/Qt colors, jade folders |
+| `box/desktop/base/` | the default rice "Jade & Tide": Ubuntu's ergonomics (record 0018): a sober waybar (Activities, desktops, clock, quick settings), a Quickshell dock + Activities (search of apps, sums, settings, files) + apps grid + control center + Alt+Tab switcher + date menu (notifications, calendar), rofi, mako, starship, fastfetch banner, Ghostty (+ glow and cursor-trail shaders), Firefox userChrome, GTK/Qt colors, jade folders |
 | `extensions/ricing/components/` | optional components a Full rice can require (waybar, quickshell, rofi, eww…) |
 
 Decision records behind it: 0013 (rices on Full), 0015 (LARP on WSL), 0017 (the Box: the desktop in
@@ -108,6 +108,18 @@ where setup-wsl.sh's "LARP tools and rices" section puts it), reload Hyprland, a
   dispatch`, `printf 0 > …`; the log is `~/.cache/wsl-desktop/full/edges.log`.
 - A Quickshell IPC function must not be called `show`: `qs ipc call TARGET show …` is read as
   `qs ipc show` (hence `snap place` / `snap hide`).
+- Quickshell's live reload does not see a **new** `.qml` file ("X is not a type"): restart it
+  (`larp-session restart`, through Hyprland). A reload while a view is open can leave its
+  layer on screen with nothing behind it: if it took the keyboard (the switcher), no window gets
+  the focus any more; `hyprctl layers` shows it, a restart clears it.
+- Alt+Tab (record 0018): Hyprland sends global shortcuts (`quickshell:switcher-next / -prev /
+  -commit`) to the shell; Alt's release is watched with `hl.on("input.keyboard.key", function
+  (xkb_code, _, pressed))` (64 = Alt_L), as a release bind on Alt may not fire after Tab. Test
+  without a keyboard: `hyprctl dispatch 'hl.dsp.global("quickshell:switcher-next")'`, then
+  `…switcher-commit`; wtype's keys reach the switcher (Escape, Alt_L) but use their own key codes.
+- The date menu hides notifications through `~/.cache/wsl-desktop/notify-cleared` (mako's pid,
+  then ids: mako numbers them again from 1 when it restarts). mako's config takes no comment at
+  the end of a line: one there and mako does not start (`notify-send`: "unit failed").
 - A daemon started by Hyprland survives Super+M: new copies must replace old ones
   (`larp-edges` kills the previous pid), else they talk to a dead instance. Same for
   `hyprctl` from scripts: pick the runtime dir whose `hyprctl` answers (`hypr_env`).

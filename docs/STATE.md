@@ -4,7 +4,7 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
-## 2026-12-05 (late night) — window snapping on WSL, Ghostty's "+", known icons, GNOME 51
+## 2026-12-05 / 06 (late night) — window snapping on WSL, Ghostty's "+", known icons, GNOME 51 and its three gaps
 
 **Done** (branch `claude/project-thread-tl0adi`, PR to `next`), applied in `LARP-Full-WSL`
 (larp-stream rebuilt and restarted, `rice reset`, Hyprland reloaded):
@@ -29,9 +29,19 @@ Then the owner's second round: the Activities pill centered over the dock (it wa
 Ghostty's bar one surface (`window-theme = ghostty`) with no hover trail (no transitions);
 tab titles = the folder, or the running command; a blank line between prompts.
 
-**To check first** (owner, with the mouse): drag a window to the left / right / top edge (the
-frame, then the half); the "+" of Ghostty and its tab titles; the three icons; the bench again
-on the laptop's own charger (the first one was on a 45 W USB-C charger).
+Third round (2026-12-06, owner's go): **the three GNOME gaps closed** (record 0018): Alt+Tab
+with the windows' pictures (`Switcher.qml`, Alt's release watched by Hyprland), the date menu
+under the clock and on Super+M (notifications, Clear, Do Not Disturb, calendar: `DateMenu.qml`),
+the search of Activities (apps, sums, Settings pages, home files: `SearchResults.qml`). **VS Code
+out of the base** (Text Editor opens code); Disk Usage Analyzer, Fonts and Logs in. **No blank
+line between prompts** any more (too much space, owner), as Ubuntu's terminal. All tested by
+simulation (global shortcuts, wtype, grim), not yet by hand.
+
+**To check first** (owner, with the mouse and keyboard): Alt+Tab held then released, and a
+quick Alt+Tab (the key codes of the real keyboard were not testable here); a click on the clock,
+Clear and the crosses; typing in Activities; drag a window to the left / right / top edge (the
+frame, then the half); the "+" of Ghostty and its tab titles; the bench again on the laptop's own
+charger (the first one was on a 45 W USB-C charger): it needs the LARP window closed.
 
 ## 2026-12-05 (night) — the base like Ubuntu 26.04, owner's test feedback (PR 19)
 
