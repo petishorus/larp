@@ -9,11 +9,18 @@ tags        = ["default", "dark", "blue", "gold"]
 engine      = "full"
 
 # Built into LARP Full: "rice reset" applies it. Start your own from it: rice new my-rice --like base
-requires = ["waybar", "mako", "rofi"]
+requires = ["waybar", "mako", "rofi", "quickshell"]   # quickshell: the control center (assets/quickshell)
 
 [packages]
 pacman = ["papirus-icon-theme", "inter-font", "ttf-jetbrains-mono", "ttf-nerd-fonts-symbols", "adw-gtk-theme",
-          "capitaine-cursors", "starship"]
+          "capitaine-cursors", "starship",
+          # everyday apps, dressed by apply.sh: images, PDF, video, archives, monitor, sound, calculator
+          "loupe", "zathura", "zathura-pdf-mupdf", "mpv", "mpv-mpris", "file-roller", "thunar-archive-plugin", "btop",
+          "pavucontrol", "gnome-calculator", "playerctl", "hyprsunset",
+          # code: VS Code (Code - OSS); the terminal: editor, git, and modern tools (eza, bat, fzf, zoxide, ripgrep, fd)
+          "neovim", "code", "lazygit", "eza", "bat", "fzf", "zoxide", "ripgrep", "fd",
+          # rofi: calculator and emoji in the launcher
+          "rofi-calc", "rofi-emoji"]
 
 [look]                            # GTK apps; their colors are set by apply.sh (gtk.css)
 gtk_theme  = "adw-gtk3-dark"

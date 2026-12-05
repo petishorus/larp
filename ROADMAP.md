@@ -24,7 +24,7 @@ What comes next, in order. Each item links to the decision that explains it.
       - [ ] the owner's choice: Ghostty (~32 ms, ligatures, glow) or foot (~15 ms) as the terminal
       - [ ] workspace slide ~78 images/s (Hyprland ~100 distinct images/s, then LZ4 + send); Ghostty
             ~32 ms (its own read-back left: a patched Ghostty); ~60 images/s on battery
-      - [ ] touchpad gestures, a volume control in the rice, a 1-hour run
+      - [ ] touchpad gestures, a 1-hour run (volume control: done, in the base rice's bar and control center)
       - [ ] an installer in `windows/` like LARP Lite's; tests on other machines and GPUs
 - [x] **LARP Full prototype** — VMware Workstation + Arch + Hyprland: fluid (glmark2 ~630), no
       memory leak, LARP Full window (resize, full screen, clipboard, pause / resume in 0.6 s,
@@ -42,6 +42,9 @@ What comes next, in order. Each item links to the decision that explains it.
       hyprbars, Windows-like placement, taskbar, desktops, start menu, calendar, terminal with
       starship + fastfetch + shaders, Firefox/GTK/Qt themes). Left:
       - [ ] check on the VM: window dropped on an edge (larp-edges, 32 px zone), cursor trail
+      - [x] Jade & Tide as a full daily desktop: everyday apps dressed (VS Code, Neovim, Zathura,
+            Loupe, mpv, btop…), new bar (sound, notifications, player), Quickshell control center,
+            Ghostty tabs; idle desktop ~10 % -> ~1 % of a core
       - [ ] a LARP taskbar: icon + short title, hidden windows dimmed, grouped by app
       - [ ] sound in the VM (VMware audio + PipeWire)
       - [ ] test a personal rice end to end: `rice new demo`, `rice apply`, `rice dev`, `rice reset`,
