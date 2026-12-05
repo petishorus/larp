@@ -139,6 +139,11 @@ instance is `WSL-Desktop` (`wsl -d WSL-Desktop`).
 - Arch's `/etc/bash.bashrc` sets the terminal title through `PROMPT_COMMAND` (an array): append
   to it (`PROMPT_COMMAND+=(…)`) to win.
 - Ghostty: `window-decoration = none` (LARP draws the title bar); shaders take absolute paths.
+  On WSL, GTK 4 draws with cairo (`GSK_RENDERER`, set in `hyprland.lua`) and a moving shader
+  must not be added: Ghostty's animation loop costs more than a core there (native-audit.md).
+- foot: `linux/full/foot.ini` (installed as `~/.config/foot/foot.ini`) includes the rice's
+  `larp-rice.ini` (from `[terminal]`, then `assets/foot/foot.ini`); foot reads it at start only.
+  foot starts the shell before its window has its final size: the banner waits for it.
 - Windows `.ps1`: UTF-8 with BOM and CRLF, PowerShell 5.1 (`-cnotmatch` for case-sensitive
   checks, `$LASTEXITCODE` after native commands).
 

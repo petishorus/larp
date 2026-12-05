@@ -104,7 +104,7 @@ bar    = "#1a1b26"
 text   = "#c0caf5"
 accent = "#7aa2f7"
 
-[terminal]                         # Ghostty and kitty (more Ghostty settings: assets/ghostty/config)
+[terminal]                         # Ghostty, kitty and foot (more: assets/ghostty/config, assets/foot/foot.ini)
 font       = "JetBrains Mono 11"
 foreground = "#c0caf5"
 background = "#1a1b26"
@@ -182,7 +182,7 @@ the LARP menu) switches new windows to tiling; the choice is the user's
 workspace `hidden`; `larp-windows bar` is a waybar module that lists them.
 
 The apps every rice can count on (installed with LARP Full): Ghostty (terminal;
-`[terminal]` also styles kitty), kitty, Firefox, Thunar (files), Mousepad (text editor), nwg-look
+`[terminal]` also styles kitty and foot), kitty, foot, Firefox, Thunar (files), Mousepad (text editor), nwg-look
 (GTK theme and fonts), rofi, wofi, starship (prompt); `larp-run terminal | launcher |
 files | browser | editor` opens the one the rice chose. A rice's bar should keep a button for
 `larp-menu`, `larp-bridge notify fullscreen` and `larp-menu power` (the template and `base` do).

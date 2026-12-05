@@ -44,7 +44,7 @@ bar    = "#16161e"
 text   = "#c0caf5"
 accent = "#7aa2f7"
 
-[terminal]                           # Ghostty (and kitty)
+[terminal]                           # Ghostty (and kitty, foot)
 font       = "JetBrains Mono 11"
 foreground = "#c0caf5"
 background = "#1a1b26"
