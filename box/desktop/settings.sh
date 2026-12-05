@@ -5,7 +5,7 @@
 #    larp-settings get           the current state, one "key=value" per line (read by the window)
 #    larp-settings set KEY VALUE change one setting (see "set" below)
 #  Your choices live in ~/.config/wsl-desktop/full/settings.env. Those Hyprland reads (keyboard,
-#  mouse, night light) are written as a block at the end of settings.lua, then Hyprland reloads;
+#  mouse, focus) are written as a block at the end of settings.lua, then Hyprland reloads;
 #  the rest goes where the desktop reads it (user-wallpaper.conf, user-apps.conf, mako's mode…).
 #  Nothing here runs while the window is closed.
 # =============================================================================
@@ -42,39 +42,26 @@ save() { # save KEY VALUE
 }
 lua_bool() { case "$1" in 1|true|on|yes) echo true ;; *) echo false ;; esac; }
 
-# The night light: Hyprland draws the screen through a warm shader (hyprsunset's color change
-# happens at the monitor, which the LARP window never sees). Level 1–3: how warm.
-night_shader() {
-  local level="$1" g b f="$FULL/night-light.glsl"
-  case "$level" in 1) g=0.93; b=0.80 ;; 3) g=0.80; b=0.55 ;; *) g=0.87; b=0.68 ;; esac
-  cat > "$f" <<GLSL
-#version 300 es
-// LARP night light (written by larp-settings): less blue, a little less green
-precision mediump float;
-in vec2 v_texcoord;
-uniform sampler2D tex;
-out vec4 fragColor;
-void main() {
-    vec4 c = texture(tex, v_texcoord);
-    fragColor = vec4(c.r, c.g * $g, c.b * $b, c.a);
-}
-GLSL
-  printf '%s' "$f"
+# The night light: a warm veil over the screen (box/desktop/nightlight/), a small Quickshell
+# process that runs only while it is on. hyprsunset and Hyprland's screen shader change what the
+# monitor shows, not what the LARP window captures: they have no effect on WSL.
+night() { # night on|off
+  pkill -f "qs -n -p $W/box/desktop/nightlight" 2>/dev/null
+  [ "$1" = on ] || return 0
+  LARP_NIGHT_LEVEL="$(val night_level 2)" setsid qs -n -p "$W/box/desktop/nightlight" >/dev/null 2>&1 < /dev/null &
 }
 
 write_lua() { # the block of settings.lua that belongs to this app, then a reload
-  local layout variant sens nat tpnat follow night shader=""
+  local layout variant sens nat tpnat follow
   layout=$(val kb_layout "$(opt input:kb_layout)"); variant=$(val kb_variant "")
   sens=$(val sensitivity 0); nat=$(lua_bool "$(val natural_scroll 0)"); tpnat=$(lua_bool "$(val touchpad_natural_scroll 1)")
-  follow=$(val follow_mouse 2); night=$(val night_light 0)
-  [ "$night" = 1 ] && shader=$(night_shader "$(val night_level 2)")
+  follow=$(val follow_mouse 2)
   [ -f "$LUA" ] || echo "-- Your settings for LARP (kept when rices change). Hyprland reloads on save." > "$LUA"
   awk '/^-- larp-settings: begin/ { skip = 1 } !skip { print } /^-- larp-settings: end/ { skip = 0 }' "$LUA" > "$LUA.new"
   {
     echo "-- larp-settings: begin (written by the Settings app: change these there)"
     printf 'hl.config({ input = { kb_layout = "%s", kb_variant = "%s", sensitivity = %s, natural_scroll = %s,\n' "$layout" "$variant" "$sens" "$nat"
     printf '    follow_mouse = %s, touchpad = { natural_scroll = %s } } })\n' "$follow" "$tpnat"
-    printf 'hl.config({ decoration = { screen_shader = "%s" } })\n' "$shader"
     echo "-- larp-settings: end"
   } >> "$LUA.new"
   mv "$LUA.new" "$LUA"
@@ -147,8 +134,10 @@ set_() {
     sink) pactl set-default-sink "$value" ;;
     dnd) "$BIN/larp-notify" dnd 2>/dev/null || { if makoctl mode | grep -qx do-not-disturb; then makoctl mode -r do-not-disturb; else makoctl mode -a do-not-disturb; fi; } >/dev/null ;;
     tiled) "$BIN/larp-windows" mode toggle ;;
-    kb_layout|sensitivity|natural_scroll|touchpad_natural_scroll|follow_mouse|night_light|night_level)
+    kb_layout|sensitivity|natural_scroll|touchpad_natural_scroll|follow_mouse)
       save "$key" "$value"; write_lua ;;
+    night_light|night_level)
+      save "$key" "$value"; if [ "$(val night_light 0)" = 1 ]; then night on; else night off; fi ;;
     wallpaper)
       if [ "$value" = rice ]; then rm -f "$FULL/user-wallpaper.conf"
       else [ -f "$value" ] || { echo "no such image: $value" >&2; return 1; }
@@ -164,8 +153,9 @@ hypr_env
 case "${1:-open}" in
   get) get ;;
   set) shift; set_ "$@" ;;
+  night) night "$( [ "$(val night_light 0)" = 1 ] && echo on || echo off)" ;;   # larp-session, at start
   open|*)
-    page="${1:-}"; [ "$page" = open ] && page=""
+    page="${1:-}"; [ "$page" = open ] && page="${2:-}"
     # one window: a second call brings it to the front (and opens the page asked for)
     if ! qs ipc -p "$W/box/desktop/settings" call settings open "$page" >/dev/null 2>&1; then
       LARP_SETTINGS_PAGE="$page" setsid qs -n -p "$W/box/desktop/settings" >/dev/null 2>&1 < /dev/null &

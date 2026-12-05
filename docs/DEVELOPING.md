@@ -116,6 +116,14 @@ where setup-wsl.sh's "LARP tools and rices" section puts it), reload Hyprland, a
 - foot: `box/desktop/foot.ini` (installed as `~/.config/foot/foot.ini`) includes the rice's
   `larp-rice.ini` (from `[terminal]`, then `assets/foot/foot.ini`); foot reads it at start only.
   foot starts the shell before its window has its final size: the banner waits for it.
+- The LARP window shows Hyprland's screencopy: what Hyprland does at the output (hyprsunset's
+  color matrix, `decoration:screen_shader`) is not in it. Anything meant to be seen goes in a
+  surface (the night light is a click-through overlay layer, `box/desktop/nightlight/`).
+- A `qs` started from a `wsl.exe` shell (setup-wsl.sh, `rice apply` from Windows) lacks Hyprland's
+  env (`QT_QPA_PLATFORMTHEME=qt6ct`: wrong icons); restart the session through Hyprland
+  (`hyprctl dispatch 'hl.dsp.exec_cmd("…/larp-session restart")'`) before judging the look.
+- App icons: `Papirus-Jade` links each app's own icon (hicolor, else pixmaps) into `apps-own`;
+  putting `hicolor` first in `Inherits` is not enough for Qt.
 - Windows `.ps1`: UTF-8 with BOM and CRLF, PowerShell 5.1 (`-cnotmatch` for case-sensitive
   checks, `$LASTEXITCODE` after native commands).
 

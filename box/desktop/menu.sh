@@ -98,12 +98,14 @@ rices() {
   esac
 }
 
-power() {
-  case "$(grid "LARP Full" 3 1 "Restart the desktop|view-refresh" "Restart the VM|system-reboot" \
-               "Shut down|system-shutdown")" in
+power() { # Ubuntu's power menu, for a desktop in a window: Windows keeps sleep, lock and its own shutdown
+  case "$(grid "LARP" 3 1 "Close the window|window-close" "Restart the desktop|view-refresh" \
+               "Shut down LARP|system-shutdown")" in
+    # the desktop keeps running in WSL: opening LARP again shows it as it was, at once
+    "Close the window") "$BIN/larp-bridge" notify quit >/dev/null 2>&1 ;;
     "Restart the desktop") hyprctl dispatch 'hl.dsp.exit()' >/dev/null ;;
-    "Restart the VM") systemctl reboot ;;
-    "Shut down") systemctl poweroff ;;
+    # the apps close, then the window; WSL stops the instance a little later
+    "Shut down LARP") "$BIN/larp-bridge" notify quit >/dev/null 2>&1; sleep 0.5; hyprctl dispatch 'hl.dsp.exit()' >/dev/null ;;
   esac
 }
 

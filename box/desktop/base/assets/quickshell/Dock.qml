@@ -16,8 +16,8 @@ PanelWindow {
     property bool appsOpen: false
 
     anchors { top: true; bottom: true; left: true }
-    margins { left: 8; top: 8; bottom: 8 }
-    implicitWidth: 60
+    // flush with the left edge, from the bar to the bottom, as on Ubuntu
+    implicitWidth: 64
     color: "transparent"
     WlrLayershell.namespace: "larp-dock"
     WlrLayershell.layer: WlrLayer.Top
@@ -69,10 +69,11 @@ PanelWindow {
     Rectangle {
         id: card
         anchors.fill: parent
-        radius: 18
+        radius: 0
         color: Theme.bg
-        border.width: 1
-        border.color: Qt.rgba(0.23, 0.27, 0.47, 0.55)
+        border.width: 0
+        // a thin line on its right edge, like the gold line under the bar
+        Rectangle { anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: 1; color: Qt.rgba(0.84, 0.71, 0.42, 0.28) }
 
         Column {
             id: column

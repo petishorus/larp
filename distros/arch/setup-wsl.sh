@@ -119,7 +119,7 @@ printf '[Desktop Entry]
 Type=Application
 Name=Settings
 Comment=Sound, appearance, keyboard, mouse, night light, system
-Icon=preferences-system
+Icon=org.gnome.Settings
 Exec=%s/.local/bin/larp-settings
 Categories=Settings;System;
 Keywords=preferences;control;center;settings;

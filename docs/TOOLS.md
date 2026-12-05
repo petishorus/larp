@@ -53,7 +53,7 @@ Checked in `LARP-Full-WSL` on 2026-12-05 (Hyprland 0.57.2, packages of the Arch 
 | hyprland-guiutils | Hyprland's small dialogs | Installed | Used by Hyprland itself |
 | hyprlock | lock screen | Installed, little use | Works, but Windows already locks your session; only worth it as a show-off screen |
 | hypridle | runs commands when idle | Available | Could dim or lock after a delay; same remark as hyprlock |
-| hyprsunset | night light (warmer colors) | Available, **no visible effect on WSL** (out of the base since 2026-12-05) | Its color change happens at the monitor's output, which the LARP window never sees. LARP's night light (quick settings, Settings › Displays) is a Hyprland screen shader instead, which the window does see |
+| hyprsunset | night light (warmer colors) | Available, **no visible effect on WSL** (out of the base since 2026-12-05) | Its color change happens at the monitor's output, which the LARP window never sees. LARP's night light (quick settings, Settings › Displays) is a warm veil on the overlay layer instead (a screen shader is not seen either) |
 | xdg-desktop-portal-hyprland | file pickers, screen sharing for apps | Installed | Needed by apps that ask "share your screen" or open file dialogs |
 
 ## Bars, shells and widgets
@@ -210,7 +210,7 @@ shellcheck, wtype, hyprlock.
 |---|---|
 | Display managers and boot splash (SDDM, greetd, Plymouth) | WSL has no boot screen and no login screen: `LARP.exe` starts the desktop |
 | brightnessctl, light | no backlight to drive; the window's brightness is Windows' |
-| Night light tools (hyprsunset, gammastep, wlsunset) | they change the monitor's colors, which the LARP window does not see; LARP's own night light is a screen shader (Settings › Displays) |
+| Night light tools (hyprsunset, gammastep, wlsunset) | they change the monitor's colors, which the LARP window does not see; LARP's own night light is a warm overlay veil (Settings › Displays) |
 | network-manager-applet, blueman | network and Bluetooth belong to Windows |
 | Several monitors, VRR, mode switching | LARP shows one virtual screen in one window |
 | Animated Ghostty shaders (cursor trail…), video wallpapers | they redraw all the time; each frame is copied on WSL (~100 % of a core for Ghostty's loop) |

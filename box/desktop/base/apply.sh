@@ -143,12 +143,28 @@ fi
 if [ ! -e "$CFG/nvim" ]; then                               # your own Neovim setup is left alone
   mkdir -p "$CFG/nvim"; ln -sfn "$HERE/assets/nvim/init.lua" "$CFG/nvim/init.lua"; managed "$CFG/nvim"
 fi
-# VS Code (Code - OSS) in Jade & Tide, a native Wayland window. Your own settings are left alone.
+# VS Code (Code - OSS) in Jade & Tide, a native Wayland window, no AI panel. Settings of your own
+# (a file without our "// LARP" line) are left alone.
 if command -v code >/dev/null; then
   vsc="$CFG/Code - OSS/User"
-  if [ ! -e "$vsc/settings.json" ]; then mkdir -p "$vsc"; cp "$HERE/assets/code/settings.json" "$vsc/settings.json"; fi
+  if [ ! -e "$vsc/settings.json" ] || grep -q '"// LARP": "Jade & Tide for VS Code' "$vsc/settings.json"; then
+    mkdir -p "$vsc"; cp "$HERE/assets/code/settings.json" "$vsc/settings.json"
+  fi
   [ -e "$CFG/code-flags.conf" ] || printf -- '--ozone-platform-hint=auto\n--enable-wayland-ime\n' > "$CFG/code-flags.conf"
 fi
+# The apps grid shows apps, as on Ubuntu, not the helpers that came with them (they still open
+# files and stay reachable: the archive manager from Thunar, the mixer from the sound icon, the
+# GTK theme from the LARP menu). A copy of their entry with NoDisplay=true, in your own folder;
+# a file of your own there (without our line) is left alone.
+hide_app() {
+  local src="/usr/share/applications/$1" dst="$HOME/.local/share/applications/$1"
+  [ -f "$src" ] || return 0
+  if [ -e "$dst" ] && ! grep -q '^X-LARP-Hidden=true' "$dst"; then return 0; fi
+  mkdir -p "${dst%/*}"
+  sed '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true\nX-LARP-Hidden=true/' "$src" > "$dst"
+}
+for app in xfce4-about.desktop yad-icon-browser.desktop yad-settings.desktop nwg-look.desktop \
+           org.gnome.FileRoller.desktop org.pulseaudio.pavucontrol.desktop; do hide_app "$app"; done
 # Which app opens what (double click in Thunar, links, xdg-open)
 if command -v xdg-mime >/dev/null; then
   mime() { local app="$1"; shift; [ -f "/usr/share/applications/$app" ] && xdg-mime default "$app" "$@" 2>/dev/null; }
@@ -173,7 +189,7 @@ cat > "$CFG/qt6ct/qt6ct.conf" <<QT
 [Appearance]
 color_scheme_path=$CFG/qt6ct/colors/jade-tide.conf
 custom_palette=true
-icon_theme=Papirus-Dark
+icon_theme=Papirus-Jade
 standard_dialogs=gtk3
 style=Fusion
 
@@ -183,7 +199,7 @@ general="Inter,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
 QT
 managed "$CFG/qt6ct/qt6ct.conf" "$CFG/qt6ct/colors/jade-tide.conf"
 
-# Jade folders: a small icon theme of our own on top of Papirus-Dark (its teal folders)
+# Jade folders: a small icon theme of our own on top of Papirus-Dark (its teal folders); apps keep their own icons
 jade_icons() {
   local src=/usr/share/icons/Papirus dst="$HOME/.local/share/icons/Papirus-Jade"
   [ -f "$src/index.theme" ] || return 0
@@ -209,11 +225,39 @@ for d in idx["Icon Theme"]["Directories"].split(","):
         made += 1
     if made:
         dirs.append(d)
+# Apps keep their own icons, as on Ubuntu: the icon an app installs (hicolor, else pixmaps) is
+# linked here, so that it wins over Papirus' restyled one (Qt and GTK both read this folder first).
+apps_dir = "apps-own"
+for name in os.listdir("/usr/share/applications"):
+    if not name.endswith(".desktop"):
+        continue
+    try:
+        icon = next((l[5:].strip() for l in open(os.path.join("/usr/share/applications", name), errors="ignore")
+                     if l.startswith("Icon=")), "")
+    except OSError:
+        continue
+    if not icon or "/" in icon:
+        continue
+    cands = [f"/usr/share/icons/hicolor/scalable/apps/{icon}.svg"]
+    cands += [f"/usr/share/icons/hicolor/{s}x{s}/apps/{icon}.png" for s in (512, 256, 192, 128, 96, 64, 48)]
+    cands += [f"/usr/share/pixmaps/{icon}.svg", f"/usr/share/pixmaps/{icon}.png"]
+    p = next((c for c in cands if os.path.exists(c)), None)
+    if not p:
+        continue
+    os.makedirs(os.path.join(dst, apps_dir), exist_ok=True)
+    link = os.path.join(dst, apps_dir, icon + os.path.splitext(p)[1])
+    if not os.path.lexists(link):
+        os.symlink(p, link)
+if os.path.isdir(os.path.join(dst, apps_dir)):
+    dirs.append(apps_dir)
 with open(os.path.join(dst, "index.theme"), "w") as out:
-    out.write("[Icon Theme]\nName=Papirus-Jade\nComment=Papirus-Dark with jade (teal) folders, by LARP\n")
+    out.write("[Icon Theme]\nName=Papirus-Jade\nComment=Papirus-Dark with jade (teal) folders and the apps' own icons, by LARP\n")
     out.write("Inherits=Papirus-Dark,Papirus,breeze-dark,hicolor\nDirectories=" + ",".join(dirs) + "\n")
     for d in dirs:
-        out.write("\n[" + d + "]\n" + "".join(f"{k}={v}\n" for k, v in idx[d].items()))
+        if d == apps_dir:
+            out.write("\n[" + d + "]\nSize=256\nMinSize=16\nMaxSize=512\nType=Scalable\nContext=Applications\n")
+        else:
+            out.write("\n[" + d + "]\n" + "".join(f"{k}={v}\n" for k, v in idx[d].items()))
 PY
   managed "$dst"
   gsettings set org.gnome.desktop.interface icon-theme Papirus-Jade 2>/dev/null

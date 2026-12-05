@@ -69,6 +69,7 @@ start() {
   local cmd name
   if cmd=$(wallpaper_cmd); then launch wallpaper "$cmd"; fi
   [ -s "$FULL/cursor" ] && hyprctl setcursor "$(cat "$FULL/cursor")" 24 >/dev/null 2>&1
+  [ -x "$HOME/.local/bin/larp-settings" ] && "$HOME/.local/bin/larp-settings" night   # the night light, if on
   [ -f "$FULL/session.list" ] || return 0
   while IFS=$'\t' read -r name cmd; do
     [ -n "$name" ] && [ -n "$cmd" ] && launch "$name" "$cmd"
