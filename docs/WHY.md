@@ -82,6 +82,7 @@ update), **not isolation** from Windows or between distros. It says so plainly.
 
 ## Read more
 
+- What LARP is for, who it serves, how it compares: [VISION.md](VISION.md)
 - The decisions, with the alternatives that lost: [decisions/](decisions/README.md)
 - How the project got here: [HISTORY.md](HISTORY.md)
 - What is left: [ROADMAP.md](../ROADMAP.md)

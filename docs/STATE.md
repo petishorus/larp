@@ -4,9 +4,16 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
-## 2026-12-05 (late) — the base desktop takes Ubuntu's ergonomics; docs/WHY.md
+## 2026-12-05 (end of day) — Ubuntu's ergonomics, WHY and VISION; everything published
 
-**Done** (branch `claude/project-thread-puofo6`, PR to `next`): `docs/WHY.md` (GNOME vs
+**Published:** `next` merged into `main` at the end of the day (Box steps 1–2, TOOLS.md,
+VISION.md, WHY.md, the Ubuntu-style desktop). No thread left open; nothing half done in the
+repository.
+
+**Done** (PR #16): `docs/VISION.md`, what LARP is for, who it serves, what it is not, how it
+compares to the other tools; a presentation of the project.
+
+**Done** (PR #15 and branch `claude/project-thread-puofo6`, merged into `next`): `docs/WHY.md` (GNOME vs
 Hyprland, Arch vs Ubuntu 26.04), linked from the README. Jade & Tide with Ubuntu's layout
 (record 0018): a Quickshell dock on the left that is also the taskbar (owner's choice), Activities
 (Super) and the apps grid (Super+A) in Quickshell, a sober waybar, the control center as quick
@@ -15,11 +22,16 @@ settings`. Measured before / after with `LARP.exe --bench-full` and 30 s idle: n
 0018). Applied in `LARP-Full-WSL` by hand (files copied, Hyprland reloaded, waybar and qs
 restarted); a run of `setup-wsl.sh` does the same.
 
-**To check first** (owner, in the LARP window): Super alone opens Activities (and not after
+**To check first** (owner): re-run `tools\wsl-gpu\install-wsl.ps1` (applies everything above and
+rebuilds `LARP.exe`), open LARP, then by hand: Super alone opens Activities (and not after
 Super+1), dock clicks (start, front, hide, middle click, right-click menu, pin), drag a window
-onto a desktop in Activities, Super+Page Up/Down, Alt+F4. The look of all of it.
+onto a desktop in Activities, Super+Page Up/Down, Alt+F4, the control center, the night light
+(likely without effect on WSL, see below). The look of all of it.
 
-**Next:** why Hyprland hands out window pictures 1–3 s late on WSL; then the Box step 3.
+**Next, in order:** the owner's hand test; 0017 step 3 (moves to `box/`, `distros/arch/`,
+`extensions/ricing/`); a one-click installer; backups before each update with a way back;
+the workspace slide (still ~78 images/s at best); why Hyprland hands out the Activities window
+pictures 1–3 s late on WSL.
 
 ## 2026-12-05 (evening) — the Box, steps 1 and 2: Lite and the VM set aside in `legacy/`
 

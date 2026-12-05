@@ -10,6 +10,7 @@ What comes next, in order. Each item links to the decision that explains it.
       - [x] 1. `next` synced with `main`
       - [x] 2. LARP Lite and the VM moved to `legacy/` (syntax checks only), README and docs about LARP
             on WSL only
+      - [x] the vision ([VISION.md](docs/VISION.md)) and the reasoning ([WHY.md](docs/WHY.md))
       - [ ] 3. moves to `box/`, `distros/arch/`, `extensions/ricing/` (no behaviour change)
       - [ ] 4. base look applied without the rice engine; 5. Box manager v0; 6. extension
             contract v0; 7. one-click installer; 8. Lite-only code out of the rice tools;
