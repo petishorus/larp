@@ -62,11 +62,13 @@
 #define MAGIC_NOTE 0x314E564Cu   // "LVN1": here -> viewer on the control connection, + length + text
 
 struct viewer_hello {  // viewer -> here, once, on the control connection
-    uint32_t magic, width, height, refresh_mhz, streams, flags;
+    uint32_t magic, width, height, refresh_mhz, streams, flags;  // flags: low 16 bits = Windows DPI
 };
 
 enum { IN_KEY = 1, IN_MOTION = 2, IN_BUTTON = 3, IN_WHEEL = 4, IN_RESIZE = 5, IN_RUN = 6,
-       IN_RELEASE_ALL = 7, IN_PAUSE = 8 };
+       IN_RELEASE_ALL = 7, IN_PAUSE = 8, IN_LOCKS = 9 };
+// IN_RESIZE: a = width, b = height, c = refresh (mHz), d = Windows DPI (0: unchanged).
+// IN_LOCKS: a = Caps Lock on, b = Num Lock on (Windows' state, which the lock keys keep).
 
 struct input_msg {  // viewer -> here, on the control connection; IN_RUN is followed by a bytes
     uint32_t type;
@@ -233,7 +235,8 @@ static struct {
     // LARP Full (--lua): the monitor is set in Lua and kept for config reloads; notices from
     // larp-bridge (title bar colors, full screen) come through a FIFO and go to the window
     int lua;
-    const char *scale;
+    const char *scale;             // --scale: a number, or "auto" (the window's Windows DPI / 96)
+    uint32_t dpi;                  // the window's DPI, from the viewer (0: not sent)
     uint32_t render_mhz;           // --render-hz: Hyprland's refresh rate, if not the viewer's
     int notefd;
     char note[1024];
@@ -388,12 +391,28 @@ static void send_mods(void) {
 
 static void key(int code, int down) {
     if (code <= 0 || code > 255) return;
+    // Windows repeats a held key; drop the repeats, so clients repeat it at Hyprland's
+    // repeat_rate / repeat_delay, as on a native session (a second "pressed" restarts their timer).
+    if (down && S.keys_down[code]) return;
     if (!down && !S.keys_down[code]) return;
     S.keys_down[code] = (uint8_t)down;
     zwp_virtual_keyboard_v1_key(S.kbd, now_ms(), (uint32_t)code,
                                 down ? WL_KEYBOARD_KEY_STATE_PRESSED : WL_KEYBOARD_KEY_STATE_RELEASED);
     if (xkb_state_update_key(S.xstate, (xkb_keycode_t)code + 8, down ? XKB_KEY_DOWN : XKB_KEY_UP))
         send_mods();
+}
+
+// Caps Lock and Num Lock follow Windows' state (the viewer lets those keys through to Windows).
+static void set_locks(int caps, int num) {
+    xkb_mod_index_t ci = xkb_keymap_mod_get_index(S.keymap, XKB_MOD_NAME_CAPS);
+    xkb_mod_index_t ni = xkb_keymap_mod_get_index(S.keymap, XKB_MOD_NAME_NUM);
+    xkb_mod_mask_t locked = xkb_state_serialize_mods(S.xstate, XKB_STATE_MODS_LOCKED);
+    if (ci != XKB_MOD_INVALID) locked = caps ? locked | (1u << ci) : locked & ~(1u << ci);
+    if (ni != XKB_MOD_INVALID) locked = num ? locked | (1u << ni) : locked & ~(1u << ni);
+    xkb_state_update_mask(S.xstate, xkb_state_serialize_mods(S.xstate, XKB_STATE_MODS_DEPRESSED),
+                          xkb_state_serialize_mods(S.xstate, XKB_STATE_MODS_LATCHED), locked, 0, 0,
+                          xkb_state_serialize_layout(S.xstate, XKB_STATE_LAYOUT_LOCKED));
+    send_mods();
 }
 
 static void button(int code, int down) {
@@ -422,9 +441,21 @@ static int run_wait(const char *cmd) {
     return r;
 }
 
+// The monitor's scale: --scale N, or "auto": the window's Windows scaling (DPI / 96) to the
+// nearest 0.25, as a native session follows the screen; 2 when the viewer sent no DPI.
+static const char *scale_now(void) {
+    static char buf[32];
+    if (strcmp(S.scale, "auto")) return S.scale;
+    double sc = S.dpi ? (double)(int)(S.dpi / 24.0 + 0.5) / 4.0 : 2.0;
+    if (sc < 1) sc = 1;
+    snprintf(buf, sizeof buf, "%g", sc);
+    return buf;
+}
+
 static void set_mode(int w, int h, uint32_t mhz) {
     // The rate Hyprland renders at (--render-hz): by default the viewer screen's.
     uint32_t rmhz = S.render_mhz ? S.render_mhz : mhz;
+    const char *scale = scale_now();
     char cmd[512];
     if (S.lua) {
         // Hyprland 0.57 in Lua (LARP Full): "keyword" is gone. The rule is also written where the
@@ -432,7 +463,7 @@ static void set_mode(int w, int h, uint32_t mhz) {
         // in the VM, so applying a rice keeps the size and the scale.
         char rule[256];
         snprintf(rule, sizeof rule, "hl.monitor({output=\"%s\",mode=\"%dx%d@%.3f\",position=\"0x0\",scale=%s})",
-                 S.output_name, w, h, rmhz / 1000.0, S.scale);
+                 S.output_name, w, h, rmhz / 1000.0, scale);
         // Right after Hyprland starts, eval can fail while the config loads (plugins, rice): retry.
         snprintf(cmd, sizeof cmd, "hyprctl eval '%s' 2>&1 | grep -qx ok", rule);
         int tries = 0;
@@ -449,11 +480,12 @@ static void set_mode(int w, int h, uint32_t mhz) {
         if (f) { fprintf(f, "%s\n", rule); fclose(f); }
     } else {
         snprintf(cmd, sizeof cmd, "hyprctl -q keyword monitor '%s,%dx%d@%.3f,0x0,%s' >/dev/null 2>&1",
-                 S.output_name, w, h, rmhz / 1000.0, S.scale);
+                 S.output_name, w, h, rmhz / 1000.0, scale);
         if (run_wait(cmd) != 0) fprintf(stderr, "larp-stream: %s failed\n", cmd);
     }
     S.period_ns = mhz ? 1000000000000ull / mhz : 16666667ull;
-    fprintf(stderr, "larp-stream: output %s set to %dx%d@%.3f\n", S.output_name, w, h, rmhz / 1000.0);
+    fprintf(stderr, "larp-stream: output %s set to %dx%d@%.3f, scale %s\n", S.output_name, w, h,
+            rmhz / 1000.0, scale);
 }
 
 // A line for the window: "frame <bar> <text> <accent>" or "fullscreen".
@@ -551,7 +583,11 @@ static int handle_input(void) {
         zwlr_virtual_pointer_v1_frame(S.ptr);
         break;
     }
-    case IN_RESIZE: set_mode(m.a, m.b, (uint32_t)m.c); break;
+    case IN_RESIZE:
+        if (m.d > 0) S.dpi = (uint32_t)m.d;
+        set_mode(m.a, m.b, (uint32_t)m.c);
+        break;
+    case IN_LOCKS: set_locks(m.a, m.b); break;
     case IN_RUN: {
         if (m.a <= 0 || m.a > 4096) return -1;
         char *cmd = calloc(1, (size_t)m.a + 1);
@@ -563,7 +599,7 @@ static int handle_input(void) {
     }
     case IN_RELEASE_ALL: release_all(); break;
     case IN_PAUSE: S.paused = m.a; break;  // the bench measures another capture client meanwhile
-    default: fprintf(stderr, "larp-stream: unknown input message %u\n", m.type); return -1;
+    default: fprintf(stderr, "larp-stream: unknown input message %u, ignored\n", m.type); break;
     }
     return 0;
 }
@@ -1100,6 +1136,7 @@ int main(int argc, char **argv) {
     }
     fprintf(stderr, "larp-stream: viewer %ux%u@%.3f Hz, %d streams\n", vh.width, vh.height,
             vh.refresh_mhz / 1000.0, S.nstreams);
+    S.dpi = vh.flags & 0xffff;
     set_mode((int)vh.width, (int)vh.height, vh.refresh_mhz);
     send_frame_colors();
     notes_open();
