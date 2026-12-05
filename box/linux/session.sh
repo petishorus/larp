@@ -2,9 +2,9 @@
 # The WSL side of the viewer: start Hyprland headless on the GPU (patched aquamarine, Mesa d3d12)
 # if it is not running yet, give it an output named LARP-1, then run larp-stream, which connects
 # to the viewer. LarpView.exe starts this through wsl.exe; by hand:
-#   bash tools/wsl-gpu/session.sh [--full] [--port 50600] [other larp-stream options]
-#   bash tools/wsl-gpu/session.sh --hyprland-only      # start Hyprland and stop there
-#   bash tools/wsl-gpu/session.sh --restart ...        # stop a running Hyprland first
+#   bash box/linux/session.sh [--full] [--port 50600] [other larp-stream options]
+#   bash box/linux/session.sh --hyprland-only      # start Hyprland and stop there
+#   bash box/linux/session.sh --restart ...        # stop a running Hyprland first
 # --full: LARP Full on WSL (setup-wsl.sh): Hyprland's own config (~/.config/hypr/hyprland.lua, the
 #   protected base and the rice), log ~/hyprland.log, monitor set in Lua at scale LARP_SCALE
 #   (default 2, as in the VM). Without it: the prototype's config (hyprland.conf, Hyprland 0.53).
@@ -33,7 +33,7 @@ gpu="${LARP_GPU:-$(cat "$HOME/.config/wsl-desktop/full/gpu" 2>/dev/null)}"
 if [ "$restart" = 1 ]; then
   pkill -x start-hyprland; pkill -x Hyprland; sleep 1; pkill -9 -x Hyprland
 fi
-[ -x "$BUILD/larp-stream" ] || { echo "session: $BUILD/larp-stream missing, run tools/wsl-gpu/build.sh" >&2; exit 1; }
+[ -x "$BUILD/larp-stream" ] || { echo "session: $BUILD/larp-stream missing, run box/linux/build.sh" >&2; exit 1; }
 [ -e "$AQ_LIB/libaquamarine.so" ] || { echo "session: patched aquamarine not found in $AQ_LIB" >&2; exit 1; }
 
 instance() { hyprctl instances -j 2>/dev/null | python3 -c '

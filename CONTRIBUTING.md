@@ -39,8 +39,8 @@ If forking is possible for you (button *Fork*, top right of the repository page)
    ```bash
    cp -r ~/.config/wsl-desktop/rices/my-rice rices/
    rm -f rices/my-rice/.source rices/my-rice/.from rices/my-rice/CLAUDE.md rices/my-rice/RECIPES.md
-   python3 linux/ricekit.py check rices/my-rice
-   python3 linux/ricekit.py gallery          # adds it to the README
+   python3 extensions/ricing/ricekit.py check rices/my-rice
+   python3 extensions/ricing/ricekit.py gallery          # adds it to the README
    ```
 3. **Commit and push**, then open the pull request on GitHub (*Compare & pull request*):
    ```bash

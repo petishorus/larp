@@ -5,7 +5,7 @@
 rebased, the shim checked, and the base rice applied unchanged"). Nothing of the VMware VM was
 changed. Since [decision 0015](../decisions/0015-larp-on-wsl.md) this is LARP's main engine, and
 its window is called simply "LARP" (`LARP.exe`, an icon on the Desktop).
-**Code:** `tools/wsl-gpu/` (install: its [README](../../tools/wsl-gpu/README.md)).
+**Code:** `box/` and `distros/arch/` (install: its [README](../../box/README.md)).
 **Glitches, latency, smoothness:** [smoothness.md](smoothness.md) (2026-12-04: incomplete captures fixed,
 key -> screen 33 ms in Ghostty and 15 ms in foot, glmark2 117 images/s).
 
@@ -16,7 +16,7 @@ The same desktop as the VM, in a window that looks like "LARP Full.exe":
 | | LARP Full (VM) | LARP Full on WSL |
 |---|---|---|
 | System | Arch, Hyprland 0.57.2, aquamarine 0.16.0 | same versions (Arch Linux Archive of 2026-12-03) |
-| Config | `linux/full/hyprland.lua` + `settings.lua` + rice | the same files, unchanged |
+| Config | `box/desktop/hyprland.lua` + `settings.lua` + rice | the same files, unchanged |
 | Rice | Jade & Tide (`rice reset`) | the same, applied by the same `rice` command |
 | Renderer | vmwgfx (SVGA3D) | D3D12 (AMD Radeon 890M) through Mesa d3d12 |
 | Screen | window size, scale 2 (`larp-autofit`) | window size, scale 2 (`larp-stream --lua --scale 2`) |
@@ -93,7 +93,7 @@ feels fluid is for the owner's hand test.
 - `wsl.exe -d X -- bash -c '... $VAR ...'` expands `$VAR` in an outer shell first; use
   `wsl.exe -d X -e bash -c '...'` for scripts with variables.
 - `rice reset` without a running Hyprland stopped on `sig: unbound variable` in `hypr_env`
-  (`linux/full/lib.sh`); fixed (the VM always had Hyprland running).
+  (`extensions/ricing/lib.sh`); fixed (the VM always had Hyprland running).
 - First start: Hyprland 0.57 shows its "Hyprland updated" window once, as in the VM.
 - The image's first-run script (pacman keyring) does not run with `--no-launch`:
   `bootstrap-root.sh` does it.

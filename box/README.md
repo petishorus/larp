@@ -1,4 +1,4 @@
-# tools/wsl-gpu — Hyprland on the GPU in WSL (viewer prototype, LARP Full on WSL)
+# box/ — the LARP Box: Hyprland on the GPU in WSL (viewer, LARP on WSL)
 
 Hyprland running headless on the GPU in WSL, shown in a Windows Direct3D window over vsock, with
 the keyboard (AZERTY) and mouse sent back. Design and results: `docs/wsl-gpu/viewer.md`; background:
@@ -11,18 +11,18 @@ the keyboard (AZERTY) and mouse sent back. Design and results: `docs/wsl-gpu/vie
 
 | File | Side | What |
 |---|---|---|
-| `aquamarine-headless-d3d12.patch` | WSL | aquamarine patch (0.16.0): headless backend on a render node, d3d12-friendly GBM buffers, refresh period in present events |
-| `dxg-dmabuf-shim.c` | WSL | preloaded into Hyprland: accepts d3d12 (`dxgresource`) buffers from clients; waits for the GPU before a capture is "ready" |
-| `larp-stream.c` | WSL | screencopy → diff → LZ4 → vsock; virtual keyboard and pointer |
-| `hyprland.conf` | WSL | the prototype's Hyprland config |
-| `build.sh` | WSL | builds larp-stream and the shim into `~/.cache/larp-stream` |
-| `session.sh` | WSL | starts Hyprland if needed, creates output `LARP-1`, runs larp-stream |
-| `viewer/LarpView.cs` | Windows | the viewer (C#, raw D3D11, AF_HYPERV listener, keyboard hook, bench) |
-| `viewer/build-viewer.ps1` | Windows | builds `LarpView.exe` (prototype) or, with `-Full`, `LARP.exe` (shortcuts "LARP" on the Desktop and in the Start menu), in `%LOCALAPPDATA%\Programs\LARP` |
-| `install-wsl.ps1` | Windows | LARP (decision 0015): creates `LARP-Full-WSL`, runs the two scripts below, builds the window |
-| `bootstrap-root.sh` | WSL (root) | pacman keyring, packages pinned to one day of the Arch Linux Archive, the user |
-| `setup-wsl.sh` | WSL | packages, patched aquamarine, larp-stream, LARP tools, the current rice; re-run to update |
-| `bridge-wsl.sh` | WSL | `larp-bridge` for WSL: notices (title bar colors, full screen) to the window through larp-stream |
+| `linux/aquamarine-headless-d3d12.patch` | WSL | aquamarine patch (0.16.0): headless backend on a render node, d3d12-friendly GBM buffers, refresh period in present events |
+| `linux/dxg-dmabuf-shim.c` | WSL | preloaded into Hyprland: accepts d3d12 (`dxgresource`) buffers from clients; waits for the GPU before a capture is "ready" |
+| `linux/larp-stream.c` | WSL | screencopy → diff → LZ4 → vsock; virtual keyboard and pointer |
+| `linux/hyprland.conf` | WSL | the prototype's Hyprland config |
+| `linux/build.sh` | WSL | builds larp-stream and the shim into `~/.cache/larp-stream` |
+| `linux/session.sh` | WSL | starts Hyprland if needed, creates output `LARP-1`, runs larp-stream |
+| `windows/LarpView.cs` | Windows | the viewer (C#, raw D3D11, AF_HYPERV listener, keyboard hook, bench) |
+| `windows/build-viewer.ps1` | Windows | builds `LarpView.exe` (prototype) or, with `-Full`, `LARP.exe` (shortcuts "LARP" on the Desktop and in the Start menu), in `%LOCALAPPDATA%\Programs\LARP` |
+| `windows/install-wsl.ps1` | Windows | LARP (decision 0015): creates `LARP-Full-WSL`, runs the two scripts below, builds the window |
+| `../distros/arch/bootstrap-root.sh` | WSL (root) | pacman keyring, packages pinned to one day of the Arch Linux Archive, the user |
+| `../distros/arch/setup-wsl.sh` | WSL | packages, patched aquamarine, larp-stream, LARP tools, the current rice; re-run to update |
+| `linux/bridge-wsl.sh` | WSL | `larp-bridge` for WSL: notices (title bar colors, full screen) to the window through larp-stream |
 
 ## Set up (once)
 
@@ -32,12 +32,12 @@ In the test instance (Ubuntu 26.04, Hyprland 0.53 installed):
    `patch -p1 < aquamarine-headless-d3d12.patch`, then
    `cmake -B build -DCMAKE_INSTALL_PREFIX=/opt/aqp && cmake --build build && sudo cmake --install build`.
 2. `sudo apt install gcc pkg-config libwayland-bin libwayland-dev libxkbcommon-dev liblz4-dev libgbm-dev wayland-protocols curl foot`
-3. `bash tools/wsl-gpu/build.sh`
+3. `bash box/linux/build.sh`
 
 On Windows (PowerShell, no admin):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\wsl-gpu\viewer\build-viewer.ps1 -Distro Hypr-Test
+powershell -ExecutionPolicy Bypass -File box\windows\build-viewer.ps1 -Distro Hypr-Test
 ```
 
 ## Run
@@ -55,14 +55,14 @@ The viewer starts the WSL side itself (`wsl.exe -d Hypr-Test -- bash .../session
 Measure (prototype): `LarpView.exe --bench bench.txt` (latency, images/s, then VNC on the same Hyprland if
 `wayvnc` is installed); `--bench-vnc-only --vnc-fps 60`; `--bench-keys` (types the AZERTY test line).
 
-Restart Hyprland: `bash tools/wsl-gpu/session.sh --restart --hyprland-only`.
+Restart Hyprland: `bash box/linux/session.sh --restart --hyprland-only`.
 
 ## LARP Full on WSL
 
 Install (from Windows, PowerShell, no admin; about 10 minutes the first time):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\wsl-gpu\install-wsl.ps1
+powershell -ExecutionPolicy Bypass -File box\windows\install-wsl.ps1
 ```
 
 It creates the WSL instance `LARP-Full-WSL` (official Arch Linux image; other instances and
@@ -70,13 +70,13 @@ WSL's own settings are not touched), pins its packages to one day of the Arch Li
 (`/etc/larp-archive-date`: Hyprland 0.57.2 and aquamarine 0.16.0, the VM's versions), installs
 everything with the rice "Jade & Tide", and builds `LARP.exe` (a "LARP" icon on the Desktop and in the
 Start menu). To apply the repository again after a change, run it again, or only
-`wsl -d LARP-Full-WSL -- bash /mnt/c/.../tools/wsl-gpu/setup-wsl.sh`.
+`wsl -d LARP-Full-WSL -- bash /mnt/c/.../distros/arch/setup-wsl.sh`.
 
 Open "LARP", or `& "$env:LOCALAPPDATA\Programs\LARP\LARP.exe"` (`--stats`
 shows images/s in the title). The desktop takes the window's size, refresh rate and Windows
 scaling (`LARP_SCALE=N` in the instance forces a scale); the clipboard (text) is shared with
 Windows; if the connection drops (WSL restarted), the window reconnects by itself. Inside, the `rice` command works as in the VM. Restart Hyprland:
-`wsl -d LARP-Full-WSL -- bash /mnt/c/.../tools/wsl-gpu/session.sh --full --restart --hyprland-only`.
+`wsl -d LARP-Full-WSL -- bash /mnt/c/.../box/linux/session.sh --full --restart --hyprland-only`.
 Logs: `%LOCALAPPDATA%\LARP\wslview.log` (window and larp-stream), `~/hyprland.log` in the
 instance. Remove it all: `wsl --unregister LARP-Full-WSL` (deletes the instance and its files).
 
