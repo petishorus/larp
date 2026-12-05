@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # LARP Full: what Hyprland sees when you click the minimize / maximize buttons of a window.
-#   bash /mnt/hgfs/larp/tools/full-proto/verify-buttons.sh
-# For 40 seconds every window event is written to tools/full-proto/.probe/events.log: meanwhile,
+#   bash /mnt/hgfs/larp/legacy/vm/verify-buttons.sh
+# For 40 seconds every window event is written to legacy/vm/.probe/events.log: meanwhile,
 # click the minimize button, then the maximize button (twice) of a terminal and of Thunar, and drag
 # a window against the left edge of the screen. Also saves the environment of the running apps.
 set -u
@@ -53,4 +53,4 @@ busctl --user list 2>/dev/null | grep -iE 'thunar|FileManager' >> "$OUT/env.txt"
 hyprctl getoption misc:float_force_onscreen > "$OUT/options.txt" 2>&1
 hyprctl getoption general:snap:enabled >> "$OUT/options.txt" 2>&1
 tail -n 60 ~/hyprland.log > "$OUT/hyprland-tail.log" 2>/dev/null
-echo "Saved in tools/full-proto/.probe (events.log, env.txt, options.txt). $(wc -l < "$OUT/events.log") events."
+echo "Saved in legacy/vm/.probe (events.log, env.txt, options.txt). $(wc -l < "$OUT/events.log") events."

@@ -7,16 +7,16 @@ be justified, questioned, or revisited with the facts that led to it.
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-purpose-and-name.md) | Purpose of the project and its name: LARP — Linux Aesthetic Rice Playground | accepted |
-| [0002](0002-lite-engine-wsl-xephyr-x11.md) | LARP Lite: XFCE on X11, in a dedicated WSL instance, shown by WSLg through Xephyr | accepted |
+| [0002](0002-lite-engine-wsl-xephyr-x11.md) | LARP Lite: XFCE on X11, in a dedicated WSL instance, shown by WSLg through Xephyr | accepted — set aside by [0017](0017-box-and-extensions.md) |
 | [0003](0003-rice-format.md) | Rice format v2: `rice.toml` first, `apply.sh` for the rest, checked by `rice check` | accepted |
 | [0004](0004-sharing-rices.md) | Each rice lives in its own GitHub repository (private allowed) | accepted |
 | [0005](0005-clipboard.md) | Clipboard: read Windows directly, watch its change counter | accepted |
 | [0006](0006-eww-kit-and-lint.md) | Widgets: a tested eww kit to assemble, and an eww lint in `rice check` | accepted |
 | [0007](0007-working-with-ai.md) | Making rices with any AI: `rice connect` (MCP), `rice ask`/`take`, rice `CLAUDE.md` | accepted |
 | [0008](0008-hyprland-on-wsl.md) | Hyprland and GPU-based tools cannot run properly in WSL (investigation) | accepted — superseded in part by [0014](0014-hyprland-gpu-in-wsl.md) |
-| [0009](0009-larp-full-vm.md) | LARP Full: a VMware virtual machine made to feel like a Windows app | proposed — prototype: niri fluid, Hyprland stalls; no longer the main path ([0015](0015-larp-on-wsl.md)) |
+| [0009](0009-larp-full-vm.md) | LARP Full: a VMware virtual machine made to feel like a Windows app | proposed — prototype: niri fluid, Hyprland stalls; no longer the main path ([0015](0015-larp-on-wsl.md)); set aside by [0017](0017-box-and-extensions.md) |
 | [0010](0010-visible-and-internal-names.md) | Rename what users see, keep internal names (`wsl-desktop` paths, `rice`) | accepted |
-| [0011](0011-ubuntu-26-04.md) | Move LARP Lite to Ubuntu 26.04 LTS | proposed |
+| [0011](0011-ubuntu-26-04.md) | Move LARP Lite to Ubuntu 26.04 LTS | superseded by [0017](0017-box-and-extensions.md) |
 | [0012](0012-visual-identity.md) | Visual identity "Jade & Tide", drawn from code | accepted |
 | [0013](0013-rices-on-larp-full.md) | Rices on LARP Full: same format with `engine = "full"`, a protected Hyprland base, the same commands in the VM | accepted |
 | [0014](0014-hyprland-gpu-in-wsl.md) | Hyprland on the GPU in WSL: an experimental second engine for LARP Full rices, no Lite mode, the VM stays | proposed — superseded in part by [0015](0015-larp-on-wsl.md) |

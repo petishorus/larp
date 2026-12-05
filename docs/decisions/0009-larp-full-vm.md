@@ -1,6 +1,6 @@
 # 0009 — LARP Full: a VMware virtual machine made to feel like a Windows app
 
-**Status:** proposed (2026-11-28) — prototype running; first results below (2026-11-29).
+**Status:** proposed (2026-11-28) — prototype running; first results below (2026-11-29). Set aside by [0017](0017-box-and-extensions.md) (2026-12-05): kept in `legacy/vm/`, not maintained.
 Since [0015](0015-larp-on-wsl.md) (2026-12-04) the VM is kept as it is but is no longer the main
 path: LARP runs on WSL
 
@@ -44,7 +44,7 @@ client Windows. VMware is the closest.
    Hyprland), and with the integrated Radeon vs the RTX forced: the compositor becomes a rice
    setting, with Quickshell as the common base for shells, if both behave.
 
-Scripts and steps: [tools/full-proto/](../../tools/full-proto/README.md).
+Scripts and steps: [tools/full-proto/](../../legacy/vm/README.md).
 
 If it is fluid enough → build LARP Full. If not → GPU rices stay on native Linux, documented here.
 

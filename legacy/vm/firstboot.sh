@@ -15,10 +15,10 @@ step "first boot: shared folder"
 mkdir -p /mnt/hgfs
 for i in $(seq 1 60); do
     mountpoint -q /mnt/hgfs || vmhgfs-fuse .host:/ /mnt/hgfs -o allow_other 2>/dev/null || true
-    [ -f /mnt/hgfs/larp/tools/full-proto/setup-arch.sh ] && break
+    [ -f /mnt/hgfs/larp/legacy/vm/setup-arch.sh ] && break
     sleep 2
 done
-if [ ! -f /mnt/hgfs/larp/tools/full-proto/setup-arch.sh ]; then
+if [ ! -f /mnt/hgfs/larp/legacy/vm/setup-arch.sh ]; then
     step "error: shared folder 'larp' not found (VM settings > Options > Shared Folders)"
     exit 1
 fi
@@ -26,7 +26,7 @@ fi
 step "first boot: LARP setup (packages, Hyprland; several minutes)"
 echo "$USERNAME ALL=(ALL) NOPASSWD: ALL" > "$SUDOERS"
 chmod 440 "$SUDOERS"
-if ! runuser -l "$USERNAME" -c 'bash /mnt/hgfs/larp/tools/full-proto/setup-arch.sh'; then
+if ! runuser -l "$USERNAME" -c 'bash /mnt/hgfs/larp/legacy/vm/setup-arch.sh'; then
     step "error: setup-arch.sh failed (see /var/log/larp-firstboot.log in the VM)"
     exit 1
 fi

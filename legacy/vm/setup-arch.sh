@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # LARP Full prototype, Arch Linux guest — run INSIDE the VMware VM as your normal user (sudo used):
 #   sudo mkdir -p /mnt/hgfs && sudo vmhgfs-fuse .host:/ /mnt/hgfs -o allow_other
-#   bash /mnt/hgfs/larp/tools/full-proto/setup-arch.sh
+#   bash /mnt/hgfs/larp/legacy/vm/setup-arch.sh
 # Installs Hyprland, niri and a few tools from Arch's own repositories (no compiling), writes the
 # Jade & Tide test configs and the larp-full / larp-niri launchers. Safe to re-run. See decision 0009.
 set -u

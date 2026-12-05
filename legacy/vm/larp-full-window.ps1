@@ -11,7 +11,7 @@
 # the guest reports the desktop ready (guestinfo.larp.ready, set by larp-autofit). Closing the
 # window suspends the VM and closes Workstation.
 #
-# Use:  powershell -ExecutionPolicy Bypass -File tools\full-proto\larp-full-window.ps1
+# Use:  powershell -ExecutionPolicy Bypass -File legacy\vm\larp-full-window.ps1
 #       ... -InstallShortcut    adds "LARP Full" to the Start menu and the desktop
 # Options: -Vmx <path to the .vmx>, -VmName <part of the Workstation window title>.
 param(

@@ -2,7 +2,7 @@
 
 LARP Full is Hyprland on Arch Linux in a VMware VM shown as a Windows app
 ([decision 0009](decisions/0009-larp-full-vm.md)). Its rices are the same folders as LARP Lite rices
-([RICES.md](RICES.md)) with `engine = "full"`, Hyprland settings instead of XFCE ones, Arch
+([legacy/lite/docs/RICES.md](../legacy/lite/docs/RICES.md)) with `engine = "full"`, Hyprland settings instead of XFCE ones, Arch
 packages and Wayland components ([decision 0013](decisions/0013-rices-on-larp-full.md)).
 
 - [Quick start](#quick-start)
@@ -264,7 +264,7 @@ Variables: `$HERE` (the rice folder), `$RICE_DATA` (copy of `assets/` and downlo
 The same three ways as on LARP Lite ([decision 0007](decisions/0007-working-with-ai.md)):
 
 - **Claude Desktop** (`rice connect`): on Windows, in the LARP folder,
-  `powershell -ExecutionPolicy Bypass -File tools\full-proto\connect-claude.ps1` once. It creates
+  `powershell -ExecutionPolicy Bypass -File legacy\vm\connect-claude.ps1` once. It creates
   an SSH key for the VM (your VM password is asked once) and adds the **larp-full** tools to Claude
   Desktop. Quit Claude Desktop completely and open it again, then: *"Use larp-full: make me a rice
   …"*. Keep `rice dev <id>` running and tell it what you see.
@@ -288,7 +288,7 @@ preview back to that folder.
 
 ## Sharing your rice
 
-As on LARP Lite ([RICES.md, sharing](RICES.md#sharing-your-rice)): push the folder to a GitHub
+As on LARP Lite ([its guide](../legacy/lite/docs/RICES.md#sharing-your-rice)): push the folder to a GitHub
 repository; others install it **in LARP Full** with `rice install <owner>/<repo>` (LARP Lite
 refuses LARP Full rices, and the other way round). `rice check` (and the CI) apply the same rules
 as on LARP Lite, plus: `engine` is `lite` or `full`; `[packages] pacman` only on LARP Full and

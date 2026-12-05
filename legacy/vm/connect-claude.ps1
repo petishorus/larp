@@ -1,5 +1,5 @@
 ﻿# LARP Full: let Claude Desktop work on your rices in the VM (rice connect, decision 0013).
-#   powershell -ExecutionPolicy Bypass -File tools\full-proto\connect-claude.ps1
+#   powershell -ExecutionPolicy Bypass -File legacy\vm\connect-claude.ps1
 # 1. an SSH key for the VM (%USERPROFILE%\.ssh\larp_full, made once), copied into the VM (your VM
 #    password is asked once; -SkipKeyCopy when install-full.ps1 already put it there);
 # 2. %LOCALAPPDATA%\LARP\ssh_config: host "larp-full" (the LARP Full window keeps its address up to

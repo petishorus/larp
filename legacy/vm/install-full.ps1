@@ -1,5 +1,5 @@
 ﻿# LARP Full: create the VMware VM and install everything, unattended.
-#   powershell -ExecutionPolicy Bypass -File tools\full-proto\install-full.ps1
+#   powershell -ExecutionPolicy Bypass -File legacy\vm\install-full.ps1
 # Needs VMware Workstation (Pro, free for personal use) and an Internet connection. Steps:
 #   1. downloads the official Arch Linux ISO (checksum verified, cached in %LOCALAPPDATA%\LARP\iso);
 #   2. creates the VM "LARP Full Arch" in Documents\Virtual Machines (EFI, 3D, NAT, shared folder
@@ -173,7 +173,7 @@ write_files:
       LARP_TZ=$tz
       LARP_SSH_KEY='$sshPub'
 runcmd:
-  - [bash, -c, "mkdir -p /run/larp-src; vmhgfs-fuse .host:/ /run/larp-src -o allow_other || vmware-rpctool 'info-set guestinfo.larp.install error: shared folder larp not available'; bash /run/larp-src/larp/tools/full-proto/install-arch.sh > /root/larp-install.log 2>&1"]
+  - [bash, -c, "mkdir -p /run/larp-src; vmhgfs-fuse .host:/ /run/larp-src -o allow_other || vmware-rpctool 'info-set guestinfo.larp.install error: shared folder larp not available'; bash /run/larp-src/larp/legacy/vm/install-arch.sh > /root/larp-install.log 2>&1"]
 "@
 $utf8 = New-Object Text.UTF8Encoding $false
 [IO.File]::WriteAllText((Join-Path $seedDir "user-data"), $userData.Replace("`r`n", "`n"), $utf8)
@@ -339,7 +339,7 @@ if (-not $NoBuild) {
 if ($sshPub) {
     Say "Claude Desktop (rice connect)"
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here "connect-claude.ps1") -User $User -SkipKeyCopy
-    if ($LASTEXITCODE -ne 0) { Write-Host "Later: tools\full-proto\connect-claude.ps1 -SkipKeyCopy" -ForegroundColor Yellow }
+    if ($LASTEXITCODE -ne 0) { Write-Host "Later: legacy\vm\connect-claude.ps1 -SkipKeyCopy" -ForegroundColor Yellow }
 }
 Say "Done"
 if ($NoBuild) { Write-Host "VM ready: $vmx (LARP Full.exe not built: -NoBuild)." }

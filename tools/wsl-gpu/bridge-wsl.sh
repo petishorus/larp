@@ -1,6 +1,6 @@
 #!/bin/sh
 # larp-bridge for LARP Full on WSL (installed as ~/.local/bin/larp-bridge by setup-wsl.sh).
-# The VM's larp-bridge (tools/full-proto/bridge.py) is a TCP channel to "LARP Full.exe"; here the
+# The VM's larp-bridge (legacy/vm/bridge.py) is a TCP channel to "LARP Full.exe"; here the
 # window is LarpView.exe and the channel is larp-stream's control connection: a notice written to
 # larp-stream's FIFO goes to the window as one line.
 #   larp-bridge                         (started by the protected base) nothing to run here
