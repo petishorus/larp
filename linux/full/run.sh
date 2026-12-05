@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# LARP Full — larp-run terminal | launcher | files | browser | editor [args…]: the program the rice
+# LARP Full — larp-run terminal | launcher | files | browser | editor [args…] | overview | apps |
+# settings: the program the rice
 # chose for the base shortcuts and the LARP menu ([hyprland] terminal / launcher in rice.toml,
 # written to apps.conf), else Ghostty, rofi (wofi if missing), Thunar, Firefox, Mousepad.
 APPS="$HOME/.config/wsl-desktop/full/apps.conf"
@@ -21,5 +22,9 @@ case "$what" in
   files) exec sh -c "$FILES \"\$@\"" larp "$@" ;;
   browser) exec sh -c "$BROWSER \"\$@\"" larp "$@" ;;
   editor) exec sh -c "$EDITOR_APP \"\$@\"" larp "$@" ;;
-  *) echo "Usage: larp-run terminal | launcher | files | browser | editor [args…]"; exit 1 ;;
+  # Ubuntu's views (Super, Super+A, Super+S), when the rice's Quickshell offers them (IpcHandler
+  # targets overview, apps, control); else the launcher, and the LARP menu for the settings
+  overview|apps) qs ipc call "$what" toggle >/dev/null 2>&1 || exec "$0" launcher ;;
+  settings) qs ipc call control toggle >/dev/null 2>&1 || exec "$HOME/.local/bin/larp-menu" ;;
+  *) echo "Usage: larp-run terminal | launcher | files | browser | editor [args…] | overview | apps | settings"; exit 1 ;;
 esac

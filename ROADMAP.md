@@ -10,10 +10,15 @@ What comes next, in order. Each item links to the decision that explains it.
       - [x] 1. `next` synced with `main`
       - [x] 2. LARP Lite and the VM moved to `legacy/` (syntax checks only), README and docs about LARP
             on WSL only
+      - [x] the vision ([VISION.md](docs/VISION.md)) and the reasoning ([WHY.md](docs/WHY.md))
       - [ ] 3. moves to `box/`, `distros/arch/`, `extensions/ricing/` (no behaviour change)
       - [ ] 4. base look applied without the rice engine; 5. Box manager v0; 6. extension
             contract v0; 7. one-click installer; 8. Lite-only code out of the rice tools;
             9. later: Ubuntu 26.04, Debian
+- [ ] **The base desktop with Ubuntu's ergonomics** ([0018](docs/decisions/0018-ubuntu-ergonomics.md)): dock that
+      is also the taskbar, Activities, apps grid, sober top bar, Ubuntu's shortcuts. Done in
+      Jade & Tide; left: the owner's review and hand test (Super alone, dock clicks, drag a
+      window onto a desktop), window pictures of Activities slow on WSL (1–3 s)
 - [ ] **LARP on WSL, the main engine** — the Hyprland desktop of LARP Full in the WSL instance
       `LARP-Full-WSL`, window `LARP.exe` ("LARP" icon on the Desktop), installed by
       `tools/wsl-gpu/install-wsl.ps1`. → [0015](docs/decisions/0015-larp-on-wsl.md). Left:
@@ -30,6 +35,8 @@ What comes next, in order. Each item links to the decision that explains it.
       - [ ] the owner's choice: Ghostty (~32 ms, ligatures, glow) or foot (~15 ms) as the terminal
       - [ ] workspace slide ~78 images/s (Hyprland ~100 distinct images/s, then LZ4 + send); Ghostty
             ~32 ms (its own read-back left: a patched Ghostty); ~60 images/s on battery
+      - [ ] night light: hyprsunset has no visible effect on WSL (output CTM not in the capture);
+            confirm by eye, then drop or replace the control center button → [TOOLS.md](docs/TOOLS.md)
       - [ ] touchpad gestures, a 1-hour run (volume control: done, in the base rice's bar and control center)
       - [ ] an installer in `windows/` like LARP Lite's; tests on other machines and GPUs
 - [x] **LARP Full prototype** — VMware Workstation + Arch + Hyprland: fluid (glmark2 ~630), no
