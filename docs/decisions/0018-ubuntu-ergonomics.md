@@ -60,26 +60,26 @@ instance (`LARP-Ubuntu-Ref`: `ubuntu-desktop-minimal`, GNOME Shell 50.1 run head
 |---|---|---|---|
 | Dock, Activities, apps grid, quick settings | yes | yes (above) | same |
 | Super, Super+A, Super+S, Super+E, Ctrl+Alt+T, Alt+F4, Super+Page Up/Down, Super+arrows, Super+H | yes | yes | same |
-| Alt+Tab / Alt+Shift+Tab | window switcher | next / previous window, brought to the front | **added**, no switcher picture |
+| Alt+Tab / Alt+Shift+Tab | window switcher: the windows' pictures, last used first | **the same** (`Switcher.qml`, 2026-12-06): the windows of the desktop and the hidden ones, their pictures and icons, the title of the chosen one; Hyprland sends Alt's release (`input.keyboard.key`) as a global shortcut, so a quick Alt+Tab also works | same |
 | Focus | click to focus | was focus follows the mouse | **now click to focus** (`follow_mouse = 2`; the wheel still scrolls the window under the pointer) |
 | Print, Shift+Print, Alt+Print | screenshot UI, into `~/Pictures/Screenshots` + clipboard | zone, screen, **active window (added)**, into `~/Pictures/Screenshots` (was `~/Pictures`) + clipboard | close |
 | Home folders | Documents, Downloads, Pictures… | **now the same** (`xdg-user-dirs`), in the file manager's side bar with the **Windows** user folder | same, plus Windows |
 | Drag a window to the top / a side | maximize / half, a frame shows where it goes | the same (`larp-edges`), double-click on the title bar maximizes; **on WSL it did nothing until 2026-12-05 (night)**: no mouse under `/dev/input` there, so larp-stream now tells larp-edges the left button (a FIFO); **a jade frame** shows where the window will go while it is held on the edge (`SnapPreview.qml`) | same |
-| Notifications | list in the clock's menu, do not disturb | bell: do not disturb, last notification again | simpler, no list |
-| Search | apps, files, settings, calculator | Activities: apps and windows; rofi: calculator, emoji | no file or settings search |
+| Notifications | list in the clock's menu, do not disturb | **the same date menu** (`DateMenu.qml`, a click on the clock or Super+M): mako's notifications (50 kept), a cross each, Clear, Do Not Disturb, the date and a month calendar; the banners go into the list while it is open; the bell of the bar stays (do not disturb) | same (no "5 min ago": mako gives no time) |
+| Search | apps, files, settings, calculator | **the same in Activities** (`SearchResults.qml`): a row of apps, a sum (Return copies it), the pages of Settings (with the words people look for: wifi, volume, wallpaper…), files and folders of the home (`fd`, 8 at most, 150 ms after the last key); rofi keeps emoji | same |
 | Settings app | one app (network, display, sound, appearance, keyboard, users…) | **LARP Settings** (`larp-settings`, Quickshell, Jade & Tide): Network, Displays (+ night light), Sound, Notifications, Appearance (look, background), Desktop & Dock, Default Apps (Ghostty or foot), Keyboard, Mouse & Touchpad, Power, Date & Time, System; what belongs to Windows opens Windows' own page | **added** (owner's go, 2026-12-05) |
-| Super+D, Super+M, Super+L | show desktop, notification list, lock | **show desktop**; **the last notification again** (leave the desktop: Super+Shift+M); nothing (Windows locks) | **as Ubuntu** (owner's go); launcher: Alt+F2 (Ubuntu), Super+R, Alt+D |
+| Super+D, Super+M, Super+L | show desktop, notification list, lock | **show desktop**; **the notification list** (the date menu; leave the desktop: Super+Shift+M); nothing (Windows locks) | **as Ubuntu** (owner's go); launcher: Alt+F2 (Ubuntu), Super+R, Alt+D |
 | Super+1…9 | open the nth dock app | go to desktop n | differs, on purpose (rices, record 0013) |
-| Default apps | Text Editor, Papers, Resources, Clocks, Characters, Disks, Showtime, Ptyxis, Files | **Text Editor, Papers, Resources, Clocks, Characters, Disks** (owner's go; Clocks, Characters and Disks cost ~103 MB on disk, nothing while closed; Jade & Tide through gtk.css and a GtkSourceView scheme), mpv, Ghostty, Thunar | close |
+| Default apps | Text Editor, Papers, Resources, Clocks, Characters, Disks, Showtime, Ptyxis, Files | **Text Editor, Papers, Resources, Clocks, Characters, Disks** (owner's go; Clocks, Characters and Disks cost ~103 MB on disk, nothing while closed; Jade & Tide through gtk.css and a GtkSourceView scheme), **Disk Usage Analyzer, Fonts, Logs** (2026-12-06: the rest of `ubuntu-desktop-minimal` that fits WSL), mpv, Ghostty, Thunar; **no VS Code** (owner, 2026-12-06: Text Editor edits code, as on Ubuntu; `sudo pacman -S code` brings it back, still dressed). Not taken: Calendar, Weather, Contacts, Snapshot (no accounts, camera or location on WSL), Showtime / Decibels (mpv plays both), Seahorse, Sysprof | close |
 | Power, screen blank, lock | yes | Windows does it (sleep, lock); Settings › Power opens Windows' page | not on WSL |
 | Night light | quick settings, Displays | **a warm veil**: a click-through Quickshell surface on the overlay layer (`box/desktop/nightlight/`, three strengths), in the quick settings and Settings › Displays. hyprsunset and `decoration:screen_shader` change the screen but not the picture LARP's window shows (screencopy), so they looked off | **works** (measured in the window's picture) |
 | Top bar, dock | flush with the edges: a 32 px bar, a 66 px dock with 48 px icons (at 1920×1080) | **the same, in proportion** to LARP's 1440×877 desktop: a 28 px bar, a 52 px dock with 34 px icons (they floated with margins and rounded corners before), in Jade & Tide's navy with a thin gold line | same |
 | Right click on the desktop | a menu: new folder, terminal, background, display settings | **a menu**: open a terminal, Files, change background, display settings, Settings, shortcuts (`Desktop.qml`, a transparent surface under the windows) | close (no desktop icons) |
-| App icons | Yaru, apps keep their own | the apps' **own icons** (linked first in `Papirus-Jade`), Papirus for folders and symbols; three exceptions where the own icon is not the known one (owner's choice): Papirus' whole Ghostty ghost, VS Code's blue logo (Code - OSS ships a generic one), Thunar's drawer (its own is a hammer); the apps' SVG icons are drawn once to 256 px pictures by librsvg, as Qt's SVG reader drew some wrong (Loupe on a black square) | same |
+| App icons | Yaru, apps keep their own | the apps' **own icons** (linked first in `Papirus-Jade`), Papirus for folders and symbols; three exceptions where the own icon is not the known one (owner's choice): Papirus' whole Ghostty ghost, VS Code's blue logo when it is installed (Code - OSS ships a generic one), Thunar's drawer (its own is a hammer); the apps' SVG icons are drawn once to 256 px pictures by librsvg, as Qt's SVG reader drew some wrong (Loupe on a black square) | same |
 | Apps grid | apps only | apps only: helpers that came with them (About Xfce, YAD, GTK Settings, Archive manager, Volume Control) are hidden, still reachable where they belong | same |
 | Close / shut down | power menu | right click on the power icon, or the LARP menu › Power: **close the window** (the desktop keeps running), restart the desktop, **shut down LARP** (all three tried with the mouse) | adapted to a window |
 | Terminal tabs | Ptyxis: a "+" button | Ghostty: **its own bar of tabs with the "+" button** (and its menu, its tab overview), under LARP's title bar (`window-decoration = client`, `gtk-titlebar-style = tabs`; its window buttons stay hidden by `gtk-decoration-layout`); also New tab in the dock's right-click menu, Ctrl+Shift+T | same (one more row than Ptyxis: LARP's title bar stays, for the same buttons on every window) |
-| Terminal titles and prompt | Ptyxis: the folder, or the running command; prompts as the shell makes them | the same titles (were all "Terminal — ~"); a blank line between a command's output and the next prompt (owner's choice); starship's "scanning timed out" warnings hidden | same |
+| Terminal titles and prompt | Ptyxis: the folder, or the running command; prompts as the shell makes them | the same titles (were all "Terminal — ~"); no blank line between prompts, as Ubuntu's bash prompt (a blank line was tried, too much space: owner, 2026-12-06); starship's "scanning timed out" warnings hidden | same |
 | Reduce motion (GNOME 51) | Settings › Accessibility | Settings › Desktop & Dock › **Animations** off: Hyprland's animations off, over the rice's | same |
 
 The owner chose (2026-12-05): Super+D and Super+M as on Ubuntu, Ubuntu's apps, and a Settings
@@ -115,7 +115,8 @@ turned off when a mouse is plugged (Windows' own setting on WSL). Nothing in its
 release, with no visual redesign (no new font, accent or corner style; the default fonts stay
 Adwaita Sans / Mono, which are Inter and Iosevka-based, close to LARP's Inter / JetBrains Mono).
 Still different from GNOME, to decide: no Alt+Tab picture switcher, no notification list under
-the clock, no file or settings search in Activities.
+the clock, no file or settings search in Activities. All three were added on 2026-12-06 (owner's
+go; table above).
 
 Measures of the night's changes (idle 30 s, LARP window open): CPU Hyprland /
 Ghostty / qs / waybar / larp-stream / larp-edges 0.49 / 2.39 / 0.14 / 0 / 0.24 / 0 % of a core
@@ -149,3 +150,15 @@ the cause is outside these changes (Windows' power or GPU state, to investigate)
   plugin to rebuild at each Hyprland version.
 - **nwg-dock-hyprland**: not in the pinned Arch archive; another process and toolkit next to
   Quickshell, which already runs for the control center.
+
+## The three GNOME gaps closed (2026-12-06)
+
+Alt+Tab, the date menu and the search are Quickshell views of the base rice that exist only while
+open (`LazyLoader`), like Activities. The switcher's order comes from the shell following
+Hyprland's active window (no timer); its pictures are taken once when it opens. Hyprland's binds
+only send global shortcuts (`quickshell:switcher-next / -prev / -commit`), and only when the rice
+sets `_G.larp_switcher` (a rice without it keeps the plain next / previous window). The date menu
+reads mako every 2 s while open; the search starts `fd` once per search, after 150 ms without a
+key. Nothing new runs while they are closed: idle CPU (30 s, LARP window open) Hyprland / qs /
+Ghostty 0.5 / 0.1 / 2.2 % (its blinking cursor), as before; qs holds 201 MB (PSS, was 176): the
+new views' code, loaded once.
