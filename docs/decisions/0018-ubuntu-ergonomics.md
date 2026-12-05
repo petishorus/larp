@@ -67,15 +67,23 @@ made: the docs were enough.
 | Drag a window to the top / a side | maximize / half | the same (`larp-edges`), double-click on the title bar maximizes | same |
 | Notifications | list in the clock's menu, do not disturb | bell: do not disturb, last notification again | simpler, no list |
 | Search | apps, files, settings, calculator | Activities: apps and windows; rofi: calculator, emoji | no file or settings search |
-| Settings app | one app (network, display, sound, appearance, keyboard, users…) | quick settings + LARP menu + nwg-look + pavucontrol | **missing**: to decide (below) |
-| Super+D, Super+V / Super+M, Super+L | show desktop, notification list, lock | launcher; float / **quits the desktop**; nothing | **differs**: to decide (below) |
+| Settings app | one app (network, display, sound, appearance, keyboard, users…) | **LARP Settings** (`larp-settings`, Quickshell, Jade & Tide): Network, Displays (+ night light), Sound, Notifications, Appearance (look, background), Desktop & Dock, Default Apps (Ghostty or foot), Keyboard, Mouse & Touchpad, Power, Date & Time, System; what belongs to Windows opens Windows' own page | **added** (owner's go, 2026-12-05) |
+| Super+D, Super+M, Super+L | show desktop, notification list, lock | **show desktop**; **the last notification again** (leave the desktop: Super+Shift+M); nothing (Windows locks) | **as Ubuntu** (owner's go); launcher: Alt+F2 (Ubuntu), Super+R, Alt+D |
 | Super+1…9 | open the nth dock app | go to desktop n | differs, on purpose (rices, record 0013) |
-| Default apps | Text Editor, Papers, Resources, Showtime, Ptyxis, Files | Mousepad, Zathura, btop, mpv, Ghostty, Thunar | different tools for the same jobs; to decide (below) |
-| Power, screen blank, lock, night light | yes | Windows does it (sleep, lock, night light) | not on WSL |
+| Default apps | Text Editor, Papers, Resources, Showtime, Ptyxis, Files | **Text Editor, Papers, Resources** (owner's go; Jade & Tide through gtk.css and a GtkSourceView scheme), mpv, Ghostty, Thunar | close |
+| Power, screen blank, lock | yes | Windows does it (sleep, lock); Settings › Power opens Windows' page | not on WSL |
+| Night light | quick settings, Displays | **a warm screen shader drawn by Hyprland** (`decoration:screen_shader`, three strengths), in the quick settings and Settings › Displays; hyprsunset had no effect on WSL | **works** |
 
-Left for the owner (visible choices): Super+M quitting the desktop (an Ubuntu habit opens the
-notifications there); Super+D; Ubuntu's apps (Papers, Resources, Text Editor) in place of
-Zathura, btop and Mousepad; a Settings app of LARP's own.
+The owner chose (2026-12-05): Super+D and Super+M as on Ubuntu, Ubuntu's apps, and a Settings
+app now. Still different: no notification list, no file or settings search in Activities, no
+picture in Alt+Tab, Super+1…9 for desktops.
+
+The Settings app is its own Quickshell process (`box/desktop/settings/`), started by the
+quick settings' gear, the apps grid ("Settings") or the LARP menu, and gone when its window
+closes: ~115 MB and no CPU while open, nothing while closed. It writes the user's choices to
+`~/.config/wsl-desktop/full/settings.env`; those Hyprland reads (keyboard, mouse, focus, night
+light) become a block at the end of `settings.lua`, then Hyprland reloads. A background chosen
+there (`user-wallpaper.conf`) and the terminal (`user-apps.conf`) stay when the look changes.
 
 Measures of these changes (idle 30 s, empty desktop, LARP window open, PC on battery): CPU
 Hyprland / larp-stream / waybar / qs 0.20 / 0.17 / 0.03 / 0 % before, 0.03 / 0.03 / 0 / 0 %

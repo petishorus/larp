@@ -16,15 +16,16 @@ if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
   for sig in $(ls -t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null); do   # old folders stay after a restart
     HYPRLAND_INSTANCE_SIGNATURE=$sig hyprctl version >/dev/null 2>&1 && { export HYPRLAND_INSTANCE_SIGNATURE=$sig; break; }
   done
-  # Hyprland's own socket: from a wsl.exe shell, wayland-0 is WSLg's, where the bar, the
-  # notifications and the wallpaper cannot start (no layer shell).
-  sock=$(hyprctl instances -j 2>/dev/null | jq -r --arg s "${HYPRLAND_INSTANCE_SIGNATURE:-}" \
-    '.[] | select(.instance == $s) | .wl_socket' 2>/dev/null)
-  if [ -n "$sock" ]; then export WAYLAND_DISPLAY="$sock"; else
-    for s in "$XDG_RUNTIME_DIR"/wayland-*; do
-      case "$s" in *.lock) ;; *) [ -S "$s" ] && { export WAYLAND_DISPLAY="${s##*/}"; break; } ;; esac
-    done
-  fi
+fi
+# Hyprland's own socket, always: from a wsl.exe shell, WAYLAND_DISPLAY is WSLg's wayland-0, where
+# the bar, the notifications and the wallpaper cannot start (no layer shell).
+sock=$(hyprctl instances -j 2>/dev/null | jq -r --arg s "${HYPRLAND_INSTANCE_SIGNATURE:-}" \
+  '.[] | select(.instance == $s) | .wl_socket' 2>/dev/null)
+if [ -n "$sock" ]; then export WAYLAND_DISPLAY="$sock"
+elif [ -z "${WAYLAND_DISPLAY:-}" ]; then
+  for s in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/wayland-*; do
+    case "$s" in *.lock) ;; *) [ -S "$s" ] && { export WAYLAND_DISPLAY="${s##*/}"; break; } ;; esac
+  done
 fi
 
 launch() { # launch <name> <command>
@@ -47,10 +48,13 @@ stop() {
 }
 
 wallpaper_cmd() {
-  [ -f "$FULL/wallpaper.conf" ] || return 1
+  # your own choice (Settings › Appearance) wins over the rice's
+  local conf="$FULL/wallpaper.conf"
+  [ -f "$FULL/user-wallpaper.conf" ] && conf="$FULL/user-wallpaper.conf"
+  [ -f "$conf" ] || return 1
   local WP="" CYCLE=0
   # shellcheck disable=SC1091
-  . "$FULL/wallpaper.conf"
+  . "$conf"
   [ -e "$WP" ] || return 1
   if [ -d "$WP" ]; then
     # A folder: a random image, another one every CYCLE minutes
@@ -76,7 +80,7 @@ welcome() { # once per user: how to find one's way (the LARP menu, the essential
   [ -e "$mark" ] && return 0
   ( sleep 4
     notify-send -a LARP -t 20000 "Welcome to LARP Full" \
-      "The LARP menu: the first button of the bar, or Super+Escape.\nSuper+Enter: terminal · Super+D: apps · Super+arrows: place a window\nShortcuts: LARP menu › Shortcuts" 2>/dev/null \
+      "The LARP menu: the first button of the bar, or Super+Escape.\nSuper+Enter: terminal · Super: Activities · Super+A: apps · Super+arrows: place a window\nShortcuts: LARP menu › Shortcuts" 2>/dev/null \
       && mkdir -p "${mark%/*}" && touch "$mark" ) >/dev/null 2>&1 &
 }
 

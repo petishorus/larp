@@ -2,7 +2,7 @@
 # LARP Full — larp-run terminal | launcher | files | browser | editor [args…] | overview | apps |
 # settings: the program the rice
 # chose for the base shortcuts and the LARP menu ([hyprland] terminal / launcher in rice.toml,
-# written to apps.conf), else Ghostty, rofi (wofi if missing), Thunar, Firefox, Mousepad.
+# written to apps.conf), else Ghostty, rofi (wofi if missing), Thunar, Firefox, Text Editor.
 APPS="$HOME/.config/wsl-desktop/full/apps.conf"
 TERMINAL=ghostty
 LAUNCHER="rofi -show drun -show-icons"   # the rice's ~/.config/rofi, else the LARP menu's look
@@ -10,9 +10,11 @@ LAUNCHER="rofi -show drun -show-icons"   # the rice's ~/.config/rofi, else the L
 command -v rofi >/dev/null || LAUNCHER="wofi --show drun --allow-images --insensitive"
 FILES=thunar
 BROWSER=firefox
-EDITOR_APP=mousepad
+EDITOR_APP=gnome-text-editor
 # shellcheck disable=SC1090
 [ -f "$APPS" ] && . "$APPS"
+# shellcheck disable=SC1091
+[ -f "${APPS%/*}/user-apps.conf" ] && . "${APPS%/*}/user-apps.conf"   # your choice in Settings › Apps
 what="${1:-}"; shift
 case "$what" in
   terminal) exec sh -c "$TERMINAL \"\$@\"" larp "$@" ;;

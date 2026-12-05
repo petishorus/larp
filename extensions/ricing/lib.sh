@@ -33,7 +33,11 @@ hypr_env() {
   done
   [ -n "$sig" ] || return 1
   export HYPRLAND_INSTANCE_SIGNATURE="$sig"
-  if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+  # Hyprland's own socket: in a shell opened by wsl.exe, WAYLAND_DISPLAY is WSLg's wayland-0,
+  # where the bar, mako and swaybg cannot start (no layer shell)
+  s=$(hyprctl instances -j 2>/dev/null | jq -r --arg s "$sig" '.[] | select(.instance == $s) | .wl_socket' 2>/dev/null)
+  if [ -n "$s" ]; then export WAYLAND_DISPLAY="$s"
+  elif [ -z "${WAYLAND_DISPLAY:-}" ]; then
     for s in "$XDG_RUNTIME_DIR"/wayland-*; do
       case "$s" in *.lock) ;; *) [ -S "$s" ] && { export WAYLAND_DISPLAY="${s##*/}"; break; } ;; esac
     done
