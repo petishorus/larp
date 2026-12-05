@@ -10,12 +10,15 @@ plan is `ROADMAP.md`.
 native Arch, measured, in `docs/wsl-gpu/native-audit.md`. Fixed: XWayland (WSLg's
 `/tmp/.X11-unix` freed in this instance only), key repeat at Hyprland's rate, Caps/Num Lock follow
 Windows, scale = Windows scaling and refresh rate per screen, clipboard (text) both ways,
-automatic reconnection when WSL restarts (~9 s). Sound already works through WSLg's PulseAudio.
+automatic reconnection when WSL restarts (~9 s), workspace slide 71 → 78 images/s (senders read
+the CPU copy of the frame), the shim and patched aquamarine no longer leak into the programs
+Hyprland starts. 5 min under load: no crash. Sound already works through WSLg's PulseAudio.
 `LARP.exe` was rebuilt on the owner's PC; larp-stream rebuilt in the instance.
 
 **To check first** (owner, by hand, PC plugged in): the 6 hand tests at the end of
 `docs/wsl-gpu/native-audit.md` (AltGr / dead keys / repeat, lock keys, Super and wheel, resize /
-F11, clipboard, sleep).
+F11, clipboard, sleep). Decide: Ghostty (43–58 ms key → screen) or foot (~12 ms) as the rice's
+terminal.
 
 **Next:** workspace slide (~78 images/s: Hyprland renders ~100 distinct images/s; look at its animation
 tick and the headless frame pacing), Ghostty's latency (GL clients through `wl_shm`), on battery
