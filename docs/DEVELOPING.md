@@ -10,47 +10,47 @@ the part you touch; `ROADMAP.md` says what is left, `docs/STATE.md` holds the la
 `legacy/lite/` is LARP Lite (XFCE in the `WSL-Desktop` instance: `windows/`, `linux/`, its rices
 and `docs/RICES.md`, README as it was); `legacy/vm/` is LARP Full on a VMware VM (the old
 `tools/full-proto/`, driven by `legacy/vm/vm`, its README tells the dev loop). Kept for the record,
-not maintained, checked for syntax only. The shared rice tools (`linux/rice`, `linux/ricekit.py`,
-`linux/rice-mcp.py`) still carry LARP Lite branches (engine `lite`, eww kit): they are removed in
+not maintained, checked for syntax only. The shared rice tools (`extensions/ricing/rice`, `extensions/ricing/ricekit.py`,
+`extensions/ricing/rice-mcp.py`) still carry LARP Lite branches (engine `lite`, eww kit): they are removed in
 a later step of 0017; until then those branches point to files that are no longer there.
 
-### The desktop and the rice engine (`linux/`)
+### The desktop (`box/desktop/`) and the rice engine (`extensions/ricing/`)
 
 | Path | What |
 |---|---|
-| `linux/rice`, `linux/ricekit.py` | the `rice` command (bash; hands the engine's commands to `linux/full/rice-full.sh`) and its Python tooling (check, gallery, info, ask/take, bundle, install; stdlib only) |
-| `linux/rice-mcp.py` | the MCP server for AI assistants (`rice connect`) |
-| `linux/full/hyprland.lua` | the **protected base** config: monitor, env, free floating windows, title bars (hyprbars), binds, events; loads `settings.lua` then the rice's `rice.lua` with `pcall(require)` |
-| `linux/full/lib.sh`, `rice-full.sh`, `dev.sh` | the rice engine for Full (`rice apply/reset/dev/shot/new` when the engine is `full`) |
-| `linux/full/session.sh` (`larp-session`) | the rice's programs in process groups (wallpaper, bar, notifications…), welcome notice |
-| `linux/full/run.sh` (`larp-run`) | terminal / launcher / files / browser / editor, overridable by the rice; overview / apps / settings (the rice's Quickshell IPC, else the launcher and the LARP menu) |
-| `linux/full/menu.sh` + `menu.rasi` (`larp-menu`) | the LARP start menu (rofi grid), power, rices, shortcuts, clipboard, calendar (yad) |
-| `linux/full/windows.sh` (`larp-windows`) | hide/restore, snap (halves, maximize), arrange (grid), show desktop, close all, desktop dots |
-| `linux/full/edges.py` (`larp-edges`) | drop a dragged window on a screen edge (reads the left button from `/dev/input`) |
-| `linux/full/plugins.sh` (`larp-plugins`) | builds hyprbars from source for the installed Hyprland, loads it, rebuilds after an update |
-| `linux/full/base/` | the default rice "Jade & Tide": Ubuntu's ergonomics (record 0018): a sober waybar (Activities, desktops, clock, quick settings), a Quickshell dock + Activities + apps grid + control center, rofi, mako, starship, fastfetch banner, Ghostty (+ glow and cursor-trail shaders), Firefox userChrome, GTK/Qt colors, jade folders |
-| `linux/full/components/` | optional components a Full rice can require (waybar, quickshell, rofi, eww…) |
+| `extensions/ricing/rice`, `extensions/ricing/ricekit.py` | the `rice` command (bash; hands the engine's commands to `extensions/ricing/rice-full.sh`) and its Python tooling (check, gallery, info, ask/take, bundle, install; stdlib only) |
+| `extensions/ricing/rice-mcp.py` | the MCP server for AI assistants (`rice connect`) |
+| `box/desktop/hyprland.lua` | the **protected base** config: monitor, env, free floating windows, title bars (hyprbars), binds, events; loads `settings.lua` then the rice's `rice.lua` with `pcall(require)` |
+| `extensions/ricing/lib.sh`, `rice-full.sh`, `dev.sh` | the rice engine for Full (`rice apply/reset/dev/shot/new` when the engine is `full`) |
+| `box/desktop/session.sh` (`larp-session`) | the rice's programs in process groups (wallpaper, bar, notifications…), welcome notice |
+| `box/desktop/run.sh` (`larp-run`) | terminal / launcher / files / browser / editor, overridable by the rice; overview / apps / settings (the rice's Quickshell IPC, else the launcher and the LARP menu) |
+| `box/desktop/menu.sh` + `menu.rasi` (`larp-menu`) | the LARP start menu (rofi grid), power, rices, shortcuts, clipboard, calendar (yad) |
+| `box/desktop/windows.sh` (`larp-windows`) | hide/restore, snap (halves, maximize), arrange (grid), show desktop, close all, desktop dots |
+| `box/desktop/edges.py` (`larp-edges`) | drop a dragged window on a screen edge (reads the left button from `/dev/input`) |
+| `box/desktop/plugins.sh` (`larp-plugins`) | builds hyprbars from source for the installed Hyprland, loads it, rebuilds after an update |
+| `box/desktop/base/` | the default rice "Jade & Tide": Ubuntu's ergonomics (record 0018): a sober waybar (Activities, desktops, clock, quick settings), a Quickshell dock + Activities + apps grid + control center, rofi, mako, starship, fastfetch banner, Ghostty (+ glow and cursor-trail shaders), Firefox userChrome, GTK/Qt colors, jade folders |
+| `extensions/ricing/components/` | optional components a Full rice can require (waybar, quickshell, rofi, eww…) |
 
-Decision records behind it: 0013 (rices on Full), 0015 (LARP on WSL), 0017 (the Box: these files
-move to `box/desktop/` and `extensions/ricing/` in its step 3).
+Decision records behind it: 0013 (rices on Full), 0015 (LARP on WSL), 0017 (the Box: the desktop in
+`box/desktop/`, the rice engine in `extensions/ricing/`, step 3).
 
-### LARP on WSL (`tools/wsl-gpu/`, the main engine; moves to `box/` and `distros/arch/` in 0017 step 3)
+### LARP on WSL (`box/linux/`, `box/windows/`, `distros/arch/`: the main engine)
 
 Hyprland headless on the GPU in WSL, shown by our own Windows viewer over vsock. Build, run and
-bench: `tools/wsl-gpu/README.md`; design and results: `docs/wsl-gpu/viewer.md`. Test only in the
+bench: `box/README.md`; design and results: `docs/wsl-gpu/viewer.md`. Test only in the
 throwaway instance `Hypr-Test`. Pitfalls: Windows cannot connect into the WSL VM over vsock, the
 guest connects out to the host (AF_HYPERV on the VM's id, no admin); Hyprland needs
 `dxg-dmabuf-shim.so` preloaded to accept d3d12 capture buffers; Windows has no Python, run
 `tools/check.sh` inside WSL.
 
 **LARP on WSL** (the main engine, decisions 0014 and 0015; `docs/wsl-gpu/full-on-wsl.md`):
-the same `linux/full/` desktop and rices in the Arch instance `LARP-Full-WSL`, set up by
-`tools/wsl-gpu/install-wsl.ps1` (bootstrap-root.sh, then setup-wsl.sh, the WSL counterpart of
+the same `box/desktop/` desktop and rices in the Arch instance `LARP-Full-WSL`, set up by
+`box/windows/install-wsl.ps1` (bootstrap-root.sh, then setup-wsl.sh, the WSL counterpart of
 `setup-arch.sh`: keep their "LARP tools and rices" sections in step), shown by `LARP.exe`
 (`build-viewer.ps1 -Full`, which compiles `LarpFull.cs` in for the window and puts the "LARP"
 shortcut on the Desktop and in the Start menu; `Larp.StartScreen.Title` is "LARP" there, "LARP
 Full" in the VM window). Apply the repository:
-`wsl -d LARP-Full-WSL -- bash /mnt/c/.../tools/wsl-gpu/setup-wsl.sh`. Look at the desktop
+`wsl -d LARP-Full-WSL -- bash /mnt/c/.../distros/arch/setup-wsl.sh`. Look at the desktop
 without taking the user's focus: `grim -o LARP-1` inside the instance (with
 `HYPRLAND_INSTANCE_SIGNATURE`, `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY=wayland-1`). Packages are pinned
 to an Arch Linux Archive day (`/etc/larp-archive-date`): moving it is a deliberate re-test.
@@ -61,7 +61,7 @@ GLX program started from a shell with WSLg's `DISPLAY` opens in WSLg, not on the
 (use the Wayland build, e.g. `glmark2-es2-wayland`). Measure before and after a change to the
 display path, PC plugged in (on battery everything is capped near 60 images/s):
 `LARP.exe --bench-full FILE`, and `larp-stream --probe-sync 300` must stay at 0
-(`docs/wsl-gpu/smoothness.md`, `tools/wsl-gpu/README.md`). What "native" means and where LARP
+(`docs/wsl-gpu/smoothness.md`, `box/README.md`). What "native" means and where LARP
 stands, criterion by criterion: `docs/wsl-gpu/native-audit.md`. The window and larp-stream speak a
 small protocol (`input_msg` types, `LVN1` notices, `LVP1` clipboard in `larp-stream.c`): change
 both sides together; larp-stream ignores message types it does not know. The window reconnects
@@ -70,7 +70,7 @@ by itself when the connection drops (`Lost` / `Reconnect` in `LarpView.cs`).
 ## The development loop
 
 On LARP (WSL): edit the repository on Windows, then apply it to the instance with
-`wsl -d LARP-Full-WSL -- bash /mnt/c/.../tools/wsl-gpu/setup-wsl.sh` (or copy one changed file to
+`wsl -d LARP-Full-WSL -- bash /mnt/c/.../distros/arch/setup-wsl.sh` (or copy one changed file to
 where setup-wsl.sh's "LARP tools and rices" section puts it), reload Hyprland, and look with
 `grim -o LARP-1` (see the section above). The old VM loop (`legacy/vm/vm`) is in
 `legacy/vm/README.md`.
@@ -102,7 +102,7 @@ where setup-wsl.sh's "LARP tools and rices" section puts it), reload Hyprland, a
 - Ghostty: `window-decoration = none` (LARP draws the title bar); shaders take absolute paths.
   On WSL, GTK 4 draws with cairo (`GSK_RENDERER`, set in `hyprland.lua`) and a moving shader
   must not be added: Ghostty's animation loop costs more than a core there (native-audit.md).
-- foot: `linux/full/foot.ini` (installed as `~/.config/foot/foot.ini`) includes the rice's
+- foot: `box/desktop/foot.ini` (installed as `~/.config/foot/foot.ini`) includes the rice's
   `larp-rice.ini` (from `[terminal]`, then `assets/foot/foot.ini`); foot reads it at start only.
   foot starts the shell before its window has its final size: the banner waits for it.
 - Windows `.ps1`: UTF-8 with BOM and CRLF, PowerShell 5.1 (`-cnotmatch` for case-sensitive

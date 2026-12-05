@@ -1,16 +1,16 @@
 ﻿# WSL GPU viewer: build "LarpView.exe" (LarpView.cs) with the C# compiler that ships with the .NET
 # Framework (no SDK, nothing to install), into %LOCALAPPDATA%\Programs\LARP.
-#   powershell -ExecutionPolicy Bypass -File tools\wsl-gpu\viewer\build-viewer.ps1
+#   powershell -ExecutionPolicy Bypass -File box\windows\build-viewer.ps1
 # Then:  & "$env:LOCALAPPDATA\Programs\LARP\LarpView.exe"                 (window)
 #        & "$env:LOCALAPPDATA\Programs\LARP\LarpView.exe" --bench bench.txt (measurements)
 # Options of the build: -Distro <WSL instance> (default Hypr-Test), -Shortcut (Start menu entry).
 # -Full: LARP (decisions 0014, 0015): "LARP.exe" for the instance LARP-Full-WSL, with the window of
-#   "LARP Full.exe" (tools/wsl-gpu/viewer/LarpFull.cs, made for the VM window, is compiled in for its start screen and
+#   "LARP Full.exe" (box/windows/LarpFull.cs, made for the VM window, is compiled in for its start screen and
 #   window helpers), and a "LARP" shortcut with the LARP logo on the Desktop and in the Start menu.
 param([string]$Distro = "", [switch]$Shortcut, [switch]$Full)
 $ErrorActionPreference = "Stop"
 
-$repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\..\.."))
+$repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
 $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if (-not (Test-Path $csc)) { throw "C# compiler not found: $csc (.NET Framework 4)" }
 if (-not $Distro) { $Distro = if ($Full) { "LARP-Full-WSL" } else { "Hypr-Test" } }
@@ -24,7 +24,7 @@ Get-Process -Name $name -ErrorAction SilentlyContinue | ForEach-Object {
 }
 
 # The WSL path of session.sh in this checkout (C:\a\b -> /mnt/c/a/b), compiled in.
-$sessionSh = (Join-Path $repo "tools\wsl-gpu\session.sh")
+$sessionSh = (Join-Path $repo "box\linux\session.sh")
 $wslPath = "/mnt/" + $sessionSh.Substring(0, 1).ToLower() + $sessionSh.Substring(2).Replace([char]92, [char]47)
 $fullFlag = if ($Full) { "true" } else { "false" }
 $info = Join-Path $env:TEMP "LarpView.BuildInfo.cs"
@@ -35,7 +35,7 @@ namespace LarpView { static class BuildInfo { public const string Script = "$wsl
 # LarpFull.cs (the VM window) is always compiled in: the viewer uses its start screen and window
 # helpers. Its own Main is not used (/main).
 $src = Join-Path $PSScriptRoot "LarpView.cs"
-$fullSrc = Join-Path $repo "tools\wsl-gpu\viewer\LarpFull.cs"
+$fullSrc = Join-Path $repo "box\windows\LarpFull.cs"
 $icon = Join-Path $repo "assets\wsl-desktop.ico"
 $logo = Join-Path $repo "assets\larp.png"
 $wall = Join-Path $repo "assets\wallpapers\larp-jade-tide.jpg"

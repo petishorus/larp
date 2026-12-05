@@ -29,8 +29,8 @@ This page is the toolbox: what each tool does and whether you can use it here.
 
 | State | Meaning |
 |---|---|
-| **Installed** | present in `LARP-Full-WSL` today, put there by the setup (`tools/wsl-gpu/setup-wsl.sh`) or by the base rice. A rice can count on the setup's tools; the base rice's are there only while it (or a rice copied from it) is applied |
-| **Component** | LARP has a component for it (`linux/full/components/`): `requires = ["<name>"]` in `rice.toml` installs it, links `assets/<name>/` as its config and starts it with the desktop |
+| **Installed** | present in `LARP-Full-WSL` today, put there by the setup (`distros/arch/setup-wsl.sh`) or by the base rice. A rice can count on the setup's tools; the base rice's are there only while it (or a rice copied from it) is applied |
+| **Component** | LARP has a component for it (`extensions/ricing/components/`): `requires = ["<name>"]` in `rice.toml` installs it, links `assets/<name>/` as its config and starts it with the desktop |
 | **Available** | in the official Arch repositories at LARP's pinned date: add it to `[packages] pacman = [...]` of your rice; start a program that keeps running with `autostart` in the rice's `apply.sh` |
 | **AUR / source** | not in the official repositories. A rice cannot install it today (`[packages]` takes no AUR); you can build it yourself in the instance (`sudo pacman -S base-devel git`, then `makepkg`), but your rice will then not work for others |
 | **Not on WSL** | needs something WSL does not give (a real screen, a backlight, a boot, Bluetooth…) or costs too much here |
@@ -169,7 +169,7 @@ Checked in `LARP-Full-WSL` on 2026-12-05 (Hyprland 0.57.2, packages of the Arch 
 
 ## Everyday apps the base rice dresses
 
-Installed with Jade & Tide (`[packages]` of `linux/full/base/rice.toml`) and themed by its
+Installed with Jade & Tide (`[packages]` of `box/desktop/base/rice.toml`) and themed by its
 `apply.sh`: Firefox, Thunar (+ File Roller), Mousepad, Loupe (images), Zathura (PDF), mpv
 (+ mpv-mpris), pavucontrol, gnome-calculator, playerctl, VS Code (Code - OSS). A rice made with
 `rice new my-rice --like base` keeps them; a rice from scratch lists what it needs.
@@ -195,5 +195,5 @@ wsl -d LARP-Full-WSL -- pacman -Q waybar        # installed?
 wsl -d LARP-Full-WSL -- pacman -Si fuzzel       # in the official repositories?
 ```
 
-When a component is added to `linux/full/components/`, or the setup or the base rice installs a
+When a component is added to `extensions/ricing/components/`, or the setup or the base rice installs a
 new tool, update its line here.

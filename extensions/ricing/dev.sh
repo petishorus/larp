@@ -14,7 +14,7 @@ set -uo pipefail
 D="$1"
 WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
 # shellcheck disable=SC1091
-. "$WSLD_ROOT/linux/full/lib.sh"
+. "$WSLD_ROOT/extensions/ricing/lib.sh"
 hypr_env || { echo "rice dev needs the LARP Full desktop running."; exit 1; }
 command -v inotifywait >/dev/null || { echo "Missing inotify-tools: sudo pacman -S inotify-tools"; exit 1; }
 [ -f "$D/rice.toml" ] || { echo "No rice.toml in $D"; exit 1; }
@@ -59,7 +59,7 @@ apply_toml() {
   else
     rm -f "$FULL/wallpaper.conf"
   fi
-  bash "$WSLD_ROOT/linux/full/session.sh" wallpaper
+  bash "$WSLD_ROOT/box/desktop/session.sh" wallpaper
   if [ -s "$FULL/frame.conf" ]; then
     # shellcheck disable=SC2046
     "$BIN/larp-bridge" notify frame $(cat "$FULL/frame.conf") >/dev/null 2>&1
@@ -68,7 +68,7 @@ apply_toml() {
 }
 
 restart_one() { # the session program <name> again
-  bash "$WSLD_ROOT/linux/full/session.sh" restart >/dev/null 2>&1; c "${1}: restarted"
+  bash "$WSLD_ROOT/box/desktop/session.sh" restart >/dev/null 2>&1; c "${1}: restarted"
 }
 
 on_change() {
@@ -83,7 +83,7 @@ on_change() {
     assets/mako/*) makoctl reload 2>/dev/null && c "mako reloaded" ;;
     assets/swaync/*) swaync-client -R -rs >/dev/null 2>&1 && c "swaync reloaded" ;;
     assets/dunst/*) restart_one dunst ;;
-    assets/wallpapers/*) bash "$WSLD_ROOT/linux/full/session.sh" wallpaper; c "wallpaper" ;;
+    assets/wallpapers/*) bash "$WSLD_ROOT/box/desktop/session.sh" wallpaper; c "wallpaper" ;;
     apply.sh) c "apply.sh changed: not live — rice apply $ID when you are done" ;;
     *) ;;
   esac

@@ -23,11 +23,11 @@ jobs:
       - name: Check the base look and every official rice (format, sizes, credits, script)
         run: |
           sudo apt-get install -y shellcheck >/dev/null
-          python3 linux/ricekit.py check linux/full/base --draft
+          python3 extensions/ricing/ricekit.py check box/desktop/base --draft
           rices=$(ls -d rices/*/ | grep -v '/_' || true)
-          if [ -n "$rices" ]; then python3 linux/ricekit.py check $rices; fi
+          if [ -n "$rices" ]; then python3 extensions/ricing/ricekit.py check $rices; fi
       - name: README gallery is up to date
-        run: python3 linux/ricekit.py gallery --check
+        run: python3 extensions/ricing/ricekit.py gallery --check
 
   windows:
     name: PowerShell scripts
@@ -38,7 +38,7 @@ jobs:
         shell: powershell
         run: |
           $bad = 0
-          Get-ChildItem tools\wsl-gpu\*.ps1, tools\wsl-gpu\viewer\*.ps1 | ForEach-Object {
+          Get-ChildItem box\windows\*.ps1 | ForEach-Object {
             $errs = $null
             [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errs)
             if ($errs) { $bad++; Write-Host "::error file=$($_.Name)::$($errs[0].Message) (line $($errs[0].Extent.StartLineNumber))" }

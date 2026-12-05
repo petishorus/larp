@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # LARP Full on WSL (experimental engine, decision 0014): first steps of a fresh Arch WSL instance,
 # as root. install-wsl.ps1 runs it; by hand:
-#   wsl -d LARP-Full-WSL -u root -- bash /mnt/c/.../tools/wsl-gpu/bootstrap-root.sh <user> [YYYY/MM/DD]
+#   wsl -d LARP-Full-WSL -u root -- bash /mnt/c/.../distros/arch/bootstrap-root.sh <user> [YYYY/MM/DD]
 # - pacman keyring (the image's first-run script is skipped by --no-launch)
 # - packages pinned to one day of the Arch Linux Archive, so Hyprland (0.57.2), aquamarine and the
 #   patch applied to it stay in step; a later date is a deliberate change (re-test, see viewer.md)
@@ -20,7 +20,7 @@ if [ ! -s /etc/pacman.d/gnupg/pubring.gpg ] && [ ! -s /etc/pacman.d/gnupg/pubrin
 fi
 
 say "packages pinned to the Arch Linux Archive of $date"
-printf '# LARP Full on WSL: pinned (tools/wsl-gpu/bootstrap-root.sh)\nServer = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' \
+printf '# LARP Full on WSL: pinned (distros/arch/bootstrap-root.sh)\nServer = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' \
   "$date" > /etc/pacman.d/mirrorlist
 echo "$date" > /etc/larp-archive-date
 # The archive may hold a package older than the image's: allow going back once.

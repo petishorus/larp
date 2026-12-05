@@ -47,7 +47,7 @@ for c in json.load(sys.stdin):
 }
 
 GEOM="$HOME/.cache/wsl-desktop/full/geometry"   # size and place of a window before it was snapped
-MENU_THEME="$HOME/.local/share/wsl-desktop/linux/full/menu.rasi"
+MENU_THEME="$HOME/.local/share/wsl-desktop/box/desktop/menu.rasi"
 
 pick() { # pick <prompt>: the number (from 0) of the chosen line of stdin, as a list with icons
   rofi -dmenu -i -show-icons -format i -p "$1" -theme "$MENU_THEME" -theme-str 'window { width: 640px; }

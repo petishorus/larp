@@ -7,5 +7,5 @@
 *.jsonc text eol=lf
 *.ps1 text eol=crlf
 *.ico binary
-linux/rice text eol=lf
+extensions/ricing/rice text eol=lf
 tools/vm text eol=lf

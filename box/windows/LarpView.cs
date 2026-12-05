@@ -1,7 +1,7 @@
 // LarpView: the Windows half of the LARP WSL viewer prototype (docs/wsl-gpu/viewer.md).
 //
 // Shows a Hyprland output that runs headless on the GPU inside WSL, and sends the keyboard and
-// mouse back. The Linux half is larp-stream (tools/wsl-gpu/larp-stream.c), started through
+// mouse back. The Linux half is larp-stream (box/linux/larp-stream.c), started through
 // wsl.exe by this program (session.sh).
 //
 //   transport  Hyper-V sockets (AF_HYPERV): this program listens on the WSL VM, larp-stream
