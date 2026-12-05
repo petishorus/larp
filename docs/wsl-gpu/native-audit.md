@@ -17,9 +17,9 @@ scanout, 120 Hz). Status: ✅ as native or close; 🟡 usable but measurably beh
 |---|---|---|---|
 | GL animation in a window (glmark2) | 120 images/s | 114–117, stutters 2–5 % | ✅ |
 | Terminal printing fast (kitty) | 120 | 88–95, stutters 3–6 % | 🟡 |
-| Workspace slide | 120 | 55–60, stutters ~45 % | ❌ (see below) |
+| Workspace slide | 120 | 55–71 (69–71 on 2026-12-05, mains), stutters ~45 % | ❌ (see below) |
 | Key → screen, foot (CPU-drawn) | ~8–12 ms | 14–15 ms | ✅ |
-| Key → screen, Ghostty (the rice's terminal, GL) | ~10–15 ms | 33–41 ms | 🟡 |
+| Key → screen, Ghostty (the rice's terminal, GL) | ~10–15 ms | 33–58 ms (varies from day to day) | 🟡 |
 | Mouse move → cursor on screen | 1 frame (hardware cursor) | 9.7 ms median | ✅ |
 | Idle desktop | ~0 % CPU | ~0 %, 0–2 images/s | ✅ |
 | Glitches (captures read too early) | none | 0 of 300 (`--probe-sync`) | ✅ |
@@ -71,6 +71,10 @@ here (it is a Windows power setting).
 - `larp-stream.c`: drops repeated "pressed" events; `IN_LOCKS` (Caps / Num Lock state); the
   window's DPI in the hello's `flags` and in `IN_RESIZE`; `IN_CLIP` and `LVP1` (clipboard);
   unknown messages are ignored instead of closing.
+- `dxg-dmabuf-shim.c`: removes `LD_PRELOAD` and `LD_LIBRARY_PATH` from Hyprland's environment
+  once loaded: every program Hyprland started used to inherit them (the shim and the patched
+  aquamarine), so their own `glFlush` became a `glFinish`. Checked: started programs no longer
+  have them, captures still all complete (`--probe-sync 300`: 0).
 - `LarpView.cs`: lock keys go to Windows and their state to Linux; key repeat dropped; DPI,
   refresh rate and size re-checked on move / DPI / display change, size rounded so that the
   logical size is whole; clipboard listener; reconnection (`Lost`, `Reconnect`); bench sections 1b
@@ -78,17 +82,21 @@ here (it is a Windows power setting).
 
 ## Left, in order of how much it shows
 
-1. **Workspace slide ~55–60 images/s.** During a slide the whole screen changes every frame:
-   larp-stream compresses ~14 MB per frame (LZ4 ~3–6 ms per stripe) and sends ~120–170 MB/s; with
-   8 connections instead of 4 it gained ~10 % on battery, not enough to change the default. Real
-   fixes: send frames without LZ4 when most of the screen changed (the vsock is fast enough), or
-   share the GPU texture with Windows (no readback, no copy).
-2. **Ghostty 33–41 ms** (foot 15): GL clients reach Hyprland through `wl_shm` (Mesa's Wayland
-   platform cannot hand d3d12 buffers over). Software rendering was tried: much worse (~125 ms).
-   Needs work in Mesa, or a CPU-drawn terminal (foot) as the rice's default.
+1. **Workspace slide ~70 images/s.** Not the transport: tried on 2026-12-05 (mains), every
+   variant gives the same 69–71 images/s and ~46 % stutters: LZ4 8× faster (`LZ4_compress_fast`,
+   acceleration 8), 8 connections instead of 4, Hyprland rendering at 240 Hz (`--render-hz 240`).
+   Raw frames would not help either: a whole frame is ~14 MB and one vsock connection carries
+   ~200–320 MB/s. During the slide ~40 % of the captures Hyprland hands over are identical to the
+   previous one: the slide's frames come from Hyprland unevenly. Next step: Hyprland's side
+   (its animation tick and the headless output's frame pacing in the aquamarine patch).
+2. **Ghostty 33–58 ms** (foot 12–16): GL clients reach Hyprland through `wl_shm` (Mesa's Wayland
+   platform cannot hand d3d12 buffers over). Tried without effect: Ghostty without its shaders
+   (glow, trail: 56 ms), software rendering (llvmpipe: ~125 ms), Hyprland at 240 Hz (47 ms).
+   Needs work in Mesa (d3d12 buffers to the compositor), or a CPU-drawn terminal (foot) as the
+   rice's default: a rice choice for the owner.
 3. **Battery**: ~60 images/s; maybe a note in the window, or "Best performance" advice.
 4. Touchpad gestures (Windows precision touchpad → Wayland swipe/pinch), volume control in the
-   rice (`pactl` works), the 1-hour run, the owner's hand tests.
+   rice (`pactl` works), the owner's hand tests.
 
 ## Hand tests (owner)
 
