@@ -205,7 +205,7 @@ jade_icons() {
   [ -f "$src/index.theme" ] || return 0
   rm -rf "$dst"; mkdir -p "$dst"
   python3 - "$src" "$dst" <<'PY'
-import configparser, os, re, sys
+import configparser, os, re, subprocess, sys
 src, dst = sys.argv[1:]
 idx = configparser.ConfigParser(interpolation=None, strict=False)
 idx.optionxform = str
@@ -256,6 +256,17 @@ for name in os.listdir("/usr/share/applications"):
     if not p:
         continue
     os.makedirs(os.path.join(dst, apps_dir), exist_ok=True)
+    if p.endswith(".svg"):
+        # drawn once to a 256 px picture by librsvg (what GNOME uses): Qt's own SVG reader
+        # (the dock, the apps grid) knows only SVG Tiny and drew some icons wrong (Loupe on a
+        # black square); a link to the SVG when that fails
+        png = os.path.join(dst, apps_dir, icon + ".png")
+        if not os.path.exists(png) and subprocess.run(
+                ["rsvg-convert", "-w", "256", "-h", "256", "-a", "-o", png, p],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+            continue
+        if os.path.exists(png):
+            continue
     link = os.path.join(dst, apps_dir, icon + os.path.splitext(p)[1])
     if not os.path.lexists(link):
         os.symlink(p, link)

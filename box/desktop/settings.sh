@@ -94,7 +94,10 @@ get() {
   if [ -f "$FULL/user-wallpaper.conf" ]; then wp=$(. "$FULL/user-wallpaper.conf"; echo "${WP:-}"); echo "wallpaper_own=1"
   else wp=$(. "$FULL/wallpaper.conf" 2>/dev/null; echo "${WP:-}"); echo "wallpaper_own=0"; fi
   echo "wallpaper=$wp"
+  # LARP's backgrounds and the user's pictures; not wsl-dark.jpg (LARP Lite's old one) nor
+  # ~/Pictures/larp.jpg (setup-wsl.sh's copy of Jade & Tide: the same picture twice)
   for f in "$W"/assets/wallpapers/* "$HOME"/Pictures/*; do
+    case "$f" in */wsl-dark.jpg|"$HOME/Pictures/larp.jpg") continue ;; esac
     case "${f,,}" in *.jpg|*.jpeg|*.png|*.webp) [ -f "$f" ] && echo "wallpapers=$f" ;; esac
   done
   echo "rice=$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base)"
