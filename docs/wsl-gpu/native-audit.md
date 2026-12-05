@@ -37,7 +37,7 @@ here (it is a Windows power setting).
 | Held key repeat | Hyprland's `repeat_rate` / `repeat_delay` | **fixed**: before, Windows' repeats were sent as new presses (~45 characters in 1.5 s); now 25, Hyprland's rate | ✅ |
 | Caps Lock / Num Lock | keyboard lights = state | **fixed**: before, Linux kept its own state (Num Lock off: the keypad moved the cursor); now Windows' state is sent at start, on focus and after each press | ✅ |
 | Super, Super+keys | Hyprland | Hyprland (Start menu does not open); Win+L and Ctrl+Alt+Del stay Windows' (cannot be caught) | ✅ |
-| Alt+Tab | Hyprland | stays Windows' (to leave the window) | by design |
+| Alt+Tab | Hyprland | **Hyprland** (LARP's switcher, owner, 2026-12-06); Ctrl+Alt+Tab stays Windows' (to leave the window with the keyboard) | to check by hand |
 | Mouse buttons, drag outside the window | yes | yes (Windows captures the mouse while a button is down) | ✅ |
 | Wheel, high-resolution wheel, touchpad | `value120` | Hyprland turns small Windows deltas into `value120` (smooth); no touchpad gestures (pinch, 3-finger swipe) | 🟡 |
 | Cursor shapes (text, resize, hand) | yes | yes (Hyprland draws the cursor) | ✅ |

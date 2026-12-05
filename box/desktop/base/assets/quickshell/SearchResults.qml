@@ -75,7 +75,7 @@ Item {
     function isCurrent(kind, v) { const c = flat[current]; return !!c && c.kind === kind && c.v === v }
     function activate(item) {
         if (!item) return
-        if (item.kind === "app") item.v.execute()
+        if (item.kind === "app") Pins.run(item.v)
         else if (item.kind === "sum") Quickshell.execDetached(["wl-copy", item.v])
         else if (item.kind === "setting") Quickshell.execDetached([home + "/.local/bin/larp-settings", item.v.id])
         else Quickshell.execDetached(["xdg-open", item.v])

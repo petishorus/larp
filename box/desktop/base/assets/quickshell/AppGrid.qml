@@ -19,7 +19,7 @@ Item {
         const starts = all.filter(e => e.name.toLowerCase().startsWith(q))
         return starts.concat(all.filter(e => !e.name.toLowerCase().startsWith(q) && hit(e)))
     }
-    function launch(e) { if (!e) return; e.execute(); grid.launched() }
+    function launch(e) { if (!e) return; Pins.run(e); grid.launched() }
     function launchCurrent() { launch(shown[Math.max(0, view.currentIndex)]) }
     function move(dx, dy) {
         const cols = Math.max(1, Math.floor(view.width / view.cellWidth))

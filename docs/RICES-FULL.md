@@ -157,7 +157,8 @@ Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 | Super+Left / Right | the window on the left / right half of the screen |
 | Super+Up / Super+Down | maximize (again: back) / back to its size, else hide (also: double-click its title bar) |
 | Super+G | arrange the windows of the workspace side by side / in a grid (`larp-windows arrange`) |
-| Super+Tab, Alt+Tab (Alt+Shift+Tab) | next (previous) window |
+| Super+Tab | next window |
+| Alt+Tab (Alt+Shift+Tab) | the window switcher of the rice (the base: GNOME's, with pictures), else the next (previous) window; Ctrl+Alt+Tab is Windows' |
 | Super+V / Super+T | this window free or tiled / free or tiled for all new windows |
 | Super+C | clipboard history |
 | Print / Shift+Print / Alt+Print | screenshot of a zone / the screen / the active window, into Pictures/Screenshots (and the clipboard) |
