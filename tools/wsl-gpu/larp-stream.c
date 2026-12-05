@@ -693,11 +693,12 @@ static void *sender(void *arg) {
             j->comp_cap = bound;
         }
         int swap = j->format == WL_SHM_FORMAT_XBGR8888 || j->format == WL_SHM_FORMAT_ABGR8888;
+        // Read from S.prev, the CPU copy diff_box just brought up to date (top-down, the whole
+        // box), not from the mapped capture buffer: that one is GPU memory, slow to read, and
+        // diff_box read it once already. A whole-screen change (a workspace slide) spent most of
+        // its "compress" time reading it again.
         for (int y = 0; y < j->h; y++) {
-            int sy = j->y + y;
-            if (j->yinv) sy = j->fh - 1 - sy;
-            const uint8_t *s = (const uint8_t *)j->src->data + (size_t)sy * (size_t)j->src->stride +
-                               (size_t)j->x * 4;
+            const uint8_t *s = S.prev + ((size_t)(j->y + y) * (size_t)j->fw + (size_t)j->x) * 4;
             uint8_t *d = j->raw + row * (size_t)y;
             memcpy(d, s, row);
             if (swap)

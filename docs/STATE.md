@@ -17,7 +17,7 @@ automatic reconnection when WSL restarts (~9 s). Sound already works through WSL
 `docs/wsl-gpu/native-audit.md` (AltGr / dead keys / repeat, lock keys, Super and wheel, resize /
 F11, clipboard, sleep).
 
-**Next:** workspace slide (~70 images/s: Hyprland hands over uneven frames; look at its animation
+**Next:** workspace slide (~78 images/s: Hyprland renders ~100 distinct images/s; look at its animation
 tick and the headless frame pacing), Ghostty's latency (GL clients through `wl_shm`), on battery
 ~60 images/s, touchpad gestures, volume control, an installer in `windows/`.
 

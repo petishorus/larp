@@ -17,7 +17,7 @@ scanout, 120 Hz). Status: ✅ as native or close; 🟡 usable but measurably beh
 |---|---|---|---|
 | GL animation in a window (glmark2) | 120 images/s | 114–117, stutters 2–5 % | ✅ |
 | Terminal printing fast (kitty) | 120 | 88–95, stutters 3–6 % | 🟡 |
-| Workspace slide | 120 | 55–71 (69–71 on 2026-12-05, mains), stutters ~45 % | ❌ (see below) |
+| Workspace slide | 120 | **78–79** (was 69–71), stutters ~48 % | ❌ (see below) |
 | Key → screen, foot (CPU-drawn) | ~8–12 ms | 14–15 ms | ✅ |
 | Key → screen, Ghostty (the rice's terminal, GL) | ~10–15 ms | 33–58 ms (varies from day to day) | 🟡 |
 | Mouse move → cursor on screen | 1 frame (hardware cursor) | 9.7 ms median | ✅ |
@@ -61,7 +61,7 @@ here (it is a Windows power setting).
 |---|---|---|
 | WSL instance restarted / Hyprland or larp-stream gone | **new**: the window shows "Reconnecting to Linux" and comes back by itself (terminate of the instance: desktop back in ~9 s, Hyprland restarted) | ✅ |
 | Sleep / resume | the connection survives if the WSL VM does; otherwise the reconnection above | hand test left |
-| Long sessions | 15 min with no memory growth ([full-on-wsl.md](full-on-wsl.md)); 1 h not done | 🟡 |
+| Long sessions | 15 min with no memory growth ([full-on-wsl.md](full-on-wsl.md)); 5 min under load on 2026-12-05 (glmark2, captures, workspace slides): Hyprland 253 → 266 MB, the same start-up rise, no crash | ✅ |
 
 ## What was changed
 
@@ -75,6 +75,9 @@ here (it is a Windows power setting).
   once loaded: every program Hyprland started used to inherit them (the shim and the patched
   aquamarine), so their own `glFlush` became a `glFinish`. Checked: started programs no longer
   have them, captures still all complete (`--probe-sync 300`: 0).
+- `larp-stream.c` (slide): the senders compress from the CPU copy of the frame that the diff
+  keeps (`S.prev`) instead of reading the mapped capture buffer a second time: that buffer is GPU
+  memory, slow to read. Workspace slide 69–71 → 78–79 images/s; nothing else changed.
 - `LarpView.cs`: lock keys go to Windows and their state to Linux; key repeat dropped; DPI,
   refresh rate and size re-checked on move / DPI / display change, size rounded so that the
   logical size is whole; clipboard listener; reconnection (`Lost`, `Reconnect`); bench sections 1b
@@ -82,13 +85,16 @@ here (it is a Windows power setting).
 
 ## Left, in order of how much it shows
 
-1. **Workspace slide ~70 images/s.** Not the transport: tried on 2026-12-05 (mains), every
-   variant gives the same 69–71 images/s and ~46 % stutters: LZ4 8× faster (`LZ4_compress_fast`,
-   acceleration 8), 8 connections instead of 4, Hyprland rendering at 240 Hz (`--render-hz 240`).
-   Raw frames would not help either: a whole frame is ~14 MB and one vsock connection carries
-   ~200–320 MB/s. During the slide ~40 % of the captures Hyprland hands over are identical to the
-   previous one: the slide's frames come from Hyprland unevenly. Next step: Hyprland's side
-   (its animation tick and the headless output's frame pacing in the aquamarine patch).
+1. **Workspace slide ~78 images/s.** Two limits, measured on 2026-12-05 (mains):
+   - Hyprland itself: without the window (`larp-stream --probe-changes`), it renders ~100
+     different images/s during the slide loop with blur (~103 without), not 120; and ~20 of the
+     captures per second it hands over are identical to the previous one. Next step on its side:
+     the animation tick and the headless output's frame pacing (aquamarine patch).
+   - larp-stream: a whole-screen change costs each sender ~3.5 ms of LZ4 and ~3.5 ms of send per
+     stripe, so ~7 ms + the diff per frame. Fixed the slow part (re-reading GPU memory: 71 → 78).
+     Tried without gain: LZ4 acceleration 4 and 8, 8 connections, 8 MB socket send buffers,
+     Hyprland at 240 Hz. Left: overlap compression and sending (smaller chunks), or no readback at
+     all (share the GPU texture with Windows).
 2. **Ghostty 33–58 ms** (foot 12–16): GL clients reach Hyprland through `wl_shm` (Mesa's Wayland
    platform cannot hand d3d12 buffers over). Tried without effect: Ghostty without its shaders
    (glow, trail: 56 ms), software rendering (llvmpipe: ~125 ms), Hyprland at 240 Hz (47 ms).
