@@ -13,7 +13,14 @@ requires = ["waybar", "mako", "rofi"]
 
 [packages]
 pacman = ["papirus-icon-theme", "inter-font", "ttf-jetbrains-mono", "ttf-nerd-fonts-symbols", "adw-gtk-theme",
-          "capitaine-cursors", "starship"]
+          "capitaine-cursors", "starship",
+          # everyday apps, dressed by apply.sh: images, PDF, video, archives, monitor, sound, calculator
+          "loupe", "zathura", "zathura-pdf-mupdf", "mpv", "file-roller", "thunar-archive-plugin", "btop",
+          "pavucontrol", "gnome-calculator", "playerctl", "hyprsunset",
+          # the terminal: editor, git, and modern tools (eza, bat, fzf, zoxide, ripgrep, fd)
+          "neovim", "lazygit", "eza", "bat", "fzf", "zoxide", "ripgrep", "fd",
+          # rofi: calculator and emoji in the launcher
+          "rofi-calc", "rofi-emoji"]
 
 [look]                            # GTK apps; their colors are set by apply.sh (gtk.css)
 gtk_theme  = "adw-gtk3-dark"

@@ -67,6 +67,8 @@ if [ -z "${LARP_NO_GLOW:-}" ]; then
     printf 'custom-shader = %s\ncustom-shader = %s\n' "$HERE/assets/ghostty/glow.glsl" "$HERE/assets/ghostty/trail.glsl" >> "$FULL/ghostty.conf"
   fi
 fi
+# Ghostty's native tabs (Ctrl+Shift+T) in Jade & Tide: a slim bar, the current tab underlined in gold
+printf 'gtk-custom-css = %s\n' "$HERE/assets/ghostty/tabs.css" >> "$FULL/ghostty.conf"
 ln -sfn "$HERE/assets/fastfetch/logo.txt" "$FULL/fastfetch-logo.txt"   # fastfetch wants a fixed path
 managed "$FULL/fastfetch-logo.txt"
 # The prompt (starship pills), a greeting (fastfetch), and a window title that says what it is
@@ -89,8 +91,52 @@ fi
 larp_title() { printf '\033]0;Terminal — %s\007' "${PWD/#$HOME/\~}"; }
 command -v starship >/dev/null && eval "$(starship init bash)"
 PROMPT_COMMAND+=(larp_title)   # last: Arch's own title (user@host:dir) is set before it
+# Modern tools, in the rice's colors (they use the terminal palette): eza, bat, fzf, zoxide
+if command -v eza >/dev/null; then
+  alias ls='eza --icons=auto --group-directories-first' ll='eza -l --icons=auto --git --group-directories-first' \
+        la='eza -la --icons=auto --git --group-directories-first' tree='eza --tree --icons=auto'
+fi
+export BAT_THEME=ansi
+export FZF_DEFAULT_OPTS="--height=40% --layout=reverse --border=rounded --info=inline-right --pointer=▌ --marker=▍
+  --color=fg:#d9dee9,bg:-1,hl:#d7b46a,fg+:#eef3f8,bg+:#1f2a5a,hl+:#f2dca0,info:#8f9abd,prompt:#5dbba6
+  --color=pointer:#d7b46a,marker:#5dbba6,spinner:#4cc6ee,header:#9b93e8,border:#3a4677,gutter:-1"
+command -v fd >/dev/null && export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+[ -f /usr/share/fzf/key-bindings.bash ] && . /usr/share/fzf/key-bindings.bash      # Ctrl+R, Ctrl+T, Alt+C
+[ -f /usr/share/fzf/completion.bash ] && . /usr/share/fzf/completion.bash
+command -v zoxide >/dev/null && eval "$(zoxide init bash)"                          # z <part of a folder>
+command -v nvim >/dev/null && export EDITOR=nvim VISUAL=nvim
 RC
 } | shell_rc
+
+# The everyday apps in Jade & Tide: PDF (zathura), video (mpv), git (lazygit), monitor (btop),
+# editor (Neovim). Their settings are read straight from the rice (live with rice dev).
+link_config zathura "$HERE"
+link_config mpv "$HERE"
+mkdir -p "$CFG/lazygit" "$CFG/btop/themes" "$HOME/.local/share/nvim/site/colors"
+ln -sfn "$HERE/assets/lazygit/config.yml" "$CFG/lazygit/config.yml"
+ln -sfn "$HERE/assets/btop/jade-tide.theme" "$CFG/btop/themes/jade-tide.theme"
+ln -sfn "$HERE/assets/nvim/colors/jade-tide.lua" "$HOME/.local/share/nvim/site/colors/jade-tide.lua"
+managed "$CFG/lazygit/config.yml" "$CFG/btop/themes/jade-tide.theme" "$HOME/.local/share/nvim/site/colors/jade-tide.lua"
+if [ ! -e "$CFG/btop/btop.conf" ]; then                     # btop rewrites its own file: only a first one
+  printf 'color_theme = "jade-tide"\ntheme_background = false\nrounded_corners = true\nvim_keys = true\n' > "$CFG/btop/btop.conf"
+else
+  sed -i 's/^color_theme = .*/color_theme = "jade-tide"/; s/^theme_background = .*/theme_background = false/' "$CFG/btop/btop.conf"
+fi
+if [ ! -e "$CFG/nvim" ]; then                               # your own Neovim setup is left alone
+  mkdir -p "$CFG/nvim"; ln -sfn "$HERE/assets/nvim/init.lua" "$CFG/nvim/init.lua"; managed "$CFG/nvim"
+fi
+# Which app opens what (double click in Thunar, links, xdg-open)
+if command -v xdg-mime >/dev/null; then
+  mime() { local app="$1"; shift; [ -f "/usr/share/applications/$app" ] && xdg-mime default "$app" "$@" 2>/dev/null; }
+  mime org.gnome.Loupe.desktop image/png image/jpeg image/gif image/webp image/bmp image/tiff image/svg+xml image/avif
+  mime org.pwmt.zathura-pdf-mupdf.desktop application/pdf application/epub+zip
+  mime mpv.desktop video/mp4 video/x-matroska video/webm video/quicktime video/x-msvideo audio/mpeg audio/flac audio/ogg audio/x-wav audio/mp4
+  mime org.gnome.FileRoller.desktop application/zip application/x-tar application/x-compressed-tar \
+       application/x-xz-compressed-tar application/x-7z-compressed application/vnd.rar application/zstd
+  mime org.xfce.mousepad.desktop text/plain
+  mime thunar.desktop inode/directory
+  mime firefox.desktop text/html x-scheme-handler/http x-scheme-handler/https
+fi
 
 # Qt apps in the same colors (qt6ct, Fusion style; QT_QPA_PLATFORMTHEME=qt6ct is set by LARP)
 mkdir -p "$CFG/qt6ct/colors"
