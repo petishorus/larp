@@ -119,6 +119,14 @@ side: 311 vs 325 MB, the same CPU. Mouse button held 10 s (larp-edges looking ~2
 for the preview, through Hyprland's socket): larp-edges 1.1 %, Hyprland 1.4 %, only while held.
 `larp-stream --probe-sync 300`: 0 incomplete captures.
 
+`LARP.exe --bench-full` the same night, PC on mains, three runs (with the night's changes; with
+the old larp-stream and Ghostty without its tab bar; with blur and shadows off): the same numbers
+each time, so not these changes, but **all slower than the reference** of
+`docs/wsl-gpu/smoothness.md`: key → screen Ghostty 40 ms (ref. 28–34), foot 18 ms (14–15),
+pointer 17–18 ms (9.7), glmark2 75–86 images/s (117), workspace slide 44 (78). Frames come at
+~64 a second (`wait+capture` ~15.6 ms) as on battery, on the same Radeon 890M at 120 Hz:
+the cause is outside these changes (Windows' power or GPU state, to investigate).
+
 ## Known limits
 
 - Under WSL Hyprland hands out the window pictures of Activities 1 to 3 s after it opens; the app
