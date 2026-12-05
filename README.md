@@ -29,7 +29,8 @@ five seconds, with nothing to install but WSL. It already looks finished (the ba
 
 - **Hyprland 0.57** on Arch, rendered on your GPU through WSL, shown by `LARP.exe` (its own
   window: resize, full screen with F11, clipboard with Windows, sound through WSLg).
-- **"Jade & Tide"**: a Windows-like taskbar, a start menu, a control center, title bars, Ghostty
+- **"Jade & Tide"**: Ubuntu's ergonomics (a dock that is also the taskbar, Activities, an apps
+  grid, quick settings, Ubuntu's shortcuts), a start menu, title bars, Ghostty
   with starship and fastfetch, dressed Firefox, GTK and Qt apps.
 - **Rices**: `rice apply`, `rice reset`, `rice dev` (every saved change at once), `rice new`,
   `rice install owner/repo`, and an MCP server so an AI assistant can rice with you.

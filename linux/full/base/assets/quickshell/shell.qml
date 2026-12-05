@@ -1,20 +1,56 @@
-// Jade & Tide — the widgets of the base rice (Quickshell): the control center that drops from the
-// bar (button at the right of the bar, or larp-control). It costs nothing while closed: no timer
-// runs, the system figures are read only while it is open.
-//   larp-control            open / close it   (qs ipc call control toggle)
+// Jade & Tide — the desktop shell of the base rice (Quickshell), with Ubuntu's ergonomics:
+//   the dock on the left (pinned apps and open windows: the taskbar), always there;
+//   Activities (Super, or the logo of the bar): the desktops, the windows, a search for apps;
+//   the apps grid (Super+A, the button at the bottom of the dock);
+//   the control center / quick settings (Super+S, the right of the bar).
+// Only the dock is always loaded. It follows Wayland's events and runs no timer; the other views
+// exist only while open.
+//   qs ipc call overview toggle | apps toggle | control toggle     (larp-run overview | apps | settings)
 import Quickshell
 import Quickshell.Io
 import QtQuick
 
 ShellRoot {
     id: root
-    property bool open: false
+    property bool open: false          // control center
+    property string view: ""           // "", "windows" (Activities) or "apps" (grid)
 
     IpcHandler {
         target: "control"
         function toggle(): void { root.open = !root.open }
-        function show(): void { root.open = true }
-        function hide(): void { root.open = false }
+        function open(): void { root.open = true }
+        function dismiss(): void { root.open = false }
+    }
+    IpcHandler {
+        target: "overview"
+        function toggle(): void { root.view = root.view === "windows" ? "" : "windows" }
+        function open(): void { root.view = "windows" }
+        function dismiss(): void { root.view = "" }
+    }
+    IpcHandler {
+        target: "apps"
+        function toggle(): void { root.view = root.view === "apps" ? "" : "apps" }
+        function open(): void { root.view = "apps" }
+        function dismiss(): void { root.view = "" }
+    }
+
+    Variants {
+        model: Quickshell.screens
+        Dock {
+            required property var modelData
+            screen: modelData
+            appsOpen: root.view === "apps"
+            onShowApps: root.view = root.view === "apps" ? "" : "apps"
+        }
+    }
+
+    LazyLoader {
+        active: root.view !== ""
+        Overview {
+            mode: root.view || "windows"
+            onCloseRequested: root.view = ""
+            onModeRequested: (m) => root.view = m
+        }
     }
 
     LazyLoader {

@@ -4,7 +4,7 @@ window#waybar { background: rgba(10, 16, 41, 0.72); border: 1px solid rgba(215, 
 tooltip { background: #0b1230; border: 1px solid rgba(215, 180, 106, 0.55); border-radius: 10px; }
 tooltip label { color: #d9dee9; }
 
-/* the LARP button */
+/* Activities: the LARP logo */
 #custom-larp { font-size: 16px; padding: 0 12px 0 11px; margin: 4px 2px 4px 4px; color: #0b1230; border-radius: 10px;
   background: linear-gradient(135deg, #d7b46a, #5dbba6); }
 #custom-larp:hover { background: linear-gradient(135deg, #f2dca0, #a6dcbc); }
@@ -16,12 +16,6 @@ tooltip label { color: #d9dee9; }
 #custom-ws1.active, #custom-ws2.active, #custom-ws3.active, #custom-ws4.active { color: #d7b46a; }
 #custom-ws1:hover, #custom-ws2:hover, #custom-ws3:hover, #custom-ws4:hover { background: rgba(93, 187, 166, 0.16); }
 
-/* taskbar */
-#taskbar { margin-left: 6px; padding-left: 8px; border-left: 1px solid rgba(215, 180, 106, 0.30); }
-#taskbar button { padding: 0 6px; margin: 3px 1px; border-radius: 9px; border-bottom: 2px solid transparent; }
-#taskbar button:hover { background: rgba(93, 187, 166, 0.16); }
-#taskbar button.active { background: rgba(215, 180, 106, 0.16); border-bottom: 2px solid #d7b46a; }
-
 /* center: the clock, then what is playing */
 #clock { color: #eef3f8; font-weight: 600; padding: 0 10px; }
 #mpris { color: #a6dcbc; padding: 0 12px; margin: 5px 0 5px 4px; border-radius: 9px; background: rgba(93, 187, 166, 0.12); }
@@ -30,17 +24,12 @@ tooltip label { color: #d9dee9; }
 /* right side */
 #tray { padding: 0 8px; }
 #tray > .needs-attention { background: rgba(232, 120, 138, 0.25); border-radius: 8px; }
-#custom-hidden { color: #f2dca0; padding: 0 8px; }
-#pulseaudio, #custom-notify, #system, #language { margin: 5px 2px; padding: 0 10px; border-radius: 9px; background: rgba(26, 35, 80, 0.55); }
-#pulseaudio { color: #8cc4ff; }
+#language { margin: 5px 2px; padding: 0 10px; border-radius: 9px; color: #f2dca0; font-weight: 600; }
+
+/* quick settings: one pill (sound, notifications, power), a click opens the control center */
+#quick { margin: 4px 4px 4px 2px; padding: 0 4px; border-radius: 10px; background: rgba(26, 35, 80, 0.55); }
+#quick:hover { background: rgba(215, 180, 106, 0.18); }
+#pulseaudio, #custom-notify, #custom-control { padding: 0 7px; color: #d9dee9; font-size: 14px; }
 #pulseaudio.muted { color: #5b6890; }
-#custom-notify { color: #d9dee9; font-size: 14px; }
 #custom-notify.dnd { color: #e8788a; }
-#system { padding: 0 4px; }
-#cpu, #memory { color: #a6dcbc; padding: 0 6px; }
-#language { color: #f2dca0; font-weight: 600; }
-#custom-fullscreen, #custom-control, #custom-power { font-size: 15px; padding: 0 10px; border-radius: 10px; }
-#custom-control, #custom-fullscreen { color: #d9dee9; }
-#custom-power { color: #e8788a; margin-right: 4px; }
-#pulseaudio:hover, #custom-notify:hover, #cpu:hover, #memory:hover, #language:hover,
-#custom-fullscreen:hover, #custom-control:hover, #custom-power:hover, #custom-hidden:hover, #mpris:hover { background: rgba(215, 180, 106, 0.18); }
+#language:hover, #mpris:hover { background: rgba(215, 180, 106, 0.18); }
