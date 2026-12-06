@@ -69,8 +69,9 @@ jobs:
     if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
-      contents: write          # pushes the ready-made pin branch upstream/pin-YYYY-MM-DD
+      contents: write          # pushes the ready-made pin branch upstream/pin
       issues: write
+      pull-requests: read      # is a pull request from upstream/pin open?
     steps:
       - uses: actions/checkout@v4
         with:
