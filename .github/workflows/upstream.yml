@@ -65,13 +65,16 @@ jobs:
   report:
     name: Upstream watch issue
     needs: build
-    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    # from main only: a run dispatched on another branch (a pin branch) just builds
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
-      contents: read
+      contents: write          # pushes the ready-made pin branch upstream/pin-YYYY-MM-DD
       issues: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           path: out
@@ -84,6 +87,28 @@ jobs:
           python3 tools/upstream-report.py out > body.md
           state=$(sed -n 's/^<!-- state: \(.*\) -->$/\1/p' body.md)
           echo "state: $state"
+          # Everything builds on today's Arch: prepare the pin move on the branch upstream/pin, from
+          # next (yesterday's archive, complete by now, and its Hyprland), so moving the pin is one
+          # click + the hand test. Refreshed each week, unless a pull request from it is open.
+          if [ "$state" = updates ]; then
+            day=$(date -u -d yesterday +%Y/%m/%d); branch=upstream/pin
+            hv=$(awk '$1 == "hyprland" { sub(/-[0-9.]+$/, "", $2); print $2 }' out/arch-latest.versions)
+            open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:$branch" --jq length)
+            if [ -n "$hv" ] && [ "$open" = 0 ]; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git switch -C "$branch" origin/next
+              sed -i "s|^LARP_ARCHIVE_DATE=.*|LARP_ARCHIVE_DATE=$day|; s|^LARP_HYPRLAND=.*|LARP_HYPRLAND=$hv|" distros/arch/pins.env
+              git commit -qam "Move the Arch pin to $day (Hyprland $hv)" && git push -qf origin "$branch"
+            fi
+            pin=$(git show "origin/$branch:distros/arch/pins.env" 2>/dev/null | sed -n 's/^LARP_ARCHIVE_DATE=//p')
+            if [ -n "$pin" ]; then
+              if [ "$open" = 0 ]; then link="[Open its pull request to next]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/next...$branch?expand=1)"
+              else link="Its pull request is open"; fi
+              printf '\n### Ready-made pin move\n\nBranch `%s` moves the pin to %s. %s: the pinned build runs on it; then the test on a copy and the hand checklist of docs/MAINTENANCE.md, *Moving the pin*.\n' \
+                "$branch" "$pin" "$link" >> body.md
+            fi
+          fi
           cat body.md >> "$GITHUB_STEP_SUMMARY"
           repo="$GITHUB_REPOSITORY"
           gh api "repos/$repo/labels" -f name=upstream -f color=0e8a16 \
