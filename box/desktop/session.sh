@@ -12,6 +12,9 @@ RUN="$HOME/.cache/wsl-desktop/full"
 mkdir -p "$RUN"
 
 outside=0
+# LARP_OUTSIDE: set by the look engine's hypr_env when it found Hyprland from a wsl.exe shell
+# (it exports HYPRLAND_INSTANCE_SIGNATURE, so that alone does not tell; 2026-12-06)
+[ -n "${LARP_OUTSIDE:-}" ] && outside=1
 if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
   outside=1
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
