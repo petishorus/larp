@@ -7,10 +7,11 @@ What comes next, in order. Each item links to the decision that explains it.
 The owner's order (2026-12-06): rices with any AI first, then the README, then the Box's guarantees.
 
 - [ ] **Rices with any AI** — friends make rices with Claude Pro, Claude Free or another free
-      model: `rice ai`, `rice connect --print`, `AGENTS.md`, guide [AI-RICING.md](docs/AI-RICING.md)
+      model: `rice ai`, `rice chat` (web chats: the clipboard does the round trips), `rice connect
+      --print`, `AGENTS.md`, guide [AI-RICING.md](docs/AI-RICING.md)
       (+ French) → [0007](docs/decisions/0007-working-with-ai.md) (2026-12-06, PR to `next`). Left:
       `rice connect` on a real Claude Desktop (Pro, and Free: does its plan run local MCP servers?),
-      a friend's first rice end to end, `rice dev` with an AI in the loop
+      a friend's first rice end to end with a free web chat (does the model follow EDIT / NEED?)
 
 - [ ] **LARP as a Box** — a stable base on WSL, Arch as the default distro (Ubuntu 26.04
       later, same "Jade & Tide" desktop), extensions (Ricing first); LARP Lite and the VM set

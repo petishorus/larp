@@ -20,6 +20,19 @@ install`, health all ok, then `larp remove`): `rice new --like base`, `rice ai`,
 the MCP server started from Windows with the printed entry (`list_rices`, `write_file`, `check`),
 `ask` / `take`, `rice apply` then `rice reset`.
 
+**Then, the web chats** (owner: most friends will use free web chats; make it practical and
+complete): **`rice chat <id> "<idea>"`** (`extensions/ricing/chat.sh`) — a compact first message
+(~20–35 KB: short guide + the rice's main files) in the clipboard, `rice dev` in the background,
+a PowerShell clipboard watcher: every answer copied is written and checked; what the AI asked for
+(`=== NEED: path | guide | screenshot ===`) or a report of problems goes back to the clipboard.
+Keys s (screenshot of LARP as an image), r, u, a, f, n (new chat), q. Answers may use `=== EDIT ===`
+SEARCH / REPLACE (spaces ignored when not exact); an answer cut off is refused. `rice get` copies a
+file of the PC. Tested on a throwaway `LARP-Install-Test` with its window open: answer applied
+live (Hyprland rounding 14 → 18 through rice dev), the screenshot in the Windows clipboard
+(2434×1452), rice dev stopped with rice chat; the watcher with a NEED and a bad EDIT; check.sh.
+The owner's clipboard was saved and put back around the tests. Not tested: a real chat session
+(the AI's side: does a free model follow EDIT / NEED well?).
+
 **Not tested:** `rice connect` into a real Claude Desktop (the owner's entry `larp` still points
 to LARP Lite's `WSL-Desktop`: his go first), whether a free Claude plan runs local MCP servers, a
 real chat / agent / LM Studio session, `rice dev` with an AI. Owner's priorities after this: README,
