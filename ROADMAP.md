@@ -21,7 +21,8 @@ What comes next, in order. Each item links to the decision that explains it.
       - [x] 7. one-click installer: `Install LARP.cmd` (`box/windows/install.ps1`), a copy in
             `%LOCALAPPDATA%\LARP\app`, new installs named `LARP-Arch`, a window per instance,
             `larp uninstall` and an entry in Windows' installed apps (2026-12-06)
-      - [ ] 8. Lite-only code out of the rice tools;
+      - [x] 8. Lite-only and VM-only code out of the Ricing extension: one `rice` script, a rice
+            without `engine = "full"` (LARP Lite) refused (2026-12-06)
             9. later: Ubuntu 26.04, Debian
 - [ ] **The base desktop with Ubuntu's ergonomics** ([0018](docs/decisions/0018-ubuntu-ergonomics.md)): dock that
       is also the taskbar, Activities, apps grid, sober top bar, Ubuntu's shortcuts, a Settings

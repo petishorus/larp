@@ -1,9 +1,10 @@
 # Making a rice for LARP Full (Hyprland)
 
-LARP Full is Hyprland on Arch Linux in a VMware VM shown as a Windows app
-([decision 0009](decisions/0009-larp-full-vm.md)). Its rices are the same folders as LARP Lite rices
-([legacy/lite/docs/RICES.md](../legacy/lite/docs/RICES.md)) with `engine = "full"`, Hyprland settings instead of XFCE ones, Arch
-packages and Wayland components ([decision 0013](decisions/0013-rices-on-larp-full.md)).
+LARP is Hyprland on Arch Linux in WSL, shown as a Windows app ([decision 0015](decisions/0015-larp-on-wsl.md));
+rices come with its Ricing extension ([decision 0017](decisions/0017-box-and-extensions.md)). A rice is a
+folder with `engine = "full"`, Hyprland settings, Arch packages and Wayland components
+([decision 0013](decisions/0013-rices-on-larp-full.md)). LARP Lite rices (set aside, no
+`engine = "full"`) are refused.
 
 - [Quick start](#quick-start)
 - [Folder layout](#folder-layout)
@@ -258,7 +259,7 @@ when the rice changes (logs: `~/.cache/wsl-desktop/full/<name>.log`).
 
 eww is not in Arch's official repositories: LARP builds it from its source the first time (about
 5 minutes). It is the Wayland build: windows use `:exclusive`, `:focusable`, `:stacking`, not the
-X11 `:windowtype` of LARP Lite (the eww kit of LARP Lite is X11 only).
+X11 `:windowtype` (LARP Lite's X11 eww kit is not part of LARP).
 
 ## apply.sh
 
@@ -279,37 +280,34 @@ Variables: `$HERE` (the rice folder), `$RICE_DATA` (copy of `assets/` and downlo
 
 ## Working with an AI
 
-The same three ways as on LARP Lite ([decision 0007](decisions/0007-working-with-ai.md)):
+Three ways ([decision 0007](decisions/0007-working-with-ai.md)):
 
-- **Claude Desktop** (`rice connect`): on Windows, in the LARP folder,
-  `powershell -ExecutionPolicy Bypass -File legacy\vm\connect-claude.ps1` once. It creates
-  an SSH key for the VM (your VM password is asked once) and adds the **larp-full** tools to Claude
-  Desktop. Quit Claude Desktop completely and open it again, then: *"Use larp-full: make me a rice
-  …"*. Keep `rice dev <id>` running and tell it what you see.
-- **Any chat** (claude.ai, free accounts): `rice ask <id>` / `rice take <id>`, as on LARP Lite (the
-  clipboard is shared with Windows).
+- **Claude Desktop**: run `rice connect` once in a terminal of the LARP instance. It adds the
+  **larp** tools to Claude Desktop (which runs `wsl.exe -d <instance> -- python3 …/rice-mcp.py`).
+  Quit Claude Desktop completely and open it again, then: *"Use larp: make me a rice …"*. Keep
+  `rice dev <id>` running and tell it what you see.
+- **Any chat** (claude.ai, free accounts): `rice ask <id>` / `rice take <id>` (they use the Windows
+  clipboard).
 - **An assistant opened in the rice folder**: it reads the rice's `CLAUDE.md` and `RECIPES.md`.
 
 ## Editing from Windows
 
-The VM sees your Windows folder `%USERPROFILE%\LARP\rices` as `/mnt/hgfs/rices` (a VMware shared
-folder made by the installer). Keep a rice there (ideally the clone of its GitHub repository), edit
-it with any Windows tool, and in the VM:
+The LARP instance sees your Windows drives under `/mnt/c`. Keep a rice in a Windows folder (ideally
+the clone of its GitHub repository), edit it with any Windows tool, and in LARP:
 
 ```bash
-rice apply my-rice --from 'C:\Users\you\LARP\rices\my-rice'     # or /mnt/hgfs/rices/my-rice
-rice dev my-rice --from 'C:\Users\you\LARP\rices\my-rice'
+rice apply my-rice --from 'C:\Users\you\rices\my-rice'     # or /mnt/c/Users/you/rices/my-rice
+rice dev my-rice --from 'C:\Users\you\rices\my-rice'
 ```
 
-Every save on Windows is copied into the VM within a second and shown. `rice shot` copies the
+Every save on Windows is copied into the instance within a second and shown. `rice shot` copies the
 preview back to that folder.
 
 ## Sharing your rice
 
-As on LARP Lite ([its guide](../legacy/lite/docs/RICES.md#sharing-your-rice)): push the folder to a GitHub
-repository; others install it **in LARP Full** with `rice install <owner>/<repo>` (LARP Lite
-refuses LARP Full rices, and the other way round). `rice check` (and the CI) apply the same rules
-as on LARP Lite, plus: `engine` is `lite` or `full`; `[packages] pacman` only on LARP Full and
-`apt` only on LARP Lite; `[hyprland]` values in range; `assets/hypr/rice.lua` must be valid Lua
+`rice export <id> <folder>` copies the rice to a folder of its own (with a README); push it to a
+GitHub repository, and others install it in LARP with `rice install <owner>/<repo>`. `rice check`
+(and the CI) check `rice.toml` (`engine = "full"` required, `[packages] pacman` only: `apt` is
+refused), the preview, file types and sizes, `[[credits]]` for every image or font; `[hyprland]` values in range; `assets/hypr/rice.lua` must be valid Lua
 (when `luac` is installed) and must not set `hl.monitor` or start LARP's helpers; a component's
 configuration must exist (`assets/waybar/config.jsonc`, `assets/quickshell/shell.qml`).
