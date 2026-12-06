@@ -11,13 +11,16 @@
 #    rice remove <name>        delete an installed rice
 #    rice new <name> [--like <rice>]  create your own rice (~/.config/wsl-desktop/rices/<name>),
 #                              from the template or as a copy of an existing one (--like base)
-#    rice ask <name>           copy a message for an AI chat (claude.ai…): rules + your rice files
+#    rice ai [<name>]          which AI can help you make a rice, and how to start with it (Claude Pro
+#                              or Free, ChatGPT, Gemini, an agent in VS Code, a local model…)
+#    rice ask <name>           copy a message for any AI chat (claude.ai, ChatGPT…): rules + your rice files
 #    rice ask <name> --update | --file <path>…   resync the chat / send files it asked for
 #    rice take <name> [--undo | --as <path>]  write the files of the AI answer you copied (backup
 #                              kept: --undo; --as: you copied one code block, it is that file)
 #    rice get <name> <url> <assets/…/>  download an image (or font, config) into the rice
 #    rice connect              let Claude Desktop work on your rices directly (any account that allows
 #                              local MCP servers): it reads, writes, checks, sees logs and installed themes
+#    rice connect --print      the same server for any other MCP app (LM Studio, Cursor, VS Code…)
 #    rice sha <url>            sha256 of a download (for [[download]] in rice.toml)
 #    rice edit <name>          open its folder (VS Code if installed, else the file manager)
 #    rice dev <name> [--from <folder>]  live mode: every saved change is shown at once (LARP open);
@@ -75,6 +78,17 @@ copy_from() { # copy_from <name> <folder>
   echo "$from"
 }
 
+# Rices made before AGENTS.md (notes for any AI agent) get it, untouched otherwise
+add_agent_notes() { # add_agent_notes <rice dir>
+  [ -f "$1/rice.toml" ] && [ ! -e "$1/AGENTS.md" ] && [ -w "$1" ] || return 0
+  case "$1" in "$BASE"|"$WSLD_ROOT"/*) return 0 ;; esac
+  cp "$TEMPLATE/AGENTS.md" "$1/" && [ -e "$1/RECIPES.md" ] || cp "$TEMPLATE/RECIPES.md" "$1/" 2>/dev/null
+  return 0
+}
+
+# A path as Windows shows it (to open or attach from Windows), or as is outside WSL
+winpath() { wslpath -w "$1" 2>/dev/null || echo "$1"; }
+
 # Windows clipboard (works from any terminal, inside LARP or not)
 to_clipboard() {
   command -v powershell.exe >/dev/null 2>&1 || return 1
@@ -84,6 +98,21 @@ from_clipboard() {
   command -v powershell.exe >/dev/null 2>&1 || return 1
   powershell.exe -NoProfile -Command "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-Clipboard -Raw" 2>/dev/null | tr -d '\r'
 }
+
+# Claude Desktop's config files on Windows (classic install, then the Microsoft Store versions: the
+# file "Settings > Desktop app > Extensions > Edit config" opens). Prints one path per line.
+claude_configs() {
+  local appdata local_app p
+  appdata=$(cd /mnt/c && cmd.exe /c "echo %APPDATA%" 2>/dev/null | tr -d '\r')
+  local_app=$(cd /mnt/c && cmd.exe /c "echo %LOCALAPPDATA%" 2>/dev/null | tr -d '\r')
+  [ -n "$appdata" ] && echo "$(wslpath "$appdata")/Claude/claude_desktop_config.json"
+  [ -n "$local_app" ] || return 0
+  for p in "$(wslpath "$local_app")"/Claude-Data/claude_* "$(wslpath "$local_app")"/Packages/Claude_*/LocalCache/Roaming/Claude; do
+    [ -d "$p" ] && echo "$p/claude_desktop_config.json"
+  done
+  return 0
+}
+MCP_SERVER="$WSLD_ROOT/extensions/ricing/rice-mcp.py"
 
 need_desktop() {
   in_desktop || { echo "'rice $1' needs the LARP desktop running (open LARP on Windows)."; exit 1; }
@@ -150,7 +179,7 @@ case "${1:-help}" in
     author=${author//[\/&\"]/}
     mkdir -p "$dst"
     (cd "$src" && tar --exclude=.git --exclude='preview.*' --exclude=.source --exclude=.from -cf - .) | tar -xf - -C "$dst"
-    cp "$TEMPLATE/CLAUDE.md" "$TEMPLATE/RECIPES.md" "$dst/"
+    cp "$TEMPLATE/AGENTS.md" "$TEMPLATE/CLAUDE.md" "$TEMPLATE/RECIPES.md" "$dst/"
     if [ "$src" = "$TEMPLATE" ]; then          # a wallpaper to start with (LARP's own)
       mkdir -p "$dst/assets/wallpapers"; cp "$WSLD_ROOT/assets/wallpapers/larp-tide.jpg" "$dst/assets/wallpapers/" 2>/dev/null
     elif [ "$src" = "$BASE" ]; then            # base takes its wallpaper from LARP: a copy of it
@@ -171,9 +200,65 @@ case "${1:-help}" in
     echo "  1. rice apply $2          (installs what it needs and shows it)"
     echo "  2. rice dev $2            (every saved file is shown at once)"
     echo "     Edit $dst  ->  rice edit $2"
-    echo "     With an AI assistant (Claude…): open it in that folder, it reads CLAUDE.md and RECIPES.md"
+    echo "     With an AI (Claude Pro or Free, ChatGPT, Gemini, a local model…): rice ai $2"
     echo "  3. rice shot $2           (its preview, with the desktop as you want it shown)"
     echo "  4. rice check $2          (ready to share)" ;;
+  ai)
+    id=${2:-}
+    if [ -n "$id" ]; then
+      d=$(find_rice "$id") || { echo "Rice not found: $id  (rice list; rice new $id --like base creates it)"; exit 1; }
+      add_agent_notes "$(edit_dir "$d")"
+    else
+      id="<id>"
+    fi
+    desk="?"
+    if command -v cmd.exe >/dev/null 2>&1 && [ -n "${WSL_DISTRO_NAME:-}" ]; then
+      mapfile -t cfgs < <(claude_configs)
+      desk=$(python3 "$KIT" connect --status "$WSL_DISTRO_NAME" "${cfgs[@]}")
+    fi
+    case "$desk" in
+      connected)     dstate="connected to this LARP: open Claude Desktop and go" ;;
+      not-connected) dstate="Claude Desktop found, not connected yet" ;;
+      absent)        dstate="Claude Desktop not found on this PC (https://claude.ai/download)" ;;
+      *)             dstate="run rice ai in the LARP instance to see if it is connected" ;;
+    esac
+    if command -v claude >/dev/null 2>&1; then cstate="installed here"; else cstate="not installed here"; fi
+    if [ "$id" = "<id>" ]; then
+      echo "No rice yet? Start one first:  rice new my-rice --like base   (a copy of Jade & Tide)"
+      echo "                           or  rice new my-rice               (the template: waybar, a blue night look)"
+      echo
+    fi
+    cat <<EOF
+Make a rice with an AI: pick the first line that matches what you have.
+
+ A. Claude Desktop on Windows (Claude Pro or Max; Free if your plan lets it run local MCP servers)
+    The AI reads, writes and checks your rice itself.        [$dstate]
+      rice connect              once, then quit Claude Desktop completely and open it again
+      In a new chat: "Use larp: make me a rice called $id, <your idea>"
+
+ B. An AI agent in a terminal or an editor: Claude Code (Pro or Max), VS Code with GitHub
+    Copilot, Cursor, Cline, Codex, Gemini CLI…              [Claude Code: $cstate]
+      rice edit $id         opens the rice folder (VS Code if you have it); first message to the
+                                agent: "Read AGENTS.md and RECIPES.md, then <your idea>"
+      Claude Code in LARP:      curl -fsSL https://claude.ai/install.sh | bash
+                                then: cd ~/.config/wsl-desktop/rices/$id && claude
+
+ C. Any other app that speaks MCP (LM Studio or Jan with a local model, Cursor, Windsurf…)
+      rice connect --print      the entry to paste in its MCP settings
+
+ D. Any chat in a browser, free or paid: claude.ai, ChatGPT, Gemini, Le Chat, DeepSeek…
+    Works everywhere, nothing to install.
+      rice ask $id          copies a message with everything the AI needs: paste it in a NEW chat,
+                                replace its last line by your idea
+      rice take $id         after copying the AI's WHOLE answer: writes the files and checks them
+      rice ask $id --update resyncs the same chat after your own changes
+
+Whatever the way, keep  rice dev $id  running (LARP open): every saved file shows at once.
+Tell the AI what you see, or paste a screenshot (Win+Shift+S). Never let it run rice apply/dev/shot.
+Step by step, with tips for free accounts: $(winpath "$WSLD_ROOT/docs/AI-RICING.md")
+  (in French: AI-RICING.fr.md, same folder)
+EOF
+    ;;
   ask)
     [ -n "${2:-}" ] || { echo "Usage: rice ask <name> [--update | --file <path>…]   (copies a message for your AI chat)"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
@@ -191,8 +276,11 @@ case "${1:-help}" in
       esac
       echo "  Then copy the WHOLE answer (the copy icon at the bottom of the message, not on a code block)"
       echo "  and run:  rice take $name"
+      echo "  Chat refuses such a long message? Attach this file instead (+ or the paper clip), with your idea:"
+      echo "    $(winpath "$out")"
     else
-      echo "Could not use the clipboard: open this file and copy all of it: $out"
+      echo "Could not use the clipboard: attach this file to the chat (or open it and copy all of it):"
+      echo "  $(winpath "$out")"
     fi ;;
   take)
     [ -n "${2:-}" ] || { echo "Usage: rice take <name> [--undo | --as <path> | <file>]   (writes the files of the AI answer you copied)"; exit 1; }
@@ -214,14 +302,12 @@ case "${1:-help}" in
     d=$(edit_dir "$d")
     python3 "$KIT" get "$d" "$3" "$4" ;;
   connect)
+    if [ "${2:-}" = "--print" ]; then
+      python3 "$KIT" connect --print "${WSL_DISTRO_NAME:?not in WSL}" "$(id -un)" "$MCP_SERVER"; exit $?
+    fi
     command -v cmd.exe >/dev/null 2>&1 || { echo "rice connect sets up Claude Desktop on Windows: run it in the LARP instance (WSL)."; exit 1; }
-    appdata=$(cd /mnt/c && cmd.exe /c "echo %APPDATA%" 2>/dev/null | tr -d '\r'); local_app=$(cd /mnt/c && cmd.exe /c "echo %LOCALAPPDATA%" 2>/dev/null | tr -d '\r')
-    cfgs=("$(wslpath "$appdata")/Claude/claude_desktop_config.json")
-    # Microsoft Store versions: the file "Settings > Desktop app > Extensions > Edit config" opens
-    for p in "$(wslpath "$local_app")"/Claude-Data/claude_* "$(wslpath "$local_app")"/Packages/Claude_*/LocalCache/Roaming/Claude; do
-      [ -d "$p" ] && cfgs+=("$p/claude_desktop_config.json")
-    done
-    python3 "$KIT" connect "${WSL_DISTRO_NAME:?not in WSL}" "$(id -un)" "$WSLD_ROOT/extensions/ricing/rice-mcp.py" "${cfgs[@]}" || exit 1
+    mapfile -t cfgs < <(claude_configs)
+    python3 "$KIT" connect "${WSL_DISTRO_NAME:?not in WSL}" "$(id -un)" "$MCP_SERVER" "${cfgs[@]}" || exit 1
     echo "Done. Claude Desktop rewrites this file while it runs: if it was open, quit it completely now, run rice connect again, then open it."
     echo "Then:"
     echo "  1. Quit Claude Desktop completely (right-click its icon near the clock > Quit) and open it again."
@@ -229,15 +315,17 @@ case "${1:-help}" in
     echo "  3. Say for instance: \"Use larp: make me a rice <your idea>\". Claude edits your rice,"
     echo "     you keep  rice dev <id>  running and tell it what you see."
     echo "  Not listed? Settings > Desktop app > Extensions > Local MCP servers shows its status."
-    echo "  No local servers on your account? Use the chat way: rice ask <id> / rice take <id>." ;;
+    echo "  No local servers on your account? Use the chat way: rice ask <id> / rice take <id>."
+    echo "  Every way to work with an AI: rice ai" ;;
   sha)
     [ -n "${2:-}" ] || { echo "Usage: rice sha <https url>   (sha256 of a file to download, for [[download]])"; exit 1; }
     python3 "$KIT" sha "$2" ;;
   edit)
     [ -n "${2:-}" ] || { echo "Usage: rice edit <name>"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    add_agent_notes "$d"
     echo "Folder: $d"; command -v wslpath >/dev/null && echo "From Windows: $(wslpath -w "$d")"
-    echo "Tip: AI assistants (Claude Code…) opened in this folder read its CLAUDE.md."
+    echo "Tip: AI agents opened in this folder read its AGENTS.md (Claude Code: CLAUDE.md). Every way: rice ai $2"
     if command -v code >/dev/null; then code "$d"
     elif in_desktop; then xdg-open "$d" >/dev/null 2>&1 &
     fi ;;

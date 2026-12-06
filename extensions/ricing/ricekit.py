@@ -15,6 +15,9 @@ Used by the `rice` command and by the CI. Standard library only (Python 3.11+).
   ricekit.py bundle  <rice dir>             context to paste in an AI chat (rice ask)
   ricekit.py take    <rice dir> <backup dir> [file|--undo]   write the files of an AI answer (rice take)
   ricekit.py gallery [--check]              README gallery from rices/*/rice.toml
+  ricekit.py connect <distro> <user> <server> <config>...   add the MCP server to Claude Desktop
+  ricekit.py connect --print <distro> <user> <server>       its entry for any MCP client
+  ricekit.py connect --status <distro> <config>...          absent / not-connected / connected
 
 A rice is a folder:
   rice.toml     required — description and settings (see docs/RICES.md)
@@ -1019,9 +1022,9 @@ def bundle(rdir, mode="full", extra=()):
         for f in sorted(names):
             fp = os.path.join(root, f); rel = os.path.relpath(fp, rdir)
             ext = os.path.splitext(f)[1].lower(); size = os.path.getsize(fp)
-            if rel in ("CLAUDE.md", "RECIPES.md") or f.startswith(".") or ext not in TEXT_EXT or size > 60000 \
+            if rel in ("AGENTS.md", "CLAUDE.md", "RECIPES.md") or f.startswith(".") or ext not in TEXT_EXT or size > 60000 \
                     or used + size > BUNDLE_BUDGET:
-                listed.append(f"  {rel}  ({size // 1024 or 1} KB{', not sent: ask for it' if ext in TEXT_EXT and rel not in ('CLAUDE.md', 'RECIPES.md') else ''})")
+                listed.append(f"  {rel}  ({size // 1024 or 1} KB{', not sent: ask for it' if ext in TEXT_EXT and rel not in ('AGENTS.md', 'CLAUDE.md', 'RECIPES.md') else ''})")
                 continue
             used += size
             files.append(f"=== FILE: {rel} ===\n" + open(fp, encoding="utf-8", errors="replace").read().rstrip("\n")
@@ -1222,9 +1225,42 @@ def get(rdir, url, dest):
     print(f'  [[credits]]\n  what    = "{rel}"\n  author  = "…"\n  license = "…"\n  source  = "{url}"')
 
 
+def mcp_entry(distro, user, script):
+    """How a Windows MCP client starts the LARP server: through wsl.exe, in this instance."""
+    return {"command": "wsl.exe", "args": ["-d", distro, "-u", user, "--", "python3", script]}
+
+
+def connect_print(distro, user, script):
+    """rice connect --print: the server entry for any MCP client (LM Studio, Cursor, VS Code…)."""
+    e = mcp_entry(distro, user, script)
+    print("Most MCP apps (LM Studio: Program > Install > Edit mcp.json · Cursor: Settings > MCP · Windsurf,")
+    print("Cline, Continue, Claude Desktop…) take this in their mcpServers (keep the servers already there):\n")
+    print(json.dumps({"mcpServers": {"larp": e}}, indent=2))
+    print("\nVS Code (Copilot agent mode: Ctrl+Shift+P > MCP: Open User Configuration) uses \"servers\":\n")
+    print(json.dumps({"servers": {"larp": dict(type="stdio", **e)}}, indent=2))
+    print("\nThen tell the AI: \"Use the larp tools: start with guide, then make me a rice …\".")
+    print("Small local models (7-14B) often break files with these tools: prefer a big model, or rice ask.")
+
+
+def connect_status(distro, *configs):
+    """rice ai: is Claude Desktop there, and is its larp entry this instance? Prints one word."""
+    found = False
+    for cfg in configs:
+        if not os.path.isdir(os.path.dirname(cfg)):
+            continue
+        found = True
+        try:
+            args = json.load(open(cfg, encoding="utf-8-sig")).get("mcpServers", {}).get("larp", {}).get("args", [])
+        except (OSError, ValueError, AttributeError):
+            continue
+        if args[:2] == ["-d", distro]:
+            print("connected"); return
+    print("not-connected" if found else "absent")
+
+
 def connect(distro, user, script, *configs):
     """Add the LARP MCP server to Claude Desktop's config files (other servers kept)."""
-    entry = {"command": "wsl.exe", "args": ["-d", distro, "-u", user, "--", "python3", script]}
+    entry = mcp_entry(distro, user, script)
     done = []
     for cfg in configs:
         if not os.path.isdir(os.path.dirname(cfg)):
@@ -1276,6 +1312,10 @@ def main(a):
         files = a[a.index("--file") + 1:] if "--file" in a else ()
         return bundle(a[1], "update" if "--update" in a else "full", files)
     if cmd == "connect":
+        if a[1:2] == ["--print"]:
+            return connect_print(*a[2:5])
+        if a[1:2] == ["--status"]:
+            return connect_status(*a[2:])
         return connect(*a[1:])
     if cmd == "get":
         return get(a[1], a[2], a[3])
