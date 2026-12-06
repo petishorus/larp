@@ -30,7 +30,7 @@
                   "on-click": "~/.local/bin/larp-windows ws-go 4", "on-click-right": "~/.local/bin/larp-windows ws-send 4" },
   "group/desktops": { "orientation": "horizontal", "modules": ["custom/ws1", "custom/ws2", "custom/ws3", "custom/ws4"] },
 
-  "clock": { "format": "{:%a %d %b  %H:%M}", "tooltip-format": "{:%A %d %B %Y}  ·  click: notifications and calendar (Super+M)",
+  "clock": { "format": "{:L%a %d %b  %H:%M}", "tooltip-format": "{:L%A %d %B %Y}  ·  click: notifications and calendar (Super+M)",
              "on-click": "~/.local/bin/larp-run calendar",
              "calendar": { "mode": "month", "weeks-pos": "", "on-scroll": 1,
                            "format": { "months": "<span color='#f2dca0'><b>{}</b></span>", "weekdays": "<span color='#5dbba6'>{}</span>",
