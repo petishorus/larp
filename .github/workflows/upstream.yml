@@ -114,7 +114,7 @@ jobs:
           gh api "repos/$repo/labels" -f name=upstream -f color=0e8a16 \
             -f description="Changes in Arch, Hyprland, Quickshell… (automatic watch)" >/dev/null 2>&1 || true
           num=$(gh api "repos/$repo/issues?labels=upstream&state=open&per_page=100" \
-            --jq '[.[] | select(.pull_request == null)][0].number // empty')
+            --jq '[.[] | select(.pull_request == null and (.title | startswith("Upstream watch")))][0].number // empty')
           old=""
           [ -n "$num" ] && old=$(gh api "repos/$repo/issues/$num" --jq .body | sed -n 's/^<!-- state: \(.*\) -->$/\1/p')
           if [ "$state" = quiet ]; then
