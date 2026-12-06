@@ -8,6 +8,8 @@
 #                [-As newname]        is saved before); -As imports it as a new instance instead
 #   larp install [name]               create an Arch instance (install-wsl.ps1) and own it
 #   larp remove  name                 unregister an instance of the Box (asks first; backups kept)
+#   larp ext list|check [name]        the extensions of an instance (larp-ext inside it)
+#   larp ext install|remove ext [name]  add or take away an extension (e.g. ricing)
 #   larp path                         make `larp` a command: %LOCALAPPDATA%\LARP\bin\larp.cmd, on your PATH
 # [name] defaults to the Box's default instance (LARP-Full-WSL, adopted as it is). -Yes answers
 # the questions. Only instances listed in %LOCALAPPDATA%\LARP\box.json are ever touched: the
@@ -15,6 +17,8 @@
 param(
     [Parameter(Position = 0)][string]$Command = "help",
     [Parameter(Position = 1)][string]$Name = "",
+    [Parameter(Position = 2)][string]$Arg2 = "",
+    [Parameter(Position = 3)][string]$Arg3 = "",
     [string]$From = "", [string]$As = "", [switch]$Start, [switch]$Yes
 )
 $ErrorActionPreference = "Stop"
@@ -277,6 +281,22 @@ switch ($Command) {
         if ($left.Count) { Write-Host "Its backups stay in $(Split-Path $left[0].file) (delete them by hand when you no longer want them)." }
     }
 
+    "ext" {
+        # larp ext list|check [instance]; larp ext install|remove <extension> [instance]
+        $sub = $Name
+        if ($sub -in @("install", "remove")) {
+            if (-not $Arg2) { throw "Name the extension: larp ext $sub <extension> [instance] (larp ext list)." }
+            $exts = @($Arg2); $inst = Get-Instance $box $Arg3
+        } elseif ($sub -in @("list", "check")) {
+            $exts = @(); $inst = Get-Instance $box $Arg2
+        } else { throw "larp ext list | check | install <extension> | remove <extension>  [instance]" }
+        if (-not ((Get-WslStates).ContainsKey($inst.name))) { throw "$($inst.name) is missing from WSL (larp list)." }
+        Say "Extensions of $($inst.name): $sub $($exts -join ' ')"
+        & wsl.exe -d $inst.name --cd "~" -- ./.local/bin/larp-ext $sub @exts
+        if ($LASTEXITCODE -eq 127) { throw "larp-ext is not in $($inst.name) yet: larp update $($inst.name) first." }
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+    }
+
     "path" {
         # larp.cmd calls this script; its folder goes on the user's PATH (install-wsl.ps1 runs this)
         $bin = Join-Path $Home_ "bin"
@@ -290,6 +310,6 @@ switch ($Command) {
         } else { Write-Host "larp is ready (open a new terminal if it is not found)." }
     }
 
-    default {        Get-Content $PSCommandPath -Encoding UTF8 | Select-Object -First 14 | ForEach-Object { $_ -replace '^# ?', '' }
+    default {        Get-Content $PSCommandPath -Encoding UTF8 | Select-Object -First 16 | ForEach-Object { $_ -replace '^# ?', '' }
     }
 }
