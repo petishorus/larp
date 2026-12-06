@@ -1,4 +1,4 @@
-# Making a rice for LARP Full (Hyprland)
+# Making a rice for LARP (Hyprland)
 
 LARP is Hyprland on Arch Linux in WSL, shown as a Windows app ([decision 0015](decisions/0015-larp-on-wsl.md));
 rices come with its Ricing extension ([decision 0017](decisions/0017-box-and-extensions.md)). A rice is a
@@ -19,7 +19,8 @@ folder with `engine = "full"`, Hyprland settings, Arch packages and Wayland comp
 
 ## Quick start
 
-In a terminal of the LARP Full desktop (Super+Enter), or over SSH into the VM:
+In a terminal of the LARP desktop (Super+Enter), or any terminal of the LARP instance
+(`wsl -d LARP-Arch`). With an AI (any, free or paid): [AI-RICING.md](AI-RICING.md), or `rice ai`.
 
 ```bash
 rice new my-rice              # from the template (waybar, Tokyo-Night-like colors)
@@ -30,7 +31,7 @@ rice shot my-rice             # its preview (arrange the desktop the way it shou
 rice check my-rice            # ready to share
 ```
 
-`rice reset` brings back the default look, `rice list` shows the LARP Full rices, `rice log` what
+`rice reset` brings back the default look, `rice list` shows the rices, `rice log` what
 the last apply did. Errors in the Hyprland settings show at the top of the screen;
 `hyprctl configerrors` prints them.
 
@@ -100,7 +101,7 @@ layout           = "dwindle"       # dwindle or master
 terminal         = "kitty"         # opened by Super+Enter
 launcher         = "rofi -show drun"   # opened by Alt+F2, Super+R
 
-[window]                           # title bar of the LARP Full window on Windows, and of every window
+[window]                           # title bars of the windows
 bar    = "#1a1b26"
 text   = "#c0caf5"
 accent = "#7aa2f7"
@@ -141,7 +142,7 @@ of Hyprland and restart of the rice's programs. Nothing closes: the desktop chan
 ## The protected base
 
 `~/.config/hypr/hyprland.lua` belongs to LARP (`box/desktop/hyprland.lua`). It keeps working
-whatever the rice does: the screen that follows the LARP Full window, the clipboard shared with
+whatever the rice does: the screen that follows the LARP window, the clipboard shared with
 Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 
 | Keys | Action |
@@ -163,7 +164,7 @@ Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 | Super+V / Super+T | this window free or tiled / free or tiled for all new windows |
 | Super+C | clipboard history |
 | Print / Shift+Print / Alt+Print | screenshot of a zone / the screen / the active window, into Pictures/Screenshots (and the clipboard) |
-| Super+F11 | full screen of the LARP Full window on Windows |
+| Super+F11 | full screen of the LARP window on Windows |
 | Super+Ctrl+arrows | focus |
 | Super+1…9 / Super+Shift+1…9 | workspace / move the window there |
 | Super+M / Super+Shift+M | the last notification again / leave Hyprland |
@@ -179,8 +180,8 @@ Windows are **free** by default, as on Windows: they open floating and centered,
 bar** from LARP (the official hyprbars plugin, built for the installed Hyprland by `larp-plugins`;
 buttons hide, maximize, close; drag it to move the window, double-click it to maximize), their
 edges resize them, they stick to the screen edges and to each other while dragged, and may go
-partly out of the screen. The title bars take the colors of the rice's `[window]` (the LARP Full
-window's own title bar); the apps' own buttons are turned off (`gtk-decoration-layout`). A hidden
+partly out of the screen. The title bars take the colors of the rice's `[window]` (and of
+the LARP window's own title bar, when it has one); the apps' own buttons are turned off (`gtk-decoration-layout`). A hidden
 window comes back when it is activated (the dock, a taskbar, `larp-windows bring <address>`): a
 foreign-toplevel taskbar (Quickshell `ToplevelManager`, waybar `wlr/taskbar` with `"on-click":
 "minimize-raise"`) works like the Windows taskbar: setting `minimized` hides the window. Super+T (or
@@ -188,7 +189,7 @@ the LARP menu) switches new windows to tiling; the choice is the user's
 (`~/.config/wsl-desktop/full/windows`), not the rice's. Hidden windows wait in the special
 workspace `hidden`; `larp-windows bar` is a waybar module that lists them.
 
-The apps every rice can count on (installed with LARP Full): Ghostty (terminal;
+The apps every rice can count on (installed with LARP): Ghostty (terminal;
 `[terminal]` also styles kitty and foot), kitty, foot, Firefox, Thunar (files), Mousepad (text editor), nwg-look
 (GTK theme and fonts), rofi, wofi, starship (prompt); `larp-run terminal | launcher |
 files | browser | editor` opens the one the rice chose. A rice's bar should keep a button for
@@ -280,15 +281,19 @@ Variables: `$HERE` (the rice folder), `$RICE_DATA` (copy of `assets/` and downlo
 
 ## Working with an AI
 
-Three ways ([decision 0007](decisions/0007-working-with-ai.md)):
+Any AI works, free or paid: the step-by-step guide is **[AI-RICING.md](AI-RICING.md)** (in French:
+[AI-RICING.fr.md](AI-RICING.fr.md)); `rice ai <id>` prints its short version. Four ways
+([decision 0007](decisions/0007-working-with-ai.md)):
 
-- **Claude Desktop**: run `rice connect` once in a terminal of the LARP instance. It adds the
-  **larp** tools to Claude Desktop (which runs `wsl.exe -d <instance> -- python3 …/rice-mcp.py`).
-  Quit Claude Desktop completely and open it again, then: *"Use larp: make me a rice …"*. Keep
-  `rice dev <id>` running and tell it what you see.
-- **Any chat** (claude.ai, free accounts): `rice ask <id>` / `rice take <id>` (they use the Windows
-  clipboard).
-- **An assistant opened in the rice folder**: it reads the rice's `CLAUDE.md` and `RECIPES.md`.
+- **A. Claude Desktop**: `rice connect` once adds the **larp** MCP tools (Claude Desktop runs
+  `wsl.exe -d <instance> -u <user> -- python3 …/rice-mcp.py`).
+- **B. An agent opened in the rice folder** (Claude Code, VS Code + Copilot, Cursor, Codex…): it
+  reads `AGENTS.md` (Claude Code: `CLAUDE.md`, which imports it) and `RECIPES.md`.
+- **C. Any other MCP app** (LM Studio, Jan, Cursor, VS Code…): `rice connect --print` gives the entry.
+- **D. Any chat** (claude.ai Free, ChatGPT, Gemini, Le Chat…): `rice chat <id> "<idea>"` copies the
+  first message, writes every answer the user copies, and copies back what the AI asked for
+  (`=== NEED: … ===`), a screenshot (key s) or a report of errors. Answers may change part of a file
+  (`=== EDIT: … ===`, SEARCH / REPLACE). By hand: `rice ask <id>` / `rice take <id>`.
 
 ## Editing from Windows
 

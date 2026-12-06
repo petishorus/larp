@@ -1,0 +1,228 @@
+# Make a rice with your AI
+
+You do not need to know Hyprland, Lua or CSS to make a rice: an AI writes the files, LARP shows
+every change at once, and you say what you like. This page works whatever AI you have: Claude Pro
+or Max, a free Claude account, ChatGPT, Gemini, Le Chat, an agent in VS Code, a local model.
+In French: [AI-RICING.fr.md](AI-RICING.fr.md). The rice format itself: [RICES-FULL.md](RICES-FULL.md).
+
+In a terminal of the LARP instance, `rice ai <id>` prints the short version of this page, with the
+state of your setup (is Claude Desktop connected? is Claude Code installed?).
+
+- [Which way is yours?](#which-way-is-yours)
+- [Before you start (every way)](#before-you-start-every-way)
+- [A. Claude Desktop](#a-claude-desktop)
+- [B. An AI agent in a terminal or an editor](#b-an-ai-agent-in-a-terminal-or-an-editor)
+- [C. Another MCP app, a local model](#c-another-mcp-app-a-local-model)
+- [D. Any chat in a browser](#d-any-chat-in-a-browser)
+- [Talking to the AI](#talking-to-the-ai)
+- [When something goes wrong](#when-something-goes-wrong)
+- [Finish and share](#finish-and-share)
+
+## Which way is yours?
+
+| What you have | Way | What the AI can do |
+|---|---|---|
+| Claude Pro or Max, Claude Desktop on Windows | **A** (best) | reads, writes and checks your rice itself |
+| Claude Pro or Max, you like a terminal | **B** with Claude Code | the same, plus any command you allow |
+| VS Code with GitHub Copilot, Cursor, Codex… | **B** | the same, in your editor |
+| LM Studio, Jan or another app that speaks MCP, a local model | **C** | the same as A, with the model you chose |
+| A free Claude account | **A** if Claude Desktop shows `larp`, else **D** with claude.ai | the same as Pro, within the free allowance |
+| ChatGPT, Gemini, Le Chat, DeepSeek… in a browser | **D** with `rice chat` | writes files you only have to copy: `rice chat` does the rest |
+
+**Free Claude account: try A first.** Claude Desktop runs local tools like `larp` on its own,
+and Anthropic's pages list local tools for the free plan too (not yet tried by one of us on a free
+account: tell us). Then nothing is copied by hand, Claude looks at the desktop itself, and your
+own images are one sentence away. If `larp` does not show in Claude Desktop's connectors, use
+**D** with claude.ai: the same result, with one copy per answer.
+
+All the ways do the same work and follow the same rules; only the copying differs.
+
+## Before you start (every way)
+
+1. Open LARP (the LARP icon on your Desktop), then a terminal in it: **Super+Enter**.
+2. Make your rice (an id: lowercase letters, digits and `-`):
+
+   ```bash
+   rice new my-rice --like base   # a copy of the default look, Jade & Tide: change it step by step
+   # or: rice new my-rice         # the template: waybar, a blue night look, more to rebuild
+   rice apply my-rice             # installs what it needs and shows it
+   rice dev my-rice               # leave it running: every saved file shows at once
+   ```
+
+3. Keep that terminal open while you work. Open a second one (Super+Enter) for the other commands.
+
+Three rules for every AI: it works **only in your rice folder**, it runs `rice check` after each
+change, and it **never** runs `rice apply`, `rice dev`, `rice shot` or `rice reset` (they act on your
+live desktop: you run them). `rice reset` always brings Jade & Tide back.
+
+## A. Claude Desktop
+
+For Claude Pro or Max, and the first thing to try with a free Claude account. Install Claude
+Desktop from <https://claude.ai/download>, sign in, and open it once.
+
+1. In a terminal of LARP: `rice connect`. It adds the **larp** tools to Claude Desktop's settings
+   (your other settings are kept, a `.bak` copy is made).
+2. Quit Claude Desktop **completely** (right-click its icon near the clock › Quit), open it again.
+3. In a new chat, **+ › Connectors**: `larp` is listed and on.
+4. Say: *"Use larp: make me a rice called my-rice, dark, with soft green accents and a bar at the
+   bottom."* Claude reads the guide, edits the files, checks them, looks at the desktop (its
+   `screenshot` tool, when LARP is open) and asks what you think.
+5. Your own images: give their Windows path, *"use C:\Users\me\Pictures\sky.jpg as the
+   wallpaper"* (Shift+right-click on the file › Copy as path). Big images are made smaller.
+
+On a free account the allowance runs out sooner: keep a chat to one part of the rice (the colors,
+then the bar…), and start a new chat for the next part with *"Use larp: go on with my-rice, read
+its files first"*: the rice is the memory, nothing is lost.
+
+`larp` missing? Settings › Desktop app › Extensions › Local MCP servers shows its state and errors.
+Run `rice connect` again after quitting Claude Desktop (it rewrites its file while it runs).
+`rice ai` tells you whether Claude Desktop is connected to this LARP.
+
+## B. An AI agent in a terminal or an editor
+
+The agent opens your rice folder, reads its notes (`AGENTS.md`, `CLAUDE.md` for Claude Code, and
+`RECIPES.md`: exact steps for the usual requests) and runs `rice check` itself.
+
+**Claude Code** (Claude Pro, Max or Team; not the free plan), inside LARP:
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash     # once (official installer)
+cd ~/.config/wsl-desktop/rices/my-rice && claude
+```
+
+**Claude Code on Windows** (outside LARP): give it LARP's tools once, with the line
+`rice connect --print` shows (`claude mcp add --scope user larp -- wsl.exe …`), then in any folder:
+*"Use the larp tools: make me a rice …"*. It works like way A.
+
+**VS Code** (with GitHub Copilot, Cline, Continue…) or **Cursor** on Windows: `rice edit my-rice`
+opens the folder in VS Code through WSL (install VS Code's *WSL* extension when it asks). Other
+agents (Codex, Gemini CLI, Antigravity…): start them in the folder printed by `rice edit my-rice`.
+
+Whatever the agent, start with: *"Read AGENTS.md and RECIPES.md, then make my rice …"*. Let it run
+`rice check`, `rice info`, `rice log`, `hyprctl configerrors`; refuse `rice apply/dev/shot/reset`.
+Free plans of these tools change often and have monthly limits: check them on their own pages.
+
+## C. Another MCP app, a local model
+
+LARP's tools speak MCP, the standard way to give tools to an AI. Any app that runs local MCP
+servers can use them: LM Studio, Jan, Cursor, Windsurf, Cline, VS Code…
+
+1. In a terminal of LARP: `rice connect --print`. It prints the entry to paste in the app's MCP
+   settings (`mcpServers` for most apps, `servers` for VS Code), with the right instance and user.
+2. Paste it (keep the servers already there), restart the app or its tools.
+3. Say: *"Use the larp tools: start with guide, then make me a rice called my-rice, …"*.
+
+**Local models** (Ollama, LM Studio): small ones (7–14 billion parameters) often break files or
+forget the rules with tools. Use the biggest model your PC runs well, one that is good at tool use,
+and keep steps small. If it struggles, way **D** with a big free chat model gives better rices.
+Ollama itself does not speak MCP: use it through an app that does (LM Studio, Jan, Cline…), or use
+its chat with way D.
+
+## D. Any chat in a browser
+
+Works with every chat, free or paid: claude.ai, ChatGPT, Gemini, Le Chat, DeepSeek, Copilot… The
+chat cannot touch your computer, so **`rice chat`** does the carrying for you. In a terminal of
+LARP:
+
+```bash
+rice chat my-rice "cosy autumn evening, orange and brown, a thin bar at the top"
+```
+
+1. It puts the **first message** in the clipboard (rules, a short guide, what is installed, your
+   rice's main files, your idea) and starts `rice dev` if it is not running. Open a **new chat**,
+   Ctrl+V, send.
+2. Each time the AI answers, **copy its whole answer** (the copy button under the message). That is
+   all: `rice chat` sees it, writes the files, checks them, and the change is on screen.
+3. Then, by itself, it puts back in the clipboard what the chat needs next, and says so:
+   - the files the AI asked for (it only gets the main ones at first, to keep messages short),
+     or the full documentation;
+   - a **report** when something went wrong (a check error, a change it could not apply, an answer
+     cut off);
+   - nothing when all went well: look at LARP and tell the chat what you see.
+   Paste (Ctrl+V) and send. You never type a command between two answers.
+4. Keys in the `rice chat` window:
+
+   | Key | What it does |
+   |---|---|
+   | **s** | a screenshot of LARP in the clipboard, after 3 seconds (open a menu meanwhile): paste it in the chat |
+   | **i** | adds the image you copied to the rice (`assets/wallpapers/`) and puts a note for the chat in the clipboard |
+   | **o** | opens the rice folder in the Windows Explorer |
+   | **r** | a report of the current errors and logs, to paste |
+   | **u** | undo the last answer |
+   | **a** | `rice apply` (when the AI changed packages or `apply.sh`; `rice chat` tells you) |
+   | **f** | the current files for the same chat (after you changed files by hand) |
+   | **n** | a message for a **new** chat, with the current files and a list of what was done: when the chat gets slow, forgets the rules or hits its limit |
+   | **q** | quit |
+
+Why it suits free accounts:
+- **Short messages**: the first one is about 20–35 KB (rather than 80 KB with every file); the AI
+  asks for the files it needs (`=== NEED: path ===`) and `rice chat` copies them.
+- **Short answers**: for a change in a big file, the AI sends only the lines to change
+  (`=== EDIT: path ===` with SEARCH / REPLACE), so its answer is not cut off by the chat's limit. If it
+  is cut anyway, `rice chat` notices, writes nothing broken and copies a report asking for the rest.
+- **Screenshots** in two keys: s, then Ctrl+V in the chat. Most free chats read images.
+- **Your own images, in two keys:** copy the image (Ctrl+C on the file in the Windows Explorer,
+  or right-click › *Copy image* in a browser), press **i** in `rice chat`: the image goes into the
+  rice (made smaller when it is too big) and a note for the chat goes into the clipboard; replace
+  its last line with what to do (*"make it the wallpaper, take the colors from it"*), paste, send.
+  Or press **o** and drop images in `assets/wallpapers`, then **f**. Images the AI found on the
+  web come by themselves (`=== GET: … ===`). Each image needs a `[[credits]]` entry (author,
+  license): the AI asks you.
+- **Coming back later:** `rice chat my-rice` (without an idea) starts the new chat from the
+  current files and a short list of what was done before. Key **n** does the same during a session.
+- `rice chat my-rice "…" --full` sends everything at once: for chats with a big memory (Claude,
+  Gemini) when you prefer fewer round trips.
+
+What the AI can do in a chat, like the paid ways: write and change any file, ask for any file,
+the full documentation, the logs and check results (`=== NEED: logs ===`), a screenshot, search
+Arch packages (`=== NEED: pacman <words> ===`), the sha256 of a download, and download images or
+fonts itself (`=== GET: <https link> -> assets/wallpapers/ ===`, checked like `rice get`). What
+stays yours: one copy per answer, one paste when `rice chat` says so.
+
+**With claude.ai on a free account** (Sonnet), the most common case:
+- Free use is counted on what Claude reads: every message re-reads the whole chat. Keep chats short:
+  `rice chat` tells you when to press **n** (about every 12 answers), and the new chat starts from
+  the current files and what was done. When the allowance runs out, it comes back after a few
+  hours: your rice waits; later, `rice chat my-rice` goes on where you stopped.
+- Try way **A** too: with Claude Desktop, nothing to copy at all (see above).
+- Claude may put code in an **artifact** (a panel beside the chat): the rules ask it not to. If it
+  does, `rice chat` warns you; say *"no artifacts, put the files in the message"*.
+- Copy with the copy button **under** Claude's message (it copies the whole answer, code included).
+- Pasting the first message makes it a "pasted text" attachment: that is fine.
+- Screenshots: press **s**, then Ctrl+V in the chat: Claude reads images.
+
+By hand, without the watcher (another terminal, a Windows clipboard tool that gets in the way):
+`rice ask my-rice` copies the first message (or names its file, to attach); after copying each
+answer, `rice take my-rice` writes it; `rice ask my-rice --file <path>` sends a file the AI asked
+for; `rice take my-rice --undo` undoes. Chats with projects (Claude Projects, ChatGPT Projects,
+Gemini Gems) can keep the first message as a project file.
+
+## Talking to the AI
+
+- **Describe a feeling and colors**, not code: *"cosy autumn evening, orange and brown, rounded
+  windows, a thin bar at the top with the time in the middle"*. A picture helps a lot: paste a
+  screenshot of a rice you like (from r/unixporn…) and say what to keep.
+- **One or two changes at a time**, then look. Big rewrites break more.
+- **Say what you see**, precisely: *"the bar is too high, the clock overlaps the icons"*.
+- Ask for **one thing the base cannot do** at a time: an animation, a widget, a dashboard.
+- Paste any line starting with `x` from `rice check` or `rice take` (`rice chat` copies them for you): the AI fixes it.
+
+## When something goes wrong
+
+| What you see | What to do |
+|---|---|
+| Red text at the top of the screen | a Hyprland settings error: `hyprctl configerrors`, give the AI its output |
+| `rice take` / `rice chat` refuses a file ("damaged", "cut off", "SEARCH not found") | paste the report it copied: the AI resends that file or that change |
+| The bar or a widget does not show | `rice log`, then the logs in `~/.cache/wsl-desktop/full/`: give them to the AI |
+| Lost in changes | **u** in `rice chat` (or `rice take my-rice --undo`), or ask the agent to undo; `rice reset` for Jade & Tide |
+| The AI invents packages | `pacman -Si <name>`: only official Arch packages work (no AUR) |
+
+## Finish and share
+
+1. Arrange the desktop the way it should be shown, then `rice shot my-rice` (its preview).
+2. `rice check my-rice` must print `[ok]`.
+3. `rice export my-rice <folder>` copies it to a folder of its own (ideally a clone of a GitHub
+   repository of yours); commit and push.
+4. Your friends install it with `rice install <your-github-name>/<repository>`.
+
+Every file you did not make yourself needs a `[[credits]]` entry: never guess a license.

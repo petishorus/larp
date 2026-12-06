@@ -4,6 +4,16 @@ What comes next, in order. Each item links to the decision that explains it.
 
 ## Now
 
+The owner's order (2026-12-06): rices with any AI first, then the README, then the Box's guarantees.
+
+- [ ] **Rices with any AI** — friends make rices with Claude Pro, Claude Free or another free
+      model: `rice ai`, `rice chat` (web chats: the clipboard does the round trips; key i for
+      your images, history for new chats), MCP `screenshot`, images shrunk by ffmpeg, `rice connect
+      --print`, `AGENTS.md`, guide [AI-RICING.md](docs/AI-RICING.md)
+      (+ French) → [0007](docs/decisions/0007-working-with-ai.md) (2026-12-06, PR to `next`). Left:
+      `rice connect` on a real Claude Desktop (Pro, and Free: does its plan run local MCP servers?),
+      a friend's first rice end to end with a free web chat (does the model follow EDIT / NEED?)
+
 - [ ] **LARP as a Box** — a stable base on WSL, Arch as the default distro (Ubuntu 26.04
       later, same "Jade & Tide" desktop), extensions (Ricing first); LARP Lite and the VM set
       aside in `legacy/`. Accepted 2026-12-05 → [0017](docs/decisions/0017-box-and-extensions.md)
@@ -23,7 +33,7 @@ What comes next, in order. Each item links to the decision that explains it.
             `larp uninstall` and an entry in Windows' installed apps (2026-12-06)
       - [x] 8. Lite-only and VM-only code out of the Ricing extension: one `rice` script, a rice
             without `engine = "full"` (LARP Lite) refused (2026-12-06)
-            9. later: Ubuntu 26.04, Debian
+            9. Ubuntu 26.04, Debian: set aside by the owner (2026-12-06)
 - [ ] **The base desktop with Ubuntu's ergonomics** ([0018](docs/decisions/0018-ubuntu-ergonomics.md)): dock that
       is also the taskbar, Activities, apps grid, sober top bar, Ubuntu's shortcuts, a Settings
       app, desktop right-click menu, apps' own icons, night light; checked against a reference
@@ -67,6 +77,11 @@ What comes next, in order. Each item links to the decision that explains it.
       about 3 minutes (tested on a fresh VM, 2026-11-29).
 
 ## Next
+
+- [ ] **README** on GitHub: complete, clean, appealing (screenshots, gallery, the AI ways).
+- [ ] **The Box's guarantees** (a decision record first): easy and ergonomic management of the WSL
+      instances; the best use of an instance alongside Windows; security and reliability
+      (hardening, the links between the instances and Windows: `/mnt/c`, Windows programs).
 
 - [ ] **Rices on LARP Full** — design and engine done ([0013](docs/decisions/0013-rices-on-larp-full.md)):
       `rice` command, components, MCP over SSH, base rice "Jade & Tide" (title bars with

@@ -24,8 +24,8 @@ INSTRUCTIONS = """LARP (Linux Aesthetic Rice Playground): Hyprland 0.57 (Lua con
 shown as a Windows app. Its whole look is a "rice" folder (engine = "full").
 Start every session with the `guide` tool (rules + full documentation), then `list_rices`.
 Work in small steps: change files with write_file, run check after each change and fix every x line,
-then ask the user what they see (or for a screenshot). You cannot see or drive the desktop: tell the
-user to run `rice apply <id>` once, keep `rice dev <id>` running (it shows every saved file at once:
+then look with the `screenshot` tool (the LARP desktop now) and ask the user what they think. You
+cannot drive the desktop (no clicks, no keys): tell the user to run `rice apply <id>` once, keep `rice dev <id>` running (it shows every saved file at once:
 Hyprland, waybar, quickshell, eww, wallpaper, terminal), and `rice shot <id>` at the end — in a
 terminal of LARP (Super+Enter) or any terminal of the LARP instance."""
 
@@ -38,8 +38,10 @@ RULES = """HOW TO WORK
   never sets hl.monitor or kb_layout, and adds its shortcuts on other keys.
 - Problems on screen: `logs` (rice apply, Hyprland config errors, bar / widgets logs). Installed
   themes/icons/fonts/tools: `system`. Packages: `pacman` before adding one to [packages] (official
-  Arch repositories only). Images: `download` (https links to image files you found), each with
-  [[credits]] (author, license, source). `undo` reverts the last change.
+  Arch repositories only). Images: `download` (https links to image files you found, or a file of
+  the user's PC such as C:/Users/…, big ones are made smaller), each with [[credits]] (author, license,
+  source: ask the user for their own images). `screenshot` after a visible change (if LARP's desktop
+  is not open, ask the user to open it). `undo` reverts the last change.
 - Never run rice apply/dev/shot yourself.
 """
 
@@ -199,6 +201,20 @@ def t_download(a):
     return out_of(rk.get, d, a.get("url", ""), a.get("dest", "assets/wallpapers/"))
 
 
+def t_screenshot(a):
+    """The LARP desktop as the user sees it now (a JPEG, half size), so the model can look itself."""
+    look = os.path.join(ROOT, "box", "desktop", "look", "look.sh")
+    r = subprocess.run(["bash", "-c", f'. "{look}" >/dev/null 2>&1; hypr_env || exit 3; '
+                        'grim -t jpeg -q 80 -s 0.5 - 2>/dev/null'], capture_output=True, timeout=30)
+    if r.returncode == 3:
+        raise ValueError("LARP's desktop is not running: ask the user to open LARP")
+    if r.returncode != 0 or not r.stdout:
+        raise ValueError("grim could not take the screenshot")
+    import base64
+    return {"content": [{"type": "image", "data": base64.b64encode(r.stdout).decode(), "mimeType": "image/jpeg"},
+                        {"type": "text", "text": "The LARP desktop now (half size)."}], "isError": False}
+
+
 def t_sha(a):
     return out_of(rk.main, ["sha", a.get("url", "")])
 
@@ -227,8 +243,11 @@ TOOLS = {
     "system": (t_system, "What is installed: system, GTK themes, icon and cursor themes, fonts, tools.", S()),
     "pacman": (t_pacman, "Whether an official Arch package exists, and packages matching a word.",
                S(query=STR("package name or a word"))),
-    "download": (t_download, "Download an image / font / config (https, ≤ 4 MB) into the rice's assets.",
-                 S(rice=RICE(), url=STR("https link to the file itself"),
+    "screenshot": (t_screenshot, "See the LARP desktop now (an image): check your change yourself after "
+                   "rice dev showed it, before asking the user.", S()),
+    "download": (t_download, "Put an image / config into the rice's assets: an https link, or a file of "
+                 "the user's PC (C:\\Users\\…\\image.jpg) — big images are made smaller.",
+                 S(rice=RICE(), url=STR("https link to the file itself, or a Windows path of the user's PC"),
                    dest=STR("folder (ending with /) or file under assets/, e.g. assets/wallpapers/"))),
     "sha256": (t_sha, "sha256 of a file to download, for a [[download]] block.", S(url=STR("https link"))),
 }
@@ -239,6 +258,8 @@ def call(name, args):
         return {"content": [{"type": "text", "text": f"unknown tool {name}"}], "isError": True}
     try:
         r = TOOLS[name][0](args or {})
+        if isinstance(r, dict):          # a tool that returns its own MCP content (an image)
+            return r
         text, ok = (r if isinstance(r, tuple) else (r, True))
     except ValueError as e:
         text, ok = str(e), False
