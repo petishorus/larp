@@ -26,11 +26,11 @@ state of your setup (is Claude Desktop connected? is Claude Code installed?).
 | Claude Pro or Max, you like a terminal | **B** with Claude Code | the same, plus any command you allow |
 | VS Code with GitHub Copilot, Cursor, Codex… | **B** | the same, in your editor |
 | LM Studio, Jan or another app that speaks MCP, a local model | **C** | the same as A, with the model you chose |
-| A free Claude account, ChatGPT, Gemini, Le Chat, DeepSeek… in a browser | **D** | writes files you copy with two commands |
+| A free Claude account, ChatGPT, Gemini, Le Chat, DeepSeek… in a browser | **D** with `rice chat` | writes files you only have to copy: `rice chat` does the rest |
 
 Free Claude account: try **A** first (some plans can run local tools in Claude Desktop, some
 cannot). If `larp` does not show in Claude Desktop's connectors, use **D** with claude.ai: same
-result, two commands more per step.
+result, with one copy per answer.
 
 All the ways do the same work and follow the same rules; only the copying differs.
 
@@ -107,30 +107,56 @@ its chat with way D.
 ## D. Any chat in a browser
 
 Works with every chat, free or paid: claude.ai, ChatGPT, Gemini, Le Chat, DeepSeek, Copilot… The
-chat cannot touch your computer: two commands carry the files.
+chat cannot touch your computer, so **`rice chat`** does the carrying for you. In a terminal of
+LARP:
 
-1. `rice ask my-rice` — copies one message with everything the AI needs (rules, documentation, what
-   is installed, recent errors, every file of your rice). Paste it in a **new chat**, replace its last
-   line (*"(write it here)"*) by your idea, send.
-2. The AI answers with whole files in code blocks. Copy the **whole** answer: the copy button
-   **under** the message, not the one on a code block.
-3. `rice take my-rice` — writes the files, checks them, says if `rice apply my-rice` is needed. With
-   `rice dev` running, the change is already on screen.
-4. Tell the chat what you see (or paste a screenshot: Win+Shift+S, then Ctrl+V), and go on.
+```bash
+rice chat my-rice "cosy autumn evening, orange and brown, a thin bar at the top"
+```
 
-Good to know:
-- **The message is long** (about 40,000 characters). If the chat refuses it, attach the file
-  `rice ask` names instead (the paper clip or +), with your idea as the message.
-- **Changed files yourself?** `rice ask my-rice --update` and paste it in the same chat.
-- **The AI asks for a file** that was not sent (a big one): `rice ask my-rice --file <path>`.
-- **You copied only one code block:** `rice take my-rice --as <path of that file>`.
-- **Undo the last answer:** `rice take my-rice --undo`.
-- **Images:** the AI can find wallpapers and give direct links: `rice get my-rice <url>
-  assets/wallpapers/`. Every image needs a `[[credits]]` entry (author, license).
-- **Free accounts** have a daily limit and a shorter memory: when the chat gets slow or forgets
-  the rules, start a new chat with `rice ask my-rice` (it carries the current files). Chats with
-  projects (Claude Projects, ChatGPT Projects, Gemini Gems) can keep the `rice ask` file as a
-  project file.
+1. It puts the **first message** in the clipboard (rules, a short guide, what is installed, your
+   rice's main files, your idea) and starts `rice dev` if it is not running. Open a **new chat**,
+   Ctrl+V, send.
+2. Each time the AI answers, **copy its whole answer** (the copy button under the message). That is
+   all: `rice chat` sees it, writes the files, checks them, and the change is on screen.
+3. Then, by itself, it puts back in the clipboard what the chat needs next, and says so:
+   - the files the AI asked for (it only gets the main ones at first, to keep messages short),
+     or the full documentation;
+   - a **report** when something went wrong (a check error, a change it could not apply, an answer
+     cut off);
+   - nothing when all went well: look at LARP and tell the chat what you see.
+   Paste (Ctrl+V) and send. You never type a command between two answers.
+4. Keys in the `rice chat` window:
+
+   | Key | What it does |
+   |---|---|
+   | **s** | a screenshot of LARP in the clipboard, after 3 seconds (open a menu meanwhile): paste it in the chat |
+   | **r** | a report of the current errors and logs, to paste |
+   | **u** | undo the last answer |
+   | **a** | `rice apply` (when the AI changed packages or `apply.sh`; `rice chat` tells you) |
+   | **f** | the current files for the same chat (after you changed files by hand) |
+   | **n** | a message for a **new** chat, with the current files: when the chat gets slow, forgets the rules or hits its limit |
+   | **q** | quit |
+
+Why it suits free accounts:
+- **Short messages**: the first one is about 20–35 KB (rather than 80 KB with every file); the AI
+  asks for the files it needs (`=== NEED: path ===`) and `rice chat` copies them.
+- **Short answers**: for a change in a big file, the AI sends only the lines to change
+  (`=== EDIT: path ===` with SEARCH / REPLACE), so its answer is not cut off by the chat's limit. If it
+  is cut anyway, `rice chat` notices, writes nothing broken and copies a report asking for the rest.
+- **Screenshots** in two keys: s, then Ctrl+V in the chat. Most free chats read images.
+- **Your own images:** `rice get my-rice 'C:\Users\you\Pictures\sky.jpg' assets/wallpapers/`
+  (keep the quotes); images
+  the AI found on the web: `rice get my-rice <https link> assets/wallpapers/`. Each needs a
+  `[[credits]]` entry (author, license).
+- `rice chat my-rice "…" --full` sends everything at once: for chats with a big memory (Claude,
+  Gemini) when you prefer fewer round trips.
+
+By hand, without the watcher (another terminal, a Windows clipboard tool that gets in the way):
+`rice ask my-rice` copies the first message (or names its file, to attach); after copying each
+answer, `rice take my-rice` writes it; `rice ask my-rice --file <path>` sends a file the AI asked
+for; `rice take my-rice --undo` undoes. Chats with projects (Claude Projects, ChatGPT Projects,
+Gemini Gems) can keep the first message as a project file.
 
 ## Talking to the AI
 
@@ -140,16 +166,16 @@ Good to know:
 - **One or two changes at a time**, then look. Big rewrites break more.
 - **Say what you see**, precisely: *"the bar is too high, the clock overlaps the icons"*.
 - Ask for **one thing the base cannot do** at a time: an animation, a widget, a dashboard.
-- Paste any line starting with `x` from `rice check` or `rice take`: the AI fixes it.
+- Paste any line starting with `x` from `rice check` or `rice take` (`rice chat` copies them for you): the AI fixes it.
 
 ## When something goes wrong
 
 | What you see | What to do |
 |---|---|
 | Red text at the top of the screen | a Hyprland settings error: `hyprctl configerrors`, give the AI its output |
-| `rice take` refuses a file ("damaged") | the chat broke the format: ask it to resend that file whole, in a code block |
+| `rice take` / `rice chat` refuses a file ("damaged", "cut off", "SEARCH not found") | paste the report it copied: the AI resends that file or that change |
 | The bar or a widget does not show | `rice log`, then the logs in `~/.cache/wsl-desktop/full/`: give them to the AI |
-| Lost in changes | `rice take my-rice --undo` (chat), or ask the agent to undo; `rice reset` for Jade & Tide |
+| Lost in changes | **u** in `rice chat` (or `rice take my-rice --undo`), or ask the agent to undo; `rice reset` for Jade & Tide |
 | The AI invents packages | `pacman -Si <name>`: only official Arch packages work (no AUR) |
 
 ## Finish and share

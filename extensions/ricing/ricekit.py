@@ -873,40 +873,57 @@ TAKE_MAX = 256 * 1024
 _M = r"^[\s>#*_`]*(?:\\?=){2,}\s*"
 FILE_RE = re.compile(_M + r"FILE\s*:\s*`?(.+?)`?\s*(?:\\?=){2,}[\s*_`]*$", re.I)
 DEL_RE = re.compile(_M + r"DELETE\s*:\s*`?(.+?)`?\s*(?:\\?=){2,}[\s*_`]*$", re.I)
-END_RE = re.compile(_M + r"END\s+FILE\s*(?:\\?=){2,}[\s*_`]*$", re.I)
+END_RE = re.compile(_M + r"END\s+(?:FILE|EDIT)\s*(?:\\?=){2,}[\s*_`]*$", re.I)
+EDIT_RE = re.compile(_M + r"EDIT\s*:\s*`?(.+?)`?\s*(?:\\?=){2,}[\s*_`]*$", re.I)
+NEED_RE = re.compile(_M + r"NEED\s*:\s*`?(.+?)`?\s*(?:\\?=){2,}[\s*_`]*$", re.I)
+SEARCH_RE = re.compile(r"^\s*<{5,}\s*SEARCH\s*$")
+SPLIT_RE = re.compile(r"^\s*={5,}\s*$")
+REPLACE_RE = re.compile(r"^\s*>{5,}\s*REPLACE\s*$")
 
 ASK_RULES = """You are helping me make a rice (a complete look) for LARP: Hyprland 0.57 (Lua config, Wayland)
 on Arch Linux in WSL, shown as a Windows app, with waybar, quickshell, eww (Wayland), rofi, fuzzel,
 mako, swaync… The rice has engine = "full"; LARP keeps a protected base (screen size, clipboard,
 keyboard, base shortcuts) and loads the rice's [hyprland] settings and assets/hypr/rice.lua.
-You have NO access to my computer: everything you need is in this message (rules, full documentation,
-facts about my system, recent logs, every file of my rice). You cannot see my screen: ask me to
-describe it or to paste a screenshot (Win+Shift+S, then Ctrl+V in the chat).
+You have NO access to my computer: what you need is in this message (rules, documentation, facts
+about my system, recent logs, my rice's files) or one request away (below). You cannot see my
+screen: ask me for a screenshot, I paste it.
 
-HOW TO ANSWER — I apply your answer with a command, so follow this format exactly:
-- To create or change a file, give its COMPLETE new content (never a diff, never "…rest unchanged…")
-  INSIDE A CODE BLOCK (three backticks), between these two marker lines:
-=== FILE: assets/eww/eww.scss ===
+HOW TO ANSWER — a LARP tool applies your answer as soon as I copy it, so follow this format exactly.
+Put every block INSIDE A CODE BLOCK (three backticks): outside of one, the chat app rewrites the
+text (indentation lost, backticks added) and the file breaks.
+- A new file, or a short one rewritten: its COMPLETE content (never "…rest unchanged…"):
+=== FILE: assets/waybar/style.css ===
 ```
 (full content of the file)
 ```
 === END FILE ===
-  The code block is mandatory: outside of one, the chat app rewrites the text (indentation lost,
-  backticks added) and the file breaks.
-- To delete a file, one line:   === DELETE: assets/old.txt ===
+- A change in an existing file (best for big files, and to keep your answer short): one or more
+  SEARCH/REPLACE pairs. SEARCH is copied EXACTLY from the current file (a few whole lines, enough to
+  be unique), REPLACE is what goes instead:
+=== EDIT: assets/waybar/style.css ===
+```
+<<<<<<< SEARCH
+    font-size: 13px;
+=======
+    font-size: 15px;
+>>>>>>> REPLACE
+```
+=== END EDIT ===
+- Delete a file, one line:  === DELETE: assets/old.txt ===
+- You need a file of my rice that you do not have (listed as "not sent"), or the full LARP
+  documentation, or a screenshot of my desktop: one line each, and stop there until I answer:
+    === NEED: assets/quickshell/Bar.qml ===      === NEED: guide ===      === NEED: screenshot ===
+  The tool copies what you asked for and I paste it to you.
 - Paths are relative to the rice folder. Files you do not change: no block. Explanations go outside
-  the blocks. You can write any text file of the rice: rice.toml, apply.sh, assets/hypr/rice.lua,
-  waybar config.jsonc / style.css, quickshell .qml, rofi .rasi, mako / swaync / dunst configs,
-  scripts (sh/py), README.md…
-- I copy your WHOLE answer (copy icon at the bottom of the message) and run `rice take <id>`: it
-  writes the files, checks them and tells me
-  what to run next. If it prints lines starting with x, I paste them to you: fix them.
-- When you need something you do not have, tell me the exact command to run in the desktop terminal
-  and I paste you the output, for instance:
-    rice ask <id> --file <path>     the content of a file of the rice not included below
+  the blocks, short. You can write any text file of the rice: rice.toml, apply.sh,
+  assets/hypr/rice.lua, waybar config.jsonc / style.css, quickshell .qml, rofi .rasi, mako / swaync /
+  dunst configs, scripts (sh/py), README.md…
+- When the tool finds a problem (lines starting with x: check errors, a SEARCH not found, an answer
+  cut off), I paste its report to you: fix it. If your answer may be long, split it: a few files per
+  answer, and say "(continued)" — I ask for the rest.
+- Other things I can run for you, if you tell me the exact command:
     rice sha <url>                  the sha256 of a download, for [[download]]
-    pacman -Si <package>            whether an Arch package exists (official repositories only)
-    rice log  /  hyprctl configerrors  /  cat ~/.cache/wsl-desktop/full/waybar.log   what went wrong
+    pacman -Si <package>            whether an Arch package exists (official repositories only, no AUR)
     rice get <id> <https url> assets/wallpapers/   downloads an image (wallpaper, avatar, icon) or a
                                     font into the rice: you can search the web and give me direct links
                                     to image files; every such file needs [[credits]] (author, license)
@@ -986,57 +1003,83 @@ def _doc(name):
     return ""
 
 
-def bundle(rdir, mode="full", extra=()):
+def _guide():
+    """The full LARP documentation for a chat (what `=== NEED: guide ===` sends)."""
+    out = [re.split(r"\n## (?=Sharing your rice)", _doc("docs/RICES-FULL.md"))[0],
+           "Components (requires = [...]):\n" + _doc("box/desktop/look/components/README.md")]
+    for ex in ("box/desktop/base/rice.toml", "box/desktop/base/assets/hypr/rice.lua"):
+        out.append(f"EXAMPLE — the default look of LARP, {ex}:\n" + _doc(ex))
+    out.append("apply.sh helpers (from extensions/ricing/lib.sh): autostart <name> <command> (a program started "
+               "with the desktop), set_wallpaper <image|folder> [minutes], shell_rc <<'EOF' … EOF (prompt), "
+               "link_config <component> \"$HERE\", managed <path>, pacman_install <pkg…>, say, warn; "
+               "variables $HERE (rice folder), $CFG (~/.config), $BIN (~/.local/bin), $RICE_DATA, $FULL.")
+    return "\n\n".join(out)
+
+
+def _short_guide():
+    """What a chat needs to start (the rest: === NEED: guide ===): the notes for AI assistants
+    without their agent-only parts, the recipes and the components."""
+    notes = _doc("rices/_template-full/AGENTS.md")
+    notes = notes[notes.find("## Files"):] if "## Files" in notes else notes
+    return ("=== SHORT GUIDE (the full documentation: === NEED: guide ===) ===\n" + notes.strip() + "\n\n"
+            + _doc("rices/_template-full/RECIPES.md").strip() + "\n\nComponents (requires = [...]):\n"
+            + _doc("box/desktop/look/components/README.md").strip())
+
+
+def bundle(rdir, mode="full", extra=(), idea=""):
+    """The message for a chat. mode: full (everything), compact (short guide, rice.toml and the
+    Hyprland file; other files listed, sent on request), update (the current state, same chat)."""
     d = load(rdir); rid = d["id"]
-    if extra:   # rice ask <id> --file <path>…: only those files
+    if extra:   # rice ask <id> --file <path>…, or === NEED: … ===: only those
         out = []
         for rel in extra:
             fp = os.path.join(rdir, rel)
-            if os.path.isfile(fp):
+            if rel.lower() in ("guide", "documentation", "docs"):
+                out.append("=== FULL LARP DOCUMENTATION ===\n" + _guide())
+            elif os.path.isfile(fp):
                 out.append(f"=== FILE: {rel} ===\n" + open(fp, encoding="utf-8", errors="replace").read().rstrip("\n")
                            + "\n=== END FILE ===")
             else:
                 out.append(f"({rel}: no such file in the rice)")
         print("Here are the files you asked for (current content):\n\n" + "\n\n".join(out)); return
     out = []
-    if mode == "full":
+    if mode in ("full", "compact"):
         out.append(ASK_RULES.replace("<id>", rid))
-        out.append("=== DOCUMENTATION (read it once; reference for everything below) ===")
-        out.append(re.split(r"\n## (?=Sharing your rice)", _doc("docs/RICES-FULL.md"))[0])
-        out.append(_doc("rices/_template-full/RECIPES.md"))
-        out.append("Components (requires = [...]):\n" + _doc("box/desktop/look/components/README.md"))
-        for ex in ("box/desktop/base/rice.toml", "box/desktop/base/assets/hypr/rice.lua"):
-            out.append(f"EXAMPLE — the default look of LARP, {ex}:\n" + _doc(ex))
-        out.append("apply.sh helpers (from extensions/ricing/lib.sh): autostart <name> <command> (a program started "
-                   "with the desktop), set_wallpaper <image|folder> [minutes], shell_rc <<'EOF' … EOF (prompt), "
-                   "link_config <component> \"$HERE\", managed <path>, pacman_install <pkg…>, say, warn; "
-                   "variables $HERE (rice folder), $CFG (~/.config), $BIN (~/.local/bin), $RICE_DATA, $FULL.")
+        if mode == "full":
+            out.append("=== DOCUMENTATION (read it once; reference for everything below) ===")
+            out.append(_guide())
+            out.append(_doc("rices/_template-full/RECIPES.md"))
+        else:
+            out.append(_short_guide())
         out.append("=== FACTS ABOUT MY SYSTEM ===\n" + _sysfacts())
     else:
-        out.append(f"Update for the rice '{rid}' (same rules and format as before: full files in "
-                   "=== FILE: … === / === END FILE === blocks). Current state:")
+        out.append(f"Update for the rice '{rid}' (same rules and format as before: FILE, EDIT, DELETE and "
+                   "NEED blocks inside code blocks). Current state:")
     out.append("=== RECENT LOGS ===\n" + _logs())
     files, listed, used = [], [], 0
+    budget = BUNDLE_BUDGET if mode != "compact" else 12 * 1024
     for root, dirs, names in os.walk(rdir):
         dirs[:] = sorted(x for x in dirs if x != ".git")
         for f in sorted(names):
             fp = os.path.join(root, f); rel = os.path.relpath(fp, rdir)
             ext = os.path.splitext(f)[1].lower(); size = os.path.getsize(fp)
+            first = rel in ("rice.toml", "assets/hypr/rice.lua", "apply.sh")   # always sent
             if rel in ("AGENTS.md", "CLAUDE.md", "RECIPES.md") or f.startswith(".") or ext not in TEXT_EXT or size > 60000 \
-                    or used + size > BUNDLE_BUDGET:
-                listed.append(f"  {rel}  ({size // 1024 or 1} KB{', not sent: ask for it' if ext in TEXT_EXT and rel not in ('AGENTS.md', 'CLAUDE.md', 'RECIPES.md') else ''})")
+                    or (not first and used + size > budget):
+                note = ", not sent: === NEED: " + rel + " ===" if ext in TEXT_EXT and rel not in ('AGENTS.md', 'CLAUDE.md', 'RECIPES.md') else ""
+                listed.append(f"  {rel}  ({size // 1024 or 1} KB{note})")
                 continue
             used += size
             files.append(f"=== FILE: {rel} ===\n" + open(fp, encoding="utf-8", errors="replace").read().rstrip("\n")
                          + "\n=== END FILE ===")
-    out.append(f"=== MY RICE '{rid}' ===\nOther files (images, fonts, big files — not shown):\n" + ("\n".join(listed) or "  (none)"))
+    out.append(f"=== MY RICE '{rid}' ===\nOther files (not shown here; ask for the text ones you need):\n" + ("\n".join(listed) or "  (none)"))
     out += files
     import io, contextlib
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         check(rdir, draft=True)
     out.append("=== CURRENT `rice check` RESULT ===\n" + buf.getvalue().strip())
-    out.append("=== WHAT I WANT NOW ===\n(write it here)")
+    out.append("=== WHAT I WANT NOW ===\n" + (idea.strip() or "(write it here)"))
     print("\n\n".join(out))
 
 
@@ -1068,8 +1111,46 @@ def guess_file(text):
     return None
 
 
+def parse_edits(lines):
+    """SEARCH/REPLACE pairs of an EDIT block -> [(search, replace)], or None if malformed."""
+    pairs, state, se, re_ = [], None, [], []
+    for ln in lines:
+        if SEARCH_RE.match(ln) and state is None:
+            state, se, re_ = "s", [], []
+        elif SPLIT_RE.match(ln) and state == "s":
+            state = "r"
+        elif REPLACE_RE.match(ln) and state == "r":
+            pairs.append(("\n".join(se), "\n".join(re_))); state = None
+        elif state == "s":
+            se.append(ln)
+        elif state == "r":
+            re_.append(ln)
+    return pairs if pairs and state is None else None
+
+
+def apply_edits(content, pairs):
+    """Apply SEARCH/REPLACE pairs; exact first, then ignoring trailing spaces and indentation.
+    Returns (new content, None) or (None, the SEARCH text that was not found exactly once)."""
+    for se, rp in pairs:
+        if se and content.count(se) == 1:
+            content = content.replace(se, rp, 1); continue
+        norm = lambda l: " ".join(l.split())          # spaces and indentation do not count
+        lines, want = content.split("\n"), [norm(l) for l in se.split("\n")]
+        while want and not want[0]: want.pop(0)
+        while want and not want[-1]: want.pop()
+        hits = [i for i in range(len(lines) - len(want) + 1)
+                if want and [norm(l) for l in lines[i:i + len(want)]] == want]
+        if len(hits) != 1:
+            return None, se
+        i = hits[0]
+        lines[i:i + len(want)] = rp.split("\n")
+        content = "\n".join(lines)
+    return content, None
+
+
 def take(rdir, text, backup_dir, as_path=None):
-    files, dels, damaged, cur, buf = {}, [], [], None, []
+    files, dels, damaged, cur, buf, kind = {}, [], [], None, [], None
+    edits, needs, problems = {}, [], []
     text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\u00a0", " ").replace("\u202f", " ").lstrip("\ufeff")
     try:
         os.makedirs(os.path.dirname(backup_dir), exist_ok=True)
@@ -1077,22 +1158,62 @@ def take(rdir, text, backup_dir, as_path=None):
     except OSError:
         pass
     for ln in text.split("\n"):
-        m = FILE_RE.match(ln.strip())
+        m = FILE_RE.match(ln.strip()) or EDIT_RE.match(ln.strip())
         if cur is None and DEL_RE.match(ln.strip()):
             dels.append(DEL_RE.match(ln.strip()).group(1).strip().strip("`")); continue
+        if cur is None and NEED_RE.match(ln.strip()):
+            for n in re.findall(r"NEED\s*:\s*`?([^=`]+?)`?\s*(?:\\?=){2,}", ln, re.I):
+                needs.append(n.strip())
+            continue
         if m:
-            cur, buf = m.group(1).strip().strip("`"), []
+            if cur is not None:     # a block opened before the last one was closed: cut or malformed
+                problems.append(f"{cur}: its block has no end line (=== END ... ===): not written")
+            cur, buf, kind = m.group(1).strip().strip("`"), [], ("edit" if EDIT_RE.match(ln.strip()) else "file")
         elif cur is not None and END_RE.match(ln.strip()):
             while buf and not buf[0].strip(): buf.pop(0)
             while buf and not buf[-1].strip(): buf.pop()
             fenced = bool(buf) and re.match(r"^\s*```", buf[0]) and re.match(r"^\s*```\s*$", buf[-1])
             if fenced:
                 buf = buf[1:-1]
-            elif not strict_ok(cur, buf):
+            elif kind == "file" and not strict_ok(cur, buf):
                 damaged.append(cur); cur = None; continue
-            files[cur] = "\n".join(buf).rstrip("\n") + "\n"; cur = None
+            if kind == "edit":
+                pairs = parse_edits(buf)
+                if pairs is None:
+                    problems.append(f"{cur}: the EDIT block has no complete <<<<<<< SEARCH / ======= / >>>>>>> REPLACE pair: not changed")
+                else:
+                    edits.setdefault(cur, []).extend(pairs)
+            else:
+                files[cur] = "\n".join(buf).rstrip("\n") + "\n"
+            cur = None
         elif cur is not None:
             buf.append(ln)
+    if cur is not None:
+        problems.append(f"{cur}: the answer was cut off in the middle of this file (no === END ... === line): not written. "
+                        "Ask the assistant to send it again, alone")
+    for rel, pairs in edits.items():
+        rel2 = rel.removeprefix("./")
+        dst = os.path.realpath(os.path.join(rdir, rel2))
+        base = files.get(rel) if rel in files else (open(dst, encoding="utf-8", errors="replace").read()
+                                                      if os.path.isfile(dst) else None)
+        if base is None:
+            problems.append(f"{rel}: EDIT of a file that does not exist: send it whole with === FILE: {rel} ===")
+            continue
+        new, missing = apply_edits(base, pairs)
+        if new is None:
+            first = (missing.strip().split("\n") or [""])[0][:70]
+            problems.append(f"{rel}: a SEARCH text was not found exactly once (it starts with: {first!r}): file not changed. "
+                            "Copy SEARCH exactly from the current file, or send the file whole")
+            continue
+        files[rel] = new if new.endswith("\n") else new + "\n"
+    try:
+        open(backup_dir + ".needs", "w", encoding="utf-8").write("\n".join(dict.fromkeys(needs)))
+    except OSError:
+        pass
+    for pb in problems:
+        print("   x " + pb)
+    if needs:
+        print("   ? the assistant asks for: " + ", ".join(dict.fromkeys(needs)))
     if not files and not dels and not damaged and as_path:     # rice take <id> --as <path>: one bare file
         body = text.strip("\n").split("\n")
         if body and re.match(r"^\s*```", body[0]) and re.match(r"^\s*```\s*$", body[-1]):
@@ -1102,8 +1223,10 @@ def take(rdir, text, backup_dir, as_path=None):
         print(f"   x {rel}: not written — it was not in a code block and the chat app changed it "
               "(indentation lost or backticks added). Tell the assistant: put every file in a ``` code block.")
     if not files and not dels:
-        if damaged:
+        if damaged or problems:
             sys.exit(1)
+        if needs:
+            return
         g = guess_file(text)
         if text.strip() and g:
             die(f"You copied ONE code block, not the whole answer (it has no === FILE === lines).\n"
@@ -1113,7 +1236,7 @@ def take(rdir, text, backup_dir, as_path=None):
             "  …full content…\n  === END FILE ===\nCopy the WHOLE answer of the assistant, then run rice take again.")
     root = os.path.realpath(rdir)
     import time
-    bdir = os.path.join(backup_dir, time.strftime("%Y%m%d-%H%M%S"))
+    bdir = os.path.join(backup_dir, time.strftime("%Y%m%d-%H%M%S") + f"-{time.time_ns() // 1000 % 1000000:06d}")   # one per take, even within a second
     done = []
     for rel, content in files.items():
         rel = rel.removeprefix("./")
@@ -1192,20 +1315,28 @@ def untake(rdir, backup_dir):
 
 
 def get(rdir, url, dest):
-    """Download one asset (image, font, config) into the rice — what a chat assistant cannot do."""
-    if not url.startswith("https://"):
-        die("Only https:// links.")
+    """Download one asset (image, font, config) into the rice — what a chat assistant cannot do.
+    url may also be a file of this PC (C:/Users/me/Pictures/sky.jpg, /mnt/c/…): it is copied."""
+    m = re.match(r"^([A-Za-z]):[\\/](.*)$", url)
+    local = f"/mnt/{m.group(1).lower()}/" + m.group(2).replace("\\", "/") if m else url
+    if not url.startswith("https://") and not os.path.isfile(local):
+        die(r"Give an https:// link, or a file of this PC (C:\Users\you\Pictures\image.jpg).")
     dest = dest.removeprefix("./")
     if not dest.startswith("assets/") or ".." in dest.split("/"):
         die("The destination must be inside assets/, e.g. assets/wallpapers/ or assets/wallpapers/sky.jpg")
-    name = os.path.basename(url.split("?")[0]) or "download"
+    name = os.path.basename(local.split("?")[0]) or "download"
     path = os.path.join(rdir, dest, name) if dest.endswith("/") else os.path.join(rdir, dest)
     ext = os.path.splitext(path)[1].lower()
     if ext not in ALLOWED_EXT or ext == "":
         die(f"File type '{ext or 'none'}' not allowed in a rice (archives and binaries go in [[download]]).")
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (wsl-desktop)"})
     data = b""
-    with urllib.request.urlopen(req, timeout=60) as r:
+    if not url.startswith("https://"):
+        if os.path.getsize(local) > MAX_FILE_BYTES:
+            die(f"Bigger than {MAX_FILE_BYTES // 1024 // 1024} MB: make it smaller first.")
+        data = open(local, "rb").read()
+    else:
+      req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (wsl-desktop)"})
+      with urllib.request.urlopen(req, timeout=60) as r:
         while True:
             chunk = r.read(1 << 16)
             if not chunk:
@@ -1310,7 +1441,9 @@ def main(a):
         return shot(a[1])
     if cmd == "bundle":
         files = a[a.index("--file") + 1:] if "--file" in a else ()
-        return bundle(a[1], "update" if "--update" in a else "full", files)
+        idea = os.environ.get("RICE_IDEA", "")
+        mode = "update" if "--update" in a else "compact" if "--compact" in a else "full"
+        return bundle(a[1], mode, files, idea)
     if cmd == "connect":
         if a[1:2] == ["--print"]:
             return connect_print(*a[2:5])
@@ -1333,6 +1466,13 @@ def main(a):
         as_path = a[a.index("--as") + 1] if "--as" in a else None
         rest = [x for i, x in enumerate(a[3:], 3) if x != "--as" and a[i - 1] != "--as"]
         return take(a[1], open(rest[0], encoding="utf-8", errors="replace").read() if rest else sys.stdin.read(), a[2], as_path)
+    if cmd == "report":       # rice chat: what LARP says now (check, logs), for the chat
+        import io, contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            check(a[1], draft=True)
+        print("\n=== `rice check` ===\n" + buf.getvalue().strip() + "\n\n=== RECENT LOGS ===\n" + _logs())
+        return
     if cmd == "gallery":
         return gallery(ROOT, "--check" in a)
     die(__doc__)

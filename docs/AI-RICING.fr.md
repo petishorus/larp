@@ -27,11 +27,11 @@ anglais), avec l'état de ton installation (Claude Desktop connecté ? Claude Co
 | Claude Pro ou Max, tu aimes le terminal | **B** avec Claude Code | pareil, plus les commandes que tu autorises |
 | VS Code avec GitHub Copilot, Cursor, Codex… | **B** | pareil, dans ton éditeur |
 | LM Studio, Jan ou une autre appli qui parle MCP, un modèle local | **C** | comme A, avec le modèle de ton choix |
-| Un compte Claude gratuit, ChatGPT, Gemini, Le Chat, DeepSeek… dans le navigateur | **D** | écrit des fichiers que tu copies avec deux commandes |
+| Un compte Claude gratuit, ChatGPT, Gemini, Le Chat, DeepSeek… dans le navigateur | **D** avec `rice chat` | écrit des fichiers que tu n'as qu'à copier : `rice chat` fait le reste |
 
 Compte Claude gratuit : essaie d'abord **A** (certains plans peuvent lancer des outils locaux dans
 Claude Desktop, d'autres non). Si `larp` n'apparaît pas dans les connecteurs de Claude Desktop,
-prends **D** avec claude.ai : même résultat, deux commandes de plus à chaque étape.
+prends **D** avec claude.ai : même résultat, avec une copie par réponse.
 
 Toutes les voies font le même travail et suivent les mêmes règles ; seule la copie change.
 
@@ -115,31 +115,60 @@ lui-même : utilise-le via une appli qui le fait (LM Studio, Jan, Cline…), ou 
 ## D. N'importe quel chat dans le navigateur
 
 Marche avec tous les chats, gratuits ou payants : claude.ai, ChatGPT, Gemini, Le Chat, DeepSeek,
-Copilot… Le chat ne peut pas toucher ton ordinateur : deux commandes transportent les fichiers.
+Copilot… Le chat ne peut pas toucher ton ordinateur, alors **`rice chat`** fait les allers-retours
+pour toi. Dans un terminal de LARP :
 
-1. `rice ask mon-rice` copie un message avec tout ce dont l'IA a besoin (règles, documentation, ce
-   qui est installé, erreurs récentes, tous les fichiers de ton rice). Colle-le dans une **nouvelle
-   conversation**, remplace sa dernière ligne (*« (write it here) »*) par ton idée, envoie.
-2. L'IA répond avec des fichiers entiers dans des blocs de code. Copie **toute** la réponse : le
-   bouton copier **sous** le message, pas celui d'un bloc de code.
-3. `rice take mon-rice` écrit les fichiers, les vérifie, et dit s'il faut `rice apply mon-rice`.
-   Avec `rice dev` qui tourne, le changement est déjà à l'écran.
-4. Dis au chat ce que tu vois (ou colle une capture : Win+Maj+S, puis Ctrl+V), et continue.
+```bash
+rice chat mon-rice "soirée d'automne cosy, orange et brun, une fine barre en haut"
+```
 
-Bon à savoir :
-- **Le message est long** (environ 40 000 caractères). Si le chat le refuse, joins plutôt le
-  fichier que `rice ask` indique (le trombone ou +), avec ton idée comme message.
-- **Tu as changé des fichiers toi-même ?** `rice ask mon-rice --update`, à coller dans la même
-  conversation.
-- **L'IA demande un fichier** qui n'a pas été envoyé (un gros) : `rice ask mon-rice --file <chemin>`.
-- **Tu n'as copié qu'un bloc de code :** `rice take mon-rice --as <chemin de ce fichier>`.
-- **Annuler la dernière réponse :** `rice take mon-rice --undo`.
-- **Images :** l'IA peut trouver des fonds d'écran et donner des liens directs : `rice get mon-rice
-  <url> assets/wallpapers/`. Chaque image demande une entrée `[[credits]]` (auteur, licence).
-- **Comptes gratuits :** limite par jour et mémoire plus courte. Quand le chat ralentit ou oublie
-  les règles, ouvre une nouvelle conversation avec `rice ask mon-rice` (il emporte les fichiers
-  actuels). Les chats avec projets (Projets Claude, Projets ChatGPT, Gems de Gemini) peuvent garder
-  le fichier de `rice ask` comme fichier du projet.
+1. Il met le **premier message** dans le presse-papiers (règles, guide court, ce qui est installé,
+   les fichiers principaux de ton rice, ton idée) et lance `rice dev` s'il ne tourne pas. Ouvre une
+   **nouvelle conversation**, Ctrl+V, envoie.
+2. À chaque réponse de l'IA, **copie toute sa réponse** (le bouton copier sous le message). C'est
+   tout : `rice chat` la voit, écrit les fichiers, les vérifie, et le changement est à l'écran.
+3. Ensuite il remet tout seul dans le presse-papiers ce dont le chat a besoin, et te le dit :
+   - les fichiers que l'IA a demandés (au début elle n'a que les principaux, pour garder des
+     messages courts), ou la documentation complète ;
+   - un **rapport** quand quelque chose s'est mal passé (erreur de vérification, changement
+     impossible à appliquer, réponse coupée) ;
+   - rien quand tout va bien : regarde LARP et dis au chat ce que tu vois.
+   Colle (Ctrl+V) et envoie. Tu ne tapes jamais de commande entre deux réponses.
+4. Touches dans la fenêtre de `rice chat` :
+
+   | Touche | Ce qu'elle fait |
+   |---|---|
+   | **s** | une capture de LARP dans le presse-papiers, après 3 secondes (ouvre un menu pendant ce temps) : colle-la dans le chat |
+   | **r** | un rapport des erreurs et journaux actuels, à coller |
+   | **u** | annule la dernière réponse |
+   | **a** | `rice apply` (quand l'IA a changé des paquets ou `apply.sh` ; `rice chat` te le dit) |
+   | **f** | les fichiers actuels pour la même conversation (après des changements faits à la main) |
+   | **n** | un message pour une **nouvelle** conversation, avec les fichiers actuels : quand le chat ralentit, oublie les règles ou atteint sa limite |
+   | **q** | quitter |
+
+Pourquoi ça convient aux comptes gratuits :
+- **Messages courts** : le premier fait environ 20 à 35 Ko (au lieu de 80 Ko avec tous les
+  fichiers) ; l'IA demande les fichiers dont elle a besoin (`=== NEED: chemin ===`) et `rice chat`
+  les copie.
+- **Réponses courtes** : pour un changement dans un gros fichier, l'IA n'envoie que les lignes à
+  changer (`=== EDIT: chemin ===` avec SEARCH / REPLACE), donc sa réponse n'est pas coupée par la
+  limite du chat. Si elle l'est quand même, `rice chat` le voit, n'écrit rien de cassé et copie un
+  rapport qui demande la suite.
+- **Captures d'écran** en deux touches : s, puis Ctrl+V dans le chat. La plupart des chats gratuits
+  lisent les images.
+- **Tes propres images :** `rice get mon-rice 'C:\Users\toi\Images\ciel.jpg' assets/wallpapers/`
+  (garde les guillemets) ;
+  images trouvées par l'IA sur le web : `rice get mon-rice <lien https> assets/wallpapers/`. Chacune
+  demande une entrée `[[credits]]` (auteur, licence).
+- `rice chat mon-rice "…" --full` envoie tout d'un coup : pour les chats à grande mémoire (Claude,
+  Gemini) si tu préfères moins d'allers-retours.
+
+À la main, sans la surveillance du presse-papiers (autre terminal, un outil de presse-papiers
+Windows qui gêne) : `rice ask mon-rice` copie le premier message (ou indique son fichier, à
+joindre) ; après avoir copié chaque réponse, `rice take mon-rice` l'écrit ; `rice ask mon-rice
+--file <chemin>` envoie un fichier demandé par l'IA ; `rice take mon-rice --undo` annule. Les chats
+avec projets (Projets Claude, Projets ChatGPT, Gems de Gemini) peuvent garder le premier message
+comme fichier du projet.
 
 ## Parler à l'IA
 
@@ -149,16 +178,16 @@ Bon à savoir :
 - **Un ou deux changements à la fois**, puis regarde. Les grosses réécritures cassent plus.
 - **Dis ce que tu vois**, précisément : *« la barre est trop haute, l'horloge chevauche les icônes »*.
 - Demande **une chose que la base ne fait pas** à la fois : une animation, un widget, un tableau de bord.
-- Colle toute ligne qui commence par `x` dans `rice check` ou `rice take` : l'IA la corrige.
+- Colle toute ligne qui commence par `x` dans `rice check` ou `rice take` (`rice chat` les copie pour toi) : l'IA la corrige.
 
 ## Quand ça se passe mal
 
 | Ce que tu vois | Quoi faire |
 |---|---|
 | Du texte rouge en haut de l'écran | une erreur dans les réglages Hyprland : `hyprctl configerrors`, donne la sortie à l'IA |
-| `rice take` refuse un fichier (« damaged ») | le chat a cassé le format : demande-lui de renvoyer ce fichier entier, dans un bloc de code |
+| `rice take` / `rice chat` refuse un fichier (« damaged », « cut off », « SEARCH not found ») | colle le rapport qu'il a copié : l'IA renvoie ce fichier ou ce changement |
 | La barre ou un widget ne s'affiche pas | `rice log`, puis les journaux de `~/.cache/wsl-desktop/full/` : donne-les à l'IA |
-| Perdu dans les changements | `rice take mon-rice --undo` (chat), ou demande à l'agent d'annuler ; `rice reset` pour Jade & Tide |
+| Perdu dans les changements | **u** dans `rice chat` (ou `rice take mon-rice --undo`), ou demande à l'agent d'annuler ; `rice reset` pour Jade & Tide |
 | L'IA invente des paquets | `pacman -Si <nom>` : seuls les paquets Arch officiels marchent (pas l'AUR) |
 
 ## Finir et partager

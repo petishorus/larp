@@ -81,6 +81,18 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   bash extensions/ricing/rice take demo "$T/ans" >/dev/null
   test -f "$R/demo/notes.txt" && test ! -e "$R/x.txt"
   bash extensions/ricing/rice take demo --undo >/dev/null; test ! -e "$R/demo/notes.txt"
+  # rice chat's answers: EDIT (search / replace, spaces ignored), NEED, an answer cut off
+  python3 extensions/ricing/ricekit.py bundle "$R/demo" --compact | grep -q "SHORT GUIDE"
+  python3 extensions/ricing/ricekit.py bundle "$R/demo" --file guide | grep -q "FULL LARP DOCUMENTATION"
+  printf '=== FILE: notes.txt ===\n```\na  =  1\nb = 2\n```\n=== END FILE ===\n' > "$T/ans"
+  bash extensions/ricing/rice take demo "$T/ans" >/dev/null
+  printf '=== EDIT: notes.txt ===\n```\n<<<<<<< SEARCH\na = 1\n=======\na = 3\n>>>>>>> REPLACE\n```\n=== END EDIT ===\n=== NEED: rice.toml ===\n' > "$T/ans"
+  bash extensions/ricing/rice take demo "$T/ans" >/dev/null
+  grep -qx "a = 3" "$R/demo/notes.txt" && grep -qx "rice.toml" "$HOME/.cache/wsl-desktop/take-backup/demo.needs"
+  printf '=== FILE: notes.txt ===\n```\ncut\n' > "$T/ans"
+  if bash extensions/ricing/rice take demo "$T/ans" >/dev/null 2>&1; then echo "  ✗ an answer cut off was taken"; exit 1; fi
+  grep -qx "a = 3" "$R/demo/notes.txt"
+  rm -f "$R/demo/notes.txt"
   # MCP server (rice connect): handshake, a write inside the rice, a refused path, undo
   printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
     '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
