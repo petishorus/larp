@@ -1,104 +1,79 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  rice — manage the look of LARP Lite (and LARP Full: extensions/ricing/rice-full.sh)
+#  rice — change the look of LARP (Arch + Hyprland in WSL) with rices
 #    rice list                 available rices (* = active)
 #    rice info <name>          details: author, packages, downloads, script
 #    rice apply <name> [--from <folder>]  apply a rice (--from: copy it from that folder first)
-#    rice reset                back to the default look
+#    rice reset                back to the default look (Jade & Tide, the rice "base")
 #    rice current              show the active rice
 #    rice install <source>     install a shared rice: owner/repo, a GitHub link or a folder
 #    rice update <name>        re-install an installed rice from where it came from
 #    rice remove <name>        delete an installed rice
-#    rice new <name> [--widgets | --like <rice>]  create your own rice (~/.config/wsl-desktop/rices/<name>),
-#                              empty, with ready-made widgets (--widgets), or as a copy of an
-#                              existing one (--like command-center)
-#    rice ask <name>           copy a message for an AI chat (claude.ai…): rules + your rice files
+#    rice new <name> [--like <rice>]  create your own rice (~/.config/wsl-desktop/rices/<name>),
+#                              from the template or as a copy of an existing one (--like base)
+#    rice make                 make a rice without commands: pick a rice and an AI, LARP opens the rest
+#                              (also "Make a rice" in the LARP menu and the apps grid)
+#    rice ai [<name>]          which AI can help you make a rice, and how to start with it (Claude Pro
+#                              or Free, ChatGPT, Gemini, an agent in VS Code, a local model…)
+#    rice chat <name> [idea…]  make a rice with any AI chat in a browser (claude.ai, ChatGPT, Gemini…):
+#                              copies the first message, then writes every answer you copy, and puts
+#                              back in the clipboard what the AI asked for (files, screenshot, errors)
+#    rice ask <name>           copy a message for any AI chat by hand: rules + your rice files
 #    rice ask <name> --update | --file <path>…   resync the chat / send files it asked for
 #    rice take <name> [--undo | --as <path>]  write the files of the AI answer you copied (backup
 #                              kept: --undo; --as: you copied one code block, it is that file)
-#    rice get <name> <url> <assets/…/>  download an image (or font, config) into the rice
+#    rice get <name> <url|file> <assets/…/>  download an image (or font, config) into the rice, or
+#                              copy one of this PC (C:/Users/you/Pictures/sky.jpg)
 #    rice connect              let Claude Desktop work on your rices directly (any account that allows
 #                              local MCP servers): it reads, writes, checks, sees logs and installed themes
+#    rice connect --print      the same server for any other MCP app (LM Studio, Cursor, VS Code…)
 #    rice sha <url>            sha256 of a download (for [[download]] in rice.toml)
-#    rice kit <name|folder>    copy / update the eww widget kit in a rice (assets/eww/kit/)
 #    rice edit <name>          open its folder (VS Code if installed, else the file manager)
-#    rice dev <name> [--from <folder>]  live mode: every saved change is shown at once (inside the
-#                              desktop); --from: edit the rice in a Windows folder, it is copied here live
+#    rice dev <name> [--from <folder>]  live mode: every saved change is shown at once (LARP open);
+#                              --from: edit the rice in a Windows folder, it is copied here live
 #    rice export <name> <folder>  copy your rice to a folder of its own (a clone of your GitHub repo)
-#    rice shot <name>          take its preview (run inside the desktop, rice applied)
+#    rice shot <name>          take its preview (LARP open, rice applied)
 #    rice check <name|folder>  check a rice before sharing it
 #    rice log                  output of the last apply/reset
-#  Applying from inside the desktop closes it at the end; it reopens by itself.
+#  Applying does not restart the desktop: Hyprland, the bar and the wallpaper reload in place, and
+#  the commands also work from a terminal outside LARP (Windows Terminal, VS Code).
 # =============================================================================
 set -uo pipefail
 export WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
-# LARP Full (the VMware VM, Hyprland): its own apply / reset / dev / shot / new / list (decision 0013)
-if [ "$(cat "$HOME/.config/wsl-desktop/engine" 2>/dev/null)" = full ]; then
-  case "${1:-}" in
-    apply|reset|dev|shot|new|list|ls|connect|kit) exec bash "$WSLD_ROOT/extensions/ricing/rice-full.sh" "$@" ;;
-    info) [ "${2:-}" = base ] && exec bash "$WSLD_ROOT/extensions/ricing/rice-full.sh" "$@" ;;
-  esac
-fi
+# shellcheck disable=SC1091
+. "$WSLD_ROOT/extensions/ricing/lib.sh"
 USER_RICES="$HOME/.config/wsl-desktop/rices"
 LOG="$HOME/.cache/wsl-desktop/rice.log"
-KIT="$WSLD_ROOT/extensions/ricing/ricekit.py"
+BASE="$WSLD_ROOT/box/desktop/base"
+TEMPLATE="$WSLD_ROOT/rices/_template-full"
 
-# Folder of a rice: your own / installed ones first, then the bundled ones. A path also works.
+# engine = "full" is what makes a rice a LARP one; without it, it is a LARP Lite rice (set aside,
+# legacy/lite), which this command does not apply any more (decision 0017, step 8)
+engine_of_dir() { python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1]+"/rice.toml","rb")).get("engine","lite"))' "$1" 2>/dev/null; }
+need_larp_rice() { # need_larp_rice <dir> <name>
+  [ "$(engine_of_dir "$1")" = full ] && return 0
+  echo "$2 is a LARP Lite rice (no engine = \"full\" in its rice.toml): LARP Lite is set aside (legacy/lite)."
+  echo "Start a LARP rice instead: rice new <name> --like base"
+  exit 1
+}
+
+# Folder of a rice: base, a path, then your own / installed ones, then the bundled ones
 find_rice() {
+  [ "$1" = base ] && { echo "$BASE"; return 0; }
   case "$1" in */*|.) [ -d "$1" ] && { (cd "$1" && pwd); return 0; } ;; esac
-  if [ "$1" = base ] && [ "$(cat "$HOME/.config/wsl-desktop/engine" 2>/dev/null)" = full ]; then
-    echo "$WSLD_ROOT/box/desktop/base"; return 0
-  fi
+  local d
   for d in "$USER_RICES/$1" "$WSLD_ROOT/rices/$1"; do
-    if [ -f "$d/rice.toml" ] || [ -f "$d/apply.sh" ]; then echo "$d"; return 0; fi
+    [ -f "$d/rice.toml" ] && { echo "$d"; return 0; }
   done
   return 1
 }
 
-# True in a terminal of the LARP Lite session. WSLg sets DISPLAY=:0 in every terminal
-# (VS Code, Windows Terminal…), so DISPLAY alone does not tell.
 # The folder to edit: the Windows folder of `rice apply/dev --from`, if any (rice dev copies it in)
 edit_dir() {
   if [ -f "$1/.from" ] && [ -d "$(cat "$1/.from")" ]; then cat "$1/.from"; else echo "$1"; fi
 }
 
-# Copy (or refresh) the eww widget kit into a rice: <rice>/assets/eww/kit/
-kit_copy() {
-  local k="$1/assets/eww/kit"
-  mkdir -p "$k/scripts"
-  cp "$WSLD_ROOT/linux/eww-kit/kit.yuck" "$WSLD_ROOT/linux/eww-kit/_kit.scss" "$WSLD_ROOT/linux/eww-kit/KIT.md" "$k/"
-  cp "$WSLD_ROOT/linux/eww-kit/scripts/"* "$k/scripts/"; chmod +x "$k/scripts/"*
-}
-
-# Windows clipboard (works from any terminal, inside the desktop or not)
-# LARP Full: through larp-bridge, the LARP Full window sets / reads the Windows clipboard (any size)
-to_clipboard() {
-  if command -v powershell.exe >/dev/null 2>&1; then
-    powershell.exe -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath '$(wslpath -w "$1")' | Set-Clipboard" >/dev/null 2>&1
-  elif [ -x "$HOME/.local/bin/larp-bridge" ]; then
-    "$HOME/.local/bin/larp-bridge" clip-set < "$1"
-  else
-    return 1
-  fi
-}
-from_clipboard() {
-  if command -v powershell.exe >/dev/null 2>&1; then
-    powershell.exe -NoProfile -Command "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-Clipboard -Raw" 2>/dev/null | tr -d '\r'
-  elif [ -x "$HOME/.local/bin/larp-bridge" ]; then
-    "$HOME/.local/bin/larp-bridge" clip-get | tr -d '\r'
-  else
-    return 1
-  fi
-}
-
-in_desktop() {
-  [ -n "${XRDP_SESSION:-}${WSLD_TRANSPORT:-}" ] && [ -n "${DISPLAY:-}" ] && [ "$DISPLAY" != "${WSLD_HOST_DISPLAY:-none}" ]
-}
-need_desktop() {
-  in_desktop || { echo "'rice $1' must run in a terminal INSIDE the LARP Lite window (not VS Code, not Windows Terminal)."; exit 1; }
-}
-
-# --from <folder>: copy a rice edited elsewhere (a Windows folder…) into your rices. Prints its name.
+# --from <folder>: copy a rice edited elsewhere (a Windows folder…) into your rices. Prints its folder.
 copy_from() { # copy_from <name> <folder>
   local from=$2
   case "$from" in [A-Za-z]:\\*|[A-Za-z]:/*) from=$(wslpath -u "$from") ;; esac
@@ -109,97 +84,79 @@ copy_from() { # copy_from <name> <folder>
   echo "$from"
 }
 
-field() { # field <rice dir> <key>  (top-level string from rice.toml)
-  python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1]+"/rice.toml","rb")).get(sys.argv[2],""))' "$1" "$2" 2>/dev/null
+# Rices made before AGENTS.md (notes for any AI agent) get it, untouched otherwise
+add_agent_notes() { # add_agent_notes <rice dir>
+  [ -f "$1/rice.toml" ] && [ ! -e "$1/AGENTS.md" ] && [ -w "$1" ] || return 0
+  case "$1" in "$BASE"|"$WSLD_ROOT"/*) return 0 ;; esac
+  cp "$TEMPLATE/AGENTS.md" "$1/" && [ -e "$1/RECIPES.md" ] || cp "$TEMPLATE/RECIPES.md" "$1/" 2>/dev/null
+  return 0
 }
 
-list() {
-  local cur; cur=$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base)
-  printf '%s %-14s %s\n' "$([ "$cur" = base ] && echo '*' || echo ' ')" base "Clean macOS-like default look"
-  local seen=" base " d n desc by
-  for d in "$USER_RICES"/*/ "$WSLD_ROOT"/rices/*/; do
-    n=$(basename "$d"); case "$seen" in *" $n "*) continue ;; esac
-    [ "${n#_}" = "$n" ] || continue
-    if [ -f "$d/rice.toml" ]; then
-      desc=$(field "$d" description); by=$(field "$d" author)
-    elif [ -f "$d/apply.sh" ]; then
-      desc=$(grep -m1 '^# description:' "$d/apply.sh" | sed 's/^# description: *//'); by=""
-    else continue; fi
-    seen="$seen$n "
-    printf '%s %-14s %s%s%s\n' "$([ "$cur" = "$n" ] && echo '*' || echo ' ')" "$n" "$desc" \
-      "${by:+  — $by}" "$(case "$d" in "$USER_RICES"*) echo '  [yours]' ;; esac)"
-  done
+# A path as Windows shows it (to open or attach from Windows), or as is outside WSL
+winpath() { wslpath -w "$1" 2>/dev/null || echo "$1"; }
+
+# Windows clipboard (works from any terminal, inside LARP or not)
+to_clipboard() {
+  command -v powershell.exe >/dev/null 2>&1 || return 1
+  powershell.exe -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath '$(wslpath -w "$1")' | Set-Clipboard" >/dev/null 2>&1
+}
+from_clipboard() {
+  command -v powershell.exe >/dev/null 2>&1 || return 1
+  powershell.exe -NoProfile -Command "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-Clipboard -Raw" 2>/dev/null | tr -d '\r'
 }
 
-# Format v2: settings from rice.toml, then the optional apply.sh (sourced, same helpers)
-apply_v2() {
-  local d="$1" R_ID R_NAME R_GTK R_ICONS R_CURSOR R_FONT R_MONO R_TITLE_FONT R_WORKSPACES R_BUTTONS \
-        R_WALLPAPER R_WP_INTERVAL R_HAS_DOWNLOADS R_APT R_REQUIRES R_EWW_OPEN
-  eval "$(python3 "$KIT" env "$d")" || die "rice.toml could not be read (run: rice check $d)"
-  rice_begin "$R_ID"
-  local RD="$CFG/wsl-desktop/rice-data/$R_ID"     # the rice's files, removed on reset / next rice
-  rm -rf "$RD"; mkdir -p "$RD"; managed "$RD"
-  [ -d "$d/assets" ] && cp -r "$d/assets" "$RD/"
-  if [ ${#R_APT[@]} -gt 0 ]; then say "Packages: ${R_APT[*]}"; apt_install --no-install-recommends "${R_APT[@]}" || warn "Some packages failed."; fi
-  local c
-  for c in "${R_REQUIRES[@]}"; do
-    say "Component: $c"
-    # shellcheck disable=SC1090
-    . "$WSLD_ROOT/linux/components/$c.sh" && component_install || warn "Component $c could not be installed."
+# Claude Desktop's config files on Windows (classic install, then the Microsoft Store versions: the
+# file "Settings > Desktop app > Extensions > Edit config" opens). Prints one path per line.
+claude_configs() {
+  local appdata local_app p
+  appdata=$(cd /mnt/c && cmd.exe /c "echo %APPDATA%" 2>/dev/null | tr -d '\r')
+  local_app=$(cd /mnt/c && cmd.exe /c "echo %LOCALAPPDATA%" 2>/dev/null | tr -d '\r')
+  [ -n "$appdata" ] && echo "$(wslpath "$appdata")/Claude/claude_desktop_config.json"
+  [ -n "$local_app" ] || return 0
+  for p in "$(wslpath "$local_app")"/Claude-Data/claude_* "$(wslpath "$local_app")"/Packages/Claude_*/LocalCache/Roaming/Claude; do
+    [ -d "$p" ] && echo "$p/claude_desktop_config.json"
   done
-  if [ -n "$R_HAS_DOWNLOADS" ]; then say "Downloads"; python3 "$KIT" fetch "$d" "$RD" || die "Download failed."; fi
-  local gtk icons font mono
-  gtk=$(base_gtk_theme)
-  if [ -n "$R_GTK" ]; then
-    if theme_exists "$R_GTK"; then gtk=$R_GTK; else warn "GTK theme '$R_GTK' is not installed: default theme used."; fi
-  fi
-  icons=${R_ICONS:-Papirus-Dark}; font=${R_FONT:-Inter 10}; mono=${R_MONO:-JetBrains Mono 10}
-  if [ -n "$R_GTK$R_ICONS$R_FONT$R_MONO" ]; then say "Theme"; write_xsettings "$gtk" "$icons" "$font" "$mono"; fi
-  if [ -n "$R_GTK$R_TITLE_FONT$R_WORKSPACES$R_BUTTONS" ]; then
-    write_xfwm "$gtk" "${R_TITLE_FONT:-Inter Semi-Bold 9}" "${R_WORKSPACES:-1 2 3 4}" "${R_BUTTONS:-CHM|}"
-  fi
-  [ -n "$R_CURSOR" ] && sed -i "s|<property name=\"Gtk\" type=\"empty\">|&\n    <property name=\"CursorThemeName\" type=\"string\" value=\"$R_CURSOR\"/>|" "$XF/xsettings.xml"
-  if [ -n "$R_WALLPAPER" ]; then say "Wallpaper"; set_wallpaper "$RD/$R_WALLPAPER" "$R_WP_INTERVAL"; fi
-  python3 "$KIT" write "$d" "$STATE" "$XF" | while read -r f; do managed "$f"; done
-  if [ -n "$R_EWW_OPEN" ]; then
-    # Linked (not copied): edits in the rice folder are live with "rice dev"
-    rm -rf "$CFG/eww"; ln -sfn "$(cd "$d" && pwd)/assets/eww" "$CFG/eww"; managed "$CFG/eww"
-    autostart eww "sh -c 'sleep 3; $BIN/eww daemon; sleep 1; $BIN/eww open-many $R_EWW_OPEN'"
-  fi
-  if [ -f "$d/apply.sh" ]; then
-    say "Rice script"
-    # shellcheck disable=SC1091
-    HERE="$d" RICE_DATA="$RD" . "$d/apply.sh"
-  fi
-  rice_end
+  return 0
+}
+MCP_SERVER="$WSLD_ROOT/extensions/ricing/rice-mcp.py"
+
+need_desktop() {
+  in_desktop || { echo "'rice $1' needs the LARP desktop running (open LARP on Windows)."; exit 1; }
 }
 
 case "${1:-help}" in
-  list|ls) list ;;
-  current) cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base ;;
+  list|ls)
+    cur=$(cat "$STATE/current" 2>/dev/null || echo base)
+    printf '%s %-16s %s\n' "$([ "$cur" = base ] && echo '*' || echo ' ')" base "Jade & Tide, the default look of LARP"
+    seen=" base "
+    for d in "$USER_RICES"/*/ "$WSLD_ROOT"/rices/*/; do
+      n=$(basename "$d"); case "$seen" in *" $n "*) continue ;; esac
+      [ "${n#_}" = "$n" ] && [ -f "$d/rice.toml" ] || continue
+      [ "$(engine_of_dir "$d")" = full ] || continue     # LARP Lite rices are not listed
+      seen="$seen$n "
+      desc=$(python3 "$KIT" info "$d" 2>/dev/null | sed -n 2p | sed 's/^ *//')
+      printf '%s %-16s %s%s\n' "$([ "$cur" = "$n" ] && echo '*' || echo ' ')" "$n" "$desc" \
+        "$(case "$d" in "$USER_RICES"*) echo '  [yours]' ;; esac)"
+    done ;;
+  current) cat "$STATE/current" 2>/dev/null || echo base ;;
   info)
     [ -n "${2:-}" ] || { echo "Usage: rice info <name>"; exit 1; }
-    [ "$2" = base ] && { echo "base — the clean macOS-like default look (rice reset)"; exit 0; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
-    if [ -f "$d/rice.toml" ]; then python3 "$KIT" info "$d"; else echo "$2 (old format)"; fi
+    python3 "$KIT" info "$d"
     echo "  folder: $d"; [ -f "$d/.source" ] && echo "  installed from: $(cat "$d/.source")" ;;
   apply)
     [ -n "${2:-}" ] || { echo "Usage: rice apply <name>  (see: rice list)"; exit 1; }
-    [ "$2" = base ] && exec "$0" reset
     if [ "${3:-}" = "--from" ]; then
       [ -n "${4:-}" ] || { echo "Usage: rice apply <name> --from <folder>"; exit 1; }
       copy_from "$2" "$4" >/dev/null || exit 1
     fi
     d=$(find_rice "$2") || { echo "Rice not found: $2  (see: rice list)"; exit 1; }
+    need_larp_rice "$d" "$2"
     mkdir -p "$(dirname "$LOG")"; echo "=== rice apply $2 — $(date) ===" > "$LOG"
-    if [ -f "$d/rice.toml" ]; then
-      ( . "$WSLD_ROOT/linux/lib.sh"; apply_v2 "$d" ) 2>&1 | tee -a "$LOG"
-    else
-      WSLD_RICE_DIR="$d" bash "$d/apply.sh" 2>&1 | tee -a "$LOG"   # old format
-    fi ;;
+    ( apply_full "$d" ) 2>&1 | tee -a "$LOG" ;;
   reset)
     mkdir -p "$(dirname "$LOG")"; echo "=== rice reset — $(date) ===" > "$LOG"
-    { . "$WSLD_ROOT/linux/lib.sh"; rice_begin base; rice_end; } 2>&1 | tee -a "$LOG" ;;
+    ( apply_full "$BASE" ) 2>&1 | tee -a "$LOG" ;;
   install)
     [ -n "${2:-}" ] || { echo "Usage: rice install <owner/repo | https://github.com/… | folder>"; exit 1; }
     python3 "$KIT" install "$2" "$USER_RICES" "${3:-}" ;;
@@ -211,60 +168,120 @@ case "${1:-help}" in
     [ -n "${2:-}" ] && [ -d "$USER_RICES/$2" ] || { echo "Usage: rice remove <name>  (only your own / installed rices)"; exit 1; }
     read -r -p "Delete rice '$2' ($USER_RICES/$2)? (y/N) " a; [ "$a" = y ] || exit 0
     rm -rf "${USER_RICES:?}/$2"; echo "Removed."
-    [ "$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null)" = "$2" ] && echo "It was active: run 'rice reset' or apply another one." ;;
+    [ "$(cat "$STATE/current" 2>/dev/null)" = "$2" ] && echo "It was active: run 'rice reset' or apply another one." ;;
   new)
-    [ -n "${2:-}" ] || { echo "Usage: rice new <name> [--widgets | --like <rice>]"; exit 1; }
+    [ -n "${2:-}" ] || { echo "Usage: rice new <name> [--like <rice>]"; exit 1; }
     [[ "$2" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || { echo "Name: lowercase letters, digits and '-' (2-31 characters)"; exit 1; }
     dst="$USER_RICES/$2"; [ -e "$dst" ] && { echo "Already exists: $dst"; exit 1; }
-    like=""
-    widgets=""; [ "${3:-}" = "--widgets" ] && widgets=1
+    src="$TEMPLATE"
     if [ "${3:-}" = "--like" ]; then
-      [ -n "${4:-}" ] || { echo "Usage: rice new <name> --like <rice>   (e.g. command-center, hacker, base)"; exit 1; }
-      like=$(find_rice "$4") || { echo "Rice not found: $4  (rice list shows them)"; exit 1; }
+      [ -n "${4:-}" ] || { echo "Usage: rice new <name> --like <rice>   (e.g. base)"; exit 1; }
+      src=$(find_rice "$4") || { echo "Rice not found: $4  (rice list shows them)"; exit 1; }
+      need_larp_rice "$src" "$4"
+    elif [ -n "${3:-}" ]; then
+      echo "Usage: rice new <name> [--like <rice>]"; exit 1
     fi
     author=$(git config --global user.name 2>/dev/null); author=${author:-${USER:-$(id -un)}}
     author=${author//[\/&\"]/}
-    mkdir -p "$USER_RICES"
-    if [ -n "$like" ]; then
-      mkdir -p "$dst"
-      (cd "$like" && tar --exclude=.git --exclude='preview.*' --exclude=.source --exclude=.from -cf - .) | tar -xf - -C "$dst"
-      cp "$WSLD_ROOT/rices/_template/CLAUDE.md" "$WSLD_ROOT/rices/_template/RECIPES.md" "$dst/"
-      # only the top-level keys (before the first [section]): [[credits]] keep their own author
-      awk -v id="$2" -v au="$author" '
-        /^\[/ { top = 1 }
-        !top && /^id *=/      { sub(/"[^"]*"/, "\"" id "\"") }
-        !top && /^name *=/    { sub(/"[^"]*"/, "\"" id "\"") }
-        !top && /^version *=/ { sub(/"[^"]*"/, "\"0.1.0\"") }
-        !top && /^author *=/  { sub(/"[^"]*"/, "\"" au "\"") }
-        { print }' "$dst/rice.toml" > "$dst/rice.toml.new" && mv "$dst/rice.toml.new" "$dst/rice.toml"
-      echo "Rice created from $(basename "$like"): $dst  (its [[credits]] are kept: keep them while you use those files)"
-    else
-      cp -r "$WSLD_ROOT/rices/_template" "$dst"
-      sed -i "s/__ID__/$2/g; s/__AUTHOR__/$author/" "$dst/rice.toml"
-      if [ -n "$widgets" ]; then
-        mkdir -p "$dst/assets/eww"; cp "$WSLD_ROOT/linux/eww-kit/starter/eww.yuck" "$WSLD_ROOT/linux/eww-kit/starter/eww.scss" "$dst/assets/eww/"
-        cp "$WSLD_ROOT/linux/eww-kit/starter/apply.sh" "$dst/apply.sh"
-        kit_copy "$dst"
-        sed -i '/^tags /a\
-\
-# Widgets (eww): built from the kit, see assets/eww/kit/KIT.md\
-requires = ["eww"]\
-\
-[eww]\
-open = ["topbar", "dock", "left", "right"]   # windows defined in assets/eww/eww.yuck' "$dst/rice.toml"
-        sed -i 's/^apt = \[\]/apt = ["wmctrl", "x11-utils", "i3lock"]/' "$dst/rice.toml"
-        echo "Rice created with widgets (top bar, dock, clock, rings, weather, calendar): $dst"
-      else
-        echo "Rice created: $dst"
-      fi
+    mkdir -p "$dst"
+    (cd "$src" && tar --exclude=.git --exclude='preview.*' --exclude=.source --exclude=.from -cf - .) | tar -xf - -C "$dst"
+    cp "$TEMPLATE/AGENTS.md" "$TEMPLATE/CLAUDE.md" "$TEMPLATE/RECIPES.md" "$dst/"
+    if [ "$src" = "$TEMPLATE" ]; then          # a wallpaper to start with (LARP's own)
+      mkdir -p "$dst/assets/wallpapers"; cp "$WSLD_ROOT/assets/wallpapers/larp-tide.jpg" "$dst/assets/wallpapers/" 2>/dev/null
+    elif [ "$src" = "$BASE" ]; then            # base takes its wallpaper from LARP: a copy of it
+      mkdir -p "$dst/assets/wallpapers"; cp "$WSLD_ROOT/assets/wallpapers/larp-jade-tide.jpg" "$dst/assets/wallpapers/" 2>/dev/null
+      rm -f "$dst/apply.sh"
+      printf '\n[wallpaper]\npath = "assets/wallpapers"\n\n[[credits]]\nwhat    = "Wallpaper larp-jade-tide.jpg"\nauthor  = "LARP"\nlicense = "MIT"\n' >> "$dst/rice.toml"
     fi
+    # only the top-level keys (before the first [section]): [[credits]] keep their own author
+    awk -v id="$2" -v au="$author" '
+      /^\[/ { top = 1 }
+      !top && /^id *=/      { sub(/"[^"]*"/, "\"" id "\"") }
+      !top && /^name *=/    { sub(/"[^"]*"/, "\"" id "\"") }
+      !top && /^version *=/ { sub(/"[^"]*"/, "\"0.1.0\"") }
+      !top && /^author *=/  { sub(/"[^"]*"/, "\"" au "\"") }
+      { gsub(/__ID__/, id); gsub(/__AUTHOR__/, au); print }' "$dst/rice.toml" > "$dst/rice.toml.new" && mv "$dst/rice.toml.new" "$dst/rice.toml"
+    echo "Rice created: $dst"
     echo "  author = \"$author\" (change it in rice.toml, e.g. to your GitHub name)"
-    echo "  1. rice apply $2          (once, in the desktop: installs what it needs)"
-    echo "  2. rice dev $2            (in the desktop: every saved file is shown at once)"
+    echo "  1. rice apply $2          (installs what it needs and shows it)"
+    echo "  2. rice dev $2            (every saved file is shown at once)"
     echo "     Edit $dst  ->  rice edit $2"
-    echo "     With an AI assistant (Claude…): open it in that folder, it reads CLAUDE.md and RECIPES.md"
-    echo "  3. rice shot $2           (in the desktop: takes its preview; until then 'rice check' says it is missing)"
-    echo "  4. rice check $2          (ready to share: see docs/RICES.md)" ;;
+    echo "     With an AI (Claude Pro or Free, ChatGPT, Gemini, a local model…): rice ai $2"
+    echo "  3. rice shot $2           (its preview, with the desktop as you want it shown)"
+    echo "  4. rice check $2          (ready to share)" ;;
+  ai)
+    id=${2:-}
+    if [ -n "$id" ]; then
+      d=$(find_rice "$id") || { echo "Rice not found: $id  (rice list; rice new $id --like base creates it)"; exit 1; }
+      add_agent_notes "$(edit_dir "$d")"
+    else
+      id="<id>"
+    fi
+    desk="?"
+    if command -v cmd.exe >/dev/null 2>&1 && [ -n "${WSL_DISTRO_NAME:-}" ]; then
+      mapfile -t cfgs < <(claude_configs)
+      desk=$(python3 "$KIT" connect --status "$WSL_DISTRO_NAME" "${cfgs[@]}")
+    fi
+    case "$desk" in
+      connected)     dstate="connected to this LARP: open Claude Desktop and go" ;;
+      not-connected) dstate="Claude Desktop found, not connected yet" ;;
+      absent)        dstate="Claude Desktop not found on this PC (https://claude.ai/download)" ;;
+      *)             dstate="run rice ai in the LARP instance to see if it is connected" ;;
+    esac
+    if command -v claude >/dev/null 2>&1; then cstate="installed here"; else cstate="not installed here"; fi
+    if [ "$id" = "<id>" ]; then
+      echo "No rice yet? Start one first:  rice new my-rice --like base   (a copy of Jade & Tide)"
+      echo "                           or  rice new my-rice               (the template: waybar, a blue night look)"
+      echo
+    fi
+    cat <<EOF
+Make a rice with an AI: pick the first line that matches what you have.
+
+ A. Claude Desktop on Windows: Claude Pro or Max, and try it first with a FREE Claude account
+    The AI reads, writes, checks and looks at your rice itself.   [$dstate]
+      rice connect              once, then quit Claude Desktop completely and open it again
+      In a new chat: "Use larp: make me a rice called $id, <your idea>"
+      Your images: give their Windows path ("use C:/Users/me/Pictures/sky.jpg as the wallpaper")
+      Free account and larp is not in its connectors: take D with claude.ai
+
+ B. An AI agent in a terminal or an editor: Claude Code (Pro or Max), VS Code with GitHub
+    Copilot, Cursor, Cline, Codex, Gemini CLI…              [Claude Code: $cstate]
+      rice edit $id         opens the rice folder (VS Code if you have it); first message to the
+                                agent: "Read AGENTS.md and RECIPES.md, then <your idea>"
+      Claude Code in LARP:      curl -fsSL https://claude.ai/install.sh | bash
+                                then: cd ~/.config/wsl-desktop/rices/$id && claude
+
+ C. Any other app that speaks MCP (LM Studio or Jan with a local model, Cursor, Windsurf…)
+      rice connect --print      the entry to paste in its MCP settings
+
+ D. Any chat in a browser, free or paid: claude.ai, ChatGPT, Gemini, Le Chat, DeepSeek…
+    Works everywhere, nothing to install. One command does the copying for you:
+      rice chat $id "<your idea>"
+                                pastes nothing itself: it puts the first message in the clipboard,
+                                then each AI answer you copy is written and checked at once, and what
+                                the AI asks for (files, a screenshot) or the errors go back to the
+                                clipboard. Keys: s screenshot, i add the image you copied,
+                                u undo, n new chat (keeps what was done), q quit
+      Later: rice chat $id      (no idea) goes on from where you stopped
+      By hand instead: rice ask $id, then rice take $id after copying each answer
+
+Whatever the way, keep  rice dev $id  running (LARP open): every saved file shows at once.
+Tell the AI what you see, or paste a screenshot (Win+Shift+S). Never let it run rice apply/dev/shot.
+Step by step, with tips for free accounts: $(winpath "$WSLD_ROOT/docs/AI-RICING.md")
+  (in French: AI-RICING.fr.md, same folder)
+EOF
+    ;;
+  make)
+    exec bash "$WSLD_ROOT/extensions/ricing/make.sh" ;;
+  chat)
+    [ -n "${2:-}" ] || { echo "Usage: rice chat <name> [your idea…] [--full]   (rice new <name> --like base first)"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2  (rice new $2 --like base creates it)"; exit 1; }
+    [ "$d" = "$BASE" ] && { echo "base is built in: make your own copy (rice new my-rice --like base)"; exit 1; }
+    case "$d" in "$WSLD_ROOT"/*) echo "$2 comes with LARP: make your own copy (rice new my-rice --like $2)"; exit 1 ;; esac
+    need_larp_rice "$d" "$2"
+    add_agent_notes "$(edit_dir "$d")"
+    shift 2
+    exec bash "$WSLD_ROOT/extensions/ricing/chat.sh" "$d" "$@" ;;
   ask)
     [ -n "${2:-}" ] || { echo "Usage: rice ask <name> [--update | --file <path>…]   (copies a message for your AI chat)"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
@@ -282,8 +299,11 @@ open = ["topbar", "dock", "left", "right"]   # windows defined in assets/eww/eww
       esac
       echo "  Then copy the WHOLE answer (the copy icon at the bottom of the message, not on a code block)"
       echo "  and run:  rice take $name"
+      echo "  Chat refuses such a long message? Attach this file instead (+ or the paper clip), with your idea:"
+      echo "    $(winpath "$out")"
     else
-      echo "Could not use the clipboard: open this file and copy all of it: $out"
+      echo "Could not use the clipboard: attach this file to the chat (or open it and copy all of it):"
+      echo "  $(winpath "$out")"
     fi ;;
   take)
     [ -n "${2:-}" ] || { echo "Usage: rice take <name> [--undo | --as <path> | <file>]   (writes the files of the AI answer you copied)"; exit 1; }
@@ -297,51 +317,47 @@ open = ["topbar", "dock", "left", "right"]   # windows defined in assets/eww/eww
     if [ -z "$src" ]; then
       src=$(mktemp); from_clipboard > "$src" || { echo "Could not read the clipboard: save the answer in a file, then: rice take $2 <file>"; exit 1; }
     fi
-    python3 "$KIT" take "$d" "$bk" "$src" "${as[@]}"
+    python3 "$KIT" take "$d" "$bk" "$src" "${as[@]}" || exit $?
+    if [ -s "$bk.needs" ]; then
+      echo "The assistant asks for files: rice ask $2 --file $(tr '\n' ' ' < "$bk.needs")  (then paste them)"
+      echo "  (rice chat $2 does this by itself)"
+    fi
     echo "With rice dev $2 running, the changes are already on screen." ;;
   get)
-    [ -n "${4:-}" ] || { echo "Usage: rice get <name> <https url> <assets/folder/ or assets/file>   (download an image… into the rice)"; exit 1; }
+    [ -n "${4:-}" ] || { echo "Usage: rice get <name> <https url | C:\path\image.jpg> <assets/folder/ or assets/file>   (an image… into the rice)"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
     d=$(edit_dir "$d")
     python3 "$KIT" get "$d" "$3" "$4" ;;
   connect)
-    command -v cmd.exe >/dev/null 2>&1 || { echo "rice connect sets up Claude Desktop on Windows: run it in WSL."; exit 1; }
-    appdata=$(cd /mnt/c && cmd.exe /c "echo %APPDATA%" 2>/dev/null | tr -d '\r'); local_app=$(cd /mnt/c && cmd.exe /c "echo %LOCALAPPDATA%" 2>/dev/null | tr -d '\r')
-    cfgs=("$(wslpath "$appdata")/Claude/claude_desktop_config.json")
-    # Microsoft Store versions: the file "Settings > Desktop app > Extensions > Edit config" opens
-    for p in "$(wslpath "$local_app")"/Claude-Data/claude_* "$(wslpath "$local_app")"/Packages/Claude_*/LocalCache/Roaming/Claude; do
-      [ -d "$p" ] && cfgs+=("$p/claude_desktop_config.json")
-    done
-    python3 "$KIT" connect "${WSL_DISTRO_NAME:-WSL-Desktop}" "$(id -un)" "$WSLD_ROOT/extensions/ricing/rice-mcp.py" "${cfgs[@]}" || exit 1
+    if [ "${2:-}" = "--print" ]; then
+      python3 "$KIT" connect --print "${WSL_DISTRO_NAME:?not in WSL}" "$(id -un)" "$MCP_SERVER"; exit $?
+    fi
+    command -v cmd.exe >/dev/null 2>&1 || { echo "rice connect sets up Claude Desktop on Windows: run it in the LARP instance (WSL)."; exit 1; }
+    mapfile -t cfgs < <(claude_configs)
+    python3 "$KIT" connect "${WSL_DISTRO_NAME:?not in WSL}" "$(id -un)" "$MCP_SERVER" "${cfgs[@]}" || exit 1
     echo "Done. Claude Desktop rewrites this file while it runs: if it was open, quit it completely now, run rice connect again, then open it."
     echo "Then:"
     echo "  1. Quit Claude Desktop completely (right-click its icon near the clock > Quit) and open it again."
     echo "  2. In a new chat, + > Connectors: \"larp\" must be listed and enabled."
     echo "  3. Say for instance: \"Use larp: make me a rice <your idea>\". Claude edits your rice,"
-    echo "     you keep  rice dev <id>  running in the desktop and tell it what you see."
-    echo "  Not listed? Settings > Desktop app > Extensions > Local MCP servers shows its status;"
-    echo "  if wsl-desktop is missing there, send its \"Edit config\" file path to the project."
-    echo "  No local servers on your account? Use the chat way: rice ask <id> / rice take <id>." ;;
+    echo "     you keep  rice dev <id>  running and tell it what you see."
+    echo "  Not listed? Settings > Desktop app > Extensions > Local MCP servers shows its status."
+    echo "  No local servers on your account? Use a chat in the browser: rice chat <id> \"<your idea>\""
+    echo "  Every way to work with an AI: rice ai" ;;
   sha)
     [ -n "${2:-}" ] || { echo "Usage: rice sha <https url>   (sha256 of a file to download, for [[download]])"; exit 1; }
     python3 "$KIT" sha "$2" ;;
-  kit)
-    [ -n "${2:-}" ] || { echo "Usage: rice kit <name|folder>   (copies the eww widget kit into its assets/eww/kit/)"; exit 1; }
-    d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
-    d=$(edit_dir "$d")
-    kit_copy "$d"
-    echo "eww kit copied: $d/assets/eww/kit  (reference: kit/KIT.md)"
-    echo "  eww.yuck: (include \"./kit/kit.yuck\")      eww.scss: @import \"kit/kit\";" ;;
   edit)
     [ -n "${2:-}" ] || { echo "Usage: rice edit <name>"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
+    add_agent_notes "$d"
     echo "Folder: $d"; command -v wslpath >/dev/null && echo "From Windows: $(wslpath -w "$d")"
-    echo "Tip: AI assistants (Claude Code…) opened in this folder read its CLAUDE.md."
+    echo "Tip: AI agents opened in this folder read its AGENTS.md (Claude Code: CLAUDE.md). Every way: rice ai $2"
     if command -v code >/dev/null; then code "$d"
-    elif [ -n "${DISPLAY:-}" ]; then xdg-open "$d" >/dev/null 2>&1 &
+    elif in_desktop; then xdg-open "$d" >/dev/null 2>&1 &
     fi ;;
   dev)
-    [ -n "${2:-}" ] || { echo "Usage: rice dev <name>"; exit 1; }
+    [ -n "${2:-}" ] || { echo "Usage: rice dev <name> [--from <folder>]"; exit 1; }
     need_desktop dev
     from=""
     if [ "${3:-}" = "--from" ]; then
@@ -349,7 +365,9 @@ open = ["topbar", "dock", "left", "right"]   # windows defined in assets/eww/eww
       from=$(copy_from "$2" "$4") || exit 1
     fi
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
-    WSLD_DEV_FROM="$from" exec bash "$WSLD_ROOT/linux/rice-dev.sh" "$d" ;;
+    [ "$d" = "$BASE" ] && { echo "base is built in: make your own copy (rice new my-rice --like base)"; exit 1; }
+    need_larp_rice "$d" "$2"
+    WSLD_DEV_FROM="$from" exec bash "$WSLD_ROOT/extensions/ricing/dev.sh" "$d" ;;
   export)
     [ -n "${2:-}" ] && [ -n "${3:-}" ] || { echo "Usage: rice export <name> <folder>   (e.g. /mnt/c/Users/you/rices/<name>)"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
@@ -368,5 +386,5 @@ open = ["topbar", "dock", "left", "right"]   # windows defined in assets/eww/eww
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
     python3 "$KIT" check "$d" ;;
   log) cat "$LOG" 2>/dev/null || echo "No log yet." ;;
-  *) sed -n '3,/reopens by itself/p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '3,/outside LARP/p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

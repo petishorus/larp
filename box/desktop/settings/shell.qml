@@ -339,7 +339,7 @@ ShellRoot {
             SRow { first: true; title: "Look"; sub: "A rice changes the whole look: bar, dock, colors, wallpaper"
                   Choice { options: root.rices.map(r => ({ label: r.label.split(",")[0], value: r.id })); current: root.s.rice || "base"
                            onPicked: (v) => { if (v !== root.s.rice) root.set("rice", v, 6000) } } }
-            SRow { title: "Make your own look"; sub: "Rices: the LARP menu, or rice new in a terminal"; clickable: true; onClicked: root.run(root.bin + "larp-menu rices")
+            SRow { visible: root.s.ricing !== "0"; title: "Make your own look"; sub: "Rices: the LARP menu, or rice new in a terminal"; clickable: true; onClicked: root.run(root.bin + "larp-menu rices")
                   Icon { code: 0xf105; color: Theme.dim } }
         }
         Group { title: "Background"; note: root.s.wallpaper_own === "1" ? "Your choice stays when the look changes." : "The look's own background. Images in Pictures show here too."

@@ -1,9 +1,10 @@
-# Making a rice for LARP Full (Hyprland)
+# Making a rice for LARP (Hyprland)
 
-LARP Full is Hyprland on Arch Linux in a VMware VM shown as a Windows app
-([decision 0009](decisions/0009-larp-full-vm.md)). Its rices are the same folders as LARP Lite rices
-([legacy/lite/docs/RICES.md](../legacy/lite/docs/RICES.md)) with `engine = "full"`, Hyprland settings instead of XFCE ones, Arch
-packages and Wayland components ([decision 0013](decisions/0013-rices-on-larp-full.md)).
+LARP is Hyprland on Arch Linux in WSL, shown as a Windows app ([decision 0015](decisions/0015-larp-on-wsl.md));
+rices come with its Ricing extension ([decision 0017](decisions/0017-box-and-extensions.md)). A rice is a
+folder with `engine = "full"`, Hyprland settings, Arch packages and Wayland components
+([decision 0013](decisions/0013-rices-on-larp-full.md)). LARP Lite rices (set aside, no
+`engine = "full"`) are refused.
 
 - [Quick start](#quick-start)
 - [Folder layout](#folder-layout)
@@ -18,7 +19,8 @@ packages and Wayland components ([decision 0013](decisions/0013-rices-on-larp-fu
 
 ## Quick start
 
-In a terminal of the LARP Full desktop (Super+Enter), or over SSH into the VM:
+In a terminal of the LARP desktop (Super+Enter), or any terminal of the LARP instance
+(`wsl -d LARP-Arch`). With an AI (any, free or paid): [AI-RICING.md](AI-RICING.md), or `rice ai`.
 
 ```bash
 rice new my-rice              # from the template (waybar, Tokyo-Night-like colors)
@@ -29,7 +31,7 @@ rice shot my-rice             # its preview (arrange the desktop the way it shou
 rice check my-rice            # ready to share
 ```
 
-`rice reset` brings back the default look, `rice list` shows the LARP Full rices, `rice log` what
+`rice reset` brings back the default look, `rice list` shows the rices, `rice log` what
 the last apply did. Errors in the Hyprland settings show at the top of the screen;
 `hyprctl configerrors` prints them.
 
@@ -99,7 +101,7 @@ layout           = "dwindle"       # dwindle or master
 terminal         = "kitty"         # opened by Super+Enter
 launcher         = "rofi -show drun"   # opened by Alt+F2, Super+R
 
-[window]                           # title bar of the LARP Full window on Windows, and of every window
+[window]                           # title bars of the windows
 bar    = "#1a1b26"
 text   = "#c0caf5"
 accent = "#7aa2f7"
@@ -140,7 +142,7 @@ of Hyprland and restart of the rice's programs. Nothing closes: the desktop chan
 ## The protected base
 
 `~/.config/hypr/hyprland.lua` belongs to LARP (`box/desktop/hyprland.lua`). It keeps working
-whatever the rice does: the screen that follows the LARP Full window, the clipboard shared with
+whatever the rice does: the screen that follows the LARP window, the clipboard shared with
 Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 
 | Keys | Action |
@@ -162,7 +164,7 @@ Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 | Super+V / Super+T | this window free or tiled / free or tiled for all new windows |
 | Super+C | clipboard history |
 | Print / Shift+Print / Alt+Print | screenshot of a zone / the screen / the active window, into Pictures/Screenshots (and the clipboard) |
-| Super+F11 | full screen of the LARP Full window on Windows |
+| Super+F11 | full screen of the LARP window on Windows |
 | Super+Ctrl+arrows | focus |
 | Super+1…9 / Super+Shift+1…9 | workspace / move the window there |
 | Super+M / Super+Shift+M | the last notification again / leave Hyprland |
@@ -178,8 +180,8 @@ Windows are **free** by default, as on Windows: they open floating and centered,
 bar** from LARP (the official hyprbars plugin, built for the installed Hyprland by `larp-plugins`;
 buttons hide, maximize, close; drag it to move the window, double-click it to maximize), their
 edges resize them, they stick to the screen edges and to each other while dragged, and may go
-partly out of the screen. The title bars take the colors of the rice's `[window]` (the LARP Full
-window's own title bar); the apps' own buttons are turned off (`gtk-decoration-layout`). A hidden
+partly out of the screen. The title bars take the colors of the rice's `[window]` (and of
+the LARP window's own title bar, when it has one); the apps' own buttons are turned off (`gtk-decoration-layout`). A hidden
 window comes back when it is activated (the dock, a taskbar, `larp-windows bring <address>`): a
 foreign-toplevel taskbar (Quickshell `ToplevelManager`, waybar `wlr/taskbar` with `"on-click":
 "minimize-raise"`) works like the Windows taskbar: setting `minimized` hides the window. Super+T (or
@@ -187,7 +189,7 @@ the LARP menu) switches new windows to tiling; the choice is the user's
 (`~/.config/wsl-desktop/full/windows`), not the rice's. Hidden windows wait in the special
 workspace `hidden`; `larp-windows bar` is a waybar module that lists them.
 
-The apps every rice can count on (installed with LARP Full): Ghostty (terminal;
+The apps every rice can count on (installed with LARP): Ghostty (terminal;
 `[terminal]` also styles kitty and foot), kitty, foot, Firefox, Thunar (files), Mousepad (text editor), nwg-look
 (GTK theme and fonts), rofi, wofi, starship (prompt); `larp-run terminal | launcher |
 files | browser | editor` opens the one the rice chose. A rice's bar should keep a button for
@@ -251,19 +253,19 @@ rice dev my-rice        # leave it running (Ctrl+C stops it)
 ## Components
 
 `requires = [...]`: `waybar`, `quickshell`, `eww`, `rofi`, `fuzzel`, `wofi`, `mako`, `swaync`,
-`dunst` — details and the configuration file each one needs: `extensions/ricing/components/README.md`.
+`dunst` — details and the configuration file each one needs: `box/desktop/look/components/README.md`.
 A component's configuration is the folder `assets/<component>/` of the rice, linked as
 `~/.config/<component>`. Bars, widgets and notifications start with the desktop and are restarted
 when the rice changes (logs: `~/.cache/wsl-desktop/full/<name>.log`).
 
 eww is not in Arch's official repositories: LARP builds it from its source the first time (about
 5 minutes). It is the Wayland build: windows use `:exclusive`, `:focusable`, `:stacking`, not the
-X11 `:windowtype` of LARP Lite (the eww kit of LARP Lite is X11 only).
+X11 `:windowtype` (LARP Lite's X11 eww kit is not part of LARP).
 
 ## apply.sh
 
 Run after `rice.toml`, on every apply (keep it idempotent; no `rice_begin`/`rice_end`). Helpers
-(`extensions/ricing/lib.sh`):
+(`box/desktop/look/look.sh`, the Box's look engine, sourced through `extensions/ricing/lib.sh`):
 
 | Helper | Effect |
 |---|---|
@@ -279,37 +281,38 @@ Variables: `$HERE` (the rice folder), `$RICE_DATA` (copy of `assets/` and downlo
 
 ## Working with an AI
 
-The same three ways as on LARP Lite ([decision 0007](decisions/0007-working-with-ai.md)):
+Any AI works, free or paid: the step-by-step guide is **[AI-RICING.md](AI-RICING.md)** (in French:
+[AI-RICING.fr.md](AI-RICING.fr.md)); `rice ai <id>` prints its short version. Four ways
+([decision 0007](decisions/0007-working-with-ai.md)):
 
-- **Claude Desktop** (`rice connect`): on Windows, in the LARP folder,
-  `powershell -ExecutionPolicy Bypass -File legacy\vm\connect-claude.ps1` once. It creates
-  an SSH key for the VM (your VM password is asked once) and adds the **larp-full** tools to Claude
-  Desktop. Quit Claude Desktop completely and open it again, then: *"Use larp-full: make me a rice
-  …"*. Keep `rice dev <id>` running and tell it what you see.
-- **Any chat** (claude.ai, free accounts): `rice ask <id>` / `rice take <id>`, as on LARP Lite (the
-  clipboard is shared with Windows).
-- **An assistant opened in the rice folder**: it reads the rice's `CLAUDE.md` and `RECIPES.md`.
+- **A. Claude Desktop**: `rice connect` once adds the **larp** MCP tools (Claude Desktop runs
+  `wsl.exe -d <instance> -u <user> -- python3 …/rice-mcp.py`).
+- **B. An agent opened in the rice folder** (Claude Code, VS Code + Copilot, Cursor, Codex…): it
+  reads `AGENTS.md` (Claude Code: `CLAUDE.md`, which imports it) and `RECIPES.md`.
+- **C. Any other MCP app** (LM Studio, Jan, Cursor, VS Code…): `rice connect --print` gives the entry.
+- **D. Any chat** (claude.ai Free, ChatGPT, Gemini, Le Chat…): `rice chat <id> "<idea>"` copies the
+  first message, writes every answer the user copies, and copies back what the AI asked for
+  (`=== NEED: … ===`), a screenshot (key s) or a report of errors. Answers may change part of a file
+  (`=== EDIT: … ===`, SEARCH / REPLACE). By hand: `rice ask <id>` / `rice take <id>`.
 
 ## Editing from Windows
 
-The VM sees your Windows folder `%USERPROFILE%\LARP\rices` as `/mnt/hgfs/rices` (a VMware shared
-folder made by the installer). Keep a rice there (ideally the clone of its GitHub repository), edit
-it with any Windows tool, and in the VM:
+The LARP instance sees your Windows drives under `/mnt/c`. Keep a rice in a Windows folder (ideally
+the clone of its GitHub repository), edit it with any Windows tool, and in LARP:
 
 ```bash
-rice apply my-rice --from 'C:\Users\you\LARP\rices\my-rice'     # or /mnt/hgfs/rices/my-rice
-rice dev my-rice --from 'C:\Users\you\LARP\rices\my-rice'
+rice apply my-rice --from 'C:\Users\you\rices\my-rice'     # or /mnt/c/Users/you/rices/my-rice
+rice dev my-rice --from 'C:\Users\you\rices\my-rice'
 ```
 
-Every save on Windows is copied into the VM within a second and shown. `rice shot` copies the
+Every save on Windows is copied into the instance within a second and shown. `rice shot` copies the
 preview back to that folder.
 
 ## Sharing your rice
 
-As on LARP Lite ([its guide](../legacy/lite/docs/RICES.md#sharing-your-rice)): push the folder to a GitHub
-repository; others install it **in LARP Full** with `rice install <owner>/<repo>` (LARP Lite
-refuses LARP Full rices, and the other way round). `rice check` (and the CI) apply the same rules
-as on LARP Lite, plus: `engine` is `lite` or `full`; `[packages] pacman` only on LARP Full and
-`apt` only on LARP Lite; `[hyprland]` values in range; `assets/hypr/rice.lua` must be valid Lua
+`rice export <id> <folder>` copies the rice to a folder of its own (with a README); push it to a
+GitHub repository, and others install it in LARP with `rice install <owner>/<repo>`. `rice check`
+(and the CI) check `rice.toml` (`engine = "full"` required, `[packages] pacman` only: `apt` is
+refused), the preview, file types and sizes, `[[credits]]` for every image or font; `[hyprland]` values in range; `assets/hypr/rice.lua` must be valid Lua
 (when `luac` is installed) and must not set `hl.monitor` or start LARP's helpers; a component's
 configuration must exist (`assets/waybar/config.jsonc`, `assets/quickshell/shell.qml`).

@@ -4,6 +4,16 @@ What comes next, in order. Each item links to the decision that explains it.
 
 ## Now
 
+The owner's order (2026-12-06): rices with any AI first, then the README, then the Box's guarantees.
+
+- [ ] **Rices with any AI** — friends make rices with Claude Pro, Claude Free or another free
+      model: `rice ai`, `rice chat` (web chats: the clipboard does the round trips; key i for
+      your images, history for new chats), "Make a rice" in the LARP menu, MCP `screenshot`, `rice connect
+      --print`, `AGENTS.md`, guide [AI-RICING.md](docs/AI-RICING.md)
+      (+ French) → [0007](docs/decisions/0007-working-with-ai.md) (2026-12-06, PR to `next`). Left:
+      `rice connect` on a real Claude Desktop (Pro, and Free: does its plan run local MCP servers?),
+      a friend's first rice end to end with a free web chat (does the model follow EDIT / NEED?)
+
 - [ ] **LARP as a Box** — a stable base on WSL, Arch as the default distro (Ubuntu 26.04
       later, same "Jade & Tide" desktop), extensions (Ricing first); LARP Lite and the VM set
       aside in `legacy/`. Accepted 2026-12-05 → [0017](docs/decisions/0017-box-and-extensions.md)
@@ -12,9 +22,18 @@ What comes next, in order. Each item links to the decision that explains it.
             on WSL only
       - [x] the vision ([VISION.md](docs/VISION.md)) and the reasoning ([WHY.md](docs/WHY.md))
       - [x] 3. moved to `box/`, `distros/arch/`, `extensions/ricing/` (no behaviour change)
-      - [ ] 4. base look applied without the rice engine; 5. Box manager v0; 6. extension
-            contract v0; 7. one-click installer; 8. Lite-only code out of the rice tools;
-            9. later: Ubuntu 26.04, Debian
+      - [x] 4. base look applied without the rice engine: look engine in `box/desktop/look/`,
+            `larp-look base`, Ricing as `extensions/ricing/install.sh` / `remove.sh` (2026-12-06)
+      - [x] 5. Box manager v0: `larp list / check / backup / update / restore / install /
+            remove`, `box.json`, a backup before every update (2026-12-06)
+      - [x] 6. extension contract v0: `extension.toml` + install/remove/check, `larp-ext` in
+            the instance, `larp ext` on Windows, Ricing as the first one (2026-12-06)
+      - [x] 7. one-click installer: `Install LARP.cmd` (`box/windows/install.ps1`), a copy in
+            `%LOCALAPPDATA%\LARP\app`, new installs named `LARP-Arch`, a window per instance,
+            `larp uninstall` and an entry in Windows' installed apps (2026-12-06)
+      - [x] 8. Lite-only and VM-only code out of the Ricing extension: one `rice` script, a rice
+            without `engine = "full"` (LARP Lite) refused (2026-12-06)
+            9. Ubuntu 26.04, Debian: set aside by the owner (2026-12-06)
 - [ ] **The base desktop with Ubuntu's ergonomics** ([0018](docs/decisions/0018-ubuntu-ergonomics.md)): dock that
       is also the taskbar, Activities, apps grid, sober top bar, Ubuntu's shortcuts, a Settings
       app, desktop right-click menu, apps' own icons, night light; checked against a reference
@@ -27,8 +46,8 @@ What comes next, in order. Each item links to the decision that explains it.
       slide (~52 images/s). Left: the owner's hand test, window pictures of Activities slow on
       WSL (1–3 s)
 - [ ] **LARP on WSL, the main engine** — the Hyprland desktop of LARP Full in the WSL instance
-      `LARP-Full-WSL`, window `LARP.exe` ("LARP" icon on the Desktop), installed by
-      `box/windows/install-wsl.ps1`. → [0015](docs/decisions/0015-larp-on-wsl.md). Left:
+      `LARP-Full-WSL`, window `LARP.exe` ("LARP" icon on the Desktop), installed by `Install LARP.cmd`
+      (`box/windows/install.ps1`). → [0015](docs/decisions/0015-larp-on-wsl.md). Left:
       - [ ] the owner's hand test: keyboard (AltGr, dead keys, Super), mouse, resize, F11,
             clipboard, sleep → list in [native-audit.md](docs/wsl-gpu/native-audit.md)
       - [x] native-feel audit, first pass: XWayland, key repeat, Caps/Num Lock, scale and refresh
@@ -49,7 +68,7 @@ What comes next, in order. Each item links to the decision that explains it.
       - [ ] night light: hyprsunset has no visible effect on WSL (output CTM not in the capture);
             confirm by eye, then drop or replace the control center button → [TOOLS.md](docs/TOOLS.md)
       - [ ] touchpad gestures, a 1-hour run (volume control: done, in the base rice's bar and control center)
-      - [ ] an installer in `windows/` like LARP Lite's; tests on other machines and GPUs
+      - [x] an installer (0017 step 7); [ ] tests on other machines and GPUs, a public download
 - [x] **LARP Full prototype** — VMware Workstation + Arch + Hyprland: fluid (glmark2 ~630), no
       memory leak, LARP Full window (resize, full screen, clipboard, pause / resume in 0.6 s,
       cold start ~21 s). Scripts and steps: `legacy/vm/` (set aside, 0017).
@@ -58,6 +77,11 @@ What comes next, in order. Each item links to the decision that explains it.
       about 3 minutes (tested on a fresh VM, 2026-11-29).
 
 ## Next
+
+- [ ] **README** on GitHub: complete, clean, appealing (screenshots, gallery, the AI ways).
+- [ ] **The Box's guarantees** (a decision record first): easy and ergonomic management of the WSL
+      instances; the best use of an instance alongside Windows; security and reliability
+      (hardening, the links between the instances and Windows: `/mnt/c`, Windows programs).
 
 - [ ] **Rices on LARP Full** — design and engine done ([0013](docs/decisions/0013-rices-on-larp-full.md)):
       `rice` command, components, MCP over SSH, base rice "Jade & Tide" (title bars with

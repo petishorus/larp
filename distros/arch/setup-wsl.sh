@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # LARP Full on WSL (experimental engine, decision 0014): everything inside the Arch WSL instance,
-# as the normal user (sudo without a password, set by bootstrap-root.sh). install-wsl.ps1 runs it;
+# as the normal user (sudo without a password, set by bootstrap-root.sh). larp install runs it;
 # by hand, to apply the repository again (safe to re-run):
 #   wsl -d LARP-Full-WSL -- bash /mnt/c/.../distros/arch/setup-wsl.sh
+# Extensions (decision 0017): the installed ones are kept (larp-ext sync); a fresh instance gets
+# the default ones (Ricing). LARP_EXTENSIONS="ricing …" sets the list; LARP_EXTENSIONS="" gives
+# the Box alone (same desktop, no `rice` command) and removes the others.
 # Same desktop as the VM (legacy/vm/setup-arch.sh): Hyprland 0.57 in Lua, the protected base
 # box/desktop/hyprland.lua, the LARP tools and the current rice ("Jade & Tide" the first time).
 # Different: no VMware pieces (open-vm-tools, shared folder, autofit, boot menu); Hyprland runs
@@ -81,12 +84,13 @@ bash "$BOX/build.sh" || { warn "larp-stream build failed"; exit 1; }
 
 say "LARP tools and rices (as in setup-arch.sh, section of the same name)"
 W="$HOME/.local/share/wsl-desktop"
+FRESH=""; [ -d "$W" ] || FRESH=--fresh   # a fresh instance gets the default extensions
 rm -rf "$W.new"; mkdir -p "$W.new/assets"
 cp -r "$REPO/box" "$REPO/extensions" "$REPO/rices" "$REPO/docs" "$W.new/" && cp -r "$REPO/assets/wallpapers" "$W.new/assets/" \
     || { warn "could not copy the LARP tools from $REPO"; exit 1; }
 [ -f "$REPO/VERSION" ] && cp "$REPO/VERSION" "$W.new/"
 rm -rf "$W"; mv "$W.new" "$W"
-chmod +x "$W/extensions/ricing/rice" "$W"/extensions/ricing/*.sh "$W"/extensions/ricing/*.py "$W"/box/desktop/*.sh 2>/dev/null
+chmod +x "$W"/box/desktop/*.sh "$W"/box/desktop/look/*.sh 2>/dev/null
 mkdir -p ~/.config/wsl-desktop/full ~/.config/wsl-desktop/rices ~/.config/hypr ~/.config/kitty ~/.local/bin ~/Pictures
 echo full > ~/.config/wsl-desktop/engine
 cp "$REPO/assets/wallpapers/larp-jade-tide.jpg" ~/Pictures/larp.jpg 2>/dev/null || warn "wallpaper not found"
@@ -111,7 +115,8 @@ add_bm() { [ -d "$1" ] && ! grep -q "^file://$1\( \|$\)" "$bm" && echo "file://$
 for d in Documents Downloads Pictures Music Videos; do add_bm "$HOME/$d" "$d"; done
 winhome=$(cd /mnt/c 2>/dev/null && wslpath -u "$(cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')" 2>/dev/null)
 [ -n "$winhome" ] && add_bm "$winhome" Windows
-ln -sfn "$W/extensions/ricing/rice" ~/.local/bin/rice
+# The Box's look engine: the default look without any extension (decision 0017, step 4)
+install -m 755 "$W/box/desktop/look/larp-look.sh" ~/.local/bin/larp-look
 install -m 755 "$W/box/desktop/session.sh" ~/.local/bin/larp-session
 install -m 755 "$W/box/desktop/run.sh" ~/.local/bin/larp-run
 install -m 755 "$W/box/desktop/menu.sh" ~/.local/bin/larp-menu
@@ -172,8 +177,18 @@ if [ ! -f ~/.config/wsl-desktop/full/settings.lua ]; then
 fi
 grep -q 'wsl-desktop/shell.sh' ~/.bashrc 2>/dev/null || \
     echo '[ -f "$HOME/.config/wsl-desktop/shell.sh" ] && . "$HOME/.config/wsl-desktop/shell.sh"   # prompt of the rice' >> ~/.bashrc
+
+say "Extensions (larp-ext, extension contract v0)"
+install -m 755 "$W/box/linux/larp-ext.py" ~/.local/bin/larp-ext
+# shellcheck disable=SC2086
+~/.local/bin/larp-ext sync $FRESH || warn "the extensions could not all be installed: larp-ext list"
+
+say "The look"
+# The current rice if Ricing is there and it applies, else the Box's default look "Jade & Tide"
 cur=$(cat ~/.config/wsl-desktop/current 2>/dev/null || echo base)
-if [ "$cur" = base ] || ! bash "$W/extensions/ricing/rice" apply "$cur"; then bash "$W/extensions/ricing/rice" reset || warn "the default look could not be applied (rice log)"; fi
+if [ "$cur" = base ] || [ ! -x ~/.local/bin/rice ] || ! ~/.local/bin/rice apply "$cur"; then
+  ~/.local/bin/larp-look base || warn "the default look could not be applied (~/.cache/wsl-desktop/look.log)"
+fi
 ~/.local/bin/larp-plugins load >/dev/null 2>&1 && echo "title bars: loaded"
 
 say "Graphics"
@@ -181,4 +196,4 @@ GALLIUM_DRIVER=d3d12 eglinfo -B -p surfaceless 2>/dev/null | grep -m1 'OpenGL ES
 Hyprland --version | head -1
 
 say "Done"
-echo "The window: \"LARP\" on the Windows Desktop and in the Start menu (built by install-wsl.ps1)."
+echo "The window: \"LARP\" on the Windows Desktop and in the Start menu (built by larp install, or larp window)."

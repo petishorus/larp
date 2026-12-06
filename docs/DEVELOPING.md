@@ -10,18 +10,25 @@ the part you touch; `ROADMAP.md` says what is left, `docs/STATE.md` holds the la
 `legacy/lite/` is LARP Lite (XFCE in the `WSL-Desktop` instance: `windows/`, `linux/`, its rices
 and `docs/RICES.md`, README as it was); `legacy/vm/` is LARP Full on a VMware VM (the old
 `tools/full-proto/`, driven by `legacy/vm/vm`, its README tells the dev loop). Kept for the record,
-not maintained, checked for syntax only. The shared rice tools (`extensions/ricing/rice`, `extensions/ricing/ricekit.py`,
-`extensions/ricing/rice-mcp.py`) still carry LARP Lite branches (engine `lite`, eww kit): they are removed in
-a later step of 0017; until then those branches point to files that are no longer there.
+not maintained, checked for syntax only. The Ricing extension has no LARP Lite or VM code any more
+(0017 step 8): a rice without `engine = "full"` is a LARP Lite one, refused by `rice check`, `rice
+apply` and `rice install`, and left out of `rice list`, the MCP server and the README gallery.
+`tools/check.sh` checks the rices git tracks, so a personal rice left untracked in `rices/` is skipped.
 
-### The desktop (`box/desktop/`) and the rice engine (`extensions/ricing/`)
+### The desktop (`box/desktop/`), its look engine (`box/desktop/look/`) and Ricing (`extensions/ricing/`)
 
 | Path | What |
 |---|---|
-| `extensions/ricing/rice`, `extensions/ricing/ricekit.py` | the `rice` command (bash; hands the engine's commands to `extensions/ricing/rice-full.sh`) and its Python tooling (check, gallery, info, ask/take, bundle, install; stdlib only) |
-| `extensions/ricing/rice-mcp.py` | the MCP server for AI assistants (`rice connect`) |
+| `extensions/ricing/rice`, `extensions/ricing/ricekit.py` | the `rice` command (bash, one script: list, apply, reset, new, dev, shot, ask/take, connect…) and its Python tooling (check, gallery, info, ask/take, bundle, install; stdlib only) |
+| `extensions/ricing/make.sh` | `rice make` = "Make a rice" (LARP menu, apps grid via `larp-make-rice.desktop` written by `install.sh`, *Change the look*): rofi dialogs (rice, AI, idea), then opens the chat's page on Windows (`explorer.exe`) and a terminal with `rice chat`, or the Claude Desktop sentence in the clipboard + `rice dev`, or `rice edit`. Test it with stub `rofi` / `ghostty` / `explorer.exe` in `PATH` |
+| `extensions/ricing/chat.sh` | `rice chat`: the web-chat loop (compact first message, `rice dev` in the background, a PowerShell clipboard watcher sending text, files copied in the Explorer and images (T / F / I lines, base64), FILE / EDIT / NEED answers written by `ricekit.py take`, screenshot with grim into the clipboard, key i = `ricekit.py get` of the copied image, a history per rice for new chats via `RICE_HISTORY`) |
+| `extensions/ricing/rice-mcp.py` | the MCP server for AI assistants (`rice connect` for Claude Desktop, `rice connect --print` for any MCP app) |
+| `docs/AI-RICING.md`, `docs/AI-RICING.fr.md` | making a rice with any AI (the four ways); `rice ai` prints its short version. Keep the French page in step with the English one |
 | `box/desktop/hyprland.lua` | the **protected base** config: monitor, env, free floating windows, title bars (hyprbars), binds, events; loads `settings.lua` then the rice's `rice.lua` with `pcall(require)` |
-| `extensions/ricing/lib.sh`, `rice-full.sh`, `dev.sh` | the rice engine for Full (`rice apply/reset/dev/shot/new` when the engine is `full`) |
+| `box/desktop/look/look.sh`, `lookkit.py` | the Box's **look engine** (0017 step 4): applies a look folder (`rice.toml` + `assets/` + `apply.sh`): packages, components, GTK, wallpaper, `rice.lua` / terminals / window colors, the look's programs. No file of `extensions/` is needed, but `ricekit.py fetch` for a rice's `[[download]]` |
+| `box/desktop/look/larp-look.sh` (`larp-look`) | `larp-look base`: the default look "Jade & Tide" without any extension (setup-wsl.sh uses it when the current look is `base` or Ricing is absent); `larp-look current` |
+| `extensions/ricing/lib.sh`, `dev.sh` | `lib.sh` sources the look engine and adds `KIT` (ricekit); `dev.sh` is `rice dev` (live mode) |
+| `extensions/ricing/extension.toml`, `install.sh`, `remove.sh`, `check.sh` | Ricing as an extension (contract v0, below): the `rice` link in `~/.local/bin`; `remove.sh` puts the default look back if a rice was in place (your rices are kept); `check.sh`: `rice` linked and answering, the rice in place passes `rice check`, the MCP server answers |
 | `box/desktop/session.sh` (`larp-session`) | the rice's programs in process groups (wallpaper, bar, notifications…), welcome notice |
 | `box/desktop/run.sh` (`larp-run`) | terminal / launcher / files / browser / editor, overridable by the rice; overview / apps / settings / calendar (the rice's Quickshell IPC, else the launcher, the LARP menu and its calendar) |
 | `box/desktop/menu.sh` + `menu.rasi` (`larp-menu`) | the LARP start menu (rofi grid), power, rices, shortcuts, clipboard, calendar (yad) |
@@ -30,10 +37,10 @@ a later step of 0017; until then those branches point to files that are no longe
 | `box/desktop/prime-run.sh` (`prime-run`) | start a program on the discrete GPU (`MESA_D3D12_DEFAULT_ADAPTER_NAME`, NVIDIA found with `nvidia-smi -L`, or `~/.config/wsl-desktop/full/dgpu`); the desktop stays on the integrated one. The rice's `Pins.run` uses it for apps whose desktop file has `PrefersNonDefaultGPU=true`, and for "Launch using Discrete Graphics Card" (right click in the dock and the apps grid) |
 | `box/desktop/plugins.sh` (`larp-plugins`) | builds hyprbars from source for the installed Hyprland, loads it, rebuilds after an update |
 | `box/desktop/base/` | the default rice "Jade & Tide": Ubuntu's ergonomics (record 0018): a sober waybar (Activities, desktops, clock, quick settings), a Quickshell dock + Activities (search of apps, sums, settings, files) + apps grid + control center + Alt+Tab switcher + date menu (notifications, calendar), rofi, mako, starship, fastfetch banner, Ghostty (+ glow and cursor-trail shaders), Firefox userChrome, GTK/Qt colors, jade folders |
-| `extensions/ricing/components/` | optional components a Full rice can require (waybar, quickshell, rofi, eww…) |
+| `box/desktop/look/components/` | components a look can require (waybar, quickshell, rofi, eww…), installed by the look engine (the base needs waybar, mako, rofi, quickshell) |
 
 Decision records behind it: 0013 (rices on Full), 0015 (LARP on WSL), 0017 (the Box: the desktop in
-`box/desktop/`, the rice engine in `extensions/ricing/`, step 3).
+`box/desktop/`, the rice engine in `extensions/ricing/`, step 3; the look engine in the Box, step 4).
 
 ### LARP on WSL (`box/linux/`, `box/windows/`, `distros/arch/`: the main engine)
 
@@ -46,7 +53,7 @@ guest connects out to the host (AF_HYPERV on the VM's id, no admin); Hyprland ne
 
 **LARP on WSL** (the main engine, decisions 0014 and 0015; `docs/wsl-gpu/full-on-wsl.md`):
 the same `box/desktop/` desktop and rices in the Arch instance `LARP-Full-WSL`, set up by
-`box/windows/install-wsl.ps1` (bootstrap-root.sh, then setup-wsl.sh, the WSL counterpart of
+`larp install` (bootstrap-root.sh, then setup-wsl.sh, the WSL counterpart of
 `setup-arch.sh`: keep their "LARP tools and rices" sections in step), shown by `LARP.exe`
 (`build-viewer.ps1 -Full`, which compiles `LarpFull.cs` in for the window and puts the "LARP"
 shortcut on the Desktop and in the Start menu; `Larp.StartScreen.Title` is "LARP" there, "LARP
@@ -71,6 +78,60 @@ stands, criterion by criterion: `docs/wsl-gpu/native-audit.md`. The window and l
 small protocol (`input_msg` types, `LVN1` notices, `LVP1` clipboard in `larp-stream.c`): change
 both sides together; larp-stream ignores message types it does not know. The window reconnects
 by itself when the connection drops (`Lost` / `Reconnect` in `LarpView.cs`).
+
+**The Box manager** (decision 0017, step 5): `box/windows/larp.ps1`, the `larp` command
+(`larp path` puts `%LOCALAPPDATA%\LARP\bin\larp.cmd` on the user's PATH; the installer runs it).
+`list`, `check [-Start]`, `backup`, `update`, `restore [-From file] [-As name]`, `install
+[-User] [-ArchiveDate] [-Extensions]`, `remove`, `window`, `uninstall`. Its state is `%LOCALAPPDATA%\LARP\box.json` (instances the Box owns, each backup's file,
+sha256, reason and whether the instance was healthy when it was made); backups go to
+`%LOCALAPPDATA%\LARP\backups\<instance>\`. `LARP-Full-WSL` and `LARP-Arch` are adopted as they
+are; any other WSL distro is refused. `update` = backup, `setup-wsl.sh`, then
+`box/linux/health.sh --start` (pieces there, look in place, Mesa d3d12, Hyprland answers with
+output LARP-1); on success the `keep` newest good backups stay (1 by default: the one from before
+the update). `restore` checks the sha256, saves the current state, unregisters and imports into
+`%LOCALAPPDATA%\LARP\instances\<name>` (the Linux user comes back from `/etc/wsl.conf`). Test a
+restore with `-As <throwaway name>`, then `larp remove <it>`: the owner's instance is not touched.
+Pitfalls: backups are `.tar` (`wsl --export`, ~5 GB, ~1 min), not `.vhdx`: the WSL VM keeps a
+stopped instance's disk attached, so `--format vhd` fails with `ERROR_SHARING_VIOLATION` until a
+`wsl --shutdown`, which would stop the owner's other distros; the LARP window must be closed
+before a backup (it reconnects, and so restarts the instance): `Stop-Instance` does it.
+
+**The one-click installer** (decision 0017, step 7): `Install LARP.cmd` at the top of the
+repository runs `box/windows/install.ps1`: Windows and WSL checks (`wsl --version` ≥ 2.4; offers
+`wsl --install --no-distribution` elevated, or `wsl --update`), a copy of what the Box uses to
+`%LOCALAPPDATA%\LARP\app` (`box`, `distros`, `extensions`, `rices`, `docs`, `assets`, not
+`legacy/` nor `tools/`; `.installed-from` says from where), then `larp list` (adoption), `larp
+update` + `larp window` for an instance the Box has, else `larp install` (default `LARP-Arch`),
+then `larp path` and the entry `HKCU\…\Uninstall\LARP` (its UninstallString is `larp.ps1
+uninstall`). `LARP.exe` compiles in the WSL path of `session.sh`, so the window and `larp` run
+from the installed copy; `-Dev` keeps everything on the checkout it was started from
+(`install-wsl.ps1` is now that, for older notes). Windows: each instance has its own
+(`box.json`: `window`, `port`): the first one "LARP" on port 50600, the others "LARP <name
+without LARP->" on 50610, 50620… (`build-viewer.ps1 -Name -Port`, `BuildInfo.Title/Port/Log`,
+log `wslview-<instance>.log`), so a test instance never replaces the owner's `LARP.exe`, and
+`Stop-Instance` closes only that instance's window. `larp remove` takes its window and shortcuts
+away too. Test the installer on a throwaway name (`-Distro LARP-Install-Test`), then `larp remove`
+it; it rewrites `larp.cmd` (to the installed copy) and the uninstall entry: run `larp.ps1 path`
+from the checkout afterwards. No download yet: the repository is private; a web bootstrap
+(`irm … | iex`, a release zip checked by sha256) comes when it is public.
+
+**Extensions** (decision 0017, step 6: contract v0): a folder `extensions/<name>/` with
+`extension.toml` (`name` = the folder's name, `version`, `description`, `contract = 0`,
+`distros` = IDs of `/etc/os-release`, `requires`, `default` = installed on a fresh instance,
+`provides` = paths under `$HOME` that `install.sh` puts in place and `remove.sh` takes away) and
+`install.sh`, `remove.sh`, `check.sh`, run as the normal user with `WSLD_ROOT` set; `install.sh`
+must be safe to re-run (each `larp update` re-runs it). `box/linux/larp-ext.py`, installed as
+`larp-ext` by setup-wsl.sh: `list`, `install`, `remove`, `check`, `sync [--fresh]`. It refuses a
+manifest of another contract, a distro not listed, a removal another installed extension needs,
+and checks `provides` after install and after remove. The installed set is
+`~/.config/wsl-desktop/extensions` (without it, the extensions whose `provides` are all there
+count as installed: instances from before step 6). setup-wsl.sh runs `larp-ext sync`: the set is
+kept across updates, a fresh instance gets the `default` ones, `LARP_EXTENSIONS="a b"` sets it
+(`""`: the Box alone). On Windows: `larp ext list|check [instance]`, `larp ext install|remove
+<extension> [instance]`; `larp check` (health.sh) ends with `larp-ext check`. A second extension
+needs nothing else: `tools/check.sh` installs, checks and removes every folder of `extensions/`
+in a temporary HOME (`LARP_DISTRO=arch`). No backup before `larp ext`: an extension changes
+files in the home only and goes away with `remove`.
 
 **Settings** (record 0018): `box/desktop/settings.sh` (installed as `larp-settings`: `get`, `set KEY
 VALUE`, or no argument to open the window) and its window `box/desktop/settings/shell.qml`

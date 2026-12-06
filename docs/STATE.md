@@ -4,6 +4,182 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-06 (night, later) — rices with any AI
+
+**Done** (branch `claude/project-thread-owi7jb`, PR to `next`; owner's first priority, so friends
+can make rices with Claude Pro, Claude Free or another free model): `rice ai [<id>]` (the four ways
+with commands, and whether Claude Desktop is connected to this instance and Claude Code installed),
+`rice connect --print` (the MCP entry for LM Studio, Jan, Cursor, VS Code…), the template's notes
+are `AGENTS.md` (`CLAUDE.md` imports it; `rice edit` / `rice ai <id>` add it to older rices),
+`rice ask` names its file to attach. Guide `docs/AI-RICING.md` + `AI-RICING.fr.md` (keep them in
+step); RICES-FULL, RECIPES, base description without "LARP Full"; decision 0007 updated.
+
+**Tested:** `tools/check.sh` in `LARP-Full-WSL` (all passed); in a temporary HOME: `rice ai`, `new`,
+`connect --print`, `ask` without clipboard, `take`; on a throwaway `LARP-Install-Test` (`larp
+install`, health all ok, then `larp remove`): `rice new --like base`, `rice ai`, `connect --print`,
+the MCP server started from Windows with the printed entry (`list_rices`, `write_file`, `check`),
+`ask` / `take`, `rice apply` then `rice reset`.
+
+**Then, the web chats** (owner: most friends will use free web chats; make it practical and
+complete): **`rice chat <id> "<idea>"`** (`extensions/ricing/chat.sh`) — a compact first message
+(~20–35 KB: short guide + the rice's main files) in the clipboard, `rice dev` in the background,
+a PowerShell clipboard watcher: every answer copied is written and checked; what the AI asked for
+(`=== NEED: path | guide | screenshot ===`) or a report of problems goes back to the clipboard.
+Keys s (screenshot of LARP as an image), r, u, a, f, n (new chat), q. Answers may use `=== EDIT ===`
+SEARCH / REPLACE (spaces ignored when not exact); an answer cut off is refused. `rice get` copies a
+file of the PC. Tested on a throwaway `LARP-Install-Test` with its window open: answer applied
+live (Hyprland rounding 14 → 18 through rice dev), the screenshot in the Windows clipboard
+(2434×1452), rice dev stopped with rice chat; the watcher with a NEED and a bad EDIT; check.sh.
+The owner's clipboard was saved and put back around the tests.
+
+**Then, claude.ai Free (Sonnet) first** (owner: friends will mostly use Claude Desktop / Code and
+claude.ai Free): parity in the chat — `=== NEED: logs | pacman <words> | sha <url> ===`,
+`=== GET: <https url> -> assets/… ===` (downloads like `rice get`); rules: no artifacts, the tool
+runs check itself; `rice chat` warns when code is copied without === lines (artifact) and suggests
+a new chat after ~12 answers / 150 KB (free usage is counted on what Claude re-reads);
+`rice connect --print` adds the `claude mcp add` line for Claude Code on Windows. Format test with
+Sonnet playing the claude.ai chat (no tools, the compact first message of a `--like base` rice,
+an autumn idea): turn 1 = one EDIT block with 8 SEARCH / REPLACE pairs on rice.toml + 2 NEED, all
+applied; turn 2 = 2 whole files, applied; it refused to guess a wallpaper link (good). Not tested:
+the real claude.ai web app (artifacts, copy button, its free allowance) — protocol for a friend in
+the thread.
+
+**Then, images, Claude Desktop Free, resume** (owner: friends juggle free limits; easy images):
+way A is now the first thing to try on a free Claude account (Anthropic lists local tools for the
+free plan; unconfirmed on a real free account). MCP: a `screenshot` tool (grim, JPEG half size;
+error when the desktop is closed), `download` takes a Windows path. `get()` shrinks images over
+4 MB with ffmpeg (≤ 2560 px, JPEG; 30 MB max before), tells width × height (also in the bundle
+listing). `rice chat`: the watcher sends T / F / I lines (text, files copied in the Explorer, an
+image saved as PNG; Win32 clipboard sequence number), key **i** adds the copied image(s) and
+puts a note for the chat in the clipboard, key **o** opens the rice folder; a history per rice
+(`~/.cache/wsl-desktop/chat-<id>.history.txt`, first line of each answer + files) goes into
+key **n** and into `rice chat <id>` without an idea (`RICE_HISTORY` → "WHAT WE DID SO FAR").
+Account juggling: not documented (provider's terms). Tested in `LARP-Full-WSL` with a temporary
+rice and the owner's clipboard saved / put back: watcher T/F/I lines, a scripted `rice chat` run
+(answer with a bad EDIT + a FILE, an Explorer-copied image + i, n with history), a 17 MB PNG made
+smaller (2560×1920), a Windows path; the MCP screenshot only in its "desktop closed" path (the
+owner's LARP window was closed).
+
+**Then (PR 29 merged), "Make a rice"** (owner's go): `rice make` (`extensions/ricing/make.sh`),
+in the LARP menu (20th tile, only with Ricing), the apps grid (`larp-make-rice.desktop`) and
+*Change the look*: rofi dialogs → rice (go on / new copy of base / template) → AI (browser chat
+opens claude.ai / ChatGPT / Gemini / Le Chat on Windows + a `rice chat` terminal; Claude Desktop:
+sentence in the Windows clipboard + `rice dev`, or `rice connect` first; agent: `rice edit` + `rice
+dev`; help: `rice ai` + the docs folder). Tested with stub rofi / ghostty / explorer (also in
+check.sh); not yet clicked by hand in the LARP window. `rice connect` done on the owner's Claude
+Desktop (entry `larp` → LARP-Full-WSL; old VM entry `larp-full` removed; configs saved next to
+them and in `%LOCALAPPDATA%\LARP\`); his instance updated with `larp update` (health ok).
+
+**Not tested:** `rice connect` into a real Claude Desktop (the owner's entry `larp` still points
+to LARP Lite's `WSL-Desktop`: his go first), whether a free Claude plan runs local MCP servers, a
+real chat / agent / LM Studio session, `rice dev` with an AI. Owner's priorities after this: README,
+then the Box's guarantees; Ubuntu set aside.
+
+## 2026-12-06 (late night) — Box step 8: Ricing without LARP Lite code
+
+**Done** (branch `claude/project-thread-aucu9m`, PR to `next`): `extensions/ricing/rice` is one
+script (`rice-full.sh` merged in and deleted; `~/.config/wsl-desktop/engine` is not read any more,
+setup-wsl.sh still writes it). `engine = "full"` stays required: a rice without it is a LARP Lite
+one, refused by `rice check` / `apply` / `install` / `new --like`, left out of `rice list`, the
+MCP server and the README gallery. Gone: `rice kit`, `rice new --widgets`, the XFCE apply,
+`ricekit.py write`, `apt` (an error now), the X11 screenshot, Lite ask rules, the VMware shared
+folder paths and `rice connect` over SSH (it now registers the WSL route, `wsl.exe -d <instance>`).
+The MCP server is `larp` (no `apt`, `kit_update`). `tools/check.sh` checks only the rices git
+tracks (the owner's untracked `rices/mushoku` is a Lite rice) and tests that a Lite rice is
+refused. Docs: DEVELOPING, RICES-FULL (WSL instead of the VM), the rice template's CLAUDE.md.
+
+**Tested:** `tools/check.sh` inside `LARP-Full-WSL` (with an empty `XDG_RUNTIME_DIR` so the rice
+dev test does not find the live desktop): all passed. `larp update LARP-Full-WSL` (backup first):
+health all ok, Ricing ok; then `rice list`, `rice info base`, `rice apply mushoku` refused,
+`rice current` in the instance.
+
+**Not tested:** `rice connect` on the owner's Claude Desktop (it would replace his current `larp`
+entry, which points to LARP Lite's `WSL-Desktop`), `rice dev` / `rice shot` with the window open.
+`rice check base` without `--draft` still says the base has no preview (as before).
+
+**Next:** 0017 step 9 is "later" (Ubuntu 26.04); a public download when the owner makes the
+repository public.
+
+## 2026-12-06 (night) — Box step 7: the one-click installer
+
+**Done** (branch `claude/project-thread-ppihln`, PR to `next`): `Install LARP.cmd` at the top →
+`box/windows/install.ps1`: Windows and WSL checks (offers `wsl --install --no-distribution` or
+`wsl --update`), a copy in `%LOCALAPPDATA%\LARP\app` (the window and `larp` run from it; `-Dev`
+keeps the checkout), then `larp update` + `larp window` for an instance the Box has, else `larp
+install` (new name `LARP-Arch`), `larp path`, and `HKCU\…\Uninstall\LARP` → `larp uninstall`. The
+instance creation moved from `install-wsl.ps1` (now `install.ps1 -Dev`) into `larp install
+[-User] [-ArchiveDate] [-Extensions]`. One window per instance (`box.json` `window`, `port`;
+`build-viewer.ps1 -Name -Port`): the first "LARP" on 50600, others "LARP <name>" on 50610…;
+`Stop-Instance` closes only that instance's window, `larp remove` takes its window away. The base
+`hyprland.lua` turns off Hyprland's "updated" window and donation nag (it showed on a fresh
+instance). README rewritten around Box + extensions.
+
+**Tested** on the owner's PC: a full install into the throwaway `LARP-Install-Test` (3.5 min:
+health all ok, its own window "LARP Install-Test" on port 50610 showed the desktop, shortcut and
+uninstall entry made), then `larp remove`; `larp.cmd` put back on the checkout, `app` and the
+uninstall entry removed. `LARP-Full-WSL` and its `LARP.exe` not touched.
+
+**Not tested:** `larp uninstall` (it would remove the owner's instance), the WSL install / update
+offers (WSL is there), a re-run on an installed instance (= `larp update` + `larp window`, both
+tested before). No download: the repository is private.
+
+**Next:** 0017 step 8 (Lite-only code out of the rice tools); a public download when the owner
+makes the repository public.
+
+## 2026-12-06 (evening) — Box step 6: the extension contract v0
+
+**Done** (branch `claude/project-thread-4jbctv`, PR to `next`): `extensions/ricing/extension.toml`
+and `check.sh`; `box/linux/larp-ext.py` (`larp-ext list / install / remove / check / sync`),
+installed by setup-wsl.sh, which now runs `larp-ext sync` (the installed set kept across updates;
+a fresh instance gets the `default` ones; `LARP_EXTENSIONS` still overrides). `larp ext …` on
+Windows; `larp check` runs each extension's check. `tools/check.sh` tests the contract for every
+folder of `extensions/`. Tested: the contract test inside `LARP-Full-WSL` (not the whole
+check.sh: it hangs there on `rice dev`), and on the owner's instance `larp ext list / install
+ricing / check` and `larp check` (all ok; state file written). Only `larp-ext` and Ricing's new
+files were copied into the instance, not a full `larp update`.
+
+**Not tested:** `larp ext remove ricing` on the owner's instance (tested in a temporary HOME
+only); a `larp update` with this branch (it re-runs setup-wsl.sh: next update does it).
+
+**Next:** 0017 step 7 (one-click installer, README around Box + extensions).
+
+## 2026-12-06 (evening) — Box step 5: the Box manager `larp`
+
+**Done** (PR 25, merged into `next`): `box/windows/larp.ps1`, the `larp`
+command (`larp path` writes `%LOCALAPPDATA%\LARP\bin\larp.cmd` and puts it on the user's PATH;
+install-wsl.ps1 runs it): `list`, `check [-Start]`, `backup`, `update` (backup, setup-wsl.sh,
+health check with Hyprland started), `restore [-From] [-As]`, `install`, `remove`. State in
+`%LOCALAPPDATA%\LARP\box.json`; `LARP-Full-WSL` adopted. New `box/linux/health.sh`. Tested on the
+owner's PC: backup 75 s / 5.3 GB, restore as `LARP-Restore-Test` 35 s (healthy, Hyprland started,
+the right user back), removed after; a real `larp update` of `LARP-Full-WSL` 99 s, its backup kept.
+Backups are tars: `--format vhd` fails while the WSL VM runs (DEVELOPING.md).
+
+**Not tested:** an in-place `larp restore` of `LARP-Full-WSL` (unregisters it: only with the
+owner's go), a failing update (the message and exit code only), `larp install` of a new name,
+`larp path` (changes the owner's PATH: his choice).
+
+**Next:** 0017 step 6 (extension contract v0).
+
+## 2026-12-06 (afternoon) — Box step 4: the default look without the rice engine
+
+**Done** (branch `claude/box-step4`, PR to `next`; owner's choice of the next step, his hand tests
+of the base all good): the look engine is the Box's. `extensions/ricing/lib.sh` → 
+`box/desktop/look/look.sh` (Ricing's `lib.sh` now sources it and adds `KIT`), `env` / `full-write`
+of ricekit → `box/desktop/look/lookkit.py` (ricekit imports them), `components/` →
+`box/desktop/look/components/`. New `larp-look base | current`. `setup-wsl.sh` installs
+`larp-look`, then the extensions of `LARP_EXTENSIONS` (`ricing` by default: `extensions/ricing/
+install.sh` links `rice`; left out: `remove.sh`, back to the base if a rice was in place), then
+the current rice if Ricing is there, else `larp-look base`. Without Ricing: Settings › Appearance
+shows "Jade & Tide" alone and hides "Make your own look"; the LARP menu's "Change the look" says
+rices come with Ricing. `tools/check.sh`: the base applied from a copy of LARP without
+`extensions/` (packages and Hyprland stubbed), and nothing in `box/` reaches into `extensions/`.
+
+**To check first** (in `LARP-Full-WSL`, after pulling): `setup-wsl.sh` as usual (same desktop,
+`rice list` works), then `LARP_EXTENSIONS="" setup-wsl.sh`: same desktop, no `rice`; then the
+default run again to get Ricing back.
+
+**Next:** 0017 step 5 (Box manager v0).
+
 ## 2026-12-06 (midday) — final audit of the base, Region & Language; base frozen
 
 **Audit** (owner's ask: is the base final?): layout and apps as Ubuntu 26.04 / GNOME 51 (Thunar,

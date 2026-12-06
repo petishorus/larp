@@ -54,6 +54,8 @@ hl.config({
 for _, c in ipairs({
     { general = { snap = { enabled = true, window_gap = 12, monitor_gap = 12, respect_gaps = true } } },
     { misc = { float_force_onscreen = false } },
+    -- no "Hyprland updated" window on the first start of a new instance (LARP pins the version)
+    { ecosystem = { no_update_news = true, no_donation_nag = true } },
 }) do pcall(hl.config, c) end
 
 hl.on("hyprland.start", function ()

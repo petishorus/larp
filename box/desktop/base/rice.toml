@@ -3,12 +3,13 @@ id          = "base"
 name        = "Jade & Tide"
 version     = "1.0.0"
 author      = "LARP"
-description = "The default look of LARP Full: navy glass, jade and gold, blur and soft animations"
+description = "The default look of LARP: navy glass, jade and gold, blur and soft animations"
 license     = "MIT"
 tags        = ["default", "dark", "blue", "gold"]
 engine      = "full"
 
-# Built into LARP Full: "rice reset" applies it. Start your own from it: rice new my-rice --like base
+# Built into the Box: "larp-look base" applies it (no extension needed), "rice reset" too with Ricing.
+# Start your own from it: rice new my-rice --like base
 requires = ["waybar", "mako", "rofi", "quickshell"]   # quickshell: the control center (assets/quickshell)
 
 [packages]
@@ -56,7 +57,7 @@ layout           = "dwindle"
 terminal         = "ghostty"
 launcher         = "rofi -show drun"
 
-[window]                          # title bar of the LARP Full window on Windows
+[window]                          # title bars of the windows
 bar    = "#0b1230"
 text   = "#d9dee9"
 accent = "#d7b46a"

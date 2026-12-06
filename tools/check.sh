@@ -7,7 +7,7 @@ set -u; cd "$(dirname "$0")/.."; ok=1
 fail() { echo "  ✗ $*"; ok=0; }
 
 shopt -s nullglob
-SH=(extensions/ricing/rice extensions/ricing/*.sh box/desktop/*.sh extensions/ricing/components/*.sh box/desktop/base/*.sh rices/*/*.sh tools/*.sh
+SH=(extensions/ricing/rice extensions/ricing/*.sh box/desktop/*.sh box/desktop/look/*.sh box/desktop/look/components/*.sh box/desktop/base/*.sh rices/*/*.sh tools/*.sh
     box/linux/*.sh distros/arch/*.sh)
 shopt -u nullglob
 for f in "${SH[@]}"; do [ -f "$f" ] && { bash -n "$f" || fail "syntax: $f"; }; done
@@ -17,7 +17,7 @@ else
   echo "  (shellcheck not installed: sudo apt install shellcheck — the CI runs it anyway)"
 fi
 
-for f in extensions/ricing/*.py box/desktop/*.py; do
+for f in extensions/ricing/*.py box/desktop/*.py box/desktop/look/*.py box/linux/*.py; do
   [ -f "$f" ] && { python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" || fail "python: $f"; }
 done
 
@@ -35,7 +35,8 @@ while IFS= read -r f; do
   python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" || fail "python: $f"
 done < <(find legacy -name '*.py')
 
-mapfile -t RICES < <(ls -d rices/*/ | grep -v '/_')
+# the rices of the repository (git ls-files): a personal rice left untracked in rices/ is not checked
+mapfile -t RICES < <(git ls-files 'rices/*/rice.toml' 2>/dev/null | xargs -r -n1 dirname | grep -v '/_' | sort -u)
 if [ "${#RICES[@]}" -gt 0 ]; then
   python3 extensions/ricing/ricekit.py check "${RICES[@]}" >/dev/null || { python3 extensions/ricing/ricekit.py check "${RICES[@]}"; ok=0; }
 fi
@@ -47,8 +48,7 @@ python3 extensions/ricing/ricekit.py check box/desktop/base --draft >/dev/null |
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 (
   set -e
-  export HOME="$T/home" WSLD_ROOT="$PWD"; mkdir -p "$HOME/.config/wsl-desktop"; unset XRDP_SESSION WSLD_TRANSPORT
-  echo full > "$HOME/.config/wsl-desktop/engine"
+  export HOME="$T/home" WSLD_ROOT="$PWD"; mkdir -p "$HOME/.config/wsl-desktop"
   R="$HOME/.config/wsl-desktop/rices"
   bash extensions/ricing/rice new demo >/dev/null
   grep -q 'id *= *"demo"' "$R/demo/rice.toml"
@@ -81,6 +81,38 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   bash extensions/ricing/rice take demo "$T/ans" >/dev/null
   test -f "$R/demo/notes.txt" && test ! -e "$R/x.txt"
   bash extensions/ricing/rice take demo --undo >/dev/null; test ! -e "$R/demo/notes.txt"
+  # rice chat's answers: EDIT (search / replace, spaces ignored), NEED, an answer cut off
+  python3 extensions/ricing/ricekit.py bundle "$R/demo" --compact | grep -q "SHORT GUIDE"
+  python3 extensions/ricing/ricekit.py bundle "$R/demo" --file guide | grep -q "FULL LARP DOCUMENTATION"
+  python3 extensions/ricing/ricekit.py bundle "$R/demo" --file logs | grep -q "RECENT LOGS"
+  printf '=== FILE: notes.txt ===\n```\na  =  1\nb = 2\n```\n=== END FILE ===\n' > "$T/ans"
+  bash extensions/ricing/rice take demo "$T/ans" >/dev/null
+  printf '=== EDIT: notes.txt ===\n```\n<<<<<<< SEARCH\na = 1\n=======\na = 3\n>>>>>>> REPLACE\n```\n=== END EDIT ===\n=== NEED: rice.toml ===\n' > "$T/ans"
+  bash extensions/ricing/rice take demo "$T/ans" >/dev/null
+  grep -qx "a = 3" "$R/demo/notes.txt" && grep -qx "rice.toml" "$HOME/.cache/wsl-desktop/take-backup/demo.needs"
+  printf '=== FILE: notes.txt ===\n```\ncut\n' > "$T/ans"
+  if bash extensions/ricing/rice take demo "$T/ans" >/dev/null 2>&1; then echo "  ✗ an answer cut off was taken"; exit 1; fi
+  grep -qx "a = 3" "$R/demo/notes.txt"
+  rm -f "$R/demo/notes.txt"
+  # rice make (the "Make a rice" dialogs), with stub dialogs and terminal: a new rice, an agent
+  mkdir -p "$T/stub"; printf '%s\n' "New rice: from the template" "Make Test" "An agent or an editor" > "$T/stub/answers"
+  printf '#!/bin/bash\ncat >/dev/null; n=$(( $(cat "%s/n" 2>/dev/null || echo 0) + 1 )); echo $n > "%s/n"; sed -n "${n}p" "%s/answers"\n' \
+    "$T/stub" "$T/stub" "$T/stub" > "$T/stub/rofi"
+  printf '#!/bin/bash\necho "$*" >> "%s/term"\n' "$T/stub" > "$T/stub/ghostty"; printf '#!/bin/bash\n' > "$T/stub/notify-send"
+  chmod +x "$T/stub"/*
+  PATH="$T/stub:$PATH" bash extensions/ricing/make.sh
+  test -f "$R/make-test/rice.toml" && grep -q "rice dev make-test" "$T/stub/term"
+  rm -rf "$R/make-test"
+  # a new chat goes on from the earlier one (rice chat, key n)
+  RICE_HISTORY="- made it orange" python3 extensions/ricing/ricekit.py bundle "$R/demo" --compact | grep -q "WHAT WE DID SO FAR"
+  # rice get / key i: a file of this PC goes into assets/, its size in pixels is told
+  python3 -c 'import struct, zlib, sys
+row = b"\0" + b"\x10\x20\x30" * 40
+idat = zlib.compress(row * 30)
+ch = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+open(sys.argv[1], "wb").write(b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", 40, 30, 8, 2, 0, 0, 0)) + ch(b"IDAT", idat) + ch(b"IEND", b""))' "$T/my image.png"
+  python3 extensions/ricing/ricekit.py get "$R/demo" "$T/my image.png" assets/wallpapers/ | grep -q "40×30"
+  test -f "$R/demo/assets/wallpapers/my-image.png" && rm -f "$R/demo/assets/wallpapers/my-image.png"
   # MCP server (rice connect): handshake, a write inside the rice, a refused path, undo
   printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
     '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
@@ -91,38 +123,43 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   python3 - "$T/mcp.out" <<'PY'
 import json, sys
 r = {m["id"]: m["result"] for m in map(json.loads, open(sys.argv[1]))}
-assert r[1]["serverInfo"]["name"] == "larp-full" and len(r[2]["tools"]) >= 10
+assert r[1]["serverInfo"]["name"] == "larp" and len(r[2]["tools"]) >= 10 and any(t["name"] == "screenshot" for t in r[2]["tools"])
 assert not r[3]["isError"] and r[4]["isError"] and not r[5]["isError"]
 PY
   test ! -e "$R/demo/notes.txt"
 ) || fail "rice command smoke test (rerun: bash -x tools/check.sh)"
 
-# LARP Full (decision 0013): the same commands with engine = "full", without a desktop
+# LARP's engine (engine = "full"): new, --like base, full-write, refusals, MCP guide, without a desktop
 (
   set -e
-  export HOME="$T/full" WSLD_ROOT="$PWD"; mkdir -p "$HOME/.config/wsl-desktop"; echo full > "$HOME/.config/wsl-desktop/engine"
+  export HOME="$T/full" WSLD_ROOT="$PWD"; mkdir -p "$HOME/.config/wsl-desktop"
   R="$HOME/.config/wsl-desktop/rices"
   bash extensions/ricing/rice new fdemo >/dev/null
   grep -q 'engine *= *"full"' "$R/fdemo/rice.toml" && test -f "$R/fdemo/assets/wallpapers/larp-tide.jpg"
   python3 extensions/ricing/ricekit.py check "$R/fdemo" --draft >/dev/null || { python3 extensions/ricing/ricekit.py check "$R/fdemo" --draft; exit 1; }
   bash extensions/ricing/rice list | grep -q fdemo
-  if bash extensions/ricing/rice list | grep -q command-center; then echo "  ✗ LARP Lite rices listed on LARP Full"; exit 1; fi
+  # a LARP Lite rice (no engine = "full", set aside by decision 0017): not listed, not applied, not installed
+  mkdir -p "$R/oldlite"
+  printf 'schema = 2\nid = "oldlite"\nname = "x"\nversion = "1.0"\nauthor = "x"\ndescription = "x"\nlicense = "MIT"\n' \
+    > "$R/oldlite/rice.toml"
+  if bash extensions/ricing/rice list | grep -q oldlite; then echo "  ✗ a LARP Lite rice listed"; exit 1; fi
+  if bash extensions/ricing/rice apply oldlite >/dev/null 2>&1; then echo "  ✗ a LARP Lite rice applied"; exit 1; fi
+  if python3 extensions/ricing/ricekit.py check "$R/oldlite" --draft >/dev/null; then echo "  ✗ a LARP Lite rice passed the check"; exit 1; fi
+  if python3 extensions/ricing/ricekit.py install "$R/oldlite" "$T/inst" --yes >/dev/null 2>&1; then
+    echo "  ✗ a LARP Lite rice installed"; exit 1
+  fi
   bash extensions/ricing/rice new flike --like base >/dev/null
   python3 extensions/ricing/ricekit.py check "$R/flike" --draft >/dev/null || { python3 extensions/ricing/ricekit.py check "$R/flike" --draft; exit 1; }
   python3 extensions/ricing/ricekit.py full-write "$R/flike" "$T/fw" >/dev/null
   grep -q 'gaps_out = 14' "$T/fw/rice.lua" && grep -q 'pcall(require' "$T/fw/rice.lua" && grep -q '^color15 ' "$T/fw/kitty.conf"
   test "$(cat "$T/fw/frame.conf")" = "#0b1230 #d9dee9 #d7b46a"
   if command -v luac >/dev/null; then luac -p "$T/fw/rice.lua"; fi
-  # the engines refuse each other's settings
+  # settings of LARP Lite are refused
   cp -r "$R/fdemo" "$T/bad"; sed -i 's/^pacman = .*/apt = ["cmatrix"]/' "$T/bad/rice.toml"
-  if python3 extensions/ricing/ricekit.py check "$T/bad" --draft >/dev/null; then echo "  ✗ apt accepted in a LARP Full rice"; exit 1; fi
+  if python3 extensions/ricing/ricekit.py check "$T/bad" --draft >/dev/null; then echo "  ✗ apt accepted in a rice"; exit 1; fi
   printf 'hl.monitor({ output = "" })\n' > "$T/bad/assets/hypr/rice.lua"; sed -i 's/^apt = .*/pacman = []/' "$T/bad/rice.toml"
   if python3 extensions/ricing/ricekit.py check "$T/bad" --draft >/dev/null; then echo "  ✗ hl.monitor accepted in a rice"; exit 1; fi
-  if python3 extensions/ricing/ricekit.py install "$R/fdemo" "$T/lite-rices" --yes >/dev/null 2>&1 <<< n && \
-     HOME="$T/home" python3 extensions/ricing/ricekit.py install "$R/fdemo" "$T/lite-rices" --yes >/dev/null 2>&1; then
-    echo "  ✗ a LARP Full rice installed on LARP Lite"; exit 1
-  fi
-  python3 extensions/ricing/ricekit.py bundle "$R/fdemo" | grep -q "LARP Full: Hyprland"
+  python3 extensions/ricing/ricekit.py bundle "$R/fdemo" | grep -q "for LARP: Hyprland"
   printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
     '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
     '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"guide","arguments":{}}}' | python3 extensions/ricing/rice-mcp.py > "$T/mcpf.out"
@@ -130,9 +167,68 @@ PY
 import json, sys
 r = {m["id"]: m["result"] for m in map(json.loads, open(sys.argv[1]))}
 names = {t["name"] for t in r[2]["tools"]}
-assert r[1]["serverInfo"]["name"] == "larp-full" and "pacman" in names and "apt" not in names
+assert r[1]["serverInfo"]["name"] == "larp" and "pacman" in names and not names & {"apt", "kit_update"}
 assert "protected base" in r[3]["content"][0]["text"]
 PY
-) || fail "LARP Full smoke test (rerun: bash -x tools/check.sh)"
+) || fail "LARP engine smoke test (rerun: bash -x tools/check.sh)"
+
+# The Box alone (decision 0017, step 4): the default look applies with no extension installed,
+# in a temporary HOME, from a copy of LARP without extensions/ (packages and Hyprland stubbed)
+(
+  set -e
+  B="$T/box"; mkdir -p "$B/root/assets" "$B/stub" "$B/home"
+  cp -r box "$B/root/" && cp -r assets/wallpapers "$B/root/assets/"
+  for c in sudo pacman; do printf '#!/bin/sh\nexit 0\n' > "$B/stub/$c"; done
+  printf '#!/bin/sh\nexit 1\n' > "$B/stub/hyprctl"   # no desktop running
+  printf '#!/bin/sh\n[ "$1" = -u ] && { echo 1000; exit 0; }\nexec %s "$@"\n' "$(command -v id)" > "$B/stub/id"
+  chmod +x "$B"/stub/*
+  HOME="$B/home" WSLD_ROOT="$B/root" PATH="$B/stub:$PATH" bash box/desktop/look/larp-look.sh base > "$B/out" 2>&1 \
+    || { cat "$B/out"; exit 1; }
+  F="$B/home/.config/wsl-desktop/full"
+  test "$(cat "$B/home/.config/wsl-desktop/current")" = base
+  grep -q 'gaps_out = 14' "$F/rice.lua" && test "$(cat "$F/frame.conf")" = "#0b1230 #d9dee9 #d7b46a"
+  grep -q '^waybar' "$F/session.list" && grep -q '^quickshell' "$F/session.list" && grep -q larp-jade-tide "$F/wallpaper.conf"
+  test -f "$B/home/.config/gtk-4.0/gtk.css"
+  # nothing in box/ reaches into extensions/ but look.sh's guarded [[download]] (rices only)
+  bad=$(grep -rn 'extensions/' box --include='*.sh' --include='*.lua' --include='*.qml' --include='*.py' \
+        | grep -v '^[^:]*:[0-9]*: *#' | grep -v '^box/desktop/look/look.sh:[0-9]*:RICEKIT=' || true)
+  [ -z "$bad" ] || { echo "  ✗ box/ uses the Ricing extension:"; echo "$bad"; exit 1; }
+) || fail "Box without extensions smoke test (rerun: bash -x tools/check.sh)"
+
+
+# Extension contract v0 (decision 0017 § 6): every manifest is valid, and each extension installs,
+# passes its check.sh and removes cleanly (nothing it provides left) in a temporary HOME
+(
+  set -e
+  E="$T/ext"; mkdir -p "$E/home/.config/wsl-desktop"
+  export HOME="$E/home" WSLD_ROOT="$PWD" LARP_DISTRO=arch; unset LARP_EXTENSIONS
+  X="python3 box/linux/larp-ext.py"
+  $X list > "$E/list" 2>&1 || { cat "$E/list"; exit 1; }
+  for d in extensions/*/; do
+    n=$(basename "$d"); grep -q "^  $n " "$E/list" || { echo "  ✗ $n: no valid extension.toml"; cat "$E/list"; exit 1; }
+    $X install "$n" > "$E/out" 2>&1 || { cat "$E/out"; exit 1; }
+    grep -qx "$n" "$HOME/.config/wsl-desktop/extensions"
+    $X check "$n" > "$E/out" 2>&1 || { cat "$E/out"; exit 1; }
+    $X remove "$n" > "$E/out" 2>&1 || { cat "$E/out"; exit 1; }
+    ! grep -qx "$n" "$HOME/.config/wsl-desktop/extensions"
+  done
+  test ! -e "$HOME/.local/bin/rice"
+  # sync: a fresh instance gets the default ones, a removal is kept, LARP_EXTENSIONS="" empties
+  rm "$HOME/.config/wsl-desktop/extensions"
+  $X sync --fresh >/dev/null && test -L "$HOME/.local/bin/rice"
+  $X remove ricing >/dev/null && $X sync >/dev/null && test ! -e "$HOME/.local/bin/rice"
+  $X install ricing >/dev/null && LARP_EXTENSIONS="" $X sync >/dev/null && test ! -e "$HOME/.local/bin/rice"
+  # an instance from before the state file: what is in place counts as installed
+  rm "$HOME/.config/wsl-desktop/extensions"; ln -s "$PWD/extensions/ricing/rice" "$HOME/.local/bin/rice"
+  $X list > "$E/list"; grep -q '^  ricing .* installed' "$E/list"
+  # refusals: a distro it is not made for, a manifest from another contract
+  rm "$HOME/.local/bin/rice"
+  if LARP_DISTRO=ubuntu $X install ricing >/dev/null 2>&1; then
+    echo "  ✗ ricing installed on a distro it does not support"; exit 1
+  fi
+  mkdir -p "$E/exts"; cp -r extensions/ricing "$E/exts/"; sed -i 's/^contract = 0/contract = 9/' "$E/exts/ricing/extension.toml"
+  LARP_EXT_DIR="$E/exts" $X list > "$E/list" 2>&1 || true
+  if grep -q '^  ricing ' "$E/list"; then echo "  ✗ a manifest of another contract accepted"; exit 1; fi
+) || fail "extension contract smoke test (rerun: bash -x tools/check.sh)"
 
 [ "$ok" = 1 ] && echo "All checks passed." || { echo "Checks FAILED."; exit 1; }
