@@ -52,10 +52,10 @@ night() { # night on|off
 }
 
 write_lua() { # the block of settings.lua that belongs to this app, then a reload
-  local layout variant sens nat tpnat follow anim
+  local layout variant sens nat tpnat follow anim lang
   layout=$(val kb_layout "$(opt input:kb_layout)"); variant=$(val kb_variant "")
   sens=$(val sensitivity 0); nat=$(lua_bool "$(val natural_scroll 0)"); tpnat=$(lua_bool "$(val touchpad_natural_scroll 1)")
-  follow=$(val follow_mouse 2); anim=$(lua_bool "$(val animations 1)")
+  follow=$(val follow_mouse 2); anim=$(lua_bool "$(val animations 1)"); lang=$(val language "")
   [ -f "$LUA" ] || echo "-- Your settings for LARP (kept when rices change). Hyprland reloads on save." > "$LUA"
   awk '/^-- larp-settings: begin/ { skip = 1 } !skip { print } /^-- larp-settings: end/ { skip = 0 }' "$LUA" > "$LUA.new"
   {
@@ -63,6 +63,7 @@ write_lua() { # the block of settings.lua that belongs to this app, then a reloa
     printf 'hl.config({ input = { kb_layout = "%s", kb_variant = "%s", sensitivity = %s, natural_scroll = %s,\n' "$layout" "$variant" "$sens" "$nat"
     printf '    follow_mouse = %s, touchpad = { natural_scroll = %s } } })\n' "$follow" "$tpnat"
     printf '_G.larp_animations = %s   -- false: none, whatever the rice says (read after rice.lua)\n' "$anim"
+    [ -n "$lang" ] && printf 'hl.env("LANG", "%s")   -- Region & Language: the apps started from now on\n' "$lang"
     echo "-- larp-settings: end"
   } >> "$LUA.new"
   mv "$LUA.new" "$LUA"
@@ -86,6 +87,7 @@ get() {
   echo "touchpad_natural_scroll=$(val touchpad_natural_scroll 1)"
   echo "follow_mouse=$(val follow_mouse 2)"
   echo "animations=$(val animations 1)"
+  echo "language=$(val language "$(. /etc/locale.conf 2>/dev/null; echo "${LANG:-en_US.UTF-8}")")"
   echo "night_light=$(val night_light 0)"
   echo "night_level=$(val night_level 2)"
   # appearance: the wallpaper, the looks (rices)
@@ -141,6 +143,12 @@ set_() {
     tiled) "$BIN/larp-windows" mode toggle ;;
     kb_layout|sensitivity|natural_scroll|touchpad_natural_scroll|follow_mouse|animations)
       save "$key" "$value"; write_lua ;;
+    language) # Region & Language: Hyprland's LANG (the apps started from now on), the shells'
+      # (~/.config/locale.conf, read by /etc/profile.d/locale.sh), then the bar and the dock again,
+      # started by Hyprland so they get the new LANG (the clock's date)
+      locale -a 2>/dev/null | grep -qix "${value%%.*}.utf8" || { echo "language not generated: $value" >&2; return 1; }
+      save language "$value"; printf 'LANG=%s\n' "$value" > "$HOME/.config/locale.conf"; write_lua
+      hyprctl dispatch "hl.dsp.exec_cmd(\"$BIN/larp-session restart\")" >/dev/null 2>&1 ;;
     night_light|night_level)
       save "$key" "$value"; if [ "$(val night_light 0)" = 1 ]; then night on; else night off; fi ;;
     wallpaper)
