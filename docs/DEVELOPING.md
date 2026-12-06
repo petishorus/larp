@@ -75,6 +75,23 @@ small protocol (`input_msg` types, `LVN1` notices, `LVP1` clipboard in `larp-str
 both sides together; larp-stream ignores message types it does not know. The window reconnects
 by itself when the connection drops (`Lost` / `Reconnect` in `LarpView.cs`).
 
+**The Box manager** (decision 0017, step 5): `box/windows/larp.ps1`, the `larp` command
+(`larp path` puts `%LOCALAPPDATA%\LARP\bin\larp.cmd` on the user's PATH; install-wsl.ps1 runs it).
+`list`, `check [-Start]`, `backup`, `update`, `restore [-From file] [-As name]`, `install`,
+`remove`. Its state is `%LOCALAPPDATA%\LARP\box.json` (instances the Box owns, each backup's file,
+sha256, reason and whether the instance was healthy when it was made); backups go to
+`%LOCALAPPDATA%\LARP\backups\<instance>\`. `LARP-Full-WSL` and `LARP-Arch` are adopted as they
+are; any other WSL distro is refused. `update` = backup, `setup-wsl.sh`, then
+`box/linux/health.sh --start` (pieces there, look in place, Mesa d3d12, Hyprland answers with
+output LARP-1); on success the `keep` newest good backups stay (1 by default: the one from before
+the update). `restore` checks the sha256, saves the current state, unregisters and imports into
+`%LOCALAPPDATA%\LARP\instances\<name>` (the Linux user comes back from `/etc/wsl.conf`). Test a
+restore with `-As <throwaway name>`, then `larp remove <it>`: the owner's instance is not touched.
+Pitfalls: backups are `.tar` (`wsl --export`, ~5 GB, ~1 min), not `.vhdx`: the WSL VM keeps a
+stopped instance's disk attached, so `--format vhd` fails with `ERROR_SHARING_VIOLATION` until a
+`wsl --shutdown`, which would stop the owner's other distros; the LARP window must be closed
+before a backup (it reconnects, and so restarts the instance): `Stop-Instance` does it.
+
 **Settings** (record 0018): `box/desktop/settings.sh` (installed as `larp-settings`: `get`, `set KEY
 VALUE`, or no argument to open the window) and its window `box/desktop/settings/shell.qml`
 (Quickshell, a process of its own while open; edits reload live). A new setting is a key in
