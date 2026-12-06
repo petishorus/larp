@@ -4,6 +4,18 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-06 (evening) — README
+
+**Done** (branch `claude/project-thread-3unagi`, PR to `next`): `README.md` rewritten around the
+friends who install from the private repository (ZIP or clone of `main`; release v1.5.0 predates
+the Box), screenshots taken with `grim -o LARP-1` in `LARP-Full-WSL` (desktop, Activities, apps,
+quick settings, LARP menu, Make a rice; 1600 px JPEG in `docs/screenshots/`), shortcuts table,
+the four AI ways, `larp` commands, honest known limits; `README.fr.md` = install, first steps, a
+rice, management. `docs/showcase.jpg` (LARP Lite rices) no longer used by the README. The
+screenshots show the owner's user and host name (`you@larp`): retake them before the
+repository goes public if that matters. `tools/check.sh` in `LARP-Full-WSL` fails only on the rice
+smoke test (live desktop open, known); the gallery check passes.
+
 ## 2026-12-06 (night, later) — rices with any AI
 
 **Done** (branch `claude/project-thread-owi7jb`, PR to `next`; owner's first priority, so friends
