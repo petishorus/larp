@@ -44,8 +44,17 @@ whose mains overlay is already "Best performance"). Searched on LARP's side, at 
   first reaction is slow (Ghostty key 82 ms, foot 26, pointer 22.5: the NVIDIA GPU sleeps
   between bursts; with glmark2 running, a key shows in 4.6 ms). Not made the default: the owner's
   choice (smoothness under load vs reaction from idle and battery).
-- Likely cause, not checked: the laptop's own performance mode (ASUS Armoury Crate's Silent /
-  Performance / Turbo caps the APU's power, apart from Windows' mode).
+- Not the laptop's own mode either: G-Helper shows Balanced 90 W, GPU Standard (both GPUs on),
+  120 Hz (owner's screenshot).
+- Keeping the RTX awake does not help: it never sleeps (nvidia-smi: P8, 4.5 W at idle), it runs
+  at low clocks between bursts. A tiny GPU job every 50 ms: Ghostty key 68 ms; a heavy one every
+  4 ms (P5, +6 W): 57 ms. Dropped.
+- **Both at once, as PRIME offload on a native laptop:** the desktop (Hyprland, Ghostty) on the
+  Radeon and only the GL program on the RTX (`MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA` for
+  glmark2 alone; clients hand Hyprland `wl_shm` buffers anyway, so no cross-GPU cost): glmark2
+  **105 images/s, interval median 8.3 ms**, while the desktop keeps the Radeon's reactions
+  (Ghostty key 39.7 ms, foot 16.5, pointer 15.8). Ghostty printing and the slide stay on the
+  Radeon (54, 47).
 
 ### Input
 
