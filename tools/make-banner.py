@@ -102,7 +102,7 @@ def text(img):
            fill=(200, 210, 230))
     x = 106
     f = font("Medium", 21)
-    for i, part in enumerate(["LARP Lite · WSL", "LARP Full · VM", "rices with any AI"]):
+    for i, part in enumerate(["Arch + Hyprland on WSL", "on your GPU", "rices with any AI"]):
         if i:
             d.text((x, 400), "◆", font=font("Regular", 13), fill=GOLD_LIGHT + (220,))
             x += 26

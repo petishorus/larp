@@ -46,7 +46,7 @@ Rules of thumb:
 - Dendro (lime) and Periwinkle are spices: a few leaves, a few flowers.
 - Text: Pearl or Silver on dark, never pure white on large areas; Mist for secondary text.
 
-## Default desktop colors (LARP Lite base look)
+## Default desktop colors (the base look)
 
 | Where | Colors |
 |---|---|
@@ -100,7 +100,7 @@ python3 tools/make-icon.py        # assets/larp.png, assets/wsl-desktop.png, ass
 python3 tools/make-wallpaper.py   # assets/wallpapers/larp-jade-tide.jpg, larp-tide.jpg, larp-jade.jpg
 python3 tools/make-banner.py      # docs/banner.jpg (README)
 python3 tools/make-board.py       # docs/brand-board.jpg (this page)
-python3 tools/make-showcase.py    # docs/showcase.jpg (README), from the rices' preview.jpg
+python3 tools/make-showcase.py    # docs/showcase.jpg (old LARP Lite rices, used by tools/check.sh), from the rices' preview.jpg
 ```
 
 `python3 tools/make-wallpaper.py tide 0.5 /tmp/t.jpg` renders one wallpaper at half size for a

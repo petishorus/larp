@@ -76,7 +76,7 @@ def _argb(c):
 
 
 def hypr_lua(rdir, d):
-    """The rice's part of the Hyprland config (LARP Full): [hyprland] settings, then assets/hypr/rice.lua."""
+    """The rice's part of the Hyprland config (LARP): [hyprland] settings, then assets/hypr/rice.lua."""
     h = d.get("hyprland", {})
     general, deco, cols = {}, {}, {}
     for k in ("gaps_in", "gaps_out", "border_size", "layout"):
@@ -191,7 +191,7 @@ def foot_conf(d, rdir=None):
 
 
 def full_write(rdir, outdir):
-    """LARP Full: the files the protected base loads (printed, one per line)."""
+    """LARP: the files the protected base loads (printed, one per line)."""
     d = load(rdir)
     os.makedirs(outdir, exist_ok=True)
     files = {"rice.lua": hypr_lua(rdir, d), "kitty.conf": kitty_conf(d), "ghostty.conf": ghostty_conf(d, rdir),

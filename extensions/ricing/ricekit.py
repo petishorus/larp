@@ -1012,7 +1012,7 @@ def _doc(name):
 
 def _guide():
     """The full LARP documentation for a chat (what `=== NEED: guide ===` sends)."""
-    out = [re.split(r"\n## (?=Sharing your rice)", _doc("docs/RICES-FULL.md"))[0],
+    out = [re.split(r"\n## (?=Sharing your rice)", _doc("docs/RICES.md"))[0],
            "Components (requires = [...]):\n" + _doc("box/desktop/look/components/README.md")]
     for ex in ("box/desktop/base/rice.toml", "box/desktop/base/assets/hypr/rice.lua"):
         out.append(f"EXAMPLE — the default look of LARP, {ex}:\n" + _doc(ex))

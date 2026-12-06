@@ -1,4 +1,4 @@
-/* LARP Full — theme of the LARP menu (larp-menu, larp-windows): a start menu in a grid of icons.
+/* LARP — theme of the LARP menu (larp-menu, larp-windows): a start menu in a grid of icons.
  * Part of the protected base. A rice can give its own: assets/rofi/larp-menu.rasi.            */
 configuration {
     hover-select: true;                 /* one click opens, like a start menu */

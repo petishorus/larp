@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  LARP Full — the programs of the current rice (larp-session start | stop | restart | wallpaper)
+#  LARP — the programs of the current rice (larp-session start | stop | restart | wallpaper)
 #  Started by the protected Hyprland base when the desktop starts, restarted by `rice apply` and
 #  `rice dev`: wallpaper (swaybg, rotation), then each line of ~/.config/wsl-desktop/full/session.list
 #  ("name<TAB>command": bar, widgets, notifications…). Each program runs in its own process group,
@@ -95,7 +95,7 @@ welcome() { # once per user: how to find one's way (the LARP menu, the essential
   local mark="$HOME/.config/wsl-desktop/full/welcomed"
   [ -e "$mark" ] && return 0
   ( sleep 4
-    notify-send -a LARP -t 20000 "Welcome to LARP Full" \
+    notify-send -a LARP -t 20000 "Welcome to LARP" \
       "The LARP menu: the first button of the bar, or Super+Escape.\nSuper+Enter: terminal · Super: Activities · Super+A: apps · Super+arrows: place a window\nShortcuts: LARP menu › Shortcuts" 2>/dev/null \
       && mkdir -p "${mark%/*}" && touch "$mark" ) >/dev/null 2>&1 &
 }
