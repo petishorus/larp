@@ -29,6 +29,7 @@ ShellRoot {
         { id: "keyboard", label: "Keyboard", icon: 0xf11c },
         { id: "mouse", label: "Mouse & Touchpad", icon: 0xf245 },
         { id: "power", label: "Power", icon: 0xf011 },
+        { id: "region", label: "Region & Language", icon: 0xf1ab },
         { id: "datetime", label: "Date & Time", icon: 0xf017 },
         { id: "about", label: "System", icon: 0xf05a }
     ]
@@ -266,7 +267,7 @@ ShellRoot {
                         Layout.fillWidth: true
                         sourceComponent: ({ network: pNetwork, displays: pDisplays, sound: pSound, notifications: pNotifications,
                                             appearance: pAppearance, desktop: pDesktop, apps: pApps, keyboard: pKeyboard,
-                                            mouse: pMouse, power: pPower, datetime: pDatetime, about: pAbout })[root.page] || pAppearance
+                                            mouse: pMouse, power: pPower, region: pRegion, datetime: pDatetime, about: pAbout })[root.page] || pAppearance
                         onLoaded: flick.contentY = 0
                     }
                 }
@@ -457,6 +458,22 @@ ShellRoot {
         }
     } }
 
+    Component { id: pRegion; ColumnLayout { spacing: 22
+        Group { title: "Language"; note: "The language of the apps, their dates and numbers: the apps opened from now on use it (those open now keep theirs until restarted). LARP's own panels stay in English."
+            SRow { first: true; title: "Language"
+                  Choice { Layout.maximumWidth: 420
+                           options: [{ label: "English (US)", value: "en_US.UTF-8" }, { label: "English (UK)", value: "en_GB.UTF-8" },
+                                     { label: "Français", value: "fr_FR.UTF-8" }, { label: "Deutsch", value: "de_DE.UTF-8" },
+                                     { label: "Español", value: "es_ES.UTF-8" }, { label: "Italiano", value: "it_IT.UTF-8" },
+                                     { label: "Português (Brasil)", value: "pt_BR.UTF-8" }]
+                           current: root.s.language || "en_US.UTF-8"; onPicked: (v) => root.set("language", v, 1500) } }
+        }
+        Group {
+            SRow { first: true; title: "Keyboard layout"; sub: "In Keyboard: it does not change with the language"; clickable: true
+                  onClicked: { root.page = "keyboard"; probe.running = true }
+                  Icon { code: 0xf105; color: Theme.dim } }
+        }
+    } }
     Component { id: pDatetime; ColumnLayout { spacing: 22
         SystemClock { id: clk; precision: SystemClock.Seconds }
         Group { note: "The clock and the time zone are Windows': LARP follows them."

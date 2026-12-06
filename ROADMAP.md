@@ -22,8 +22,9 @@ What comes next, in order. Each item links to the decision that explains it.
       Ghostty's "+" for tabs, windows dropped on a screen edge (now on WSL too, with a preview
       frame), known icons for Ghostty / VS Code / Thunar, an Animations switch; GNOME's Alt+Tab
       with pictures, date menu with the notifications, search of files / settings / sums; no VS
-      Code in the base, Disk Usage / Fonts / Logs added. Left: the
-      owner's look at it all and the key → screen bench, window pictures of Activities slow on
+      Code in the base, Disk Usage / Fonts / Logs added; Settings › Region & Language (English
+      by default). Final audit 2026-12-06: go, bench back at the reference but for the workspace
+      slide (~52 images/s). Left: the owner's hand test, window pictures of Activities slow on
       WSL (1–3 s)
 - [ ] **LARP on WSL, the main engine** — the Hyprland desktop of LARP Full in the WSL instance
       `LARP-Full-WSL`, window `LARP.exe` ("LARP" icon on the Desktop), installed by

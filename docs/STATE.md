@@ -4,6 +4,35 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-06 (midday) — final audit of the base, Region & Language; base frozen
+
+**Audit** (owner's ask: is the base final?): layout and apps as Ubuntu 26.04 / GNOME 51 (Thunar,
+Ghostty, mpv instead of Files, Ptyxis, Showtime: chosen, record 0018); repository clean; idle
+desktop at the noise level, 1.4 GB used; `--probe-sync 300` 0; glmark2 off screen Radeon 890M vs
+RTX 5060 (`prime-run`): terrain 580 → 806, refract 955 → 1469. `LARP.exe --bench-full`, PC on mains:
+Ghostty 27 ms, foot 13 ms, pointer 11.7 ms, glmark2 108 images/s, Ghostty printing 66, workspace
+slide 52: back at the reference but for the slide (record 0018). **Windows' power mode:** the
+Settings page says "Balanced" but the effective overlay (`PowerGetEffectiveOverlayScheme`) is
+"Best performance" (`ded574b5…`), set by G-Helper: today's numbers are in that state.
+
+**Done** (PR 22 to `next`): Settings › **Region & Language** (English (US) by default, owner's
+choice; English (UK), Français, Deutsch, Español, Italiano, Português (Brasil) for the apps; LARP's
+own panels stay English). `setup-wsl.sh` generates those locales and turns the image's
+`LANG=C.UTF-8` into `en_US.UTF-8`; the bar's clock follows the language (`{:L…}`). Tested: French
+→ the bar says "dim. 06 déc.", apps started after it get `fr_FR.UTF-8`; back to English.
+Also in `next` since the last notes (PR 21): `larp-session start|restart` from outside the desktop
+goes through Hyprland (the dock's icons), `box/linux/vkey.c` to test shortcuts through the window's
+key path, Alt+Tab after `setup-wsl.sh`.
+
+**Known, not fixed:** `--bench-full`'s CPU line for "Ghostty printing" lists "presentation" over
+and over, and its step 3 says "terminal not found" (the bench's own parsing, not the desktop);
+Firefox stays English with another language unless `firefox-i18n-<lang>` is installed.
+
+**To check first** (owner, by hand): the hand tests below (Alt+Tab, clock menu, search, snapping,
+Ghostty's "+"), then Settings › Region & Language and Keyboard.
+
+**Next:** the roadmap (0017 step 4: base look applied without the rice engine).
+
 ## 2026-12-05 / 06 (late night) — window snapping on WSL, Ghostty's "+", known icons, GNOME 51 and its three gaps
 
 **Done** (branch `claude/project-thread-tl0adi`, PR to `next`), applied in `LARP-Full-WSL`
