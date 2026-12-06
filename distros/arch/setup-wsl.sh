@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # LARP Full on WSL (experimental engine, decision 0014): everything inside the Arch WSL instance,
-# as the normal user (sudo without a password, set by bootstrap-root.sh). install-wsl.ps1 runs it;
+# as the normal user (sudo without a password, set by bootstrap-root.sh). larp install runs it;
 # by hand, to apply the repository again (safe to re-run):
 #   wsl -d LARP-Full-WSL -- bash /mnt/c/.../distros/arch/setup-wsl.sh
 # Extensions (decision 0017): the installed ones are kept (larp-ext sync); a fresh instance gets
@@ -196,4 +196,4 @@ GALLIUM_DRIVER=d3d12 eglinfo -B -p surfaceless 2>/dev/null | grep -m1 'OpenGL ES
 Hyprland --version | head -1
 
 say "Done"
-echo "The window: \"LARP\" on the Windows Desktop and in the Start menu (built by install-wsl.ps1)."
+echo "The window: \"LARP\" on the Windows Desktop and in the Start menu (built by larp install, or larp window)."

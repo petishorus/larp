@@ -6,20 +6,27 @@
 #                                     the backup is kept as the way back
 #   larp restore [name] [-From file]  put the last good backup back (asks first; the current state
 #                [-As newname]        is saved before); -As imports it as a new instance instead
-#   larp install [name]               create an Arch instance (install-wsl.ps1) and own it
-#   larp remove  name                 unregister an instance of the Box (asks first; backups kept)
+#   larp install [name]               create an Arch instance (default LARP-Arch), own it, give it
+#                [-User u] [-ArchiveDate YYYY/MM/DD] [-Extensions "ricing"]   its window
+#   larp remove  name                 unregister an instance of the Box and its window (asks first;
+#                                     backups kept)
+#   larp window  [name]               build the instance's window (LARP.exe) and its shortcuts again
 #   larp ext list|check [name]        the extensions of an instance (larp-ext inside it)
 #   larp ext install|remove ext [name]  add or take away an extension (e.g. ricing)
 #   larp path                         make `larp` a command: %LOCALAPPDATA%\LARP\bin\larp.cmd, on your PATH
-# [name] defaults to the Box's default instance (LARP-Full-WSL, adopted as it is). -Yes answers
-# the questions. Only instances listed in %LOCALAPPDATA%\LARP\box.json are ever touched: the
-# owner's other distros (e.g. Ubuntu) never are. State and backups: %LOCALAPPDATA%\LARP\.
+#   larp uninstall                    remove LARP from Windows: every instance of the Box, windows,
+#                                     shortcuts, `larp`, the installed copy (asks first; backups kept)
+# [name] defaults to the Box's default instance (the first one: LARP-Full-WSL adopted as it is, or
+# LARP-Arch). -Yes answers the questions. Only instances listed in %LOCALAPPDATA%\LARP\box.json are
+# ever touched: the owner's other distros (e.g. Ubuntu) never are. State and backups:
+# %LOCALAPPDATA%\LARP\. The one-click installer (install.ps1) runs install / update, window, path.
 param(
     [Parameter(Position = 0)][string]$Command = "help",
     [Parameter(Position = 1)][string]$Name = "",
     [Parameter(Position = 2)][string]$Arg2 = "",
     [Parameter(Position = 3)][string]$Arg3 = "",
-    [string]$From = "", [string]$As = "", [switch]$Start, [switch]$Yes
+    [string]$From = "", [string]$As = "", [switch]$Start, [switch]$Yes,
+    [string]$User = "", [string]$ArchiveDate = "", [string]$Extensions = ""
 )
 $ErrorActionPreference = "Stop"
 $Home_ = Join-Path $env:LOCALAPPDATA "LARP"
@@ -81,9 +88,18 @@ function Confirm-Step([string]$question) {
     if ($a -notmatch '^(y|yes|o|oui)$') { throw "Stopped, nothing changed." }
 }
 
+function Get-WindowName([string]$n) {
+    # The window of an instance: "LARP" for the default one (instances from before the installer
+    # have no record of it), "LARP <short name>" for the others (larp install)
+    $i = $script:box.instances | Where-Object { $_.name -eq $n } | Select-Object -First 1
+    if ($i -and $i.PSObject.Properties["window"] -and $i.window) { return $i.window }
+    return "LARP"
+}
+
 function Stop-Instance([string]$n) {
-    # The LARP window reconnects (and so restarts the instance): close it first
-    $win = Get-Process -Name "LARP", "LARP Full WSL" -ErrorAction SilentlyContinue
+    # The LARP window reconnects (and so restarts the instance): close it first (this instance's only)
+    $names = @(Get-WindowName $n); if ($names[0] -eq "LARP") { $names += "LARP Full WSL" }
+    $win = Get-Process -Name $names -ErrorAction SilentlyContinue
     if ($win) { $win | Stop-Process -Force; $win | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue }
     & wsl.exe --terminate $n *> $null
 }
@@ -168,6 +184,58 @@ function Show-List($box) {
     if ($others.Count) { Write-Host "`n  Other WSL distros (never touched by the Box): $($others -join ', ')" }
 }
 
+function Set-WindowOf($box, $inst) {
+    # The first instance with a window gets "LARP" and the port 50600; the others "LARP <name>"
+    # (LARP-Arch -> "LARP Arch") and their own port, so their windows can be open at the same time
+    if ($inst.PSObject.Properties["window"] -and $inst.window) { return }
+    $others = @($box.instances | Where-Object { $_.name -ne $inst.name })
+    $taken = @($others | ForEach-Object { Get-WindowName $_.name })
+    $ports = @($others | Where-Object { $_.PSObject.Properties["port"] } | ForEach-Object { [int]$_.port })
+    if ($taken -notcontains "LARP") { $w = "LARP"; $p = 50600 }
+    else {
+        $w = "LARP " + ($inst.name -replace '^LARP-', '')
+        $p = 50610; while (($ports -contains $p) -or $p -eq 50600) { $p += 10 }
+    }
+    $inst | Add-Member -Force NoteProperty window $w
+    $inst | Add-Member -Force NoteProperty port $p
+}
+
+function Get-ShortcutFiles([string]$w) {
+    return @((Join-Path ([Environment]::GetFolderPath("Programs")) "$w.lnk"),
+             (Join-Path ([Environment]::GetFolderPath("Desktop")) "$w.lnk"))
+}
+
+function New-Window($box, $inst) {
+    Set-WindowOf $box $inst
+    Save-Box $box
+    $w = $inst.window
+    $open = Get-Process -Name $w -ErrorAction SilentlyContinue
+    if ($open) { $open | Stop-Process -Force; $open | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue }   # the build needs the file free
+    $port = if ($inst.PSObject.Properties["port"]) { [int]$inst.port } else { 50600 }
+    & (Join-Path $PSScriptRoot "build-viewer.ps1") -Full -Distro $inst.name -Name $w -Port $port
+}
+
+function Remove-Window([string]$w) {
+    Get-Process -Name $w -ErrorAction SilentlyContinue | Stop-Process -Force
+    foreach ($f in (Get-ShortcutFiles $w) + (Join-Path $env:LOCALAPPDATA "Programs\LARP\$w.exe")) {
+        if (Test-Path $f) { Remove-Item -Force $f }
+    }
+}
+
+function Remove-Instance($box, $inst) {
+    $n = $inst.name
+    Stop-Instance $n
+    if ((Get-WslStates).ContainsKey($n)) {
+        & wsl.exe --unregister $n | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "wsl --unregister $n failed." }
+    }
+    $dir = Join-Path (Join-Path $Home_ "instances") $n
+    if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+    Remove-Window (Get-WindowName $n)
+    $box.instances = @($box.instances | Where-Object { $_.name -ne $n })
+    Save-Box $box
+}
+
 $box = Read-Box
 switch ($Command) {
     "list" { Show-List $box }
@@ -250,35 +318,80 @@ switch ($Command) {
     }
 
     "install" {
-        $n = if ($Name) { $Name } else { "LARP-Full-WSL" }
-        if (-not ((Get-WslStates).ContainsKey($n)) -or ($box.instances | Where-Object { $_.name -eq $n })) {
-            & (Join-Path $PSScriptRoot "install-wsl.ps1") -Distro $n
-        } else {
-            throw "$n exists in WSL but is not the Box's: choose another name."
+        $n = if ($Name) { $Name } else { "LARP-Arch" }
+        if ($n -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw "Invalid instance name '$n'." }
+        $states = Get-WslStates
+        $inst = $box.instances | Where-Object { $_.name -eq $n } | Select-Object -First 1
+        if ($states.ContainsKey($n) -and -not $inst) { throw "$n exists in WSL but is not the Box's: choose another name." }
+        $u = if ($User) { $User } else { $env:USERNAME.ToLower() -replace '[^a-z0-9_-]', '' }
+        if ($u -notmatch '^[a-z_][a-z0-9_-]*$') { throw "Invalid Linux user name '$u': pass -User <name>." }
+        if (-not $states.ContainsKey($n)) {
+            Say "Creating the WSL instance $n (Arch Linux)"
+            & wsl.exe --install archlinux --name $n --no-launch | Out-Host
+            if (-not (Get-WslStates).ContainsKey($n)) { throw "Could not create $n (WSL 2.4 or later is needed for --name: wsl --update)." }
         }
-        $box = Read-Box
-        if (-not ($box.instances | Where-Object { $_.name -eq $n })) {
-            $box.instances = @($box.instances) + [pscustomobject]@{ name = $n; distro = "arch"; since = (Now); origin = "installed"; lastUpdate = (Now); backups = @() }
+        if (-not $inst) {
+            # Owned from now on, so a failure below can be cleaned with larp remove
+            $inst = [pscustomobject]@{ name = $n; distro = "arch"; since = (Now); origin = "installed"; lastUpdate = $null; backups = @() }
+            $box.instances = @($box.instances) + $inst
             Save-Box $box
         }
+        Say "System and user ($u)"
+        $bootArgs = @("-d", $n, "-u", "root", "--", "bash", "$wslRepo/distros/arch/bootstrap-root.sh", $u)
+        if ($ArchiveDate) { $bootArgs += $ArchiveDate }
+        & wsl.exe @bootArgs
+        if ($LASTEXITCODE -ne 0) { throw "bootstrap-root.sh failed (see above). Try again: larp install $n" }
+        & wsl.exe --terminate $n *> $null   # the default user and groups apply from the next start
+        Say "Desktop (setup-wsl.sh, about 10 minutes the first time)"
+        $setup = @("-d", $n, "--")
+        if ($PSBoundParameters.ContainsKey("Extensions")) { $setup += @("env", "LARP_EXTENSIONS=$Extensions") }
+        $setup += @("bash", "$wslRepo/distros/arch/setup-wsl.sh")
+        & wsl.exe @setup
+        if ($LASTEXITCODE -ne 0) { throw "setup-wsl.sh failed (see above). Try again: larp install $n" }
+        Say "Health of $n"
+        if (-not (Test-Health $n -StartHyprland)) { Warn "some checks failed (larp check $n)" }
+        $inst.lastUpdate = (Now)
+        Save-Box $box
+        Say "Window"
+        New-Window $box $inst
     }
 
     "remove" {
         if (-not $Name) { throw "Name the instance to remove: larp remove <name>." }
         $inst = Get-Instance $box $Name
         Confirm-Step "Unregister $Name? Everything in it is deleted (its backups are kept)."
-        Stop-Instance $Name
-        if ((Get-WslStates).ContainsKey($Name)) {
-            & wsl.exe --unregister $Name
-            if ($LASTEXITCODE -ne 0) { throw "wsl --unregister $Name failed." }
-        }
-        $dir = Join-Path (Join-Path $Home_ "instances") $Name
-        if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
-        $box.instances = @($box.instances | Where-Object { $_.name -ne $Name })
-        Save-Box $box
+        Remove-Instance $box $inst
         $left = @($inst.backups | Where-Object { Test-Path $_.file })
         Write-Host "`n$Name removed."
         if ($left.Count) { Write-Host "Its backups stay in $(Split-Path $left[0].file) (delete them by hand when you no longer want them)." }
+    }
+
+    "window" {
+        $inst = Get-Instance $box $Name
+        New-Window $box $inst
+    }
+
+    "uninstall" {
+        $names = @($box.instances | ForEach-Object { $_.name })
+        $what = if ($names.Count) { "the instances $($names -join ', ') are unregistered and everything in them deleted" } else { "no instance to remove" }
+        Confirm-Step "Remove LARP from Windows? $what; the windows, shortcuts and the larp command go too. Backups are kept in $($box.backupDir). Continue?"
+        foreach ($i in @($box.instances)) { Say "Removing $($i.name)"; Remove-Instance $box $i }
+        Remove-Window "LARP"
+        $bin = Join-Path $Home_ "bin"
+        $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+        if ($userPath -and (($userPath -split ';') -contains $bin)) {
+            [Environment]::SetEnvironmentVariable("Path", ((@($userPath -split ';') | Where-Object { $_ -and $_ -ne $bin }) -join ';'), "User")
+        }
+        if (Test-Path $bin) { Remove-Item -Recurse -Force $bin }
+        $progs = Join-Path $env:LOCALAPPDATA "Programs\LARP"
+        if ((Test-Path $progs) -and -not (Get-ChildItem $progs)) { Remove-Item -Force $progs }
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\LARP"
+        $app = Join-Path $Home_ "app"
+        if ($repo -eq [IO.Path]::GetFullPath($app)) {
+            # This script runs from the installed copy: delete it once PowerShell has let it go
+            Start-Process -WindowStyle Hidden cmd.exe -ArgumentList "/c", "ping -n 4 127.0.0.1 >nul & rmdir /s /q `"$app`""
+        }
+        Write-Host "`nLARP removed. Kept: its backups and box.json in $Home_ (delete that folder by hand to remove them)."
     }
 
     "ext" {
@@ -298,7 +411,7 @@ switch ($Command) {
     }
 
     "path" {
-        # larp.cmd calls this script; its folder goes on the user's PATH (install-wsl.ps1 runs this)
+        # larp.cmd calls this script; its folder goes on the user's PATH (the installer runs this)
         $bin = Join-Path $Home_ "bin"
         New-Item -ItemType Directory -Force $bin | Out-Null
         $cmd = "@powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" %*`r`n"
@@ -310,6 +423,6 @@ switch ($Command) {
         } else { Write-Host "larp is ready (open a new terminal if it is not found)." }
     }
 
-    default {        Get-Content $PSCommandPath -Encoding UTF8 | Select-Object -First 16 | ForEach-Object { $_ -replace '^# ?', '' }
+    default {        $head = @(Get-Content $PSCommandPath -Encoding UTF8); $end = [array]::FindIndex($head, [Predicate[string]] { param($l) $l -notmatch '^#' }); $head[0..($end - 1)] | ForEach-Object { $_ -replace '^# ?', '' }
     }
 }
