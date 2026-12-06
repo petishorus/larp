@@ -39,6 +39,12 @@ All the ways do the same work and follow the same rules; only the copying differ
 
 ## Before you start (every way)
 
+**Without typing a command:** in LARP, open the LARP menu (Super+Escape, or the LARP button of
+the bar) › **Make a rice** (also in the apps grid, and in *Change the look*). Pick one of your rices
+or name a new one, pick your AI, say your idea: LARP opens the chat's page, the `rice chat`
+window, or puts the first sentence for Claude Desktop in the clipboard. The steps below are the
+same thing by hand.
+
 1. Open LARP (the LARP icon on your Desktop), then a terminal in it: **Super+Enter**.
 2. Make your rice (an id: lowercase letters, digits and `-`):
 

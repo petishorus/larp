@@ -41,6 +41,12 @@ Toutes les voies font le même travail et suivent les mêmes règles ; seule la 
 
 ## Avant de commencer (toutes les voies)
 
+**Sans taper de commande :** dans LARP, ouvre le menu LARP (Super+Échap, ou le bouton LARP de la
+barre) › **Make a rice** (aussi dans la grille des applis, et dans *Change the look*). Choisis un de
+tes rices ou donne le nom d'un nouveau, choisis ton IA, dis ton idée : LARP ouvre la page du chat,
+la fenêtre de `rice chat`, ou met la première phrase pour Claude Desktop dans le presse-papiers. Les
+étapes ci-dessous font la même chose à la main.
+
 1. Ouvre LARP (l'icône LARP sur ton Bureau), puis un terminal dedans : **Super+Entrée**.
 2. Crée ton rice (un identifiant : minuscules, chiffres et `-`) :
 

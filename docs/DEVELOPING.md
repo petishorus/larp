@@ -20,6 +20,7 @@ apply` and `rice install`, and left out of `rice list`, the MCP server and the R
 | Path | What |
 |---|---|
 | `extensions/ricing/rice`, `extensions/ricing/ricekit.py` | the `rice` command (bash, one script: list, apply, reset, new, dev, shot, ask/take, connect…) and its Python tooling (check, gallery, info, ask/take, bundle, install; stdlib only) |
+| `extensions/ricing/make.sh` | `rice make` = "Make a rice" (LARP menu, apps grid via `larp-make-rice.desktop` written by `install.sh`, *Change the look*): rofi dialogs (rice, AI, idea), then opens the chat's page on Windows (`explorer.exe`) and a terminal with `rice chat`, or the Claude Desktop sentence in the clipboard + `rice dev`, or `rice edit`. Test it with stub `rofi` / `ghostty` / `explorer.exe` in `PATH` |
 | `extensions/ricing/chat.sh` | `rice chat`: the web-chat loop (compact first message, `rice dev` in the background, a PowerShell clipboard watcher sending text, files copied in the Explorer and images (T / F / I lines, base64), FILE / EDIT / NEED answers written by `ricekit.py take`, screenshot with grim into the clipboard, key i = `ricekit.py get` of the copied image, a history per rice for new chats via `RICE_HISTORY`) |
 | `extensions/ricing/rice-mcp.py` | the MCP server for AI assistants (`rice connect` for Claude Desktop, `rice connect --print` for any MCP app) |
 | `docs/AI-RICING.md`, `docs/AI-RICING.fr.md` | making a rice with any AI (the four ways); `rice ai` prints its short version. Keep the French page in step with the English one |

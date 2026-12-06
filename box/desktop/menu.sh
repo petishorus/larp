@@ -92,11 +92,11 @@ rices() {
     notify-send -a LARP "Jade & Tide" "Other looks (rices) come with the Ricing extension." 2>/dev/null
     return
   fi
-  choice=$( { bash "$BIN/rice" list 2>/dev/null | sed 's/^\* /● /'; echo "  New rice…  (in a terminal)"; } |
+  choice=$( { bash "$BIN/rice" list 2>/dev/null | sed 's/^\* /● /'; echo "  Make a rice with an AI…"; } |
             list "Look of the desktop (● = current)" 640)
   [ -n "$choice" ] || return
   case "$choice" in
-    *"New rice…"*) in_terminal "echo 'rice new <name>   then   rice apply <name>   (docs: ~/.local/share/wsl-desktop/docs/RICES-FULL.md)'; exec bash" ;;
+    *"Make a rice"*) exec bash "$BIN/rice" make ;;
     *) id=$(printf '%s' "$choice" | sed 's/^[● ] *//' | awk '{print $1}')
        [ -n "$id" ] && in_terminal "rice apply $id" ;;
   esac
@@ -126,6 +126,7 @@ case "${1:-}" in
   keys) keys; exit ;;
 esac
 
+MAKE=""; [ -x "$BIN/rice" ] && MAKE=1    # rices come with the Ricing extension
 case "$(grid "LARP" 4 5 \
     "Apps|$(icon appgrid xfce4-appfinder)" "Terminal|$(icon utilities-terminal)" \
     "Files|$(icon system-file-manager org.xfce.thunar)" "Web browser|$(icon firefox web-browser)" \
@@ -136,7 +137,7 @@ case "$(grid "LARP" 4 5 \
     "Pick a color|$(icon gcolor3 kcolorchooser colorpicker)" "Change the look|$(icon preferences-desktop-theme-global preferences-desktop-theme)" \
     "App theme|$(icon preferences-desktop-theme-applications gtk-theme-config)" "Settings|$(icon preferences-system org.gnome.Settings gnome-control-center)" \
     "Shortcuts|$(icon khotkeys key_bindings preferences-desktop-keyboard-shortcuts)" "Full screen|$(icon preferences-desktop-display display)" \
-    "Power|$(icon system-shutdown)")" in
+    "Power|$(icon system-shutdown)" ${MAKE:+"Make a rice|$(icon applications-graphics preferences-desktop-color gimp)"})" in
   "Apps") exec "$BIN/larp-run" launcher ;;
   "Terminal") exec "$BIN/larp-run" terminal ;;
   "Files") exec "$BIN/larp-run" files ;;
@@ -156,4 +157,5 @@ case "$(grid "LARP" 4 5 \
   "Shortcuts") keys ;;
   "Full screen") "$BIN/larp-bridge" notify fullscreen >/dev/null ;;
   "Power") power ;;
+  "Make a rice") exec bash "$BIN/rice" make ;;
 esac
