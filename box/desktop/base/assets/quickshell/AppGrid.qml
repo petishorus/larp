@@ -1,5 +1,6 @@
 // The grid of apps (Super+A, the button at the bottom of the dock), filtered by the search of the
-// overview. Click or Return: start the app; right click: pin to / unpin from the dock.
+// overview. Click or Return: start the app; right click: a menu (pin to / unpin from the dock,
+// and the other GPU when the PC has two, as on GNOME).
 import Quickshell
 import QtQuick
 
@@ -69,10 +70,62 @@ Item {
             MouseArea {
                 id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onClicked: (e) => e.button === Qt.RightButton ? Pins.toggle(cellItem.modelData.id) : grid.launch(cellItem.modelData)
+                onClicked: (e) => {
+                    if (e.button !== Qt.RightButton) { grid.launch(cellItem.modelData); return }
+                    const p = mapToItem(grid, e.x, e.y)
+                    menu.open(cellItem.modelData, p.x, p.y)
+                }
             }
         }
     }
+    // the right-click menu of an app
+    MouseArea { anchors.fill: parent; visible: menu.visible; acceptedButtons: Qt.AllButtons; onClicked: menu.visible = false }
+    Rectangle {
+        id: menu
+        visible: false
+        property var entry: null
+        readonly property var items: {
+            if (!entry) return []
+            const l = [{ label: Pins.has(entry.id) ? "Unpin from the dock" : "Pin to the dock", icon: 0xf08d, act: () => Pins.toggle(entry.id) }]
+            if (Pins.dgpu) {
+                const on = Pins.prefersDgpu(entry)
+                l.push({ label: on ? "Launch using Integrated Graphics Card" : "Launch using Discrete Graphics Card", icon: 0xf2db,
+                         act: () => { Pins.run(entry, !on); grid.launched() } })
+            }
+            return l
+        }
+        function open(e, x, y) {
+            entry = e
+            menu.x = Math.min(x, grid.width - width - 8); menu.y = Math.min(y, grid.height - height - 8)
+            visible = true
+        }
+        width: 280; height: col.implicitHeight + 12
+        radius: 14; color: Theme.bg
+        border.width: 1; border.color: Qt.rgba(0.84, 0.71, 0.42, 0.45)
+        Column {
+            id: col
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
+            Repeater {
+                model: menu.items
+                delegate: Rectangle {
+                    required property var modelData
+                    width: col.width; height: 32; radius: 9
+                    color: ia.containsMouse ? Theme.surface2 : "transparent"
+                    Row {
+                        anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                        spacing: 10
+                        Text { text: Theme.ic(modelData.icon); font.family: Theme.icons; font.pixelSize: 13; width: 16; color: Theme.jade
+                               anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: modelData.label; font.family: Theme.font; font.pixelSize: 12; color: Theme.text
+                               anchors.verticalCenter: parent.verticalCenter }
+                    }
+                    MouseArea { id: ia; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: { menu.visible = false; modelData.act() } }
+                }
+            }
+        }
+    }
+
     Text {
         visible: grid.shown.length === 0
         anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 40 }

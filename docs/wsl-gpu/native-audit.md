@@ -55,6 +55,10 @@ whose mains overlay is already "Best performance"). Searched on LARP's side, at 
   **105 images/s, interval median 8.3 ms**, while the desktop keeps the Radeon's reactions
   (Ghostty key 39.7 ms, foot 16.5, pointer 15.8). Ghostty printing and the slide stay on the
   Radeon (54, 47).
+  **Done (2026-12-06):** `prime-run` (`box/desktop/prime-run.sh`); apps whose desktop file asks
+  for it (`PrefersNonDefaultGPU`, Steam, games) start on the RTX by themselves; a right click in
+  the dock or the apps grid offers "Launch using Discrete Graphics Card" (or Integrated), as
+  GNOME does on a laptop with two GPUs. The rofi launcher (Super+R) does not (rofi ignores the key).
 
 ### Input
 

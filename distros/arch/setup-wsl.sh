@@ -107,6 +107,8 @@ install -m 755 "$W/box/desktop/windows.sh" ~/.local/bin/larp-windows
 install -m 755 "$W/box/desktop/plugins.sh" ~/.local/bin/larp-plugins
 install -m 755 "$W/box/desktop/edges.py" ~/.local/bin/larp-edges
 install -m 755 "$W/box/desktop/settings.sh" ~/.local/bin/larp-settings
+# 3D programs on the discrete GPU, the desktop on the integrated one (prime-run.sh)
+install -m 755 "$W/box/desktop/prime-run.sh" ~/.local/bin/prime-run
 # The WSL side of the window: larp-bridge talks to LarpView.exe through larp-stream (title bar
 # colors, full screen, clipboard). No larp-autofit / larp-clipboard: larp-stream sets the screen size.
 install -m 755 "$BOX/bridge-wsl.sh" ~/.local/bin/larp-bridge
