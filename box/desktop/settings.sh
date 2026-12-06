@@ -103,7 +103,13 @@ get() {
     case "${f,,}" in *.jpg|*.jpeg|*.png|*.webp) [ -f "$f" ] && echo "wallpapers=$f" ;; esac
   done
   echo "rice=$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base)"
-  "$BIN/rice" list 2>/dev/null | sed -n 's/^[* ] \([^ ]*\) *\(.*\)$/rices=\1\t\2/p'
+  # the rices of the Ricing extension; without it, the Box's default look alone (decision 0017)
+  if [ -x "$BIN/rice" ]; then
+    echo "ricing=1"
+    "$BIN/rice" list 2>/dev/null | sed -n 's/^[* ] \([^ ]*\) *\(.*\)$/rices=\1\t\2/p'
+  else
+    echo "ricing=0"; printf 'rices=base\tJade & Tide\n'
+  fi
   # apps
   local term=ghostty
   # shellcheck disable=SC1090,SC1091

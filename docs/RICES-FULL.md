@@ -251,7 +251,7 @@ rice dev my-rice        # leave it running (Ctrl+C stops it)
 ## Components
 
 `requires = [...]`: `waybar`, `quickshell`, `eww`, `rofi`, `fuzzel`, `wofi`, `mako`, `swaync`,
-`dunst` — details and the configuration file each one needs: `extensions/ricing/components/README.md`.
+`dunst` — details and the configuration file each one needs: `box/desktop/look/components/README.md`.
 A component's configuration is the folder `assets/<component>/` of the rice, linked as
 `~/.config/<component>`. Bars, widgets and notifications start with the desktop and are restarted
 when the rice changes (logs: `~/.cache/wsl-desktop/full/<name>.log`).
@@ -263,7 +263,7 @@ X11 `:windowtype` of LARP Lite (the eww kit of LARP Lite is X11 only).
 ## apply.sh
 
 Run after `rice.toml`, on every apply (keep it idempotent; no `rice_begin`/`rice_end`). Helpers
-(`extensions/ricing/lib.sh`):
+(`box/desktop/look/look.sh`, the Box's look engine, sourced through `extensions/ricing/lib.sh`):
 
 | Helper | Effect |
 |---|---|

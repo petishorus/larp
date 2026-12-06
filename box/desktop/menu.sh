@@ -88,6 +88,10 @@ keys() {
 
 rices() {
   local choice id
+  if [ ! -x "$BIN/rice" ]; then   # rices come with the Ricing extension (decision 0017)
+    notify-send -a LARP "Jade & Tide" "Other looks (rices) come with the Ricing extension." 2>/dev/null
+    return
+  fi
   choice=$( { bash "$BIN/rice" list 2>/dev/null | sed 's/^\* /● /'; echo "  New rice…  (in a terminal)"; } |
             list "Look of the desktop (● = current)" 640)
   [ -n "$choice" ] || return

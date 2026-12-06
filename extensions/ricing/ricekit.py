@@ -31,6 +31,12 @@ try:
 except ModuleNotFoundError:  # Python < 3.11
     sys.exit("ricekit needs Python 3.11 or newer (Ubuntu 24.04 has it).")
 
+# The look engine is the Box's (box/desktop/look/lookkit.py, decision 0017 step 4): rice.toml ->
+# the files the protected base loads. Shared here so a rice is read and applied the same way.
+_LOOK = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "box", "desktop", "look")
+sys.path.insert(0, _LOOK)
+from lookkit import load, engine_of, env, full_write  # noqa: E402
+
 SCHEMA = 2
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,30}$")
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -76,18 +82,6 @@ def die(msg, code=1):
     sys.exit(code)
 
 
-def load(rdir):
-    path = os.path.join(rdir, "rice.toml")
-    with open(path, "rb") as f:
-        data = tomllib.load(f)
-    data.setdefault("id", os.path.basename(os.path.abspath(rdir)))
-    return data
-
-
-def engine_of(d):
-    return d.get("engine", "lite")
-
-
 def here_engine():
     """Engine of this system: LARP Full's setup writes ~/.config/wsl-desktop/engine."""
     try:
@@ -103,8 +97,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 
 
 def components_dir(engine):
-    # LARP's components sit next to this file; LARP Lite's (legacy/) are not installed any more.
-    return os.path.join(HERE, "components") if engine == "full" else os.path.join(HERE, "lite-components")
+    # LARP's components belong to the Box's look engine; LARP Lite's (legacy/) are not installed any more.
+    return os.path.join(_LOOK, "components") if engine == "full" else os.path.join(HERE, "lite-components")
 
 
 def preview_of(rdir):
@@ -569,27 +563,6 @@ def report(name, errs, warns, quiet):
 # ---------------------------------------------------------------------------------------------
 # apply helpers
 # ---------------------------------------------------------------------------------------------
-def env(rdir):
-    d = load(rdir); look = d.get("look", {}); wp = d.get("wallpaper", {})
-    out = {
-        "R_ID": d["id"], "R_NAME": d.get("name", d["id"]),
-        "R_GTK": look.get("gtk_theme", ""), "R_ICONS": look.get("icon_theme", ""),
-        "R_CURSOR": look.get("cursor_theme", ""),
-        "R_FONT": look.get("font", ""), "R_MONO": look.get("mono_font", ""),
-        "R_TITLE_FONT": look.get("title_font", ""),
-        "R_WORKSPACES": " ".join(look.get("workspaces", [])), "R_BUTTONS": look.get("buttons", ""),
-        "R_WALLPAPER": wp.get("path", ""), "R_WP_INTERVAL": str(wp.get("interval", 0)),
-        "R_HAS_DOWNLOADS": "1" if d.get("download") else "",
-        "R_EWW_OPEN": " ".join(d.get("eww", {}).get("open", [])),
-        "R_ENGINE": engine_of(d),
-    }
-    for k, v in out.items():
-        print(f"{k}={shlex.quote(str(v))}")
-    print("R_APT=(" + " ".join(shlex.quote(x) for x in d.get("packages", {}).get("apt", [])) + ")")
-    print("R_REQUIRES=(" + " ".join(shlex.quote(x) for x in d.get("requires", [])) + ")")
-    print("R_PACMAN=(" + " ".join(shlex.quote(x) for x in d.get("packages", {}).get("pacman", [])) + ")")
-
-
 def write(rdir, state, xfdir):
     """frame.conf (title bar colors of the LARP Lite window) and the terminal settings."""
     d = load(rdir)
@@ -622,166 +595,6 @@ def write(rdir, state, xfdir):
             for name, typ, val in props:
                 f.write(f'  <property name="{name}" type="{typ}" value="{esc(val)}"/>\n')
             f.write("</channel>\n")
-
-
-def _lua(v, ind=0):
-    """Python value -> Lua literal (tables for dicts and lists)."""
-    if isinstance(v, bool):
-        return "true" if v else "false"
-    if isinstance(v, (int, float)):
-        return repr(v)
-    if isinstance(v, str):
-        if v.startswith("0x") and re.match(r"^0x[0-9a-fA-F]{8}$", v):
-            return v
-        return '"' + v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
-    pad = "    " * (ind + 1)
-    if isinstance(v, list):
-        return "{ " + ", ".join(_lua(x, ind + 1) for x in v) + " }"
-    items = ",\n".join(f"{pad}{k} = {_lua(x, ind + 1)}" for k, x in v.items())
-    return "{\n" + items + "\n" + "    " * ind + "}"
-
-
-def _rgba(c):
-    c = c.lstrip("#").lower()
-    return f"rgba({c if len(c) == 8 else c + 'ff'})"
-
-
-def _argb(c):
-    c = c.lstrip("#").lower()
-    return "0x" + (c[6:8] if len(c) == 8 else "ff") + c[:6]
-
-
-def hypr_lua(rdir, d):
-    """The rice's part of the Hyprland config (LARP Full): [hyprland] settings, then assets/hypr/rice.lua."""
-    h = d.get("hyprland", {})
-    general, deco, cols = {}, {}, {}
-    for k in ("gaps_in", "gaps_out", "border_size", "layout"):
-        if k in h:
-            general[k] = h[k]
-    if "active_border" in h:
-        ab = h["active_border"] if isinstance(h["active_border"], list) else [h["active_border"]]
-        cols["active_border"] = _rgba(ab[0]) if len(ab) == 1 else {"colors": [_rgba(c) for c in ab],
-                                                                    "angle": h.get("border_angle", 45)}
-    if "inactive_border" in h:
-        cols["inactive_border"] = _rgba(h["inactive_border"])
-    if cols:
-        general["col"] = cols
-    for k in ("rounding", "active_opacity", "inactive_opacity"):
-        if k in h:
-            deco[k] = h[k]
-    if any(k in h for k in ("blur", "blur_size", "blur_passes")):
-        deco["blur"] = {"enabled": h.get("blur", True)}
-        for k in ("size", "passes"):
-            if "blur_" + k in h:
-                deco["blur"][k] = h["blur_" + k]
-    if "shadow" in h or "shadow_color" in h:
-        deco["shadow"] = {"enabled": h.get("shadow", True)}
-        if "shadow_color" in h:
-            deco["shadow"]["color"] = _argb(h["shadow_color"])
-    conf = {}
-    if general:
-        conf["general"] = general
-    if deco:
-        conf["decoration"] = deco
-    anim = h.get("animations")
-    if anim:
-        conf["animations"] = {"enabled": anim != "none"}
-    out = [f"-- Generated by `rice apply` from the [hyprland] settings of the rice '{d['id']}'.",
-           "-- Do not edit: change the rice (rice.toml, assets/hypr/rice.lua) instead."]
-    if conf:
-        out.append("hl.config(" + _lua(conf) + ")")
-    if anim == "fast":
-        out.append('hl.animation({ leaf = "global", enabled = true, speed = 3, bezier = "default" })')
-    lua = os.path.join(os.path.abspath(rdir), "assets", "hypr", "rice.lua")
-    if os.path.isfile(lua):
-        # Loaded from the rice folder itself: Hyprland reloads it on every save (rice dev).
-        out += ["", f"local ok, err = pcall(require, {_lua(lua)})",
-                'if not ok then print("LARP: assets/hypr/rice.lua: " .. tostring(err)) end']
-    return "\n".join(out) + "\n"
-
-
-def kitty_conf(d):
-    t = d.get("terminal", {})
-    out = [f"# Generated by `rice apply` from [terminal] of the rice '{d['id']}'. Do not edit."]
-    if "font" in t:
-        parts = str(t["font"]).rsplit(" ", 1)
-        if len(parts) == 2 and re.match(r"^\d+(\.\d+)?$", parts[1]):
-            out += [f"font_family {parts[0]}", f"font_size {parts[1]}"]
-        else:
-            out.append(f"font_family {t['font']}")
-    for k, kk in (("foreground", "foreground"), ("background", "background"), ("cursor", "cursor")):
-        if k in t:
-            out.append(f"{kk} {t[k]}")
-    for i, c in enumerate(t.get("palette", [])):
-        out.append(f"color{i} {c}")
-    if "opacity" in t:
-        out += [f"background_opacity {t['opacity']}"]
-    return "\n".join(out) + "\n"
-
-
-def ghostty_conf(d, rdir=None):
-    t = d.get("terminal", {})
-    out = [f"# Generated by `rice apply` from [terminal] of the rice '{d['id']}'. Do not edit."]
-    if "font" in t:
-        parts = str(t["font"]).rsplit(" ", 1)
-        if len(parts) == 2 and re.match(r"^\d+(\.\d+)?$", parts[1]):
-            out += [f"font-family = {parts[0]}", f"font-size = {parts[1]}"]
-        else:
-            out.append(f"font-family = {t['font']}")
-    for k, kk in (("foreground", "foreground"), ("background", "background"), ("cursor", "cursor-color")):
-        if k in t:
-            out.append(f"{kk} = {t[k]}")
-    for i, c in enumerate(t.get("palette", [])):
-        out.append(f"palette = {i}={c}")
-    if "opacity" in t:
-        out.append(f"background-opacity = {t['opacity']}")
-    extra = os.path.join(rdir, "assets", "ghostty", "config") if rdir else ""
-    if extra and os.path.isfile(extra):   # the rice's own Ghostty settings (cursor, selection…)
-        out.append(f"config-file = {os.path.abspath(extra)}")
-    return "\n".join(out) + "\n"
-
-
-def foot_conf(d, rdir=None):
-    t = d.get("terminal", {})
-    out = [f"# Generated by `rice apply` from [terminal] of the rice '{d['id']}'. Do not edit.", "[main]"]
-    if "font" in t:
-        parts = str(t["font"]).rsplit(" ", 1)
-        if len(parts) == 2 and re.match(r"^\d+(\.\d+)?$", parts[1]):
-            out.append(f"font={parts[0]}:size={parts[1]}")
-        else:
-            out.append(f"font={t['font']}")
-    out.append("[colors-dark]")
-    for k in ("foreground", "background"):
-        if k in t:
-            out.append(f"{k}={str(t[k]).lstrip('#')}")
-    if "cursor" in t:
-        out.append(f"cursor={str(t.get('background', '#000000')).lstrip('#')} {str(t['cursor']).lstrip('#')}")
-    for i, c in enumerate(t.get("palette", [])[:16]):
-        out.append(f"{'regular' if i < 8 else 'bright'}{i % 8}={str(c).lstrip('#')}")
-    if "opacity" in t:
-        out.append(f"alpha={t['opacity']}")
-    extra = os.path.join(rdir, "assets", "foot", "foot.ini") if rdir else ""
-    if extra and os.path.isfile(extra):   # the rice's own foot settings (cursor, selection, padding…)
-        out += ["[main]", f"include={os.path.abspath(extra)}"]
-    return "\n".join(out) + "\n"
-
-
-def full_write(rdir, outdir):
-    """LARP Full: the files the protected base loads (printed, one per line)."""
-    d = load(rdir)
-    os.makedirs(outdir, exist_ok=True)
-    files = {"rice.lua": hypr_lua(rdir, d), "kitty.conf": kitty_conf(d), "ghostty.conf": ghostty_conf(d, rdir),
-             "foot.ini": foot_conf(d, rdir)}
-    h = d.get("hyprland", {})
-    files["apps.conf"] = "".join(f"{k.upper()}={shlex.quote(h[k])}\n" for k in ("terminal", "launcher") if k in h)
-    w = d.get("window", {})
-    files["frame.conf"] = " ".join(w[k] for k in ("bar", "text", "accent") if k in w) + "\n" \
-        if all(k in w for k in ("bar", "text", "accent")) else ""
-    for name, content in files.items():
-        path = os.path.join(outdir, name)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(content)
-        print(path)
 
 
 def sha256(path):
@@ -1308,7 +1121,7 @@ def bundle(rdir, mode="full", extra=()):
         out.append("=== DOCUMENTATION (read it once; reference for everything below) ===")
         out.append(re.split(r"\n## (?=Sharing your rice)", _doc("docs/RICES-FULL.md"))[0])
         out.append(_doc("rices/_template-full/RECIPES.md"))
-        out.append("Components (requires = [...]):\n" + _doc("extensions/ricing/components/README.md"))
+        out.append("Components (requires = [...]):\n" + _doc("box/desktop/look/components/README.md"))
         for ex in ("box/desktop/base/rice.toml", "box/desktop/base/assets/hypr/rice.lua"):
             out.append(f"EXAMPLE — the default look of LARP Full, {ex}:\n" + _doc(ex))
         out.append("apply.sh helpers (from extensions/ricing/lib.sh): autostart <name> <command> (a program started "

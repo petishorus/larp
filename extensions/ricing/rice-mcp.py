@@ -107,7 +107,7 @@ def t_guide(a):
     if FULL:
         doc = re.split(r"\n## (?=Sharing your rice)", rk._doc("docs/RICES-FULL.md"))[0]
         parts = [INSTRUCTIONS_FULL, RULES_FULL, "=== DOCUMENTATION ===", doc, rk._doc("rices/_template-full/RECIPES.md"),
-                 "Components (requires = [...]):\n" + rk._doc("extensions/ricing/components/README.md"),
+                 "Components (requires = [...]):\n" + rk._doc("box/desktop/look/components/README.md"),
                  "The protected base (LARP's, never edited by a rice):\n" + rk._doc("box/desktop/hyprland.lua")]
         for ex in ("box/desktop/base/rice.toml", "box/desktop/base/assets/hypr/rice.lua",
                    "box/desktop/base/assets/waybar/config.jsonc", "box/desktop/base/assets/waybar/style.css"):
