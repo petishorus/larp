@@ -42,7 +42,7 @@ def distro():
 
 
 def load(d):
-    """The manifest of extensions/<d>, checked; raises ValueError with the reason."""
+    """The manifest of the extension folder d, checked; raises ValueError with the reason."""
     f = d / "extension.toml"
     with open(f, "rb") as fh:
         m = tomllib.load(fh)

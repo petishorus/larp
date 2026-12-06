@@ -183,14 +183,15 @@ PY
   $X install ricing >/dev/null && LARP_EXTENSIONS="" $X sync >/dev/null && test ! -e "$HOME/.local/bin/rice"
   # an instance from before the state file: what is in place counts as installed
   rm "$HOME/.config/wsl-desktop/extensions"; ln -s "$PWD/extensions/ricing/rice" "$HOME/.local/bin/rice"
-  $X list | grep -q '^  ricing .* installed'
+  $X list > "$E/list"; grep -q '^  ricing .* installed' "$E/list"
   # refusals: a distro it is not made for, a manifest from another contract
   rm "$HOME/.local/bin/rice"
   if LARP_DISTRO=ubuntu $X install ricing >/dev/null 2>&1; then
     echo "  ✗ ricing installed on a distro it does not support"; exit 1
   fi
   mkdir -p "$E/exts"; cp -r extensions/ricing "$E/exts/"; sed -i 's/^contract = 0/contract = 9/' "$E/exts/ricing/extension.toml"
-  if LARP_EXT_DIR="$E/exts" $X list 2>&1 | grep -q '^  ricing '; then echo "  ✗ a manifest of another contract accepted"; exit 1; fi
+  LARP_EXT_DIR="$E/exts" $X list > "$E/list" 2>&1 || true
+  if grep -q '^  ricing ' "$E/list"; then echo "  ✗ a manifest of another contract accepted"; exit 1; fi
 ) || fail "extension contract smoke test (rerun: bash -x tools/check.sh)"
 
 [ "$ok" = 1 ] && echo "All checks passed." || { echo "Checks FAILED."; exit 1; }
