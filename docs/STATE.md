@@ -4,6 +4,31 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-06 (late night) — Box step 8: Ricing without LARP Lite code
+
+**Done** (branch `claude/project-thread-aucu9m`, PR to `next`): `extensions/ricing/rice` is one
+script (`rice-full.sh` merged in and deleted; `~/.config/wsl-desktop/engine` is not read any more,
+setup-wsl.sh still writes it). `engine = "full"` stays required: a rice without it is a LARP Lite
+one, refused by `rice check` / `apply` / `install` / `new --like`, left out of `rice list`, the
+MCP server and the README gallery. Gone: `rice kit`, `rice new --widgets`, the XFCE apply,
+`ricekit.py write`, `apt` (an error now), the X11 screenshot, Lite ask rules, the VMware shared
+folder paths and `rice connect` over SSH (it now registers the WSL route, `wsl.exe -d <instance>`).
+The MCP server is `larp` (no `apt`, `kit_update`). `tools/check.sh` checks only the rices git
+tracks (the owner's untracked `rices/mushoku` is a Lite rice) and tests that a Lite rice is
+refused. Docs: DEVELOPING, RICES-FULL (WSL instead of the VM), the rice template's CLAUDE.md.
+
+**Tested:** `tools/check.sh` inside `LARP-Full-WSL` (with an empty `XDG_RUNTIME_DIR` so the rice
+dev test does not find the live desktop): all passed. `larp update LARP-Full-WSL` (backup first):
+health all ok, Ricing ok; then `rice list`, `rice info base`, `rice apply mushoku` refused,
+`rice current` in the instance.
+
+**Not tested:** `rice connect` on the owner's Claude Desktop (it would replace his current `larp`
+entry, which points to LARP Lite's `WSL-Desktop`), `rice dev` / `rice shot` with the window open.
+`rice check base` without `--draft` still says the base has no preview (as before).
+
+**Next:** 0017 step 9 is "later" (Ubuntu 26.04); a public download when the owner makes the
+repository public.
+
 ## 2026-12-06 (night) — Box step 7: the one-click installer
 
 **Done** (branch `claude/project-thread-ppihln`, PR to `next`): `Install LARP.cmd` at the top →
