@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  rice dev <name> on LARP Full — live mode: every saved file of the rice is shown at once
+#  rice dev <name> on LARP — live mode: every saved file of the rice is shown at once
 #    rice.toml            Hyprland settings, terminal, theme, wallpaper, window colors
 #                         (packages, components, downloads: rice apply)
 #    assets/hypr/*.lua    Hyprland reloads by itself
 #    assets/waybar        waybar reloads       assets/quickshell   quickshell reloads by itself
 #    assets/eww           eww reloads          assets/mako|swaync|dunst   notifications reload
 #    assets/wallpapers    wallpaper            apply.sh            not live: rice apply <name>
-#  Ctrl+C to stop. WSLD_DEV_FROM=<folder>: the rice is edited there (a Windows folder shared with
-#  the VM) and copied into the rice folder every second.
+#  Ctrl+C to stop. WSLD_DEV_FROM=<folder>: the rice is edited there (a Windows folder, under
+#  /mnt/c) and copied into the rice folder every second.
 # =============================================================================
 set -uo pipefail
 D="$1"
 WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
 # shellcheck disable=SC1091
 . "$WSLD_ROOT/extensions/ricing/lib.sh"
-hypr_env || { echo "rice dev needs the LARP Full desktop running."; exit 1; }
+hypr_env || { echo "rice dev needs the LARP desktop running (open LARP on Windows)."; exit 1; }
 command -v inotifywait >/dev/null || { echo "Missing inotify-tools: sudo pacman -S inotify-tools"; exit 1; }
 [ -f "$D/rice.toml" ] || { echo "No rice.toml in $D"; exit 1; }
 ID=$(basename "$D")

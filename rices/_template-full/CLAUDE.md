@@ -1,14 +1,14 @@
 # This folder is a LARP Full rice — notes for AI assistants
 
 You help the user make a **rice** (a complete look) for LARP Full: **Hyprland 0.57** (Lua config,
-Wayland) on Arch Linux, in a VMware VM shown as a Windows app. Edit only this folder. Work in small
+Wayland) on Arch Linux in WSL, shown as a Windows app. Edit only this folder. Work in small
 steps and follow **`RECIPES.md`** (exact steps for the usual requests). Full reference:
 `~/.local/share/wsl-desktop/docs/RICES-FULL.md`.
 
 ## The loop
 
 1. The user runs `rice apply <id>` once, then keeps `rice dev <id>` running (in a terminal of the
-   desktop, Super+Enter, or over SSH): every file you save is shown at once — Hyprland, waybar,
+   desktop, Super+Enter, or any terminal of the LARP instance): every file you save is shown at once — Hyprland, waybar,
    quickshell, eww, wallpaper, terminal colors.
 2. You change one thing, then run `rice check <id>` and fix every `x` line (it also checks the Lua
    syntax of `assets/hypr/rice.lua`; before the first `rice shot`, the missing preview is normal).
