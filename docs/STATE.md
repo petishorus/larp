@@ -6,7 +6,7 @@ plan is `ROADMAP.md`.
 
 ## 2026-12-06 (night, later) — maintenance over time
 
-**Done** (branch `claude/maintenance`, PR to `next`): record 0019 (proposed) and
+**Done** (branch `claude/maintenance`, PR to `next`): record 0019 (accepted) and
 `docs/MAINTENANCE.md`. The archive day is in `distros/arch/pins.env` (2026/12/03, Hyprland 0.57.2),
 read by `bootstrap-root.sh`; `setup-wsl.sh` moves an older instance forward to it (keyring first,
 old mirror put back on failure; `LARP_ARCHIVE=keep` skips). `tools/arch-build.sh pinned|latest`
@@ -19,7 +19,7 @@ archive date. The watch prepares the pin move on branch `upstream/pin` (state **
 and today's Arch both build (Hyprland 0.57.2, aquamarine 0.16.0, Quickshell 0.3.2, hyprbars from
 tag v0.57.0). Nothing changes for instances already on 2026/12/03.
 
-**Next:** the owner's go on 0019, merge, publish (the weekly run starts from `main`); first pin
+**Next:** published on `main` (the weekly run starts there); first pin
 move when the issue says **updates**.
 
 ## 2026-12-06 (night) — README: why LARP

@@ -1,6 +1,6 @@
 # 0019 — Keeping LARP working: pinned Arch, a weekly upstream watch, the pin moved on purpose
 
-**Status:** proposed (2026-12-06) — builds on [0015](0015-larp-on-wsl.md) and
+**Status:** accepted (2026-12-06, by the owner) — builds on [0015](0015-larp-on-wsl.md) and
 [0017](0017-box-and-extensions.md) (the Box's promise: backups, updates that are checked).
 
 ## Context
