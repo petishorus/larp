@@ -72,6 +72,9 @@ then looks at the preview, tries it, and merges. Updates to your rice later: sam
    alternative): read the related record in [docs/decisions/](docs/decisions/README.md) first, and
    add a record (context, decision, alternatives, consequences) to the same pull request.
 
+Keeping LARP up to date with Arch, Hyprland and WSL (the pinned packages, the weekly `upstream`
+issue, moving the pin, releases) is in [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
+
 Conventions: English for code, comments and messages; PowerShell files in UTF-8 with BOM and CRLF
 (`tools/check.sh` checks it); keep the installer safe to re-run.
 

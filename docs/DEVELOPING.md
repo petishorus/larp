@@ -61,7 +61,10 @@ Full" in the VM window). Apply the repository:
 `wsl -d LARP-Full-WSL -- bash /mnt/c/.../distros/arch/setup-wsl.sh`. Look at the desktop
 without taking the user's focus: `grim -o LARP-1` inside the instance (with
 `HYPRLAND_INSTANCE_SIGNATURE`, `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY=wayland-1`). Packages are pinned
-to an Arch Linux Archive day (`/etc/larp-archive-date`): moving it is a deliberate re-test.
+to an Arch Linux Archive day (`distros/arch/pins.env`, copied to `/etc/larp-archive-date`): moving
+it is a deliberate re-test, and `larp update` then moves each instance forward to it (record 0019,
+`docs/MAINTENANCE.md`). `tools/arch-build.sh pinned|latest` (CI workflow `upstream`, or Docker)
+builds the Arch side in a throwaway Arch container: never run it in an instance.
 Pitfalls: `wsl.exe -d X -- bash -c '$VAR'` expands the variable in an outer shell (use `-e`);
 a shell from `wsl.exe` has WSLg's `WAYLAND_DISPLAY=wayland-0`, where the bar, mako and swaybg
 cannot start (`larp-session` takes Hyprland's socket from `hyprctl instances`); a Hyprland started
