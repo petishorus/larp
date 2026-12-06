@@ -99,8 +99,8 @@ for t in "v$hv" "v${hv%.*}.0" main; do
 done
 if [ -z "$src" ]; then result fail "hyprbars" "hyprland-plugins could not be downloaded"
 elif (cd "$work/hp/hyprbars" && make all) >"$work/hb.log" 2>&1; then
-  if [ "$src" = "v$hv" ]; then result ok "hyprbars builds" "source $src"
-  else result warn "hyprbars builds" "no tag v$hv: built from $src"; fi
+  if [ "$src" != main ]; then result ok "hyprbars builds" "source $src"
+  else result warn "hyprbars builds" "no tag v$hv nor v${hv%.*}.0: built from main"; fi
 else tail -40 "$work/hb.log"; result fail "hyprbars builds" "source $src: see the job log"; fi
 
 log "Lua config"

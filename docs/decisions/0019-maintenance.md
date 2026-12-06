@@ -28,9 +28,14 @@ it.
    Hyprland version, aquamarine patch, larp-stream, hyprbars, Lua config). One issue labelled
    `upstream` holds the result (broken / blocked / updates / quiet), edited in place, a comment
    only when the state changes, closed when there is nothing new. The pinned build also runs on
-   pull requests that touch the Arch side.
+   pull requests that touch the Arch side. When everything builds on today's Arch, the workflow
+   prepares the move itself: branch `upstream/pin` (yesterday's archive day, its Hyprland), linked
+   from the issue.
 4. **The pin moves on purpose**, about monthly at most, after a test on a copy of a real instance
-   and a hand checklist (`docs/MAINTENANCE.md`); it ships in a patch release.
+   and a hand checklist (`docs/MAINTENANCE.md`); it ships in a patch release. The GPU, WSL and the
+   window cannot run in CI, so this test stays human.
+6. **Releases are made by CI**: a new `VERSION` on `main` gets its tag and GitHub release, notes
+   from its CHANGELOG entry (`.github/workflows/release.yml`).
 5. **Dependabot** keeps the GitHub Actions current (monthly, to `next`). Arch packages are not
    handled by Dependabot or Renovate: they move with the pin.
 

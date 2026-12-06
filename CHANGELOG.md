@@ -6,7 +6,8 @@
   the Arch pin in one file (`distros/arch/pins.env`); `larp update` brings an instance forward to
   a newer pin after its backup, never back; a weekly `upstream` workflow builds LARP's Arch side
   on the pin and on today's Arch and keeps an `upstream` issue up to date; Dependabot for the
-  GitHub Actions; a *Broken after an update* issue form.
+  GitHub Actions; a *Broken after an update* issue form. The watch prepares the pin move on the
+  branch `upstream/pin`; a new `VERSION` on `main` is tagged and released by CI.
 
 ## 2.0.0 — 2026-12-06
 

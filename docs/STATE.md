@@ -14,7 +14,10 @@ builds the Arch side in an Arch container (packages of the base, Hyprland versio
 larp-stream + shim, hyprbars, `luac -p`); `.github/workflows/upstream.yml` runs it on PRs touching
 the Arch side and on Mondays, `tools/upstream-report.py` keeps the `upstream` issue. Dependabot for
 GitHub Actions; issue form *Broken after an update*; `bug.yml` asks for `larp check` and the
-archive date. Nothing changes for instances already on 2026/12/03.
+archive date. The watch prepares the pin move on branch `upstream/pin` (state **updates**);
+`.github/workflows/release.yml` tags and releases a new `VERSION` on `main`. First CI run: pinned
+and today's Arch both build (Hyprland 0.57.2, aquamarine 0.16.0, Quickshell 0.3.2, hyprbars from
+tag v0.57.0). Nothing changes for instances already on 2026/12/03.
 
 **Next:** the owner's go on 0019, merge, publish (the weekly run starts from `main`); first pin
 move when the issue says **updates**.

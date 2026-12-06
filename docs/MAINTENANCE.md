@@ -52,6 +52,10 @@ Then [`tools/upstream-report.py`](../tools/upstream-report.py) sets the issue's 
 | **quiet** | nothing new | nothing (the issue closes itself) |
 
 The issue is edited in place and gets a comment (so a notification) only when its state changes.
+When the state is **updates**, the workflow also prepares the pin move: the branch
+`upstream/pin`, from `next`, with yesterday's archive day and its Hyprland in `pins.env`
+(refreshed each week, left alone while a pull request from it is open). The issue links to
+*Open its pull request*: moving the pin is then that click, the CI, and the hand test below.
 The same builds run on every pull request that touches `distros/arch/`, `box/linux/` or the
 Hyprland config; there, only the pinned build must pass.
 
@@ -66,12 +70,12 @@ Do it when the issue says **updates** and the new versions are worth it (a Hyprl
 fix), or when a feature needs a newer package. Skip a month without worry: an old pin keeps
 working, it only gets older.
 
-1. **Branch** from `next`, set `LARP_ARCHIVE_DATE` in `distros/arch/pins.env` to a recent day
-   (a few days back, not today: the archive of today is not complete yet) and `LARP_HYPRLAND` to
-   the Hyprland of that day (the `upstream` issue's table, or the CI says it).
-2. **Push**: the `upstream` workflow (pinned job) must pass on the branch. If not, fix what it
-   says (most often: rebase `box/linux/aquamarine-headless-d3d12.patch`).
-3. **Test on a copy of a real instance**, not on your own:
+1. **Open the pull request of `upstream/pin`** from the issue's link (or by hand: a branch from
+   `next`, `LARP_ARCHIVE_DATE` in `distros/arch/pins.env` set to a recent day, not today, whose
+   archive is not complete yet, and `LARP_HYPRLAND` to the Hyprland of that day).
+2. **CI**: the `upstream` workflow (pinned job) must pass on it. If not, fix what it says on the
+   same branch (most often: rebase `box/linux/aquamarine-headless-d3d12.patch`).
+3. **Test on a copy of a real instance**, not on your own (with the branch checked out):
    ```powershell
    larp backup
    larp restore -As LARP-Pin-Test            # a copy of your instance, under another name
@@ -133,10 +137,12 @@ Versions follow [semantic versioning](https://semver.org/), in `VERSION` and `CH
 
 Steps, on `next` once its CI is green and the owner said yes:
 
-1. `VERSION` and a `CHANGELOG.md` entry (what users see first, then the pin if it moved).
-2. Merge `next` into `main` with `--no-ff`, push both.
-3. Tag and release: `git tag -a vX.Y.Z -m "LARP X.Y.Z"`, push the tag, then a GitHub release from
-   the tag with the CHANGELOG entry as notes.
+1. `VERSION` and a `CHANGELOG.md` entry `## X.Y.Z — YYYY-MM-DD` (what users see first, then the
+   pin if it moved): rename the *Unreleased* entry.
+2. Merge `next` into `main` with `--no-ff`, push both (skill `publish`).
+3. Nothing else: the [`release`](../.github/workflows/release.yml) workflow sees the new `VERSION`
+   on `main`, tags `vX.Y.Z` and makes the GitHub release with the CHANGELOG entry as notes
+   (*Actions › release › Run workflow* does it again if it failed; an existing tag is left alone).
 4. Users update: new folder (ZIP of the release, or `git pull`), then `Install LARP.cmd`
    (it runs `larp update`: backup, the new pin, health check).
 
@@ -146,5 +152,7 @@ Steps, on `next` once its CI is green and the owner said yes:
 |---|---|---|
 | each push / PR | `checks` (scripts, rices, PowerShell); `upstream` builds if Arch-side files changed | CI |
 | Mondays | `upstream` issue updated | CI |
-| monthly | Dependabot PR for the GitHub Actions; move the pin if the issue says **updates** | maintainer |
-| each release | VERSION, CHANGELOG, `next` → `main`, tag, release | maintainer (owner's go) |
+| Mondays, state **updates** | branch `upstream/pin` prepared, linked from the issue | CI |
+| monthly | Dependabot PR for the GitHub Actions; open the `upstream/pin` PR and do the hand test | maintainer |
+| each release | VERSION, CHANGELOG, `next` → `main` (owner's go) | maintainer |
+| on `main`, new VERSION | tag `vX.Y.Z` and GitHub release | CI |
