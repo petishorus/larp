@@ -3,117 +3,151 @@
 </p>
 
 <p align="center">
-  <b>Un vrai bureau Linux, à un clic de Windows, fait pour être <i>riced</i>.</b><br>
-  Arch Linux et Hyprland sur ta carte graphique, dans une fenêtre Windows. Change tout le look avec n'importe quelle IA.<br>
+  <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-0078D4?logo=windows&logoColor=white">
+  <img alt="WSL 2.4+" src="https://img.shields.io/badge/WSL-2.4%2B-4E9A06?logo=linux&logoColor=white">
+  <img alt="Arch Linux" src="https://img.shields.io/badge/Arch%20Linux-pinned-1793D1?logo=archlinux&logoColor=white">
+  <img alt="Hyprland 0.57" src="https://img.shields.io/badge/Hyprland-0.57-58E1FF?logo=wayland&logoColor=white">
+  <img alt="Licence MIT" src="https://img.shields.io/badge/License-MIT-D7B46A">
+</p>
+
+<h3 align="center">Un vrai bureau Linux, à un clic de Windows, fait pour être <i>riced</i>.</h3>
+
+<p align="center">
+  Arch Linux et Hyprland, dessinés par ta carte graphique, dans une fenêtre Windows.<br>
+  Prêt à l'emploi dès le premier lancement. Change tout son look en parlant à une IA.<br>
   <sub>Pas de dual boot · pas de machine virtuelle · tes autres distros WSL intactes</sub>
 </p>
 
 <p align="center">
-  <a href="README.md">🇬🇧 English (full version)</a>
+  <a href="#installer"><b>Installer</b></a> ·
+  <a href="#ce-que-tu-as">Ce que tu as</a> ·
+  <a href="#faire-un-rice">Faire un rice</a> ·
+  <a href="#pourquoi-larp-">Pourquoi LARP</a> ·
+  <a href="#questions-fréquentes">FAQ</a> ·
+  <a href="README.md">🇬🇧 English</a>
 </p>
-
-Cette page reprend l'essentiel pour **installer LARP, s'en servir, faire un rice et le gérer**.
-Tout le reste (ce qu'est LARP, comment il est construit, limites connues, projet) est dans le
-[README en anglais](README.md).
 
 <p align="center">
-  <img src="docs/screenshots/desktop.jpg" alt="Le bureau LARP, look « Jade & Tide »" width="100%">
+  <img src="docs/screenshots/desktop.jpg" alt="Le bureau LARP, look « Jade & Tide » : Ghostty avec la bannière LARP et un rice.toml dans l'Éditeur de texte" width="100%">
 </p>
 
-## Pourquoi LARP ?
+> **En une phrase :** double-clique sur `Install LARP.cmd`, attends une dizaine de minutes, et un
+> bureau Linux fini s'ouvre depuis une icône **LARP** sur ton Bureau Windows. Un *rice*, c'est
+> tout un look (barre, menus, couleurs, polices, terminal, fond d'écran, animations) dans un
+> dossier ; LARP te permet d'en faire un avec n'importe quelle IA et de le partager en une commande.
 
-Les plus beaux bureaux, et les plus efficaces, se font sous Linux : on les appelle des *rices*, et
-il s'en partage des milliers. Mais sur un PC Windows, en avoir un voulait toujours dire un
-compromis : redémarrer sur un autre système, entretenir une machine virtuelle, ou rester dans un
-terminal WSL nu. **LARP supprime le compromis.** Linux est à côté de Windows, dans une fenêtre,
-fini comme un vrai bureau, et on change son look en discutant avec une IA.
+## Ce que tu as
 
-| Sur un PC Windows | Dual boot | Machine virtuelle | WSL seul | Conteneurs | **LARP** |
-|---|:-:|:-:|:-:|:-:|:-:|
-| Linux et Windows en même temps | ✗ redémarrer | ✓ | ✓ | ✓ | ✓ |
-| Un bureau Linux complet | ✓ | ✓ | ✗ des applis seules | ✗ faits pour des services | ✓ |
-| Mise en place | disque et chargeur de démarrage | un OS à installer | puis tout à la main | affichage et GPU à brancher | **un double-clic** |
-| Dessiné par ta carte graphique | ✓ | GPU virtuel | ✓ | NVIDIA (CUDA) seulement | ✓ AMD, NVIDIA, Intel |
-| Un look prêt, refait avec n'importe quelle IA | ✗ | ✗ | ✗ | ✗ | ✓ |
-| Un retour en arrière après une mise à jour ratée | à la main | instantanés | à la main | reconstruire l'image | ✓ sauvegarde automatique |
-| Un mur entre Linux et Windows | ✓ | ✓ | ✗ | en partie | ✗ (voir [À savoir](#à-savoir)) |
+- 🖥️ **Un vrai bureau, sur ta carte graphique.** Arch Linux avec le compositeur Hyprland, rendu
+  par ta carte graphique via WSL et affiché par `LARP.exe`. Redimensionne-le, passe en plein écran
+  (F11), copie-colle avec Windows, entends son son. Sur un portable à deux GPU, le bureau reste sur
+  le GPU intégré, et un clic droit sur une appli la lance sur le GPU dédié.
+- ⚡ **Fluide comme en natif, et c'est mesuré.** Environ 33 ms entre la touche et l'écran dans le
+  terminal, une fenêtre 3D à 117 images/s presque sans saccade
+  ([mesures](docs/wsl-gpu/smoothness.md)). Hyprland ne tourne pas sur le GPU sous WSL tel quel :
+  LARP a construit ce chemin ([décision 0014](docs/decisions/0014-hyprland-gpu-in-wsl.md)).
+- 🌊 **Fini dès le premier lancement.** Le look de base **« Jade & Tide »** reprend l'ergonomie
+  d'Ubuntu : un dock qui sert aussi de barre des tâches, Activités, une grille d'applis, des
+  réglages rapides, une appli Paramètres, des barres de titre, les raccourcis d'Ubuntu, un
+  terminal habillé (Ghostty), Firefox et des applis GTK et Qt au thème. Tu peux y travailler tous
+  les jours, et le rice quand l'envie te prend.
+- 🤖 **Le ricing pour tout le monde, avec n'importe quelle IA.** Pas besoin d'apprendre Hyprland,
+  Lua ou CSS. Choisis **Make a rice** dans le menu LARP, choisis ton IA (Claude, ChatGPT, Gemini,
+  Le Chat, un agent, un modèle local ; offres gratuites comprises) et décris ton idée. LARP
+  vérifie chaque changement et l'affiche aussitôt.
+- 🧘 **Une distro rolling, aussi calme qu'une LTS.** Chaque paquet est figé à un jour de l'Arch
+  Linux Archive. Une mise à jour, c'est *sauvegarde, mise à jour, vérification*, et
+  `larp restore` remet le dernier bon état. Rien ne bouge tant que LARP ne l'a pas testé
+  ([maintenance](docs/MAINTENANCE.md)).
+- 🛟 **Sans risque.** LARP vit dans des instances WSL qu'il crée et possède, et ne touche jamais
+  à tes autres distros. `rice reset` ramène toujours le look de base.
+- 🔓 **Ouvert, en texte.** Licence MIT, uniquement des scripts et des fichiers texte : un rice est
+  un dossier qu'on lit, versionne, compare et partage.
 
-- ⚡ **Fluide, et c'est mesuré :** environ 33 ms entre la touche et l'écran dans le terminal,
-  une fenêtre 3D à 117 images/s presque sans saccade.
-- 🧘 **Une Arch aussi calme qu'une LTS :** paquets figés à une date, sauvegarde avant chaque mise
-  à jour, `larp restore` pour revenir.
-- 🎁 **Utile dès la première minute :** dock, Activités, raccourcis d'Ubuntu, applis habillées,
-  presse-papiers et son partagés avec Windows.
-- 🤖 **Le ricing pour tout le monde :** pas besoin d'apprendre Hyprland, Lua ou CSS. Tu décris le
-  look à Claude, ChatGPT, Gemini ou un modèle local, même gratuit ; `rice reset` ramène toujours
-  le look de base.
-- 🔓 **Ouvert, en texte :** licence MIT, un rice est un dossier qu'on lit, versionne et partage.
-
-Pourquoi WSL plutôt que des conteneurs, Hyprland plutôt que GNOME, Arch avant Ubuntu :
-[docs/WHY.md](docs/WHY.md) (en anglais).
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/activities.jpg" alt="Activités : les fenêtres ouvertes et les quatre bureaux"><br><sub><b>Activités</b> (Super) : tes fenêtres et tes bureaux, une recherche</sub></td>
+    <td width="50%"><img src="docs/screenshots/apps.jpg" alt="La grille d'applis"><br><sub><b>Applis</b> (Super+A) : les applis du quotidien, déjà au thème</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/quick-settings.jpg" alt="Les réglages rapides"><br><sub><b>Réglages rapides</b> (Super+S) : son, ne pas déranger, capture, presse-papiers…</sub></td>
+    <td width="50%"><img src="docs/screenshots/larp-menu.jpg" alt="Le menu LARP"><br><sub><b>Le menu LARP</b> (Super+Échap) : tout au même endroit, <i>Make a rice</i> compris</sub></td>
+  </tr>
+</table>
 
 ## Installer
 
-### Ce qu'il faut
-
-- **Windows 11** 64 bits (Windows 10 21H2 et plus peut marcher, mais n'est pas testé), avec la
-  virtualisation activée (elle l'est sur la plupart des PC ; WSL te prévient sinon).
-- **WSL 2.4 ou plus récent.** Pas de WSL ? L'installeur propose de l'installer ou de le mettre à jour.
-- Une **carte graphique avec un pilote Windows récent** (AMD, NVIDIA ou Intel).
-- Environ **10 minutes** et **quelques Go** (disque et téléchargement) la première fois.
-
-### Installation
+**Il te faut :** Windows 11 64 bits (Windows 10 21H2 et plus est accepté, mais pas testé), avec la
+virtualisation activée (elle l'est sur la plupart des PC ; WSL te prévient sinon) · **WSL 2.4** ou
+plus récent (l'installeur propose de l'installer ou de le mettre à jour) · une carte graphique
+avec un pilote Windows récent · environ **10 minutes** et **16 Go** libres (LARP prend environ
+10 Go, chaque sauvegarde environ 6 Go).
 
 > **Le dépôt est privé pour l'instant.** Il te faut une invitation : accepte-la depuis l'e-mail
 > de GitHub, ou sur <https://github.com/petishorus/larp/invitations>.
 
-1. **Récupère le dossier LARP**, au choix :
-   - **ZIP (le plus simple) :** connecté à GitHub, ouvre la
-     [dernière version](https://github.com/petishorus/larp/releases/latest) et télécharge
-     **Source code (zip)** (ou, pour l'état le plus récent, **Code › Download ZIP** sur la page du
-     dépôt), puis clic droit sur le ZIP › **Extraire tout…**
-   - **Git :** `git clone https://github.com/petishorus/larp.git` (Git pour Windows te demande de te
-     connecter à GitHub la première fois ; GitHub Desktop marche aussi).
+1. **Récupère LARP.** Connecté à GitHub, ouvre la
+   [dernière version](https://github.com/petishorus/larp/releases/latest), télécharge
+   **Source code (zip)**, puis clic droit dessus › **Extraire tout…**
+   (Ou `git clone https://github.com/petishorus/larp.git`. Prends la 2.0 ou plus : les 1.x sont
+   l'ancien LARP Lite.)
+2. **Double-clique sur `Install LARP.cmd`** en haut du dossier. Si SmartScreen te prévient :
+   **Informations complémentaires › Exécuter quand même**.
+3. **Ouvre LARP** depuis la nouvelle icône **LARP** sur ton Bureau ou dans le menu Démarrer.
+   Quelques secondes, et tu es sur le bureau. **Ctrl+Alt+Tab** te ramène à Windows.
 
-   Prends LARP 2.0 ou plus récent : les versions 1.x sont l'ancien LARP Lite.
-2. **Double-clique sur `Install LARP.cmd`** en haut du dossier. Si SmartScreen te prévient,
-   **Informations complémentaires › Exécuter quand même**. L'installeur :
-   1. vérifie Windows et WSL (et propose d'installer ou de mettre à jour WSL ; Windows peut
-      demander un redémarrage, relance alors l'installeur) ;
-   2. copie LARP dans `%LOCALAPPDATA%\LARP\app` : tu peux supprimer ensuite le dossier de départ ;
-   3. crée l'instance WSL **`LARP-Arch`** : Arch Linux, paquets figés à une date, Hyprland, le
-      bureau « Jade & Tide » et l'extension Ricing ;
-   4. met un raccourci **LARP** avec son logo sur le Bureau et dans le menu Démarrer ;
-   5. ajoute la commande `larp`, et LARP aux applications installées de Windows.
-3. **Ouvre LARP** depuis son icône sur le Bureau. Quelques secondes, et tu es sur le bureau.
+<details>
+<summary><b>Ce que fait l'installeur</b>, et ses options</summary>
 
-**Mettre à jour :** récupère le nouveau dossier (ZIP à nouveau, ou `git pull`) puis relance
-`Install LARP.cmd`. LARP est sauvegardé d'abord, mis à jour, puis vérifié.
-**Désinstaller :** `larp uninstall` dans un terminal, ou *Applications installées* de Windows.
-Tes sauvegardes sont gardées.
+1. vérifie Windows et WSL (et propose d'installer ou de mettre à jour WSL ; Windows peut demander
+   un redémarrage, relance alors l'installeur) ;
+2. copie LARP dans `%LOCALAPPDATA%\LARP\app` : tu peux supprimer ensuite le dossier de départ ;
+3. crée l'instance WSL **`LARP-Arch`** : Arch Linux figée à un jour, Hyprland, le bureau
+   « Jade & Tide » et l'extension Ricing ;
+4. met un raccourci **LARP** avec son logo sur le Bureau et dans le menu Démarrer ;
+5. ajoute la commande `larp`, et LARP aux applications installées de Windows.
+
+Tu peux le relancer sans crainte : un LARP existant est sauvegardé, mis à jour, puis vérifié.
+
+Depuis PowerShell : `powershell -ExecutionPolicy Bypass -File box\windows\install.ps1 [options]`
+
+| Option | Ce qu'elle fait |
+|---|---|
+| `-Distro <nom>` | un autre nom pour l'instance (par défaut `LARP-Arch`) |
+| `-User <nom>` | l'utilisateur Linux (par défaut : ton nom Windows) |
+| `-Extensions ""` | la Box seule, sans Ricing (nouvelle instance seulement) |
+| `-ArchiveDate AAAA/MM/JJ` | un autre jour de l'Arch Linux Archive |
+| `-Yes` | aucune question |
+| `-Dev` | tout lancer depuis ce dossier (pour développer LARP) |
+
+</details>
+
+**Mettre à jour :** récupère la nouvelle version (ou `git pull`) et relance `Install LARP.cmd`.
+**Désinstaller :** `larp uninstall`, ou *Applications installées* de Windows. Tes sauvegardes
+sont gardées.
 
 ## Premiers pas
 
 Tout se fait à la souris : le **dock** à gauche (tes applis et fenêtres ouvertes, la grille
-d'applis en bas), le **bouton LARP** en haut à gauche, les **réglages rapides** en haut à droite.
-Au clavier (clique d'abord dans la fenêtre LARP, pour que les touches aillent à LARP et pas à
-Windows) :
+d'applis en bas), le **bouton LARP** en haut à gauche, l'horloge avec tes notifications au milieu,
+les **réglages rapides** en haut à droite. Clique d'abord dans la fenêtre LARP, pour que les
+touches aillent à LARP et pas à Windows :
 
 | Touches | Ce que ça fait |
 |---|---|
 | **Super** | Activités : fenêtres, bureaux, recherche |
-| **Super+A** | toutes les applis |
-| **Super+S** | réglages rapides |
-| **Super+Échap** | le menu LARP |
+| **Super+A** · **Super+S** · **Super+Échap** | toutes les applis · réglages rapides · le menu LARP |
 | **Super+Entrée** ou **Ctrl+Alt+T** | un terminal |
 | **Super+E** | fichiers |
+| **Super+R** ou **Alt+F2** | le lanceur |
 | **Super+Q** ou **Alt+F4** | fermer la fenêtre |
 | **Super+←/→/↑/↓** | moitié gauche / droite, maximiser, restaurer |
 | **Super+T** | fenêtres libres ou en mosaïque |
 | **Alt+Tab** | changer de fenêtre |
-| **Super+1…4** | changer de bureau (avec **Maj** : emmener la fenêtre) |
+| **Super+1…4**, **Super+Page préc./suiv.** | changer de bureau (avec **Maj** : emmener la fenêtre) |
+| **Super+D** · **Super+C** · **Super+M** | afficher le bureau · historique du presse-papiers · notifications et calendrier |
 | **Impr. écran** | capture d'une zone (**Maj** : l'écran, **Alt** : la fenêtre) |
-| **F11** | LARP en plein écran |
+| **F11** · **Ctrl+Alt+Tab** | LARP en plein écran · retour à Windows |
 
 La liste complète : menu LARP › **Shortcuts**.
 
@@ -123,18 +157,17 @@ La liste complète : menu LARP › **Shortcuts**.
   <img src="docs/screenshots/make-a-rice.jpg" alt="La fenêtre « Make a rice »" width="80%">
 </p>
 
-**Sans commande :** menu LARP (Super+Échap) › **Make a rice** (aussi dans la grille d'applis et
-dans *Change the look*). Choisis un de tes rices ou pars de « Jade & Tide », choisis ton IA, donne
-ton idée. LARP ouvre la page du chat, une fenêtre `rice chat`, ou met la première phrase pour
-Claude Desktop dans le presse-papiers. Ensuite tu dis ce que tu vois, l'IA change les fichiers,
-LARP montre chaque changement aussitôt.
+**Sans commande :** menu LARP (Super+Échap) › **Make a rice** (aussi dans la grille d'applis).
+Pars d'un de tes rices ou de « Jade & Tide », choisis ton IA, donne ton idée. Ensuite tu dis ce
+que tu vois, l'IA change les fichiers, et LARP montre chaque changement aussitôt. Toutes les IA
+marchent ; seule la quantité de copier-coller change :
 
 | Ce que tu as | Comment | Ce que tu fais à la main |
 |---|---|---|
-| **Claude Desktop** (Pro, Max ; un compte gratuit peut marcher) | `rice connect` une fois, puis parle à Claude | rien : Claude lit, écrit et vérifie ton rice, et regarde le bureau lui-même |
+| **Claude Desktop** | `rice connect` une fois, puis parle à Claude | rien : Claude lit, écrit et vérifie ton rice, et regarde le bureau lui-même |
 | **Un agent** : Claude Code, Copilot dans VS Code, Cursor, Codex… | `rice edit mon-rice`, puis demande à l'agent | rien |
 | **Une appli MCP** : LM Studio, Jan… (modèle local) | `rice connect --print`, colle l'entrée dans l'appli | rien |
-| **N'importe quel chat dans le navigateur** : claude.ai (gratuit), ChatGPT, Gemini, Le Chat… | `rice chat mon-rice "ton idée"` | copier chaque réponse : `rice chat` écrit les fichiers, les vérifie et met dans le presse-papiers ce dont le chat a besoin ensuite |
+| **N'importe quel chat dans le navigateur** : claude.ai, ChatGPT, Gemini, Le Chat, DeepSeek… (gratuits aussi) | `rice chat mon-rice "ton idée"` | copier chaque réponse : `rice chat` écrit les fichiers, les vérifie et met dans le presse-papiers ce dont le chat a besoin ensuite |
 
 Le guide complet, avec les astuces pour les comptes gratuits :
 **[docs/AI-RICING.fr.md](docs/AI-RICING.fr.md)**.
@@ -143,15 +176,18 @@ Le guide complet, avec les astuces pour les comptes gratuits :
 
 ```bash
 rice new mon-rice --like base   # ton rice, à partir de « Jade & Tide »
-rice apply mon-rice             # installe ce qu'il faut et l'affiche
-rice dev mon-rice               # laisse tourner : chaque fichier enregistré s'affiche aussitôt
+rice dev mon-rice               # l'applique et reste ouvert : chaque fichier enregistré s'affiche aussitôt
 rice check mon-rice             # vérifie-le avant de le partager
+rice export mon-rice ~/mon-rice # un dossier à part, prêt à pousser sur GitHub
+rice install ami/son-rice       # installe un rice partagé sur GitHub
 rice reset                      # retour à « Jade & Tide », quoi qu'il arrive
 ```
 
-Partager : `rice export mon-rice <dossier>` (un dépôt GitHub à toi), et tes amis font
-`rice install <ton-nom-github>/<dépôt>`. Crédite chaque image ou police que tu n'as pas faite
-(`[[credits]]`), sans jamais deviner une licence.
+`rice` tout seul liste toutes les commandes (`list`, `apply`, `info`, `shot`, `ai`…). Le format
+des rices : [docs/RICES.md](docs/RICES.md) et le modèle [rices/_template-full/](rices/_template-full/).
+Tous les outils pour rice, installés ou à une ligne : [docs/TOOLS.md](docs/TOOLS.md) (en anglais).
+Partage des rices que tu as faits toi-même, et crédite chaque image ou police que tu n'as pas
+faite (`[[credits]]`, sans jamais deviner une licence).
 
 ## Gérer LARP
 
@@ -160,21 +196,116 @@ Partager : `rice export mon-rice <dossier>` (un dépôt GitHub à toi), et tes a
 ```powershell
 larp list            # les instances WSL de LARP et leurs sauvegardes
 larp check           # LARP va bien ?
-larp backup          # une sauvegarde à la main
+larp backup          # une sauvegarde à la main (un .tar et sa somme de contrôle)
 larp update          # sauvegarde, applique le LARP installé, vérifie que le bureau démarre
 larp restore         # remet la dernière bonne sauvegarde si quelque chose a cassé
 larp ext list        # les extensions ; larp ext install|remove ricing
 larp uninstall       # retire LARP de Windows (les sauvegardes restent)
 ```
 
-LARP ne touche qu'aux instances qu'il a créées (tes distros à toi, comme `Ubuntu`, jamais), il
-sauvegarde avant chaque mise à jour, et ses paquets sont figés à une date de l'Arch Linux Archive.
+LARP ne travaille que dans les instances qu'il a créées (`larp list` les montre), sauvegarde
+avant chaque mise à jour et garde la dernière bonne sauvegarde pour revenir en arrière.
 
-## À savoir
+## Pourquoi LARP ?
 
-LARP est jeune : testé sur un seul PC pour l'instant (Radeon 890M + RTX 5060). Ce n'est pas une
-frontière de sécurité (n'y lance pas de code douteux). Quelques morceaux sont plus lents sous WSL
-(les vignettes d'Activités, 1 à 3 s). Le détail : [Known limits](README.md#known-limits).
+Les plus beaux bureaux, et les plus efficaces, se font sous Linux, et il s'en partage des
+milliers. Sur un PC Windows, en avoir un voulait toujours dire un compromis : redémarrer sur un
+autre système, entretenir une machine virtuelle, ou rester dans un terminal WSL nu. **LARP
+supprime le compromis.**
+
+| Sur un PC Windows | Dual boot | Machine virtuelle | WSL seul | Conteneurs | **LARP** |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Linux et Windows en même temps | ✗ redémarrer | ✓ | ✓ | ✓ | ✓ |
+| Un bureau Linux complet | ✓ | ✓ | ✗ des applis seules | ✗ faits pour des services | ✓ |
+| Mise en place | disque et chargeur de démarrage | un OS à installer | puis tout à la main | affichage et GPU à brancher | **un double-clic** |
+| Dessiné par ta carte graphique | ✓ | GPU virtuel | ✓ | NVIDIA (CUDA) seulement | ✓ |
+| Un look prêt, refait avec n'importe quelle IA | ✗ | ✗ | ✗ | ✗ | ✓ |
+| Un retour en arrière après une mise à jour ratée | à la main | instantanés | à la main | reconstruire l'image | ✓ sauvegarde automatique |
+| Un mur entre Linux et Windows | ✓ | ✓ | ✗ | en partie | ✗ comme WSL ([limites](#limites-connues)) |
+
+Pourquoi WSL plutôt que des conteneurs, Hyprland plutôt que GNOME, Arch avant Ubuntu :
+[docs/WHY.md](docs/WHY.md) (en anglais). À qui s'adresse LARP et comment il se compare aux autres outils :
+[docs/VISION.md](docs/VISION.md).
+
+## Questions fréquentes
+
+<details>
+<summary><b>Est-ce que ça peut casser Windows ou mes autres distros WSL ?</b></summary>
+
+LARP ne travaille que dans les instances WSL qu'il a créées et qu'il note dans
+`%LOCALAPPDATA%\LARP\box.json` ; tes distros à toi (comme `Ubuntu`) ne sont jamais touchées.
+Windows lui-même ne change pas, à part WSL, le raccourci LARP, la commande `larp` et une entrée
+dans *Applications installées*.
+</details>
+
+<details>
+<summary><b>Faut-il connaître Linux ?</b></summary>
+
+Non. Le bureau s'utilise à la souris comme n'importe quel autre, et un rice se fait en le
+décrivant à une IA. Savoir se servir d'un terminal aide pour les commandes `rice` et `larp`,
+listées plus haut.
+</details>
+
+<details>
+<summary><b>Ça marche avec un compte IA gratuit ?</b></summary>
+
+Oui dans un chat du navigateur (claude.ai, ChatGPT, Gemini, Le Chat…) avec `rice chat` : tu
+copies les réponses, LARP fait le reste. Claude Desktop en offre gratuite devrait marcher aussi,
+mais personne ne l'a encore essayé. Le détail : [docs/AI-RICING.fr.md](docs/AI-RICING.fr.md).
+</details>
+
+<details>
+<summary><b>Une mise à jour ou un rice a mal tourné. Comment revenir ?</b></summary>
+
+`rice reset` ramène le look de base. `larp restore` remet la dernière bonne sauvegarde de toute
+l'instance (il demande d'abord, et sauvegarde l'état actuel avant).
+</details>
+
+<details>
+<summary><b>Où sont mes fichiers Windows ?</b></summary>
+
+Dans `/mnt/c` dans LARP, comme dans toute distro WSL. Les fichiers de LARP sont dans
+`\\wsl$\LARP-Arch` depuis l'Explorateur de fichiers de Windows.
+</details>
+
+## Limites connues
+
+LARP est jeune. Ce qu'on sait, sans détour :
+
+- **Testé sur un seul PC pour l'instant** (AMD Radeon 890M + NVIDIA RTX 5060, Windows 11). Les GPU
+  Intel et les autres machines devraient marcher tant que WSL les gère, mais ne sont pas essayés :
+  dis-nous comment ça se passe.
+- **Ce n'est pas une frontière de sécurité.** Toutes les instances WSL partagent un même noyau
+  Linux et peuvent lire tes fichiers Windows avec tes droits ; l'utilisateur Linux a `sudo` sans
+  mot de passe. Ne lance pas dans LARP du code dont tu n'es pas sûr
+  ([VISION.md §5](docs/VISION.md#5-what-larp-is-not)).
+- **Quelques morceaux du bureau sont plus lents sous WSL :** les vignettes des fenêtres dans
+  Activités mettent 1 à 3 s à apparaître ; l'éclairage nocturne n'a pas d'effet visible.
+- **Clavier :** une touche que Windows attrape d'abord (Super seule, certaines combinaisons avec
+  Alt) peut ne pas arriver à LARP ; le test complet à la main (AltGr, touches mortes, gestes du
+  pavé tactile, veille et reprise) est encore en cours.
+- **Seulement Arch pour l'instant.** Ubuntu et Debian comme autres distros de la Box sont mis de
+  côté.
+
 Un bug, un rice dont tu es fier ? Ouvre une *issue*.
 
-Licence MIT — voir [LICENSE](LICENSE).
+## Comment c'est construit
+
+- **La Box** est le socle stable sur WSL : les instances Linux qu'elle crée et possède (Arch
+  aujourd'hui), la fenêtre `LARP.exe`, le chemin GPU, le bureau de base « Jade & Tide », les
+  sauvegardes et le retour en arrière ([décision 0017](docs/decisions/0017-box-and-extensions.md)).
+- **Les extensions** s'ajoutent à une instance et se retirent proprement. **Ricing** est la
+  première, installée par défaut : la commande `rice`, le format des rices, le serveur MCP pour
+  les assistants IA et *Make a rice*. Sans elle, LARP est le même bureau, sans rien à rice.
+
+Pour aller plus loin (en anglais) : où en est le projet et la suite dans [ROADMAP.md](ROADMAP.md)
+et [CHANGELOG.md](CHANGELOG.md) · pourquoi il est construit ainsi dans
+[docs/decisions/](docs/decisions/README.md) et [docs/HISTORY.md](docs/HISTORY.md) · développer et
+tester avec [docs/DEVELOPING.md](docs/DEVELOPING.md) et [CONTRIBUTING.md](CONTRIBUTING.md) ·
+LARP Lite (XFCE dans WSL) et l'ancienne version VMware sont gardés pour mémoire dans
+[legacy/](legacy/).
+
+## Licence
+
+MIT — voir [LICENSE](LICENSE). Les images, polices et outils tiers gardent leur propre licence,
+listée dans les crédits de chaque rice.
