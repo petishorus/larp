@@ -1,4 +1,4 @@
-# LARP Full rice (Hyprland) — format v2. Full reference: docs/RICES-FULL.md
+# LARP rice (Hyprland) — format v2. Full reference: docs/RICES.md
 # Everything after "engine" is optional: remove what you don't need.
 schema      = 2
 id          = "__ID__"              # folder name: lowercase letters, digits, "-"
@@ -8,7 +8,7 @@ author      = "__AUTHOR__"
 description = "One line describing the look (shown in rice list and the gallery)"
 license     = "MIT"                  # license of YOUR files (code, configs)
 tags        = ["dark"]
-engine      = "full"                 # a LARP Full rice (Hyprland on Arch)
+engine      = "full"                 # a LARP rice (Hyprland on Arch)
 
 requires = ["waybar"]                # components: waybar, quickshell, eww, rofi, fuzzel, wofi, mako, swaync, dunst
 
@@ -39,7 +39,7 @@ animations      = "default"          # default, fast or none
 terminal        = "ghostty"          # Super+Enter (has a title bar; kitty has none here)
 # launcher      = "rofi -show drun"   # Super+D (default: rofi with the look of the LARP menu)
 
-[window]                             # title bar of the LARP Full window on Windows
+[window]                             # title bar of the LARP window on Windows
 bar    = "#16161e"
 text   = "#c0caf5"
 accent = "#7aa2f7"

@@ -4,6 +4,20 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-06 (late evening) — one name, LARP 2.0.0
+
+**Done** (branch `claude/project-thread-3unagi`, PR to `next`): the product is only "LARP" now.
+"LARP Full" / "LARP Lite" removed from the live code, desktop strings (welcome notification, LARP
+menu, window titles), rice template and docs; they stay in `legacy/`, `docs/decisions/`,
+`docs/HISTORY.md`, the 1.x CHANGELOG, the research notes and the messages that refuse old Lite
+rices. `docs/RICES-FULL.md` renamed `docs/RICES.md` (links and `ricekit.py` updated). Screenshots
+retaken without user or host names (quick-settings header blurred); banner taglines and brand
+board refreshed (`tools/make-banner.py`, `tools/make-board.py`). `VERSION` 2.0.0, CHANGELOG
+entry; the README points to the latest release.
+
+**Next:** after the merge and publish, create the release `v2.0.0` on `main` (notes from the
+CHANGELOG), then `larp update` on the owner's PC to get the renamed strings.
+
 ## 2026-12-06 (evening) — README
 
 **Done** (branch `claude/project-thread-3unagi`, PR to `next`): `README.md` rewritten around the
@@ -24,7 +38,7 @@ with commands, and whether Claude Desktop is connected to this instance and Clau
 `rice connect --print` (the MCP entry for LM Studio, Jan, Cursor, VS Code…), the template's notes
 are `AGENTS.md` (`CLAUDE.md` imports it; `rice edit` / `rice ai <id>` add it to older rices),
 `rice ask` names its file to attach. Guide `docs/AI-RICING.md` + `AI-RICING.fr.md` (keep them in
-step); RICES-FULL, RECIPES, base description without "LARP Full"; decision 0007 updated.
+step); RICES, RECIPES, base description without "LARP Full"; decision 0007 updated.
 
 **Tested:** `tools/check.sh` in `LARP-Full-WSL` (all passed); in a temporary HOME: `rice ai`, `new`,
 `connect --print`, `ask` without clipboard, `take`; on a throwaway `LARP-Install-Test` (`larp
@@ -98,7 +112,7 @@ MCP server and the README gallery. Gone: `rice kit`, `rice new --widgets`, the X
 folder paths and `rice connect` over SSH (it now registers the WSL route, `wsl.exe -d <instance>`).
 The MCP server is `larp` (no `apt`, `kit_update`). `tools/check.sh` checks only the rices git
 tracks (the owner's untracked `rices/mushoku` is a Lite rice) and tests that a Lite rice is
-refused. Docs: DEVELOPING, RICES-FULL (WSL instead of the VM), the rice template's CLAUDE.md.
+refused. Docs: DEVELOPING, RICES (WSL instead of the VM), the rice template's CLAUDE.md.
 
 **Tested:** `tools/check.sh` inside `LARP-Full-WSL` (with an empty `XDG_RUNTIME_DIR` so the rice
 dev test does not find the live desktop): all passed. `larp update LARP-Full-WSL` (backup first):

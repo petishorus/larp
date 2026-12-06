@@ -36,13 +36,14 @@ Tout le reste (ce qu'est LARP, comment il est construit, limites connues, projet
 > de GitHub, ou sur <https://github.com/petishorus/larp/invitations>.
 
 1. **Récupère le dossier LARP**, au choix :
-   - **ZIP (le plus simple) :** sur la [page du dépôt](https://github.com/petishorus/larp),
-     connecté à GitHub, **Code › Download ZIP**, puis clic droit sur le ZIP › **Extraire tout…**
+   - **ZIP (le plus simple) :** connecté à GitHub, ouvre la
+     [dernière version](https://github.com/petishorus/larp/releases/latest) et télécharge
+     **Source code (zip)** (ou, pour l'état le plus récent, **Code › Download ZIP** sur la page du
+     dépôt), puis clic droit sur le ZIP › **Extraire tout…**
    - **Git :** `git clone https://github.com/petishorus/larp.git` (Git pour Windows te demande de te
      connecter à GitHub la première fois ; GitHub Desktop marche aussi).
 
-   Prends la branche `main`, comme ci-dessus : les anciennes versions de la page *Releases* sont
-   d'avant ce LARP.
+   Prends LARP 2.0 ou plus récent : les versions 1.x sont l'ancien LARP Lite.
 2. **Double-clique sur `Install LARP.cmd`** en haut du dossier. Si SmartScreen te prévient,
    **Informations complémentaires › Exécuter quand même**. L'installeur :
    1. vérifie Windows et WSL (et propose d'installer ou de mettre à jour WSL ; Windows peut

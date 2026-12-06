@@ -136,7 +136,7 @@ distros/
   (ubuntu-26.04/)   later: bootstrap, setup.sh, packages, recipe of the LARP-built Hyprland stack
 extensions/
   ricing/           rice engine (rice-full.sh, lib.sh, dev.sh, ricekit.py, rice-mcp.py), components,
-                    templates, official rices, docs (RICES-FULL.md)
+                    templates, official rices, docs (RICES.md)
 legacy/
   lite/             LARP Lite (windows/*.ps1, linux/install.sh, XFCE rices), set aside
   vm/               tools/full-proto, set aside

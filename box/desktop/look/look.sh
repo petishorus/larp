@@ -146,7 +146,7 @@ apply_full() {
   local d="$1" R_ID R_NAME R_GTK R_ICONS R_CURSOR R_FONT R_MONO R_TITLE_FONT R_WORKSPACES R_BUTTONS \
         R_WALLPAPER R_WP_INTERVAL R_HAS_DOWNLOADS R_EWW_OPEN R_ENGINE R_APT R_REQUIRES R_PACMAN c
   eval "$(python3 "$LOOKKIT" env "$d")" || die "rice.toml could not be read (run: rice check $d)"
-  [ "$R_ENGINE" = full ] || die "'$R_ID' is a LARP Lite rice: it needs XFCE (engine = \"full\" for LARP Full)."
+  [ "$R_ENGINE" = full ] || die "'$R_ID' is an old LARP Lite rice (set aside): LARP rices have engine = \"full\"."
   rice_begin "$R_ID"
   local RD="$STATE/rice-data/$R_ID"          # assets and downloads, removed on the next rice
   rm -rf "$RD"; mkdir -p "$RD"; managed "$RD"

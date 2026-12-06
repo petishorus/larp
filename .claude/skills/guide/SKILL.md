@@ -9,11 +9,11 @@ Affiche ce guide au propriétaire, puis demande-lui ce qu'il veut faire.
 
 **Qui fait quoi**
 - **Projet LARP (Claude Desktop, chat)** : réfléchir, comparer, décider, relire. Une discussion par sujet. Chaque décision se termine par un résumé à coller ici.
-- **Claude Code (onglet `</>` de Claude Desktop, environnement « Cet ordinateur », dossier `larp`)** : coder, tester sur la VM, corriger, faire les commits. Une session par tâche.
+- **Claude Code (onglet `</>` de Claude Desktop, environnement « Cet ordinateur », dossier `larp`)** : coder, tester dans LARP, corriger, faire les commits. Une session par tâche.
 - Ne pas faire modifier les fichiers par les deux en même temps.
 
 **La séance type**
-1. Ouvrir LARP Full (la VM doit tourner).
+1. Ouvrir LARP (l'icône LARP du Bureau).
 2. Nouvelle session Code : « Lis docs/STATE.md et fais <la tâche> ».
 3. Tâche un peu grosse : **Shift+Tab → mode plan**, relire le plan, valider.
 4. Répondre quand je demande un geste à la souris ou un avis sur le rendu.
@@ -33,4 +33,4 @@ Affiche ce guide au propriétaire, puis demande-lui ce qu'il veut faire.
 - Me laisser vérifier moi-même (captures, journaux, `check.sh`) plutôt que de recopier des résultats.
 - Une session courte coûte peu ; un long historique coûte à chaque message.
 - Ne pas coller de gros journaux : me dire où ils sont.
-- Avant une manip risquée sur la VM : instantané **VM éteinte**.
+- Avant une manip risquée : **`larp backup`** (`larp update` sauvegarde de lui-même ; `larp restore` pour revenir).

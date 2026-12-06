@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  LARP Full — larp-plugins: Hyprland plugins of the protected base (every rice)
+#  LARP — larp-plugins: Hyprland plugins of the protected base (every rice)
 #    larp-plugins build     build them for the installed Hyprland (setup, after a Hyprland update)
 #    larp-plugins load      load them into the running Hyprland, then reload its config (at start)
 #    larp-plugins status    what is built, for which Hyprland, and what is loaded

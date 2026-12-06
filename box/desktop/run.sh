@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# LARP Full — larp-run terminal | launcher | files | browser | editor [args…] | overview | apps |
+# LARP — larp-run terminal | launcher | files | browser | editor [args…] | overview | apps |
 # settings | calendar: the program the rice
 # chose for the base shortcuts and the LARP menu ([hyprland] terminal / launcher in rice.toml,
 # written to apps.conf), else Ghostty, rofi (wofi if missing), Thunar, Firefox, Text Editor.

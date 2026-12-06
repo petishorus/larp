@@ -234,7 +234,7 @@ static struct {
     int paused;                    // no captures (IN_PAUSE)
     unsigned st_keys;
 
-    // LARP Full (--lua): the monitor is set in Lua and kept for config reloads; notices from
+    // LARP (--lua): the monitor is set in Lua and kept for config reloads; notices from
     // larp-bridge (title bar colors, full screen) come through a FIFO and go to the window
     int lua;
     const char *scale;             // --scale: a number, or "auto" (the window's Windows DPI / 96)
@@ -479,7 +479,7 @@ static void set_mode(int w, int h, uint32_t mhz) {
     const char *scale = scale_now();
     char cmd[512];
     if (S.lua) {
-        // Hyprland 0.57 in Lua (LARP Full): "keyword" is gone. The rule is also written where the
+        // Hyprland 0.57 in Lua (LARP): "keyword" is gone. The rule is also written where the
         // protected base (box/desktop/hyprland.lua) loads it on every reload, as larp-autofit does
         // in the VM, so applying a rice keeps the size and the scale.
         char rule[256];

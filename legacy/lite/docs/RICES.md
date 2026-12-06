@@ -5,7 +5,7 @@ colors of the window. Anyone can make one, try it in a minute, and share it — 
 repository is needed.
 
 This page is about **LARP Lite** (XFCE in WSL). Rices for **LARP Full** (Hyprland in the VMware VM)
-use the same format with `engine = "full"`: see [RICES-FULL.md](RICES-FULL.md).
+use the same format with `engine = "full"`: see [RICES.md](../../../docs/RICES.md).
 
 - [Quick start](#quick-start)
 - [Folder layout](#folder-layout)

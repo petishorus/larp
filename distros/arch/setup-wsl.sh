@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# LARP Full on WSL (experimental engine, decision 0014): everything inside the Arch WSL instance,
+# LARP on WSL (decisions 0014, 0015): everything inside the Arch WSL instance,
 # as the normal user (sudo without a password, set by bootstrap-root.sh). larp install runs it;
 # by hand, to apply the repository again (safe to re-run):
 #   wsl -d LARP-Full-WSL -- bash /mnt/c/.../distros/arch/setup-wsl.sh
@@ -171,7 +171,7 @@ ln -sfn ~/.config/wsl-desktop/full/kitty.conf ~/.config/kitty/larp-rice.conf
 # whose keymap is xkb "fr" (larp-stream), so Hyprland's own layout must be the same.
 if [ ! -f ~/.config/wsl-desktop/full/settings.lua ]; then
     {
-        echo "-- Your settings for LARP Full (kept when rices change). Hyprland reloads on save."
+        echo "-- Your settings for LARP (kept when rices change). Hyprland reloads on save."
         echo "hl.config({ input = { kb_layout = \"fr\", kb_variant = \"\" } })"
     } > ~/.config/wsl-desktop/full/settings.lua
 fi
