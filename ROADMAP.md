@@ -8,7 +8,7 @@ The owner's order (2026-12-06): rices with any AI first, then the README, then t
 
 - [ ] **Rices with any AI** — friends make rices with Claude Pro, Claude Free or another free
       model: `rice ai`, `rice chat` (web chats: the clipboard does the round trips; key i for
-      your images, history for new chats), MCP `screenshot`, images shrunk by ffmpeg, `rice connect
+      your images, history for new chats), "Make a rice" in the LARP menu, MCP `screenshot`, `rice connect
       --print`, `AGENTS.md`, guide [AI-RICING.md](docs/AI-RICING.md)
       (+ French) → [0007](docs/decisions/0007-working-with-ai.md) (2026-12-06, PR to `next`). Left:
       `rice connect` on a real Claude Desktop (Pro, and Free: does its plan run local MCP servers?),

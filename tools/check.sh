@@ -94,6 +94,15 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   if bash extensions/ricing/rice take demo "$T/ans" >/dev/null 2>&1; then echo "  ✗ an answer cut off was taken"; exit 1; fi
   grep -qx "a = 3" "$R/demo/notes.txt"
   rm -f "$R/demo/notes.txt"
+  # rice make (the "Make a rice" dialogs), with stub dialogs and terminal: a new rice, an agent
+  mkdir -p "$T/stub"; printf '%s\n' "New rice: from the template" "Make Test" "An agent or an editor" > "$T/stub/answers"
+  printf '#!/bin/bash\ncat >/dev/null; n=$(( $(cat "%s/n" 2>/dev/null || echo 0) + 1 )); echo $n > "%s/n"; sed -n "${n}p" "%s/answers"\n' \
+    "$T/stub" "$T/stub" "$T/stub" > "$T/stub/rofi"
+  printf '#!/bin/bash\necho "$*" >> "%s/term"\n' "$T/stub" > "$T/stub/ghostty"; printf '#!/bin/bash\n' > "$T/stub/notify-send"
+  chmod +x "$T/stub"/*
+  PATH="$T/stub:$PATH" bash extensions/ricing/make.sh
+  test -f "$R/make-test/rice.toml" && grep -q "rice dev make-test" "$T/stub/term"
+  rm -rf "$R/make-test"
   # a new chat goes on from the earlier one (rice chat, key n)
   RICE_HISTORY="- made it orange" python3 extensions/ricing/ricekit.py bundle "$R/demo" --compact | grep -q "WHAT WE DID SO FAR"
   # rice get / key i: a file of this PC goes into assets/, its size in pixels is told
