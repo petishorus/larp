@@ -87,6 +87,15 @@ where setup-wsl.sh's "LARP tools and rices" section puts it), reload Hyprland, a
 `grim -o LARP-1` (see the section above). The old VM loop (`legacy/vm/vm`) is in
 `legacy/vm/README.md`.
 
+Copying one file is fine for a Quickshell `.qml` or a rice asset, but a change to
+`box/desktop/hyprland.lua` (Hyprland's own config, `~/.config/hypr/hyprland.lua`) or to a
+`box/desktop/*.sh` installed in `~/.local/bin` only lands with setup-wsl.sh. On 2026-12-06 Alt+Tab
+did nothing for the owner: the switcher had been tested with `hyprctl dispatch
+'hl.dsp.global(...)'`, but the instance still ran the old `hyprland.lua`, whose Alt+Tab only
+cycled windows. Test a shortcut through the window's key path: `box/linux/vkey.c` (build and use
+in its header) presses keys with larp-stream's keymap and reaches Hyprland's binds; `wtype` does
+not.
+
 ## Pitfalls learned the hard way
 
 - Hyprland 0.57 is configured in **Lua**. Dispatch with `hyprctl dispatch 'hl.dsp.…'`;

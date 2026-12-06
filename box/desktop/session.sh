@@ -11,12 +11,24 @@ FULL="$HOME/.config/wsl-desktop/full"
 RUN="$HOME/.cache/wsl-desktop/full"
 mkdir -p "$RUN"
 
+outside=0
 if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+  outside=1
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
   for sig in $(ls -t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null); do   # old folders stay after a restart
     HYPRLAND_INSTANCE_SIGNATURE=$sig hyprctl version >/dev/null 2>&1 && { export HYPRLAND_INSTANCE_SIGNATURE=$sig; break; }
   done
 fi
+# Started from outside the desktop (a wsl.exe shell: setup-wsl.sh, `rice apply`): the programs
+# must get Hyprland's environment (hl.env: QT_QPA_PLATFORMTHEME=qt6ct for the icon theme,
+# GSK_RENDERER…), so Hyprland starts them. Without it the dock and the apps grid showed the apps'
+# own icons instead of the rice's (2026-12-06).
+case "${1:-}" in start|restart)
+  if [ "$outside" = 1 ] && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] &&
+     hyprctl dispatch "hl.dsp.exec_cmd(\"bash '$(readlink -f "$0")' $1\")" >/dev/null 2>&1; then
+    exit 0
+  fi ;;
+esac
 # Hyprland's own socket, always: from a wsl.exe shell, WAYLAND_DISPLAY is WSLg's wayland-0, where
 # the bar, the notifications and the wallpaper cannot start (no layer shell).
 sock=$(hyprctl instances -j 2>/dev/null | jq -r --arg s "${HYPRLAND_INSTANCE_SIGNATURE:-}" \
