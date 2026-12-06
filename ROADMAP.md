@@ -14,7 +14,9 @@ What comes next, in order. Each item links to the decision that explains it.
       - [x] 3. moved to `box/`, `distros/arch/`, `extensions/ricing/` (no behaviour change)
       - [x] 4. base look applied without the rice engine: look engine in `box/desktop/look/`,
             `larp-look base`, Ricing as `extensions/ricing/install.sh` / `remove.sh` (2026-12-06)
-      - [ ] 5. Box manager v0; 6. extension
+      - [x] 5. Box manager v0: `larp list / check / backup / update / restore / install /
+            remove`, `box.json`, a backup before every update (2026-12-06)
+      - [ ] 6. extension
             contract v0; 7. one-click installer; 8. Lite-only code out of the rice tools;
             9. later: Ubuntu 26.04, Debian
 - [ ] **The base desktop with Ubuntu's ergonomics** ([0018](docs/decisions/0018-ubuntu-ergonomics.md)): dock that

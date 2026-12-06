@@ -5,7 +5,7 @@ now, Ubuntu later; LARP Lite and the VM set aside completely) — builds on
 [0015](0015-larp-on-wsl.md); supersedes [0011](0011-ubuntu-26-04.md) (Ubuntu 26.04 becomes a
 future distro of the Box instead of LARP Lite's base) and sets aside LARP Lite and the VM
 ([0002](0002-lite-engine-wsl-xephyr-x11.md), [0009](0009-larp-full-vm.md)), kept in `legacy/`.
-Migration: steps 1–3 done (2026-12-05), step 4 done (2026-12-06: the look engine in
+Migration: steps 1–3 done (2026-12-05), step 4 and step 5 (the Box manager `larp`) done (2026-12-06; step 4: the look engine in
 `box/desktop/look/`, `larp-look base`, Ricing installed by `extensions/ricing/install.sh`).
 
 ## Context
@@ -179,7 +179,12 @@ Each step is its own PR to `next`, with `tools/check.sh` green and the desktop r
    in setup-wsl.sh gives the Box alone; `tools/check.sh` applies the base from a copy of LARP
    without `extensions/`.
 5. **Box manager v0** (Windows): `larp list / install / update / backup / restore / remove /
-   check`, `box.json`, backup before update. Arch only.
+   check`, `box.json`, backup before update. Arch only. Done (2026-12-06):
+   `box/windows/larp.ps1` (+ `larp.cmd` on the user's PATH), `box/linux/health.sh`. Backups are
+   `wsl --export` tars, not `.vhdx` (the WSL VM keeps a stopped instance's disk attached until
+   `wsl --shutdown`, which would stop the owner's other distros); one good backup kept at rest,
+   two during an update; `update` re-applies the repository as it is (no download before the
+   installer of step 7).
 6. **Extension contract v0**: `extension.toml` + install/remove/check, Ricing as the first one.
 7. **One-click installer** for the Box (replaces `install-wsl.ps1`), README rewritten around Box
    + extensions, with the list of tools (inventory under way in another thread).

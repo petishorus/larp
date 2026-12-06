@@ -48,6 +48,15 @@ It creates the WSL instance `LARP-Full-WSL` from the official Arch image (about 
 first time), builds `LARP.exe` and puts a **LARP** shortcut on the Desktop and in the Start menu.
 Re-run it to apply a newer version of the repository. Details: [box/README.md](box/README.md).
 
+It also adds the `larp` command (open a new terminal first):
+
+```powershell
+larp list       # LARP's WSL instances and their backups (your other distros are never touched)
+larp update     # back up LARP, apply this repository, check that the desktop starts
+larp restore    # put the last good backup back if something went wrong
+larp backup     # a backup by hand; larp check: is LARP healthy?
+```
+
 ## Rices
 
 ```bash

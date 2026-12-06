@@ -6,7 +6,8 @@
 #    Linux user (sudo without a password, like the VM's dev setup);
 # 3. setup-wsl.sh: Hyprland 0.57, patched aquamarine, larp-stream, the LARP tools and the rice
 #    "Jade & Tide" (about 10 minutes the first time; re-run this script to apply the repository again);
-# 4. builds "LARP.exe" and puts a "LARP" shortcut on the Desktop and in the Start menu.
+# 4. builds "LARP.exe" and puts a "LARP" shortcut on the Desktop and in the Start menu;
+# 5. the `larp` command (box\windows\larp.ps1: list, check, backup, update, restore) on your PATH.
 # Options: -Distro <name> (default LARP-Full-WSL), -User <linux user> (default: your Windows name),
 #          -ArchiveDate YYYY/MM/DD (packages of that day; default the tested one, in bootstrap-root.sh).
 param([string]$Distro = "LARP-Full-WSL", [string]$User = "", [string]$ArchiveDate = "")
@@ -40,4 +41,8 @@ Say "Window"
 $open = Get-Process -Name "LARP", "LARP Full WSL" -ErrorAction SilentlyContinue
 if ($open) { $open | Stop-Process -Force; $open | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue }   # the build needs the file free
 & (Join-Path $PSScriptRoot "build-viewer.ps1") -Full -Distro $Distro
+
+Say "Box manager (larp)"
+& (Join-Path $PSScriptRoot "larp.ps1") path
+& (Join-Path $PSScriptRoot "larp.ps1") list
 Write-Host "`nLARP is ready: the LARP icon on the Desktop or in the Start menu. Log: $env:LOCALAPPDATA\LARP\wslview.log"
