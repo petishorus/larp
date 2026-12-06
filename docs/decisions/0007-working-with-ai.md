@@ -80,6 +80,13 @@ Free, another free model — and it must be practical. What changed (LARP on WSL
   so they stay short and are not cut by free chats' output limits; an answer cut off is detected
   and nothing broken is written. `rice get` also copies an image of the PC. `rice ask` / `rice take`
   stay for doing it by hand (and `rice ask` names its file, to attach).
+- **Parity for chats** (claude.ai Free with Sonnet is the main target): `=== NEED: logs | pacman
+  <words> | sha <url> ===` and `=== GET: <https url> -> assets/… ===` give a chat what the MCP tools
+  give Claude Desktop (logs, package search, sha256, downloads). The rules forbid artifacts (the
+  copy button under a message does not carry them); `rice chat` warns when code is copied without
+  the === lines, and suggests a new chat after about 12 answers (free use is counted on what the
+  model re-reads). Tested with Sonnet playing the chat: it followed EDIT (8 pairs in one block),
+  FILE and NEED at once.
 - One guide, [docs/AI-RICING.md](../AI-RICING.md), with a French copy for the owner's friends.
 
 *Not chosen*: a browser extension that pastes into the chat itself (one per browser, and it

@@ -84,6 +84,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   # rice chat's answers: EDIT (search / replace, spaces ignored), NEED, an answer cut off
   python3 extensions/ricing/ricekit.py bundle "$R/demo" --compact | grep -q "SHORT GUIDE"
   python3 extensions/ricing/ricekit.py bundle "$R/demo" --file guide | grep -q "FULL LARP DOCUMENTATION"
+  python3 extensions/ricing/ricekit.py bundle "$R/demo" --file logs | grep -q "RECENT LOGS"
   printf '=== FILE: notes.txt ===\n```\na  =  1\nb = 2\n```\n=== END FILE ===\n' > "$T/ans"
   bash extensions/ricing/rice take demo "$T/ans" >/dev/null
   printf '=== EDIT: notes.txt ===\n```\n<<<<<<< SEARCH\na = 1\n=======\na = 3\n>>>>>>> REPLACE\n```\n=== END EDIT ===\n=== NEED: rice.toml ===\n' > "$T/ans"

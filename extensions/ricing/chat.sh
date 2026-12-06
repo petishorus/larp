@@ -63,8 +63,10 @@ report() { # report [<x lines>]: what LARP says now, for the chat
 }
 
 # --- an answer was copied ------------------------------------------------------------------------
+ANSWERS=0; SIZE=0
 handle_answer() {
   local out needs files=() n shot=0 xs
+  ANSWERS=$((ANSWERS + 1)); SIZE=$((SIZE + $(wc -c < "$ANS")))
   echo; c "answer copied: writing it into $ID"
   out=$(python3 "$KIT" take "$E" "$BK" "$ANS" 2>&1); echo "$out"
   needs=$(cat "$BK.needs" 2>/dev/null)
@@ -87,6 +89,12 @@ handle_answer() {
       c "This change needs the rice applied: press a."
     fi
     ok "Done: look at LARP. Tell the chat what you see, or press s for a screenshot to paste."
+  fi
+  # A long chat uses up a free plan's allowance fast (every message re-reads the whole chat) and
+  # the model starts forgetting the rules: a new chat with the current files is cheaper
+  if [ $ANSWERS -ge 12 ] || [ $SIZE -ge 150000 ]; then
+    c "This chat is getting long ($ANSWERS answers): press n to go on in a new chat (cheaper on a free plan, and the AI keeps the rules)."
+    ANSWERS=0; SIZE=0
   fi
 }
 
@@ -149,8 +157,12 @@ while true; do
     if [ $FIRST = 1 ]; then FIRST=0; continue; fi      # what was there when we started
     printf '%s' "$line" | tr -d '\r' | base64 -d 2>/dev/null | tr -d '\r' > "$ANS.new"
     head -c 200 "$ANS.new" | grep -qE '^(You are helping me make a rice|Update for the rice|Here are the files you asked for|Report from LARP)' && continue
-    if grep -qiE '(\\?=){2,}[[:space:]]*(FILE|EDIT|DELETE|NEED)[[:space:]]*:' "$ANS.new"; then
+    if grep -qiE '(\\?=){2,}[[:space:]]*(FILE|EDIT|DELETE|NEED|GET)[[:space:]]*:' "$ANS.new"; then
       mv "$ANS.new" "$ANS"; handle_answer
+    elif [ "$(grep -c '^ *```' "$ANS.new")" -ge 2 ] && [ "$(wc -c < "$ANS.new")" -gt 300 ]; then
+      echo; bad "You copied code without === FILE / EDIT === lines: nothing written."
+      c "  Copy the whole answer with the button UNDER the message. If the AI put the code in a side panel"
+      c "  (an artifact), tell it: \"no artifacts: put the files in the message, with the === lines\"."
     fi
   elif [ -n "$WATCH_PID" ] && ! kill -0 "$WATCH_PID" 2>/dev/null; then
     bad "The clipboard watcher stopped: use rice take $ID after copying an answer."; WATCH_PID=""

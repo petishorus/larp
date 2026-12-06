@@ -85,6 +85,10 @@ curl -fsSL https://claude.ai/install.sh | bash     # une fois (installeur offici
 cd ~/.config/wsl-desktop/rices/mon-rice && claude
 ```
 
+**Claude Code sous Windows** (hors de LARP) : donne-lui une fois les outils de LARP, avec la ligne
+qu'affiche `rice connect --print` (`claude mcp add --scope user larp -- wsl.exe …`), puis dans
+n'importe quel dossier : *« Use the larp tools: make me a rice … »*. Ça marche comme la voie A.
+
 **VS Code** (avec GitHub Copilot, Cline, Continue…) ou **Cursor** sous Windows : `rice edit
 mon-rice` ouvre le dossier dans VS Code via WSL (installe l'extension *WSL* de VS Code quand il te
 la propose). Autres agents (Codex, Gemini CLI, Antigravity…) : lance-les dans le dossier qu'affiche
@@ -162,6 +166,26 @@ Pourquoi ça convient aux comptes gratuits :
   demande une entrée `[[credits]]` (auteur, licence).
 - `rice chat mon-rice "…" --full` envoie tout d'un coup : pour les chats à grande mémoire (Claude,
   Gemini) si tu préfères moins d'allers-retours.
+
+Ce que l'IA peut faire dans un chat, comme avec les voies payantes : écrire et modifier n'importe
+quel fichier, demander n'importe quel fichier, la documentation complète, les journaux et le
+résultat de la vérification (`=== NEED: logs ===`), une capture d'écran, chercher des paquets
+Arch (`=== NEED: pacman <mots> ===`), le sha256 d'un téléchargement, et télécharger elle-même des
+images ou des polices (`=== GET: <lien https> -> assets/wallpapers/ ===`, vérifié comme
+`rice get`). Ce qui reste à toi : une copie par réponse, un collage quand `rice chat` le dit.
+
+**Avec claude.ai sur un compte gratuit** (Sonnet), le cas le plus courant :
+- L'usage gratuit se compte sur ce que Claude lit : chaque message relit toute la conversation.
+  Garde des conversations courtes : `rice chat` te dit quand appuyer sur **n** (environ toutes les
+  12 réponses), et la nouvelle conversation repart des fichiers actuels. Quand le quota est épuisé,
+  il revient après quelques heures : ton rice et `rice chat` attendent (ou appuie sur **n** plus
+  tard et continue).
+- Claude peut mettre du code dans un **artefact** (un panneau à côté du chat) : les règles lui
+  demandent de ne pas le faire. S'il le fait, `rice chat` te prévient ; dis-lui *« pas
+  d'artefacts, mets les fichiers dans le message »*.
+- Copie avec le bouton copier **sous** le message de Claude (il copie toute la réponse, code compris).
+- Coller le premier message en fait une pièce jointe « texte collé » : c'est normal.
+- Captures : appuie sur **s**, puis Ctrl+V dans le chat : Claude lit les images.
 
 À la main, sans la surveillance du presse-papiers (autre terminal, un outil de presse-papiers
 Windows qui gêne) : `rice ask mon-rice` copie le premier message (ou indique son fichier, à

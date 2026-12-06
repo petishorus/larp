@@ -30,8 +30,19 @@ SEARCH / REPLACE (spaces ignored when not exact); an answer cut off is refused. 
 file of the PC. Tested on a throwaway `LARP-Install-Test` with its window open: answer applied
 live (Hyprland rounding 14 → 18 through rice dev), the screenshot in the Windows clipboard
 (2434×1452), rice dev stopped with rice chat; the watcher with a NEED and a bad EDIT; check.sh.
-The owner's clipboard was saved and put back around the tests. Not tested: a real chat session
-(the AI's side: does a free model follow EDIT / NEED well?).
+The owner's clipboard was saved and put back around the tests.
+
+**Then, claude.ai Free (Sonnet) first** (owner: friends will mostly use Claude Desktop / Code and
+claude.ai Free): parity in the chat — `=== NEED: logs | pacman <words> | sha <url> ===`,
+`=== GET: <https url> -> assets/… ===` (downloads like `rice get`); rules: no artifacts, the tool
+runs check itself; `rice chat` warns when code is copied without === lines (artifact) and suggests
+a new chat after ~12 answers / 150 KB (free usage is counted on what Claude re-reads);
+`rice connect --print` adds the `claude mcp add` line for Claude Code on Windows. Format test with
+Sonnet playing the claude.ai chat (no tools, the compact first message of a `--like base` rice,
+an autumn idea): turn 1 = one EDIT block with 8 SEARCH / REPLACE pairs on rice.toml + 2 NEED, all
+applied; turn 2 = 2 whole files, applied; it refused to guess a wallpaper link (good). Not tested:
+the real claude.ai web app (artifacts, copy button, its free allowance) — protocol for a friend in
+the thread.
 
 **Not tested:** `rice connect` into a real Claude Desktop (the owner's entry `larp` still points
 to LARP Lite's `WSL-Desktop`: his go first), whether a free Claude plan runs local MCP servers, a
