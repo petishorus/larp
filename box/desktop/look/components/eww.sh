@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
-# Component eww (LARP Full) — widgets (bars, dashboards…) — https://github.com/elkowar/eww (MIT)
+# Component eww — widgets (bars, dashboards…) — https://github.com/elkowar/eww (MIT)
 # Not in Arch's official repositories (AUR only): built here from a pinned release with Arch's own
 # Rust, Wayland only, installed in ~/.local/bin/eww. Configuration: the rice's assets/eww/ (linked
 # as ~/.config/eww); the windows of [eww] open start with the desktop.

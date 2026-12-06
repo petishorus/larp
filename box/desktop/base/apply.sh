@@ -5,7 +5,7 @@ set_wallpaper "$WSLD_ROOT/assets/wallpapers/larp-jade-tide.jpg"
 
 jade_tide_css() {
   cat <<'CSS'
-/* Jade & Tide — written by the LARP Full rice "base" (rice apply base); removed by another rice */
+/* Jade & Tide — written by the LARP rice "base" (rice apply base); removed by another rice */
 @define-color accent_color #d7b46a;
 @define-color accent_bg_color #c9a456;
 @define-color accent_fg_color #0b1230;

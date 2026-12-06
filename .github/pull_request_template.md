@@ -20,5 +20,5 @@
 ## For a code change
 
 - [ ] `bash tools/check.sh` passes
-- [ ] Tested on my PC (`.\windows\install.ps1 -Quick`, then LARP Lite reopened)
+- [ ] Tested on my PC (`box\windows\install.ps1 -Dev` or `larp update`, then LARP reopened)
 - [ ] Screenshot attached if something visible changed

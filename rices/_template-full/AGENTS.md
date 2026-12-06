@@ -4,7 +4,7 @@ For any AI agent opened in this folder (Claude Code, Gemini CLI, Codex, GitHub C
 Cline…). You help the user make a **rice** (a complete look) for LARP: **Hyprland 0.57** (Lua
 config, Wayland) on Arch Linux in WSL, shown as a Windows app. Edit only this folder. Work in small
 steps and follow **`RECIPES.md`** (exact steps for the usual requests). Full reference:
-`~/.local/share/wsl-desktop/docs/RICES-FULL.md`. The rice's id is the `id` of `rice.toml`.
+`~/.local/share/wsl-desktop/docs/RICES.md`. The rice's id is the `id` of `rice.toml`.
 
 ## The loop
 

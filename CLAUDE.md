@@ -13,7 +13,7 @@ Start every session here, then read only what the task needs:
 |---|---|
 | Where the project stands, what is left | `ROADMAP.md` (and `docs/STATE.md` for the latest session notes) |
 | Code map, dev loop, testing on WSL, pitfalls | `docs/DEVELOPING.md` |
-| A rice / the base look "Jade & Tide" | `docs/RICES-FULL.md`, `box/desktop/base/`, template `rices/_template-full/` |
+| A rice / the base look "Jade & Tide" | `docs/RICES.md`, `box/desktop/base/`, template `rices/_template-full/` |
 | The Box, its migration steps | `docs/decisions/0017-box-and-extensions.md` |
 | Which ricing tools exist for LARP on WSL (installed, available, not on WSL) | `docs/TOOLS.md` |
 | Why a design choice | `docs/decisions/` (index in its README), `docs/HISTORY.md` |

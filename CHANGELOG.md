@@ -1,5 +1,38 @@
 # Changelog
 
+## 2.0.0 — 2026-12-06
+
+**One LARP: Arch Linux and Hyprland on your GPU, in a Windows window, installed in one click.**
+LARP Lite (XFCE) and LARP Full on a virtual machine are set aside in `legacy/`
+([decision 0017](docs/decisions/0017-box-and-extensions.md)).
+
+- **LARP on WSL, on the GPU** ([0014](docs/decisions/0014-hyprland-gpu-in-wsl.md),
+  [0015](docs/decisions/0015-larp-on-wsl.md)): Hyprland 0.57 headless on the GPU through WSL, shown
+  by `LARP.exe` (resize, F11 full screen, clipboard with Windows, sound, reconnection), with the
+  LARP icon on the Desktop and in the Start menu. Both GPUs of a laptop used as on a native system.
+- **The Box** ([0017](docs/decisions/0017-box-and-extensions.md)): **`Install LARP.cmd`**, a
+  one-click installer; LARP's own WSL instances (`LARP-Arch`), packages pinned to one day of the
+  Arch Linux Archive; the `larp` command on Windows (`list`, `check`, `backup`, `update`,
+  `restore`, `ext`, `uninstall`) with a backup before every update; your other distros never
+  touched. **Extensions** (`extension.toml`, `larp ext`), Ricing the first one.
+- **"Jade & Tide", a finished desktop with Ubuntu's ergonomics**
+  ([0018](docs/decisions/0018-ubuntu-ergonomics.md)): a dock that is also the taskbar, Activities
+  with search, an apps grid, quick settings, a date menu with notifications, GNOME's Alt+Tab,
+  window snapping, a Settings app, Ubuntu's shortcuts; Ghostty with starship and fastfetch; everyday
+  apps dressed (Firefox, GTK, Qt, Text Editor, Papers, Resources…).
+- **Rices with any AI** ([0007](docs/decisions/0007-working-with-ai.md)): **Make a rice** in the
+  LARP menu (no command); `rice chat` for any chat in a browser (claude.ai Free, ChatGPT, Gemini,
+  Le Chat…: copy the answer, LARP does the rest, screenshots and images in two keys); `rice connect`
+  for Claude Desktop and `--print` for other MCP apps; `rice ai`; guides
+  [AI-RICING.md](docs/AI-RICING.md) and [AI-RICING.fr.md](docs/AI-RICING.fr.md).
+- **Docs**: a new README for friends (screenshots, quick start, French version), what LARP is for
+  ([VISION.md](docs/VISION.md), [WHY.md](docs/WHY.md)), the rice format ([RICES.md](docs/RICES.md)),
+  the ricing tools ([TOOLS.md](docs/TOOLS.md)).
+
+Upgrading from 1.x: LARP 2 is a new install (`Install LARP.cmd`); LARP Lite's `WSL-Desktop`
+instance is left as it was.
+
+
 ## 1.5.0 — 2026-11-28
 
 **WSL Desktop becomes LARP — Linux Aesthetic Rice Playground**, with two engines: **LARP Lite** (this

@@ -4,9 +4,9 @@ Hyprland running headless on the GPU in WSL, shown in a Windows Direct3D window 
 the keyboard (AZERTY) and mouse sent back. Design and results: `docs/wsl-gpu/viewer.md`; background:
 `docs/wsl-gpu/feasibility.md`. Two uses, never in the owner's own distros:
 
-- **LARP Full on WSL** (experimental engine, decision 0014; results `docs/wsl-gpu/full-on-wsl.md`):
-  the LARP Full desktop and rices in the Arch instance `LARP-Full-WSL`, in a "LARP Full" window.
-  Install: section "LARP Full on WSL" below.
+- **LARP** (decisions 0014, 0015, 0017; results `docs/wsl-gpu/full-on-wsl.md`): the desktop and
+  rices in an Arch instance of the Box (`LARP-Arch`, or `LARP-Full-WSL` made before it), in the
+  "LARP" window. Install: section "LARP on WSL" below.
 - **The prototype** (Hyprland 0.53, `hyprland.conf`) in the throwaway Ubuntu instance `Hypr-Test`.
 
 | File | Side | What |
@@ -59,7 +59,7 @@ Measure (prototype): `LarpView.exe --bench bench.txt` (latency, images/s, then V
 
 Restart Hyprland: `bash box/linux/session.sh --restart --hyprland-only`.
 
-## LARP Full on WSL
+## LARP on WSL
 
 Install (from Windows, no admin; about 10 minutes the first time): double-click `Install LARP.cmd`
 at the top of the repository, or, to run everything from this checkout (development):
@@ -78,10 +78,10 @@ Start menu). To apply the repository again after a change, run it again, or only
 Open "LARP", or `& "$env:LOCALAPPDATA\Programs\LARP\LARP.exe"` (`--stats`
 shows images/s in the title). The desktop takes the window's size, refresh rate and Windows
 scaling (`LARP_SCALE=N` in the instance forces a scale); the clipboard (text) is shared with
-Windows; if the connection drops (WSL restarted), the window reconnects by itself. Inside, the `rice` command works as in the VM. Restart Hyprland:
+Windows; if the connection drops (WSL restarted), the window reconnects by itself. Inside, the `rice` command works (extension Ricing). Restart Hyprland:
 `wsl -d LARP-Full-WSL -- bash /mnt/c/.../box/linux/session.sh --full --restart --hyprland-only`.
 Logs: `%LOCALAPPDATA%\LARP\wslview.log` (window and larp-stream), `~/hyprland.log` in the
-instance. Remove it all: `wsl --unregister LARP-Full-WSL` (deletes the instance and its files).
+instance. Remove an instance: `larp remove <name>`; everything: `larp uninstall` (backups are kept).
 
 Measure (results: `docs/wsl-gpu/smoothness.md`): `LARP.exe --bench-full bench.txt` (key -> screen in
 Ghostty and foot, images/s and frame pacing for glmark2, Ghostty printing and the workspace slide; ~3 minutes,

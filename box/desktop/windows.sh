@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  LARP Full — larp-windows: hidden windows and the window mode (protected base, every rice)
+#  LARP — larp-windows: hidden windows and the window mode (protected base, every rice)
 #    larp-windows restore          choose a hidden window and bring it back (Super+Shift+H)
 #    larp-windows restore-all      bring every hidden window back
 #    larp-windows bar              one line of JSON for a waybar custom module (hidden windows)

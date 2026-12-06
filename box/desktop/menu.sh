@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  LARP Full — larp-menu: the LARP menu (Super+Escape, or the LARP button of the bar)
+#  LARP — larp-menu: the LARP menu (Super+Escape, or the LARP button of the bar)
 #    larp-menu            a start menu: apps, windows, change the look, settings, full screen, power
 #    larp-menu power      only restart / shut down
 #    larp-menu rices      only the list of rices
@@ -77,7 +77,7 @@ keys() {
     "Super+Tab, Alt+Tab   next window (Alt+Shift+Tab: previous)" \
     "Super+C              clipboard history" \
     "Print                screenshot of a zone (Shift: screen, Alt: window) into Pictures/Screenshots" \
-    "Super+F11            full screen of LARP Full on/off" \
+    "Super+F11            LARP full screen on/off" \
     "Super+1…9            workspace 1…9 · Super+Shift+1…9: send the window there" \
     "Super+mouse          left: move a window · right: resize it" \
     "Ctrl+C / Ctrl+V      copy / paste in the terminal (shared with Windows)" \

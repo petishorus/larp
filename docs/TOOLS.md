@@ -62,7 +62,7 @@ Checked in `LARP-Full-WSL` on 2026-12-05 (Hyprland 0.57.2, packages of the Arch 
 |---|---|---|---|
 | Waybar | status bar (JSON config + CSS) | Installed, Component `waybar` | The easiest bar to style: CSS only. Jade & Tide's bar is a full example |
 | Quickshell | build bars, docks, dashboards and launchers in QML | Installed, Component `quickshell` | The most powerful option: anything you can draw. Jade & Tide's control center uses it |
-| eww | widgets in its own language (yuck) + SCSS | Component `eww` (built from source on first use, ~5 min) | Great for dashboards and desktop widgets; the LARP Lite rices use it too |
+| eww | widgets in its own language (yuck) + SCSS | Component `eww` (built from source on first use, ~5 min) | Great for dashboards and desktop widgets |
 | nwg-panel | panel with a GUI to configure it | Available | A bar you configure with clicks instead of files |
 | nwg-dock-hyprland | macOS-like dock | Available | A dock under the windows, styled with CSS |
 | nwg-drawer | full-screen app grid | Available | A launcher like a phone's app drawer |
@@ -88,7 +88,7 @@ Checked in `LARP-Full-WSL` on 2026-12-05 (Hyprland 0.57.2, packages of the Arch 
 |---|---|---|---|
 | mako | notification popups | Installed, Component `mako` | Light; Jade & Tide's do-not-disturb uses it (`larp-notify`). Use one daemon only |
 | SwayNotificationCenter (swaync) | popups + a notification center panel | Available, Component `swaync` | Notification history and quick toggles in one panel |
-| dunst | notification popups | Available, Component `dunst` | The classic one, also used by LARP Lite rices |
+| dunst | notification popups | Available, Component `dunst` | The classic one |
 | fnott | notification popups | Available | Another light daemon |
 | SwayOSD | volume / brightness pop-ups | Available | Nice volume feedback; brightness does nothing on WSL |
 | libnotify (`notify-send`) | send a notification from a script | Installed | For your own scripts and widgets |
