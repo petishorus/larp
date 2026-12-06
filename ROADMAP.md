@@ -18,7 +18,10 @@ What comes next, in order. Each item links to the decision that explains it.
             remove`, `box.json`, a backup before every update (2026-12-06)
       - [x] 6. extension contract v0: `extension.toml` + install/remove/check, `larp-ext` in
             the instance, `larp ext` on Windows, Ricing as the first one (2026-12-06)
-      - [ ] 7. one-click installer; 8. Lite-only code out of the rice tools;
+      - [x] 7. one-click installer: `Install LARP.cmd` (`box/windows/install.ps1`), a copy in
+            `%LOCALAPPDATA%\LARP\app`, new installs named `LARP-Arch`, a window per instance,
+            `larp uninstall` and an entry in Windows' installed apps (2026-12-06)
+      - [ ] 8. Lite-only code out of the rice tools;
             9. later: Ubuntu 26.04, Debian
 - [ ] **The base desktop with Ubuntu's ergonomics** ([0018](docs/decisions/0018-ubuntu-ergonomics.md)): dock that
       is also the taskbar, Activities, apps grid, sober top bar, Ubuntu's shortcuts, a Settings
@@ -32,8 +35,8 @@ What comes next, in order. Each item links to the decision that explains it.
       slide (~52 images/s). Left: the owner's hand test, window pictures of Activities slow on
       WSL (1–3 s)
 - [ ] **LARP on WSL, the main engine** — the Hyprland desktop of LARP Full in the WSL instance
-      `LARP-Full-WSL`, window `LARP.exe` ("LARP" icon on the Desktop), installed by
-      `box/windows/install-wsl.ps1`. → [0015](docs/decisions/0015-larp-on-wsl.md). Left:
+      `LARP-Full-WSL`, window `LARP.exe` ("LARP" icon on the Desktop), installed by `Install LARP.cmd`
+      (`box/windows/install.ps1`). → [0015](docs/decisions/0015-larp-on-wsl.md). Left:
       - [ ] the owner's hand test: keyboard (AltGr, dead keys, Super), mouse, resize, F11,
             clipboard, sleep → list in [native-audit.md](docs/wsl-gpu/native-audit.md)
       - [x] native-feel audit, first pass: XWayland, key repeat, Caps/Num Lock, scale and refresh
@@ -54,7 +57,7 @@ What comes next, in order. Each item links to the decision that explains it.
       - [ ] night light: hyprsunset has no visible effect on WSL (output CTM not in the capture);
             confirm by eye, then drop or replace the control center button → [TOOLS.md](docs/TOOLS.md)
       - [ ] touchpad gestures, a 1-hour run (volume control: done, in the base rice's bar and control center)
-      - [ ] an installer in `windows/` like LARP Lite's; tests on other machines and GPUs
+      - [x] an installer (0017 step 7); [ ] tests on other machines and GPUs, a public download
 - [x] **LARP Full prototype** — VMware Workstation + Arch + Hyprland: fluid (glmark2 ~630), no
       memory leak, LARP Full window (resize, full screen, clipboard, pause / resume in 0.6 s,
       cold start ~21 s). Scripts and steps: `legacy/vm/` (set aside, 0017).

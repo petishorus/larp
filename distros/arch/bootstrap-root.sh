@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # LARP Full on WSL (experimental engine, decision 0014): first steps of a fresh Arch WSL instance,
-# as root. install-wsl.ps1 runs it; by hand:
+# as root. larp install (box/windows/larp.ps1) runs it; by hand:
 #   wsl -d LARP-Full-WSL -u root -- bash /mnt/c/.../distros/arch/bootstrap-root.sh <user> [YYYY/MM/DD]
 # - pacman keyring (the image's first-run script is skipped by --no-launch)
 # - packages pinned to one day of the Arch Linux Archive, so Hyprland (0.57.2), aquamarine and the

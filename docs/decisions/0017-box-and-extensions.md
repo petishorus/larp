@@ -5,7 +5,7 @@ now, Ubuntu later; LARP Lite and the VM set aside completely) — builds on
 [0015](0015-larp-on-wsl.md); supersedes [0011](0011-ubuntu-26-04.md) (Ubuntu 26.04 becomes a
 future distro of the Box instead of LARP Lite's base) and sets aside LARP Lite and the VM
 ([0002](0002-lite-engine-wsl-xephyr-x11.md), [0009](0009-larp-full-vm.md)), kept in `legacy/`.
-Migration: steps 1–3 done (2026-12-05), steps 4, 5 (the Box manager `larp`) and 6 (extension contract v0) done (2026-12-06; step 4: the look engine in
+Migration: steps 1–3 done (2026-12-05), steps 4, 5 (the Box manager `larp`), 6 (extension contract v0) and 7 (one-click installer) done (2026-12-06; step 4: the look engine in
 `box/desktop/look/`, `larp-look base`, Ricing installed by `extensions/ricing/install.sh`).
 
 ## Context
@@ -193,6 +193,13 @@ Each step is its own PR to `next`, with `tools/check.sh` green and the desktop r
    removed), a fresh instance gets the `default` ones.
 7. **One-click installer** for the Box (replaces `install-wsl.ps1`), README rewritten around Box
    + extensions, with the list of tools (inventory under way in another thread).
+   Done (2026-12-06): `Install LARP.cmd` → `box/windows/install.ps1` (Windows and WSL checks, a
+   copy in `%LOCALAPPDATA%\LARP\app` the window and `larp` run from, then `larp install` or
+   `larp update`, `larp window`, `larp path`, an entry in Windows' installed apps calling
+   `larp uninstall`); new installs are named `LARP-Arch`; each instance has its own window
+   ("LARP" for the first one, "LARP <name>" and its own port for the others). No download yet:
+   the repository is private, so the installer starts from a release zip or a clone; a web
+   bootstrap (a release zip checked by sha256) comes when the repository is public.
 8. **Clean the Ricing extension of Lite-only code** (engine `lite`, eww kit, XFCE helpers).
 9. **Later, once the Box is stable on Arch — Ubuntu 26.04**: build the pinned Hyprland 0.57.2
    stack + Quickshell as `.deb`s in CI (an `ubuntu:26.04` container), published with the

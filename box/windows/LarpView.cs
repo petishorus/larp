@@ -287,7 +287,7 @@ namespace LarpView
         // options
         public string Distro = BuildInfo.Distro, Script = BuildInfo.Script, BenchOut = null, ExtraArgs = "";
         public bool BenchVncOnly, BenchKeys, BenchFull; public int VncFps;   // bench: only section 5 / only the key test; wayvnc's --max-fps
-        public int Port = 50600, Streams = 4, ReqW = 0, ReqH = 0;
+        public int Port = BuildInfo.Port, Streams = 4, ReqW = 0, ReqH = 0;
         public int DesktopW, DesktopH;              // size asked of Hyprland (the window's client area)
         public bool Launch = true;
 
@@ -382,7 +382,7 @@ namespace LarpView
 
         void FullWindow()
         {
-            Text = "LARP";
+            Text = BuildInfo.Title;
             BackColor = Color.FromArgb(0x0b, 0x12, 0x30);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             MinimumSize = new Size(640, 400);
@@ -405,7 +405,7 @@ namespace LarpView
                 }
                 catch { }
             }
-            start = new Larp.StartScreen { Dock = DockStyle.Fill, Title = "LARP" };
+            start = new Larp.StartScreen { Dock = DockStyle.Fill, Title = BuildInfo.Title };
             start.Close.Click += delegate { Close(); };
             start.Retry.Click += delegate { Application.Restart(); };
             Controls.Add(start);
@@ -844,7 +844,7 @@ namespace LarpView
             if (statTicks != 0)
             {
                 double sec = (t - statTicks) / (double)Stopwatch.Frequency;
-                Text = string.Format((Full ? "LARP" : "LARP - WSL GPU viewer (prototype)") + "  -  {0:F0} images/s, {1:F1} MB/s",
+                Text = string.Format((Full ? BuildInfo.Title : "LARP - WSL GPU viewer (prototype)") + "  -  {0:F0} images/s, {1:F1} MB/s",
                     (f - statFrames) / sec, (b - statBytes) / sec / 1e6);
             }
             statTicks = t; statFrames = f; statBytes = b;
@@ -1134,7 +1134,7 @@ namespace LarpView
 
         // ---------- entry ----------
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
-        public static string LogPath() { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LARP", "wslview.log"); }
+        public static string LogPath() { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LARP", BuildInfo.Log); }
 
         [STAThread]
         static int Main(string[] args)

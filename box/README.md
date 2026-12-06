@@ -19,7 +19,9 @@ the keyboard (AZERTY) and mouse sent back. Design and results: `docs/wsl-gpu/vie
 | `linux/session.sh` | WSL | starts Hyprland if needed, creates output `LARP-1`, runs larp-stream |
 | `windows/LarpView.cs` | Windows | the viewer (C#, raw D3D11, AF_HYPERV listener, keyboard hook, bench) |
 | `windows/build-viewer.ps1` | Windows | builds `LarpView.exe` (prototype) or, with `-Full`, `LARP.exe` (shortcuts "LARP" on the Desktop and in the Start menu), in `%LOCALAPPDATA%\Programs\LARP` |
-| `windows/install-wsl.ps1` | Windows | LARP (decision 0015): creates `LARP-Full-WSL`, runs the two scripts below, builds the window |
+| `windows/install.ps1` | Windows | the one-click installer (decision 0017 step 7; `Install LARP.cmd` at the top runs it): WSL checks, the installed copy in `%LOCALAPPDATA%\LARP\app`, then `larp install` or `larp update`, `larp window`, `larp path` |
+| `windows/larp.ps1` | Windows | the Box manager `larp`: `install` creates an instance and runs the two scripts below, `window` builds its window; `list`, `check`, `backup`, `update`, `restore`, `remove`, `ext`, `uninstall` |
+| `windows/install-wsl.ps1` | Windows | kept for older notes: `install.ps1 -Dev` |
 | `../distros/arch/bootstrap-root.sh` | WSL (root) | pacman keyring, packages pinned to one day of the Arch Linux Archive, the user |
 | `../distros/arch/setup-wsl.sh` | WSL | packages, patched aquamarine, larp-stream, LARP tools, the current rice; re-run to update |
 | `linux/bridge-wsl.sh` | WSL | `larp-bridge` for WSL: notices (title bar colors, full screen) to the window through larp-stream |
@@ -59,13 +61,14 @@ Restart Hyprland: `bash box/linux/session.sh --restart --hyprland-only`.
 
 ## LARP Full on WSL
 
-Install (from Windows, PowerShell, no admin; about 10 minutes the first time):
+Install (from Windows, no admin; about 10 minutes the first time): double-click `Install LARP.cmd`
+at the top of the repository, or, to run everything from this checkout (development):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File box\windows\install-wsl.ps1
+powershell -ExecutionPolicy Bypass -File box\windows\install.ps1 -Dev
 ```
 
-It creates the WSL instance `LARP-Full-WSL` (official Arch Linux image; other instances and
+It creates the WSL instance `LARP-Arch`, or keeps `LARP-Full-WSL` made before the Box (official Arch Linux image; other instances and
 WSL's own settings are not touched), pins its packages to one day of the Arch Linux Archive
 (`/etc/larp-archive-date`: Hyprland 0.57.2 and aquamarine 0.16.0, the VM's versions), installs
 everything with the rice "Jade & Tide", and builds `LARP.exe` (a "LARP" icon on the Desktop and in the
