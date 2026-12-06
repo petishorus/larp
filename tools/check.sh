@@ -7,7 +7,7 @@ set -u; cd "$(dirname "$0")/.."; ok=1
 fail() { echo "  ✗ $*"; ok=0; }
 
 shopt -s nullglob
-SH=(extensions/ricing/rice extensions/ricing/*.sh box/desktop/*.sh extensions/ricing/components/*.sh box/desktop/base/*.sh rices/*/*.sh tools/*.sh
+SH=(extensions/ricing/rice extensions/ricing/*.sh box/desktop/*.sh box/desktop/look/*.sh box/desktop/look/components/*.sh box/desktop/base/*.sh rices/*/*.sh tools/*.sh
     box/linux/*.sh distros/arch/*.sh)
 shopt -u nullglob
 for f in "${SH[@]}"; do [ -f "$f" ] && { bash -n "$f" || fail "syntax: $f"; }; done
@@ -17,7 +17,7 @@ else
   echo "  (shellcheck not installed: sudo apt install shellcheck — the CI runs it anyway)"
 fi
 
-for f in extensions/ricing/*.py box/desktop/*.py; do
+for f in extensions/ricing/*.py box/desktop/*.py box/desktop/look/*.py; do
   [ -f "$f" ] && { python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" || fail "python: $f"; }
 done
 
@@ -134,5 +134,28 @@ assert r[1]["serverInfo"]["name"] == "larp-full" and "pacman" in names and "apt"
 assert "protected base" in r[3]["content"][0]["text"]
 PY
 ) || fail "LARP Full smoke test (rerun: bash -x tools/check.sh)"
+
+# The Box alone (decision 0017, step 4): the default look applies with no extension installed,
+# in a temporary HOME, from a copy of LARP without extensions/ (packages and Hyprland stubbed)
+(
+  set -e
+  B="$T/box"; mkdir -p "$B/root/assets" "$B/stub" "$B/home"
+  cp -r box "$B/root/" && cp -r assets/wallpapers "$B/root/assets/"
+  for c in sudo pacman; do printf '#!/bin/sh\nexit 0\n' > "$B/stub/$c"; done
+  printf '#!/bin/sh\nexit 1\n' > "$B/stub/hyprctl"   # no desktop running
+  printf '#!/bin/sh\n[ "$1" = -u ] && { echo 1000; exit 0; }\nexec %s "$@"\n' "$(command -v id)" > "$B/stub/id"
+  chmod +x "$B"/stub/*
+  HOME="$B/home" WSLD_ROOT="$B/root" PATH="$B/stub:$PATH" bash box/desktop/look/larp-look.sh base > "$B/out" 2>&1 \
+    || { cat "$B/out"; exit 1; }
+  F="$B/home/.config/wsl-desktop/full"
+  test "$(cat "$B/home/.config/wsl-desktop/current")" = base
+  grep -q 'gaps_out = 14' "$F/rice.lua" && test "$(cat "$F/frame.conf")" = "#0b1230 #d9dee9 #d7b46a"
+  grep -q '^waybar' "$F/session.list" && grep -q '^quickshell' "$F/session.list" && grep -q larp-jade-tide "$F/wallpaper.conf"
+  test -f "$B/home/.config/gtk-4.0/gtk.css"
+  # nothing in box/ reaches into extensions/ but look.sh's guarded [[download]] (rices only)
+  bad=$(grep -rn 'extensions/' box --include='*.sh' --include='*.lua' --include='*.qml' --include='*.py' \
+        | grep -v '^[^:]*:[0-9]*: *#' | grep -v '^box/desktop/look/look.sh:[0-9]*:RICEKIT=' || true)
+  [ -z "$bad" ] || { echo "  ✗ box/ uses the Ricing extension:"; echo "$bad"; exit 1; }
+) || fail "Box without extensions smoke test (rerun: bash -x tools/check.sh)"
 
 [ "$ok" = 1 ] && echo "All checks passed." || { echo "Checks FAILED."; exit 1; }

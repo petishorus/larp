@@ -4,6 +4,26 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-06 (afternoon) — Box step 4: the default look without the rice engine
+
+**Done** (branch `claude/box-step4`, PR to `next`; owner's choice of the next step, his hand tests
+of the base all good): the look engine is the Box's. `extensions/ricing/lib.sh` → 
+`box/desktop/look/look.sh` (Ricing's `lib.sh` now sources it and adds `KIT`), `env` / `full-write`
+of ricekit → `box/desktop/look/lookkit.py` (ricekit imports them), `components/` →
+`box/desktop/look/components/`. New `larp-look base | current`. `setup-wsl.sh` installs
+`larp-look`, then the extensions of `LARP_EXTENSIONS` (`ricing` by default: `extensions/ricing/
+install.sh` links `rice`; left out: `remove.sh`, back to the base if a rice was in place), then
+the current rice if Ricing is there, else `larp-look base`. Without Ricing: Settings › Appearance
+shows "Jade & Tide" alone and hides "Make your own look"; the LARP menu's "Change the look" says
+rices come with Ricing. `tools/check.sh`: the base applied from a copy of LARP without
+`extensions/` (packages and Hyprland stubbed), and nothing in `box/` reaches into `extensions/`.
+
+**To check first** (in `LARP-Full-WSL`, after pulling): `setup-wsl.sh` as usual (same desktop,
+`rice list` works), then `LARP_EXTENSIONS="" setup-wsl.sh`: same desktop, no `rice`; then the
+default run again to get Ricing back.
+
+**Next:** 0017 step 5 (Box manager v0).
+
 ## 2026-12-06 (midday) — final audit of the base, Region & Language; base frozen
 
 **Audit** (owner's ask: is the base final?): layout and apps as Ubuntu 26.04 / GNOME 51 (Thunar,
