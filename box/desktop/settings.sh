@@ -52,16 +52,17 @@ night() { # night on|off
 }
 
 write_lua() { # the block of settings.lua that belongs to this app, then a reload
-  local layout variant sens nat tpnat follow
+  local layout variant sens nat tpnat follow anim
   layout=$(val kb_layout "$(opt input:kb_layout)"); variant=$(val kb_variant "")
   sens=$(val sensitivity 0); nat=$(lua_bool "$(val natural_scroll 0)"); tpnat=$(lua_bool "$(val touchpad_natural_scroll 1)")
-  follow=$(val follow_mouse 2)
+  follow=$(val follow_mouse 2); anim=$(lua_bool "$(val animations 1)")
   [ -f "$LUA" ] || echo "-- Your settings for LARP (kept when rices change). Hyprland reloads on save." > "$LUA"
   awk '/^-- larp-settings: begin/ { skip = 1 } !skip { print } /^-- larp-settings: end/ { skip = 0 }' "$LUA" > "$LUA.new"
   {
     echo "-- larp-settings: begin (written by the Settings app: change these there)"
     printf 'hl.config({ input = { kb_layout = "%s", kb_variant = "%s", sensitivity = %s, natural_scroll = %s,\n' "$layout" "$variant" "$sens" "$nat"
     printf '    follow_mouse = %s, touchpad = { natural_scroll = %s } } })\n' "$follow" "$tpnat"
+    printf '_G.larp_animations = %s   -- false: none, whatever the rice says (read after rice.lua)\n' "$anim"
     echo "-- larp-settings: end"
   } >> "$LUA.new"
   mv "$LUA.new" "$LUA"
@@ -84,6 +85,7 @@ get() {
   echo "natural_scroll=$(val natural_scroll 0)"
   echo "touchpad_natural_scroll=$(val touchpad_natural_scroll 1)"
   echo "follow_mouse=$(val follow_mouse 2)"
+  echo "animations=$(val animations 1)"
   echo "night_light=$(val night_light 0)"
   echo "night_level=$(val night_level 2)"
   # appearance: the wallpaper, the looks (rices)
@@ -92,7 +94,10 @@ get() {
   if [ -f "$FULL/user-wallpaper.conf" ]; then wp=$(. "$FULL/user-wallpaper.conf"; echo "${WP:-}"); echo "wallpaper_own=1"
   else wp=$(. "$FULL/wallpaper.conf" 2>/dev/null; echo "${WP:-}"); echo "wallpaper_own=0"; fi
   echo "wallpaper=$wp"
+  # LARP's backgrounds and the user's pictures; not wsl-dark.jpg (LARP Lite's old one) nor
+  # ~/Pictures/larp.jpg (setup-wsl.sh's copy of Jade & Tide: the same picture twice)
   for f in "$W"/assets/wallpapers/* "$HOME"/Pictures/*; do
+    case "$f" in */wsl-dark.jpg|"$HOME/Pictures/larp.jpg") continue ;; esac
     case "${f,,}" in *.jpg|*.jpeg|*.png|*.webp) [ -f "$f" ] && echo "wallpapers=$f" ;; esac
   done
   echo "rice=$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base)"
@@ -134,7 +139,7 @@ set_() {
     sink) pactl set-default-sink "$value" ;;
     dnd) "$BIN/larp-notify" dnd 2>/dev/null || { if makoctl mode | grep -qx do-not-disturb; then makoctl mode -r do-not-disturb; else makoctl mode -a do-not-disturb; fi; } >/dev/null ;;
     tiled) "$BIN/larp-windows" mode toggle ;;
-    kb_layout|sensitivity|natural_scroll|touchpad_natural_scroll|follow_mouse)
+    kb_layout|sensitivity|natural_scroll|touchpad_natural_scroll|follow_mouse|animations)
       save "$key" "$value"; write_lua ;;
     night_light|night_level)
       save "$key" "$value"; if [ "$(val night_light 0)" = 1 ]; then night on; else night off; fi ;;

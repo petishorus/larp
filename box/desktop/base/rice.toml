@@ -19,8 +19,11 @@ pacman = ["papirus-icon-theme", "inter-font", "ttf-jetbrains-mono", "ttf-nerd-fo
           # (emoji, symbols), disks (the WSL virtual disks; Windows' own drives stay out of reach)
           "loupe", "papers", "mpv", "mpv-mpris", "file-roller", "thunar-archive-plugin", "resources",
           "pavucontrol", "gnome-calculator", "gnome-clocks", "gnome-characters", "gnome-disk-utility", "playerctl",
-          # code: VS Code (Code - OSS); the terminal: editor, git, and modern tools (eza, bat, fzf, zoxide, ripgrep, fd)
-          "neovim", "code", "lazygit", "eza", "bat", "fzf", "zoxide", "ripgrep", "fd",
+          # the rest of ubuntu-desktop-minimal's apps that fit WSL: disk usage, fonts, the system journal
+          "baobab", "gnome-font-viewer", "gnome-logs",
+          # the terminal: editor, git, and modern tools (eza, bat, fzf, zoxide, ripgrep, fd). No VS Code
+          # (owner, 2026-12-05): Text Editor is the editor, as on Ubuntu; `sudo pacman -S code` brings it back
+          "neovim", "lazygit", "eza", "bat", "fzf", "zoxide", "ripgrep", "fd",
           # wtype: the dock's "New tab" for Ghostty types Ctrl+Shift+T into it
           "wtype",
           # rofi: calculator and emoji in the launcher

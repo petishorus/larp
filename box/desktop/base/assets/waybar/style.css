@@ -5,7 +5,8 @@ tooltip { background: #0b1230; border: 1px solid rgba(215, 180, 106, 0.55); bord
 tooltip label { color: #d9dee9; }
 
 /* Activities: the LARP logo */
-#custom-larp { font-size: 14px; padding: 0 10px 0 9px; margin: 3px 2px 3px 6px; color: #0b1230; border-radius: 10px;
+/* 40 px wide from 6 px: centered over the dock below (52 px) */
+#custom-larp { font-size: 14px; min-width: 40px; padding: 0 1px 0 0; margin: 3px 2px 3px 6px; color: #0b1230; border-radius: 10px;
   background: linear-gradient(135deg, #d7b46a, #5dbba6); }
 #custom-larp:hover { background: linear-gradient(135deg, #f2dca0, #a6dcbc); }
 

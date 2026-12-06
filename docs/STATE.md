@@ -4,9 +4,55 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-05 / 06 (late night) — window snapping on WSL, Ghostty's "+", known icons, GNOME 51 and its three gaps
+
+**Done** (branch `claude/project-thread-tl0adi`, PR to `next`), applied in `LARP-Full-WSL`
+(larp-stream rebuilt and restarted, `rice reset`, Hyprland reloaded):
+- **Dropping a window on a screen edge did nothing on WSL** (`edges.log`: "no readable mouse":
+  no mouse under `/dev/input`). larp-stream now writes the left button into a FIFO that
+  larp-edges reads; while the window is held on an edge, a jade frame shows where it will go
+  (`SnapPreview.qml`, `qs ipc call snap place|hide`). Tested by simulation (FIFO + `hyprctl
+  dispatch`): left and right halves, preview captured with grim.
+- **Ghostty**: its own bar of tabs with the "+" button under LARP's title bar
+  (`window-decoration = client`, `gtk-titlebar-style = tabs`, `tabs.css`).
+- **Icons**: Papirus' whole Ghostty ghost, VS Code's blue logo, Thunar's drawer (record 0018);
+  the apps' SVG icons drawn to PNG by librsvg (Qt drew Loupe's on a black square).
+- **Settings › Appearance**: no more wsl-dark.jpg (Lite's) nor `~/Pictures/larp.jpg` (a copy).
+- **GNOME 51** is the latest (2026-09-16, 51.2 in Arch); `LARP-Ubuntu-Ref` stays on 50.1
+  (Ubuntu 26.04). Its Reduce Motion is in LARP Settings › Desktop & Dock › Animations.
+- Measures (record 0018, "Against GNOME 51"): nothing costs at idle; Ghostty with its tab bar
+  the same as without; `--probe-sync 300` 0. `--bench-full` (3 runs, owner's go): the same with
+  and without these changes, but everything ~2× slower than the reference (frames at ~64/s, as on
+  battery, PC on mains): **first thing to look into next** (record 0018, "Against GNOME 51").
+  **Looked into (2026-12-06):** no LARP regression; the Radeon 890M alone renders ~105/s now
+  (G-Helper: Balanced 90 W, not throttled). Keeping the RTX awake does not help. Done instead,
+  "both GPUs" as on a native laptop: the desktop on the Radeon, `prime-run` and "Launch using
+  Discrete Graphics Card" (dock, apps grid; automatic for `PrefersNonDefaultGPU` apps) put a 3D
+  program on the RTX 5060: glmark2 69 -> 105 images/s, the desktop as reactive
+  (`docs/wsl-gpu/native-audit.md`). Hand test left: a game or glmark2 from the menu.
+
+Then the owner's second round: the Activities pill centered over the dock (it was 4 px left);
+Ghostty's bar one surface (`window-theme = ghostty`) with no hover trail (no transitions);
+tab titles = the folder, or the running command; a blank line between prompts.
+
+Third round (2026-12-06, owner's go): **the three GNOME gaps closed** (record 0018): Alt+Tab
+with the windows' pictures (`Switcher.qml`, Alt's release watched by Hyprland), the date menu
+under the clock and on Super+M (notifications, Clear, Do Not Disturb, calendar: `DateMenu.qml`),
+the search of Activities (apps, sums, Settings pages, home files: `SearchResults.qml`). **VS Code
+out of the base** (Text Editor opens code); Disk Usage Analyzer, Fonts and Logs in. **No blank
+line between prompts** any more (too much space, owner), as Ubuntu's terminal. All tested by
+simulation (global shortcuts, wtype, grim), not yet by hand.
+
+**To check first** (owner, with the mouse and keyboard): Alt+Tab held then released, and a
+quick Alt+Tab (the key codes of the real keyboard were not testable here); a click on the clock,
+Clear and the crosses; typing in Activities; drag a window to the left / right / top edge (the
+frame, then the half); the "+" of Ghostty and its tab titles; the bench again on the laptop's own
+charger: done on 2026-12-06, still ~2× slower than the reference (record 0018): try Windows'
+"Best performance" power mode next. LARP.exe rebuilt (Alt+Tab to LARP, Ctrl+Alt+Tab to Windows).
+
 ## 2026-12-05 (night) — the base like Ubuntu 26.04, owner's test feedback (PR 19)
 
-**Done** (PR 19 to `next`, waiting for the owner's go to merge): record 0018 completed. A lighter
+**Done** (PR 19, merged into `next` and published to `main`, commit 61bb5cf): record 0018 completed. A lighter
 package list (kitty, wofi, hyprpaper, zathura, btop… retired), click to focus, Alt+Tab, Super+D /
 Super+M, Print into `~/Pictures/Screenshots`, home folders; Papers, Resources, Text Editor;
 **LARP Settings** (`larp-settings`, Quickshell). Then the owner's 11 points, checked against a
@@ -27,7 +73,7 @@ systemd also took the shared network (repair in `docs/DEVELOPING.md`).
 
 **To check first** (owner): the look of the thinner bar and dock, the new apps.
 
-**Next:** publish `next` to `main` when the owner asks; then the roadmap (0017 step 4).
+**Next:** the roadmap (0017 step 4).
 
 ## 2026-12-05 (end of day) — Ubuntu's ergonomics, WHY and VISION; everything published
 
