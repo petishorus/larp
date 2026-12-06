@@ -1,6 +1,6 @@
-# Components (LARP Full)
+# Components
 
-Software a LARP Full rice asks for with `requires = ["…"]` in its `rice.toml` (`engine = "full"`).
+Software a LARP rice asks for with `requires = ["…"]` in its `rice.toml` (`engine = "full"`).
 Each `<name>.sh` defines `component_install` (idempotent) and `component_setup <rice dir>`, sourced
 by the look engine (`box/desktop/look/look.sh`: `larp-look base`, `rice apply`) with its helpers. The configuration is a folder of the rice,
 `assets/<name>/`, linked as `~/.config/<name>`: `rice dev` shows every change at once. Programs

@@ -5,7 +5,7 @@
 #   bash box/linux/session.sh [--full] [--port 50600] [other larp-stream options]
 #   bash box/linux/session.sh --hyprland-only      # start Hyprland and stop there
 #   bash box/linux/session.sh --restart ...        # stop a running Hyprland first
-# --full: LARP Full on WSL (setup-wsl.sh): Hyprland's own config (~/.config/hypr/hyprland.lua, the
+# --full: LARP on WSL (setup-wsl.sh): Hyprland's own config (~/.config/hypr/hyprland.lua, the
 #   protected base and the rice), log ~/hyprland.log, monitor set in Lua at scale LARP_SCALE
 #   (default 2, as in the VM). Without it: the prototype's config (hyprland.conf, Hyprland 0.53).
 # LARP_NO_SHIM=1: Hyprland without dxg-dmabuf-shim.so (larp-stream then needs --shm).

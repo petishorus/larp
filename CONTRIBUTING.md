@@ -8,10 +8,10 @@ Thanks for helping! You never need write access to this repository.
 
 ## Add your rice to the gallery
 
-Rices in `rices/` ship with LARP Lite and appear in the README gallery.
+Rices in `rices/` ship with LARP and appear in the README gallery.
 
-**First, make it and check it** (guide: [docs/RICES-FULL.md](docs/RICES-FULL.md)):
-`rice new my-rice` → `rice apply my-rice` → `rice dev my-rice` (edit live) →
+**First, make it and check it** (guide: [docs/RICES.md](docs/RICES.md)):
+`rice new my-rice --like base` → `rice apply my-rice` → `rice dev my-rice` (edit live) →
 `rice shot my-rice` (preview, inside the desktop) → `rice check my-rice` must say `[ok]`.
 
 Then choose how to send it:
@@ -19,7 +19,7 @@ Then choose how to send it:
 ### Option A — share your repository (simplest, always works)
 
 1. Give your rice its own GitHub repository (public or private) — the 3 commands are in
-   [docs/RICES-FULL.md](docs/RICES-FULL.md#sharing-your-rice)
+   [docs/RICES.md](docs/RICES.md#sharing-your-rice)
    (`rice export my-rice <clone folder>`, then commit and push).
 2. Anyone with access installs it: `rice install <you>/my-rice` (and `rice update my-rice` later).
 3. To get it into the official gallery, open a *Propose a rice* [issue](../../issues/new/choose)
@@ -55,7 +55,7 @@ then looks at the preview, tries it, and merges. Updates to your rice later: sam
 
 **What makes a rice accepted**
 - It looks finished: consistent colors, readable text, works at 100 % and 200 % scaling.
-- Light: compressed images, big packs in `[[download]]` (see [legacy/lite/docs/RICES.md](legacy/lite/docs/RICES.md#images-fonts-and-big-files), same rules).
+- Light: compressed images, big packs in `[[download]]` (see [docs/RICES.md](docs/RICES.md)).
 - Everything you did not make is credited, with a license that allows sharing.
 - `apply.sh` (if any) only does what the rice needs, from trusted sources, and is readable.
 - One rice per pull request.
@@ -63,8 +63,8 @@ then looks at the preview, tries it, and merges. Updates to your rice later: sam
 ## Improve LARP itself
 
 1. Fork (or ask the maintainer for access), clone, create a branch (`git checkout -b fix/short-name`).
-2. Change and test on your PC: see [Develop and test](README.md#develop-and-test)
-   (`.\windows\install.ps1 -Quick`, then reopen LARP Lite).
+2. Change and test on your PC: see [docs/DEVELOPING.md](docs/DEVELOPING.md)
+   (`powershell -ExecutionPolicy Bypass -File box\windows\install.ps1 -Dev`, then reopen LARP).
 3. `bash tools/check.sh` must pass.
 4. Push and open a pull request explaining **what** and **why**, with a screenshot for anything
    visible.

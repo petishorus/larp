@@ -103,8 +103,8 @@ def terminal(img, box):
     m = mono(25)
     lines = [[("you@larp", "#5dbba6"), (" ~ ", "#8a97b3"), ("$ ", "#d7b46a"), ("rice list", "#d9dee9")],
              [("  * ", "#d7b46a"), ("base", "#a9f0f4"), ("           the default look", "#8a97b3")],
-             [("    command-center", "#d9dee9"), ("  eww dashboard", "#8a97b3")],
-             [("    hacker", "#d9dee9"), ("          green phosphor", "#8a97b3")],
+             [("    autumn", "#d9dee9"), ("          a cosy rice of yours", "#8a97b3")],
+             [("    neon-night", "#d9dee9"), ("      installed from GitHub", "#8a97b3")],
              [("you@larp", "#5dbba6"), (" ~ ", "#8a97b3"), ("$ ", "#d7b46a"), ("rice dev my-rice", "#d9dee9")],
              [("✓ ", "#a6dcbc"), ("live ", "#a6dcbc"), ("— every save is shown at once", "#8cc4ff")]]
     y = y0 + 64

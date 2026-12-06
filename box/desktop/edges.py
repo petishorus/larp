@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LARP Full — larp-edges: drop a window on a screen edge, like on Windows (protected base).
+"""LARP — larp-edges: drop a window on a screen edge, like on Windows (protected base).
 
 Drag a window (by its title bar, or Super + left mouse) and release the button with the pointer on
 the left or right edge of the screen: the window takes that half; on the top edge: maximized.

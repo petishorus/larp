@@ -3,7 +3,7 @@
 You do not need to know Hyprland, Lua or CSS to make a rice: an AI writes the files, LARP shows
 every change at once, and you say what you like. This page works whatever AI you have: Claude Pro
 or Max, a free Claude account, ChatGPT, Gemini, Le Chat, an agent in VS Code, a local model.
-In French: [AI-RICING.fr.md](AI-RICING.fr.md). The rice format itself: [RICES-FULL.md](RICES-FULL.md).
+In French: [AI-RICING.fr.md](AI-RICING.fr.md). The rice format itself: [RICES.md](RICES.md).
 
 In a terminal of the LARP instance, `rice ai <id>` prints the short version of this page, with the
 state of your setup (is Claude Desktop connected? is Claude Code installed?).
