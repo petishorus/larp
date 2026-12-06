@@ -67,7 +67,7 @@ instance (`LARP-Ubuntu-Ref`: `ubuntu-desktop-minimal`, GNOME Shell 50.1 run head
 | Drag a window to the top / a side | maximize / half, a frame shows where it goes | the same (`larp-edges`), double-click on the title bar maximizes; **on WSL it did nothing until 2026-12-05 (night)**: no mouse under `/dev/input` there, so larp-stream now tells larp-edges the left button (a FIFO); **a jade frame** shows where the window will go while it is held on the edge (`SnapPreview.qml`) | same |
 | Notifications | list in the clock's menu, do not disturb | **the same date menu** (`DateMenu.qml`, a click on the clock or Super+M): mako's notifications (50 kept), a cross each, Clear, Do Not Disturb, the date and a month calendar; the banners go into the list while it is open; the bell of the bar stays (do not disturb) | same (no "5 min ago": mako gives no time) |
 | Search | apps, files, settings, calculator | **the same in Activities** (`SearchResults.qml`): a row of apps, a sum (Return copies it), the pages of Settings (with the words people look for: wifi, volume, wallpaper…), files and folders of the home (`fd`, 8 at most, 150 ms after the last key); rofi keeps emoji | same |
-| Settings app | one app (network, display, sound, appearance, keyboard, users…) | **LARP Settings** (`larp-settings`, Quickshell, Jade & Tide): Network, Displays (+ night light), Sound, Notifications, Appearance (look, background), Desktop & Dock, Default Apps (Ghostty or foot), Keyboard, Mouse & Touchpad, Power, Date & Time, System; what belongs to Windows opens Windows' own page | **added** (owner's go, 2026-12-05) |
+| Settings app | one app (network, display, sound, appearance, keyboard, users…) | **LARP Settings** (`larp-settings`, Quickshell, Jade & Tide): Network, Displays (+ night light), Sound, Notifications, Appearance (look, background), Desktop & Dock, Default Apps (Ghostty or foot), Keyboard, Mouse & Touchpad, Power, Region & Language (English (US) by default, owner 2026-12-06: six other languages, for the apps; LARP's own panels stay English), Date & Time, System; what belongs to Windows opens Windows' own page | **added** (owner's go, 2026-12-05) |
 | Super+D, Super+M, Super+L | show desktop, notification list, lock | **show desktop**; **the notification list** (the date menu; leave the desktop: Super+Shift+M); nothing (Windows locks) | **as Ubuntu** (owner's go); launcher: Alt+F2 (Ubuntu), Super+R, Alt+D |
 | Super+1…9 | open the nth dock app | go to desktop n | differs, on purpose (rices, record 0013) |
 | Default apps | Text Editor, Papers, Resources, Clocks, Characters, Disks, Showtime, Ptyxis, Files | **Text Editor, Papers, Resources, Clocks, Characters, Disks** (owner's go; Clocks, Characters and Disks cost ~103 MB on disk, nothing while closed; Jade & Tide through gtk.css and a GtkSourceView scheme), **Disk Usage Analyzer, Fonts, Logs** (2026-12-06: the rest of `ubuntu-desktop-minimal` that fits WSL), mpv, Ghostty, Thunar; **no VS Code** (owner, 2026-12-06: Text Editor edits code, as on Ubuntu; `sudo pacman -S code` brings it back, still dressed). Not taken: Calendar, Weather, Contacts, Snapshot (no accounts, camera or location on WSL), Showtime / Decibels (mpv plays both), Seahorse, Sysprof | close |
@@ -138,6 +138,12 @@ charger), Windows power mode "Balanced": Ghostty 42 ms, foot 18 ms, pointer 16.7
 images/s, Ghostty printing 64, slide 44. The same (glmark2 a little better): the charger is not
 the cause. Frames still come at ~64 a second; next to try: Windows' power mode "Best
 performance", then the GPU driver's state (to compare with the reference's conditions).
+
+Final audit (2026-12-06, midday, on mains): Ghostty 27 ms, foot 13 ms, pointer 11.7 ms, glmark2
+108 images/s, Ghostty printing 66, workspace slide 52: back at the reference but for the slide.
+Windows' Settings said "Balanced", but the effective power overlay was "Best performance"
+(`ded574b5-45a0-4f42-8737-46345c09c238`, set by G-Helper): these numbers are in that state. The
+owner keeps the power mode as it is; the slide (~52–78 images/s) stays LARP's known limit on WSL.
 
 ## Known limits
 
