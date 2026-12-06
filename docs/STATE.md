@@ -4,6 +4,27 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-06 (night, later) — rices with any AI
+
+**Done** (branch `claude/project-thread-owi7jb`, PR to `next`; owner's first priority, so friends
+can make rices with Claude Pro, Claude Free or another free model): `rice ai [<id>]` (the four ways
+with commands, and whether Claude Desktop is connected to this instance and Claude Code installed),
+`rice connect --print` (the MCP entry for LM Studio, Jan, Cursor, VS Code…), the template's notes
+are `AGENTS.md` (`CLAUDE.md` imports it; `rice edit` / `rice ai <id>` add it to older rices),
+`rice ask` names its file to attach. Guide `docs/AI-RICING.md` + `AI-RICING.fr.md` (keep them in
+step); RICES-FULL, RECIPES, base description without "LARP Full"; decision 0007 updated.
+
+**Tested:** `tools/check.sh` in `LARP-Full-WSL` (all passed); in a temporary HOME: `rice ai`, `new`,
+`connect --print`, `ask` without clipboard, `take`; on a throwaway `LARP-Install-Test` (`larp
+install`, health all ok, then `larp remove`): `rice new --like base`, `rice ai`, `connect --print`,
+the MCP server started from Windows with the printed entry (`list_rices`, `write_file`, `check`),
+`ask` / `take`, `rice apply` then `rice reset`.
+
+**Not tested:** `rice connect` into a real Claude Desktop (the owner's entry `larp` still points
+to LARP Lite's `WSL-Desktop`: his go first), whether a free Claude plan runs local MCP servers, a
+real chat / agent / LM Studio session, `rice dev` with an AI. Owner's priorities after this: README,
+then the Box's guarantees; Ubuntu set aside.
+
 ## 2026-12-06 (late night) — Box step 8: Ricing without LARP Lite code
 
 **Done** (branch `claude/project-thread-aucu9m`, PR to `next`): `extensions/ricing/rice` is one
