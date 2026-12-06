@@ -10,20 +10,21 @@ the part you touch; `ROADMAP.md` says what is left, `docs/STATE.md` holds the la
 `legacy/lite/` is LARP Lite (XFCE in the `WSL-Desktop` instance: `windows/`, `linux/`, its rices
 and `docs/RICES.md`, README as it was); `legacy/vm/` is LARP Full on a VMware VM (the old
 `tools/full-proto/`, driven by `legacy/vm/vm`, its README tells the dev loop). Kept for the record,
-not maintained, checked for syntax only. The shared rice tools (`extensions/ricing/rice`, `extensions/ricing/ricekit.py`,
-`extensions/ricing/rice-mcp.py`) still carry LARP Lite branches (engine `lite`, eww kit): they are removed in
-a later step of 0017; until then those branches point to files that are no longer there.
+not maintained, checked for syntax only. The Ricing extension has no LARP Lite or VM code any more
+(0017 step 8): a rice without `engine = "full"` is a LARP Lite one, refused by `rice check`, `rice
+apply` and `rice install`, and left out of `rice list`, the MCP server and the README gallery.
+`tools/check.sh` checks the rices git tracks, so a personal rice left untracked in `rices/` is skipped.
 
 ### The desktop (`box/desktop/`), its look engine (`box/desktop/look/`) and Ricing (`extensions/ricing/`)
 
 | Path | What |
 |---|---|
-| `extensions/ricing/rice`, `extensions/ricing/ricekit.py` | the `rice` command (bash; hands the engine's commands to `extensions/ricing/rice-full.sh`) and its Python tooling (check, gallery, info, ask/take, bundle, install; stdlib only) |
+| `extensions/ricing/rice`, `extensions/ricing/ricekit.py` | the `rice` command (bash, one script: list, apply, reset, new, dev, shot, ask/take, connect…) and its Python tooling (check, gallery, info, ask/take, bundle, install; stdlib only) |
 | `extensions/ricing/rice-mcp.py` | the MCP server for AI assistants (`rice connect`) |
 | `box/desktop/hyprland.lua` | the **protected base** config: monitor, env, free floating windows, title bars (hyprbars), binds, events; loads `settings.lua` then the rice's `rice.lua` with `pcall(require)` |
 | `box/desktop/look/look.sh`, `lookkit.py` | the Box's **look engine** (0017 step 4): applies a look folder (`rice.toml` + `assets/` + `apply.sh`): packages, components, GTK, wallpaper, `rice.lua` / terminals / window colors, the look's programs. No file of `extensions/` is needed, but `ricekit.py fetch` for a rice's `[[download]]` |
 | `box/desktop/look/larp-look.sh` (`larp-look`) | `larp-look base`: the default look "Jade & Tide" without any extension (setup-wsl.sh uses it when the current look is `base` or Ricing is absent); `larp-look current` |
-| `extensions/ricing/lib.sh`, `rice-full.sh`, `dev.sh` | the Ricing extension's commands for Full (`rice apply/reset/dev/shot/new`); `lib.sh` sources the look engine and adds `KIT` (ricekit) |
+| `extensions/ricing/lib.sh`, `dev.sh` | `lib.sh` sources the look engine and adds `KIT` (ricekit); `dev.sh` is `rice dev` (live mode) |
 | `extensions/ricing/extension.toml`, `install.sh`, `remove.sh`, `check.sh` | Ricing as an extension (contract v0, below): the `rice` link in `~/.local/bin`; `remove.sh` puts the default look back if a rice was in place (your rices are kept); `check.sh`: `rice` linked and answering, the rice in place passes `rice check`, the MCP server answers |
 | `box/desktop/session.sh` (`larp-session`) | the rice's programs in process groups (wallpaper, bar, notifications…), welcome notice |
 | `box/desktop/run.sh` (`larp-run`) | terminal / launcher / files / browser / editor, overridable by the rice; overview / apps / settings / calendar (the rice's Quickshell IPC, else the launcher, the LARP menu and its calendar) |
