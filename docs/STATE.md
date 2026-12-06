@@ -4,6 +4,21 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-06 (night) — maintenance over time
+
+**Done** (branch `claude/maintenance`, PR to `next`): record 0019 (proposed) and
+`docs/MAINTENANCE.md`. The archive day is in `distros/arch/pins.env` (2026/12/03, Hyprland 0.57.2),
+read by `bootstrap-root.sh`; `setup-wsl.sh` moves an older instance forward to it (keyring first,
+old mirror put back on failure; `LARP_ARCHIVE=keep` skips). `tools/arch-build.sh pinned|latest`
+builds the Arch side in an Arch container (packages of the base, Hyprland version, aquamarine patch,
+larp-stream + shim, hyprbars, `luac -p`); `.github/workflows/upstream.yml` runs it on PRs touching
+the Arch side and on Mondays, `tools/upstream-report.py` keeps the `upstream` issue. Dependabot for
+GitHub Actions; issue form *Broken after an update*; `bug.yml` asks for `larp check` and the
+archive date. Nothing changes for instances already on 2026/12/03.
+
+**Next:** the owner's go on 0019, merge, publish (the weekly run starts from `main`); first pin
+move when the issue says **updates**.
+
 ## 2026-12-06 (late evening) — one name, LARP 2.0.0
 
 **Done** (branch `claude/project-thread-3unagi`, PR to `next`): the product is only "LARP" now.

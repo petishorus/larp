@@ -1,0 +1,112 @@
+name: upstream
+
+# LARP rides on fast-moving projects (Arch rolling release, Hyprland, aquamarine, Quickshell, Mesa).
+# This workflow builds LARP's Linux side on the pinned Arch (what users get) and on today's Arch
+# (what the next pin will look like), and keeps one issue labelled "upstream" up to date with what
+# changed and what broke. What to do with it: docs/MAINTENANCE.md.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"          # Mondays, 05:17 UTC (runs from the default branch, main)
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - distros/arch/**
+      - box/linux/**
+      - box/desktop/hyprland.lua
+      - box/desktop/plugins.sh
+      - box/desktop/base/rice.toml
+      - tools/arch-build.sh
+      - .github/workflows/upstream.yml
+  push:
+    branches: [next, main]
+    paths:
+      - distros/arch/**
+      - box/linux/**
+      - box/desktop/hyprland.lua
+      - box/desktop/plugins.sh
+      - box/desktop/base/rice.toml
+      - tools/arch-build.sh
+      - .github/workflows/upstream.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Arch ${{ matrix.mode }}
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 60
+    # today's Arch breaking is a warning for the next pin, not a broken LARP
+    continue-on-error: ${{ matrix.mode == 'latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [pinned, latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and check on Arch (${{ matrix.mode }})
+        run: OUT="$PWD/out" bash tools/arch-build.sh ${{ matrix.mode }}
+      - name: Summary
+        if: always()
+        run: cat out/arch-${{ matrix.mode }}.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arch-${{ matrix.mode }}
+          path: out/
+          if-no-files-found: ignore
+
+  report:
+    name: Upstream watch issue
+    needs: build
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Open, update or close the "upstream" issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 tools/upstream-report.py out > body.md
+          state=$(sed -n 's/^<!-- state: \(.*\) -->$/\1/p' body.md)
+          echo "state: $state"
+          cat body.md >> "$GITHUB_STEP_SUMMARY"
+          repo="$GITHUB_REPOSITORY"
+          gh api "repos/$repo/labels" -f name=upstream -f color=0e8a16 \
+            -f description="Changes in Arch, Hyprland, Quickshell… (automatic watch)" >/dev/null 2>&1 || true
+          num=$(gh api "repos/$repo/issues?labels=upstream&state=open&per_page=100" \
+            --jq '[.[] | select(.pull_request == null)][0].number // empty')
+          old=""
+          [ -n "$num" ] && old=$(gh api "repos/$repo/issues/$num" --jq .body | sed -n 's/^<!-- state: \(.*\) -->$/\1/p')
+          if [ "$state" = quiet ]; then
+            if [ -n "$num" ]; then
+              gh api "repos/$repo/issues/$num/comments" -f body="Nothing new upstream any more and everything builds ($RUN_URL). Closing." >/dev/null
+              gh api -X PATCH "repos/$repo/issues/$num" -f state=closed >/dev/null
+            fi
+            exit 0
+          fi
+          if [ -z "$num" ]; then
+            gh api "repos/$repo/issues" -f title="Upstream watch: $(sed -n 's/^<!-- title: \(.*\) -->$/\1/p' body.md)" \
+              -F body=@body.md -f "labels[]=upstream" --jq .html_url
+          else
+            gh api -X PATCH "repos/$repo/issues/$num" -f title="Upstream watch: $(sed -n 's/^<!-- title: \(.*\) -->$/\1/p' body.md)" \
+              -F body=@body.md --jq .html_url
+            # a comment (so a notification) only when the state changes
+            if [ "$old" != "$state" ]; then
+              gh api "repos/$repo/issues/$num/comments" -f body="State changed: **${old:-?} → $state** ($RUN_URL)" >/dev/null
+            fi
+          fi

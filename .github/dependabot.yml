@@ -1,0 +1,14 @@
+# Keeps the GitHub Actions of .github/workflows/ up to date (docs/MAINTENANCE.md). The packages of
+# the Arch instance are not here: they move with the archive date of distros/arch/pins.env.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: next
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "CI"

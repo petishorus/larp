@@ -17,7 +17,7 @@ else
   echo "  (shellcheck not installed: sudo apt install shellcheck — the CI runs it anyway)"
 fi
 
-for f in extensions/ricing/*.py box/desktop/*.py box/desktop/look/*.py box/linux/*.py; do
+for f in extensions/ricing/*.py box/desktop/*.py box/desktop/look/*.py box/linux/*.py tools/*.py; do
   [ -f "$f" ] && { python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" || fail "python: $f"; }
 done
 

@@ -3,12 +3,16 @@
 # as root. larp install (box/windows/larp.ps1) runs it; by hand:
 #   wsl -d LARP-Full-WSL -u root -- bash /mnt/c/.../distros/arch/bootstrap-root.sh <user> [YYYY/MM/DD]
 # - pacman keyring (the image's first-run script is skipped by --no-launch)
-# - packages pinned to one day of the Arch Linux Archive, so Hyprland (0.57.2), aquamarine and the
-#   patch applied to it stay in step; a later date is a deliberate change (re-test, see viewer.md)
+# - packages pinned to one day of the Arch Linux Archive (distros/arch/pins.env), so Hyprland,
+#   aquamarine and the patch applied to it stay in step; a later date is a deliberate change
+#   (re-test, docs/MAINTENANCE.md)
 # - sudo without a password for <user> (like the VM's dev-vm.sh), <user> the default WSL user
 set -euo pipefail
 user="${1:?usage: bootstrap-root.sh <user> [archive date YYYY/MM/DD]}"
-date="${2:-2026/12/03}"
+# shellcheck source=distros/arch/pins.env
+. "$(dirname "$0")/pins.env"
+date="${2:-$LARP_ARCHIVE_DATE}"
+[[ "$date" =~ ^[0-9]{4}/[0-9]{2}/[0-9]{2}$ ]] || { echo "bootstrap-root.sh: archive date must be YYYY/MM/DD, not '$date'" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || { echo "bootstrap-root.sh: run as root" >&2; exit 1; }
 [ -f /etc/arch-release ] || { echo "bootstrap-root.sh: not Arch Linux" >&2; exit 1; }
 say() { printf '\n==> %s\n' "$*"; }
