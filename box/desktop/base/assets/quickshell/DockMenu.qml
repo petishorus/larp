@@ -18,7 +18,7 @@ PopupWindow {
     anchor.edges: Edges.Right
     anchor.gravity: Edges.Right
     anchor.margins.left: 10
-    implicitWidth: 250
+    implicitWidth: 300
     implicitHeight: body.implicitHeight + 12
     color: "transparent"
 
@@ -30,6 +30,12 @@ PopupWindow {
         for (const t of windows) list.push({ label: t.title || (app.entry ? app.entry.name : app.id), icon: 0xf2d0, act: () => t.activate(), bold: t.activated })
         if (windows.length) list.push({ sep: true })
         list.push({ label: "New window", icon: 0xf067, act: () => menu.runRequested(app) })
+        // the other GPU, as GNOME offers when the PC has two (3D programs and games: prime-run)
+        if (app && app.entry && Pins.dgpu) {
+            const on = Pins.prefersDgpu(app.entry)
+            list.push({ label: on ? "Launch using Integrated Graphics Card" : "Launch using Discrete Graphics Card",
+                        icon: 0xf2db, act: () => Pins.run(app.entry, !on) })
+        }
         // a terminal with tabs: a new tab in its window (Ctrl+Shift+T, like Ghostty's own right click › Tab)
         if (app && app.id.indexOf("ghostty") >= 0 && windows.length)
             list.push({ label: "New tab", icon: 0xf0415, act: () => {

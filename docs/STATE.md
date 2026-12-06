@@ -24,6 +24,12 @@ plan is `ROADMAP.md`.
   the same as without; `--probe-sync 300` 0. `--bench-full` (3 runs, owner's go): the same with
   and without these changes, but everything ~2× slower than the reference (frames at ~64/s, as on
   battery, PC on mains): **first thing to look into next** (record 0018, "Against GNOME 51").
+  **Looked into (2026-12-06):** no LARP regression; the Radeon 890M alone renders ~105/s now
+  (G-Helper: Balanced 90 W, not throttled). Keeping the RTX awake does not help. Done instead,
+  "both GPUs" as on a native laptop: the desktop on the Radeon, `prime-run` and "Launch using
+  Discrete Graphics Card" (dock, apps grid; automatic for `PrefersNonDefaultGPU` apps) put a 3D
+  program on the RTX 5060: glmark2 69 -> 105 images/s, the desktop as reactive
+  (`docs/wsl-gpu/native-audit.md`). Hand test left: a game or glmark2 from the menu.
 
 Then the owner's second round: the Activities pill centered over the dock (it was 4 px left);
 Ghostty's bar one surface (`window-theme = ghostty`) with no hover trail (no transitions);
