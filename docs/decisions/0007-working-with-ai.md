@@ -69,9 +69,21 @@ Free, another free model — and it must be practical. What changed (LARP on WSL
 - **C. Any MCP app** (LM Studio, Jan, Cursor, VS Code…): `rice connect --print` prints the server
   entry (`mcpServers`, and VS Code's `servers`) instead of writing one more app's config file.
   Local models: the guide says plainly that small ones handle the tools badly.
-- **D. Any chat**: `rice ask` also names its file, to attach when a chat refuses a long paste.
+- **D. Any chat** — the way most friends will use (free web chats), so it got the most work:
+  **`rice chat <id> "<idea>"`** copies a compact first message (a short guide and the rice's main
+  files, ~20–35 KB instead of ~80 KB), starts `rice dev`, and watches the Windows clipboard (one
+  PowerShell process): each answer the user copies is written and checked at once; what the AI
+  asked for (`=== NEED: path | guide | screenshot ===`) or a report of the problems goes back to
+  the clipboard, to paste. Keys: s (screenshot of LARP as an image in the clipboard), r, u, a, f, n
+  (a message for a new chat when a free chat's memory or limit runs out), q. Answers can change part
+  of a file (`=== EDIT: path ===` with SEARCH / REPLACE pairs; matched exactly, then ignoring spaces),
+  so they stay short and are not cut by free chats' output limits; an answer cut off is detected
+  and nothing broken is written. `rice get` also copies an image of the PC. `rice ask` / `rice take`
+  stay for doing it by hand (and `rice ask` names its file, to attach).
 - One guide, [docs/AI-RICING.md](../AI-RICING.md), with a French copy for the owner's friends.
 
-*Not chosen*: a config writer per MCP app (their files move between versions; a printed entry
+*Not chosen*: a browser extension that pastes into the chat itself (one per browser, and it
+would read the user's chats); unified diffs from the chat (models get line numbers and context
+wrong far more often than SEARCH / REPLACE); a config writer per MCP app (their files move between versions; a printed entry
 works everywhere); an Ollama bridge in LARP (Ollama needs an MCP client anyway, and small models
 make poor rices).

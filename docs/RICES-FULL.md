@@ -290,8 +290,10 @@ Any AI works, free or paid: the step-by-step guide is **[AI-RICING.md](AI-RICING
 - **B. An agent opened in the rice folder** (Claude Code, VS Code + Copilot, Cursor, Codex…): it
   reads `AGENTS.md` (Claude Code: `CLAUDE.md`, which imports it) and `RECIPES.md`.
 - **C. Any other MCP app** (LM Studio, Jan, Cursor, VS Code…): `rice connect --print` gives the entry.
-- **D. Any chat** (claude.ai Free, ChatGPT, Gemini, Le Chat…): `rice ask <id>` / `rice take <id>`
-  (through the Windows clipboard, or the file `rice ask` names as an attachment).
+- **D. Any chat** (claude.ai Free, ChatGPT, Gemini, Le Chat…): `rice chat <id> "<idea>"` copies the
+  first message, writes every answer the user copies, and copies back what the AI asked for
+  (`=== NEED: … ===`), a screenshot (key s) or a report of errors. Answers may change part of a file
+  (`=== EDIT: … ===`, SEARCH / REPLACE). By hand: `rice ask <id>` / `rice take <id>`.
 
 ## Editing from Windows
 

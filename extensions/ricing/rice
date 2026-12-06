@@ -13,11 +13,15 @@
 #                              from the template or as a copy of an existing one (--like base)
 #    rice ai [<name>]          which AI can help you make a rice, and how to start with it (Claude Pro
 #                              or Free, ChatGPT, Gemini, an agent in VS Code, a local model…)
-#    rice ask <name>           copy a message for any AI chat (claude.ai, ChatGPT…): rules + your rice files
+#    rice chat <name> [idea…]  make a rice with any AI chat in a browser (claude.ai, ChatGPT, Gemini…):
+#                              copies the first message, then writes every answer you copy, and puts
+#                              back in the clipboard what the AI asked for (files, screenshot, errors)
+#    rice ask <name>           copy a message for any AI chat by hand: rules + your rice files
 #    rice ask <name> --update | --file <path>…   resync the chat / send files it asked for
 #    rice take <name> [--undo | --as <path>]  write the files of the AI answer you copied (backup
 #                              kept: --undo; --as: you copied one code block, it is that file)
-#    rice get <name> <url> <assets/…/>  download an image (or font, config) into the rice
+#    rice get <name> <url|file> <assets/…/>  download an image (or font, config) into the rice, or
+#                              copy one of this PC (C:/Users/you/Pictures/sky.jpg)
 #    rice connect              let Claude Desktop work on your rices directly (any account that allows
 #                              local MCP servers): it reads, writes, checks, sees logs and installed themes
 #    rice connect --print      the same server for any other MCP app (LM Studio, Cursor, VS Code…)
@@ -247,11 +251,13 @@ Make a rice with an AI: pick the first line that matches what you have.
       rice connect --print      the entry to paste in its MCP settings
 
  D. Any chat in a browser, free or paid: claude.ai, ChatGPT, Gemini, Le Chat, DeepSeek…
-    Works everywhere, nothing to install.
-      rice ask $id          copies a message with everything the AI needs: paste it in a NEW chat,
-                                replace its last line by your idea
-      rice take $id         after copying the AI's WHOLE answer: writes the files and checks them
-      rice ask $id --update resyncs the same chat after your own changes
+    Works everywhere, nothing to install. One command does the copying for you:
+      rice chat $id "<your idea>"
+                                pastes nothing itself: it puts the first message in the clipboard,
+                                then each AI answer you copy is written and checked at once, and what
+                                the AI asks for (files, a screenshot) or the errors go back to the
+                                clipboard. Keys: s screenshot, u undo, n new chat, q quit
+      By hand instead: rice ask $id, then rice take $id after copying each answer
 
 Whatever the way, keep  rice dev $id  running (LARP open): every saved file shows at once.
 Tell the AI what you see, or paste a screenshot (Win+Shift+S). Never let it run rice apply/dev/shot.
@@ -259,6 +265,15 @@ Step by step, with tips for free accounts: $(winpath "$WSLD_ROOT/docs/AI-RICING.
   (in French: AI-RICING.fr.md, same folder)
 EOF
     ;;
+  chat)
+    [ -n "${2:-}" ] || { echo "Usage: rice chat <name> [your idea…] [--full]   (rice new <name> --like base first)"; exit 1; }
+    d=$(find_rice "$2") || { echo "Rice not found: $2  (rice new $2 --like base creates it)"; exit 1; }
+    [ "$d" = "$BASE" ] && { echo "base is built in: make your own copy (rice new my-rice --like base)"; exit 1; }
+    case "$d" in "$WSLD_ROOT"/*) echo "$2 comes with LARP: make your own copy (rice new my-rice --like $2)"; exit 1 ;; esac
+    need_larp_rice "$d" "$2"
+    add_agent_notes "$(edit_dir "$d")"
+    shift 2
+    exec bash "$WSLD_ROOT/extensions/ricing/chat.sh" "$d" "$@" ;;
   ask)
     [ -n "${2:-}" ] || { echo "Usage: rice ask <name> [--update | --file <path>…]   (copies a message for your AI chat)"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
@@ -294,10 +309,14 @@ EOF
     if [ -z "$src" ]; then
       src=$(mktemp); from_clipboard > "$src" || { echo "Could not read the clipboard: save the answer in a file, then: rice take $2 <file>"; exit 1; }
     fi
-    python3 "$KIT" take "$d" "$bk" "$src" "${as[@]}"
+    python3 "$KIT" take "$d" "$bk" "$src" "${as[@]}" || exit $?
+    if [ -s "$bk.needs" ]; then
+      echo "The assistant asks for files: rice ask $2 --file $(tr '\n' ' ' < "$bk.needs")  (then paste them)"
+      echo "  (rice chat $2 does this by itself)"
+    fi
     echo "With rice dev $2 running, the changes are already on screen." ;;
   get)
-    [ -n "${4:-}" ] || { echo "Usage: rice get <name> <https url> <assets/folder/ or assets/file>   (download an image… into the rice)"; exit 1; }
+    [ -n "${4:-}" ] || { echo "Usage: rice get <name> <https url | C:\path\image.jpg> <assets/folder/ or assets/file>   (an image… into the rice)"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2"; exit 1; }
     d=$(edit_dir "$d")
     python3 "$KIT" get "$d" "$3" "$4" ;;
