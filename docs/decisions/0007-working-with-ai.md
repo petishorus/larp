@@ -88,6 +88,15 @@ Free, another free model — and it must be practical. What changed (LARP on WSL
   model re-reads). Tested with Sonnet playing the chat: it followed EDIT (8 pairs in one block),
   FILE and NEED at once.
 - One guide, [docs/AI-RICING.md](../AI-RICING.md), with a French copy for the owner's friends.
+- **Free Claude accounts try Claude Desktop first** (way A): Anthropic lists local tools for the
+  free plan; not yet confirmed on a real free account, so claude.ai with `rice chat` stays the
+  fallback. The MCP server gained a `screenshot` tool (the model looks at the desktop itself) and
+  `download` takes a Windows path. Images: `rice get` / `download` / key **i** of `rice chat`
+  (an image copied in the Explorer or a browser) shrink images over 4 MB with ffmpeg (≤ 2560 px,
+  JPEG) and tell their size in pixels. A new chat (key **n**, or `rice chat <id>` with no idea)
+  carries a short history of what was done, so a chat that ran out of its allowance resumes
+  cheaply. Juggling several accounts to stretch free limits is not documented nor helped (it goes
+  against the provider's terms): short chats and cheap resumes are the answer instead.
 
 *Not chosen*: a browser extension that pastes into the chat itself (one per browser, and it
 would read the user's chats); unified diffs from the chat (models get line numbers and context

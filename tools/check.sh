@@ -94,6 +94,16 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   if bash extensions/ricing/rice take demo "$T/ans" >/dev/null 2>&1; then echo "  ✗ an answer cut off was taken"; exit 1; fi
   grep -qx "a = 3" "$R/demo/notes.txt"
   rm -f "$R/demo/notes.txt"
+  # a new chat goes on from the earlier one (rice chat, key n)
+  RICE_HISTORY="- made it orange" python3 extensions/ricing/ricekit.py bundle "$R/demo" --compact | grep -q "WHAT WE DID SO FAR"
+  # rice get / key i: a file of this PC goes into assets/, its size in pixels is told
+  python3 -c 'import struct, zlib, sys
+row = b"\0" + b"\x10\x20\x30" * 40
+idat = zlib.compress(row * 30)
+ch = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+open(sys.argv[1], "wb").write(b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", 40, 30, 8, 2, 0, 0, 0)) + ch(b"IDAT", idat) + ch(b"IEND", b""))' "$T/my image.png"
+  python3 extensions/ricing/ricekit.py get "$R/demo" "$T/my image.png" assets/wallpapers/ | grep -q "40×30"
+  test -f "$R/demo/assets/wallpapers/my-image.png" && rm -f "$R/demo/assets/wallpapers/my-image.png"
   # MCP server (rice connect): handshake, a write inside the rice, a refused path, undo
   printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
     '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
@@ -104,7 +114,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   python3 - "$T/mcp.out" <<'PY'
 import json, sys
 r = {m["id"]: m["result"] for m in map(json.loads, open(sys.argv[1]))}
-assert r[1]["serverInfo"]["name"] == "larp" and len(r[2]["tools"]) >= 10
+assert r[1]["serverInfo"]["name"] == "larp" and len(r[2]["tools"]) >= 10 and any(t["name"] == "screenshot" for t in r[2]["tools"])
 assert not r[3]["isError"] and r[4]["isError"] and not r[5]["isError"]
 PY
   test ! -e "$R/demo/notes.txt"

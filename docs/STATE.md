@@ -44,6 +44,22 @@ applied; turn 2 = 2 whole files, applied; it refused to guess a wallpaper link (
 the real claude.ai web app (artifacts, copy button, its free allowance) — protocol for a friend in
 the thread.
 
+**Then, images, Claude Desktop Free, resume** (owner: friends juggle free limits; easy images):
+way A is now the first thing to try on a free Claude account (Anthropic lists local tools for the
+free plan; unconfirmed on a real free account). MCP: a `screenshot` tool (grim, JPEG half size;
+error when the desktop is closed), `download` takes a Windows path. `get()` shrinks images over
+4 MB with ffmpeg (≤ 2560 px, JPEG; 30 MB max before), tells width × height (also in the bundle
+listing). `rice chat`: the watcher sends T / F / I lines (text, files copied in the Explorer, an
+image saved as PNG; Win32 clipboard sequence number), key **i** adds the copied image(s) and
+puts a note for the chat in the clipboard, key **o** opens the rice folder; a history per rice
+(`~/.cache/wsl-desktop/chat-<id>.history.txt`, first line of each answer + files) goes into
+key **n** and into `rice chat <id>` without an idea (`RICE_HISTORY` → "WHAT WE DID SO FAR").
+Account juggling: not documented (provider's terms). Tested in `LARP-Full-WSL` with a temporary
+rice and the owner's clipboard saved / put back: watcher T/F/I lines, a scripted `rice chat` run
+(answer with a bad EDIT + a FILE, an Explorer-copied image + i, n with history), a 17 MB PNG made
+smaller (2560×1920), a Windows path; the MCP screenshot only in its "desktop closed" path (the
+owner's LARP window was closed).
+
 **Not tested:** `rice connect` into a real Claude Desktop (the owner's entry `larp` still points
 to LARP Lite's `WSL-Desktop`: his go first), whether a free Claude plan runs local MCP servers, a
 real chat / agent / LM Studio session, `rice dev` with an AI. Owner's priorities after this: README,

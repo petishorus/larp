@@ -1033,7 +1033,7 @@ def _short_guide():
             + _doc("box/desktop/look/components/README.md").strip())
 
 
-def bundle(rdir, mode="full", extra=(), idea=""):
+def bundle(rdir, mode="full", extra=(), idea="", history=""):
     """The message for a chat. mode: full (everything), compact (short guide, rice.toml and the
     Hyprland file; other files listed, sent on request), update (the current state, same chat)."""
     d = load(rdir); rid = d["id"]
@@ -1096,7 +1096,8 @@ def bundle(rdir, mode="full", extra=(), idea=""):
             if rel in ("AGENTS.md", "CLAUDE.md", "RECIPES.md") or f.startswith(".") or ext not in TEXT_EXT or size > 60000 \
                     or (not first and used + size > budget):
                 note = ", not sent: === NEED: " + rel + " ===" if ext in TEXT_EXT and rel not in ('AGENTS.md', 'CLAUDE.md', 'RECIPES.md') else ""
-                listed.append(f"  {rel}  ({size // 1024 or 1} KB{note})")
+                wh = image_size(fp) if ext in IMAGE_EXT else None
+                listed.append(f"  {rel}  ({size // 1024 or 1} KB{f', {wh[0]}×{wh[1]}' if wh else ''}{note})")
                 continue
             used += size
             files.append(f"=== FILE: {rel} ===\n" + open(fp, encoding="utf-8", errors="replace").read().rstrip("\n")
@@ -1108,7 +1109,11 @@ def bundle(rdir, mode="full", extra=(), idea=""):
     with contextlib.redirect_stdout(buf):
         check(rdir, draft=True)
     out.append("=== CURRENT `rice check` RESULT ===\n" + buf.getvalue().strip())
-    out.append("=== WHAT I WANT NOW ===\n" + (idea.strip() or "(write it here)"))
+    if history.strip():   # rice chat, key n: the new chat goes on from an earlier one
+        out.append("=== WHAT WE DID SO FAR (in an earlier chat; the files above are the result) ===\n"
+                   + history.strip())
+    out.append("=== WHAT I WANT NOW ===\n" + (idea.strip() or
+               ("(write here what to do next)" if history.strip() else "(write it here)")))
     print("\n\n".join(out))
 
 
@@ -1357,46 +1362,97 @@ def untake(rdir, backup_dir):
     print("Back to the files before the last rice take.")
 
 
+IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp")
+
+
+def image_size(path):
+    """(width, height) of a PNG / JPEG / WebP file, from its header; None if unknown."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(64 * 1024)
+        if head[:8] == b"\x89PNG\r\n\x1a\n":
+            return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+        if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+            if head[12:16] == b"VP8X":
+                return 1 + int.from_bytes(head[24:27], "little"), 1 + int.from_bytes(head[27:30], "little")
+            if head[12:16] == b"VP8 ":
+                return int.from_bytes(head[26:28], "little") & 0x3fff, int.from_bytes(head[28:30], "little") & 0x3fff
+        if head[:2] == b"\xff\xd8":
+            k = 2
+            while k + 9 < len(head):
+                if head[k] != 0xFF:
+                    k += 1; continue
+                mk, ln = head[k + 1], int.from_bytes(head[k + 2:k + 4], "big")
+                if 0xC0 <= mk <= 0xCF and mk not in (0xC4, 0xC8, 0xCC):
+                    return int.from_bytes(head[k + 7:k + 9], "big"), int.from_bytes(head[k + 5:k + 7], "big")
+                k += 2 + ln
+    except OSError:
+        pass
+    return None
+
+
+def _shrink(data, name):
+    """An image bigger than a rice allows -> a JPEG at most 2560 px wide (ffmpeg). (data, name) or None."""
+    if not shutil.which("ffmpeg"):
+        return None
+    with tempfile.TemporaryDirectory() as t:
+        src, out = os.path.join(t, "in" + os.path.splitext(name)[1]), os.path.join(t, "out.jpg")
+        open(src, "wb").write(data)
+        for q in (3, 6, 10):
+            r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vf", "scale='min(2560,iw)':-2",
+                                "-q:v", str(q), out], capture_output=True)
+            if r.returncode == 0 and os.path.isfile(out) and os.path.getsize(out) <= MAX_FILE_BYTES:
+                return open(out, "rb").read(), os.path.splitext(name)[0] + ".jpg"
+    return None
+
+
 def get(rdir, url, dest):
-    """Download one asset (image, font, config) into the rice — what a chat assistant cannot do.
-    url may also be a file of this PC (C:/Users/me/Pictures/sky.jpg, /mnt/c/…): it is copied."""
-    m = re.match(r"^([A-Za-z]):[\\/](.*)$", url)
-    local = f"/mnt/{m.group(1).lower()}/" + m.group(2).replace("\\", "/") if m else url
-    if not url.startswith("https://") and not os.path.isfile(local):
+    """Put one asset (image, config) into the rice — what a chat assistant cannot do: an https link,
+    or a file of this PC (C:/Users/me/Pictures/sky.jpg, /mnt/c/…). Images too big are made smaller."""
+    m = re.match(r"^([A-Za-z]):[\\/](.*)$", url.strip().strip('"'))
+    local = f"/mnt/{m.group(1).lower()}/" + m.group(2).replace("\\", "/") if m else url.strip().strip('"')
+    web = url.startswith("https://")
+    if not web and not os.path.isfile(local):
         die(r"Give an https:// link, or a file of this PC (C:\Users\you\Pictures\image.jpg).")
-    dest = dest.removeprefix("./")
+    dest = (dest or "assets/wallpapers/").removeprefix("./")
     if not dest.startswith("assets/") or ".." in dest.split("/"):
         die("The destination must be inside assets/, e.g. assets/wallpapers/ or assets/wallpapers/sky.jpg")
-    name = os.path.basename(local.split("?")[0]) or "download"
-    path = os.path.join(rdir, dest, name) if dest.endswith("/") else os.path.join(rdir, dest)
-    ext = os.path.splitext(path)[1].lower()
+    name = re.sub(r"[^\w.-]+", "-", os.path.basename(local.split("?")[0])).strip("-") or "download"
+    if not dest.endswith("/"):
+        dest, name = os.path.dirname(dest) + "/", os.path.basename(dest)
+    ext = os.path.splitext(name)[1].lower()
     if ext not in ALLOWED_EXT or ext == "":
         die(f"File type '{ext or 'none'}' not allowed in a rice (archives and binaries go in [[download]]).")
+    limit = 30 * 1024 * 1024 if ext in IMAGE_EXT else MAX_FILE_BYTES     # images are made smaller below
     data = b""
-    if not url.startswith("https://"):
-        if os.path.getsize(local) > MAX_FILE_BYTES:
-            die(f"Bigger than {MAX_FILE_BYTES // 1024 // 1024} MB: make it smaller first.")
+    if not web:
+        if os.path.getsize(local) > limit:
+            die(f"Bigger than {limit // 1024 // 1024} MB.")
         data = open(local, "rb").read()
     else:
-      req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (wsl-desktop)"})
-      with urllib.request.urlopen(req, timeout=60) as r:
-        while True:
-            chunk = r.read(1 << 16)
-            if not chunk:
-                break
-            data += chunk
-            if len(data) > MAX_FILE_BYTES:
-                die(f"Bigger than {MAX_FILE_BYTES // 1024 // 1024} MB: use [[download]] in rice.toml "
-                    f"(sha256 with: rice sha {url})")
-    if ext in (".jpg", ".jpeg", ".png", ".webp") and not (data[:2] == b"\xff\xd8" or data[:8] == b"\x89PNG\r\n\x1a\n"
-                                                         or data[8:12] == b"WEBP"):
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (wsl-desktop)"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            for chunk in iter(lambda: r.read(1 << 16), b""):
+                data += chunk
+                if len(data) > limit:
+                    die(f"Bigger than {limit // 1024 // 1024} MB: use [[download]] in rice.toml "
+                        f"(sha256 with: rice sha {url})")
+    if ext in IMAGE_EXT and not (data[:2] == b"\xff\xd8" or data[:8] == b"\x89PNG\r\n\x1a\n" or data[8:12] == b"WEBP"):
         die("That link is not an image file (often a web page): open the image alone in the browser, copy its address.")
+    note = ""
+    if len(data) > MAX_FILE_BYTES:
+        small = _shrink(data, name) if ext in IMAGE_EXT else None
+        if not small:
+            die(f"Bigger than {MAX_FILE_BYTES // 1024 // 1024} MB, and it could not be made smaller.")
+        data, name = small; note = ", made smaller"
+    path = os.path.join(rdir, dest, name)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, "wb").write(data)
     rel = os.path.relpath(path, rdir)
-    print(f"Saved {rel} ({len(data) // 1024} KB).")
+    wh = image_size(path)
+    print(f"Saved {rel} ({len(data) // 1024} KB{f', {wh[0]}×{wh[1]}' if wh else ''}{note}).")
     print("Add its credits to rice.toml (who made it, its license, where it comes from):")
-    print(f'  [[credits]]\n  what    = "{rel}"\n  author  = "…"\n  license = "…"\n  source  = "{url}"')
+    print(f'  [[credits]]\n  what    = "{rel}"\n  author  = "…"\n  license = "…"\n  source  = "{url if web else "the user\'s own file"}"')
 
 
 def mcp_entry(distro, user, script):
@@ -1488,7 +1544,7 @@ def main(a):
         files = a[a.index("--file") + 1:] if "--file" in a else ()
         idea = os.environ.get("RICE_IDEA", "")
         mode = "update" if "--update" in a else "compact" if "--compact" in a else "full"
-        return bundle(a[1], mode, files, idea)
+        return bundle(a[1], mode, files, idea, os.environ.get("RICE_HISTORY", ""))
     if cmd == "connect":
         if a[1:2] == ["--print"]:
             return connect_print(*a[2:5])
