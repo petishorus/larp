@@ -4,9 +4,10 @@
 #  `larp check` and after `larp update` (box/windows/larp.ps1):
 #    bash box/linux/health.sh            the pieces are there and the look is in place
 #    bash box/linux/health.sh --start    also start Hyprland on the GPU if it is not running
-#                                        (session.sh --hyprland-only) and check it answers
+#                                        (session.sh --hyprland-only), check it answers, and
+#                                        stop it again
 #  One line per check (ok / FAIL), exit code 0 only if every check passed. Changes nothing but
-#  starting Hyprland with --start (as LARP.exe would).
+#  starting Hyprland for a moment with --start.
 # =============================================================================
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -39,9 +40,19 @@ fi
 if [ -x "$HOME/.local/bin/rice" ]; then ok "extension: Ricing (rice)"; else ok "extension: none"; fi
 
 running() { hyprctl instances -j 2>/dev/null | grep -q '"instance"'; }
+started=0
 if [ "$start" = 1 ] && ! running; then
   bash "$here/session.sh" --full --hyprland-only >/dev/null 2>&1
+  started=1
 fi
+# A Hyprland started here is stopped at the end: with no window attached it spins at ~100 % of a
+# core (DEVELOPING.md), and LARP.exe starts its own when it opens.
+stop_started() {
+  [ "$started" = 1 ] || return 0
+  pkill -x start-hyprland; pkill -x Hyprland; sleep 1; pkill -9 -x Hyprland
+  return 0
+}
+trap stop_started EXIT
 if running; then
   sig=$(hyprctl instances -j | jq -r '.[0].instance')
   if HYPRLAND_INSTANCE_SIGNATURE=$sig hyprctl monitors -j 2>/dev/null | grep -q '"name": "LARP-1"'; then
