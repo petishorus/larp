@@ -12,4 +12,8 @@ W="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
 chmod +x "$W/extensions/ricing/rice" "$W"/extensions/ricing/*.sh "$W"/extensions/ricing/*.py 2>/dev/null
 mkdir -p "$HOME/.local/bin" "$HOME/.config/wsl-desktop/rices"
 ln -sfn "$W/extensions/ricing/rice" "$HOME/.local/bin/rice"
+# "Make a rice" in the apps grid and the launcher: pick a rice and an AI, no command to type
+mkdir -p "$HOME/.local/share/applications"
+printf '[Desktop Entry]\nType=Application\nName=Make a rice\nComment=Change the look of LARP with an AI (claude.ai, Claude Desktop, ChatGPT, Gemini…)\nIcon=applications-graphics\nExec=%s/.local/bin/rice make\nCategories=Settings;DesktopSettings;\nKeywords=rice;theme;look;ai;claude;chatgpt;wallpaper;\n' \
+  "$HOME" > "$HOME/.local/share/applications/larp-make-rice.desktop"
 echo "Ricing: the rice command is installed (rice list, rice new, rice apply…)"

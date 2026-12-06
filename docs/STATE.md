@@ -60,6 +60,16 @@ rice and the owner's clipboard saved / put back: watcher T/F/I lines, a scripted
 smaller (2560×1920), a Windows path; the MCP screenshot only in its "desktop closed" path (the
 owner's LARP window was closed).
 
+**Then (PR 29 merged), "Make a rice"** (owner's go): `rice make` (`extensions/ricing/make.sh`),
+in the LARP menu (20th tile, only with Ricing), the apps grid (`larp-make-rice.desktop`) and
+*Change the look*: rofi dialogs → rice (go on / new copy of base / template) → AI (browser chat
+opens claude.ai / ChatGPT / Gemini / Le Chat on Windows + a `rice chat` terminal; Claude Desktop:
+sentence in the Windows clipboard + `rice dev`, or `rice connect` first; agent: `rice edit` + `rice
+dev`; help: `rice ai` + the docs folder). Tested with stub rofi / ghostty / explorer (also in
+check.sh); not yet clicked by hand in the LARP window. `rice connect` done on the owner's Claude
+Desktop (entry `larp` → LARP-Full-WSL; old VM entry `larp-full` removed; configs saved next to
+them and in `%LOCALAPPDATA%\LARP\`); his instance updated with `larp update` (health ok).
+
 **Not tested:** `rice connect` into a real Claude Desktop (the owner's entry `larp` still points
 to LARP Lite's `WSL-Desktop`: his go first), whether a free Claude plan runs local MCP servers, a
 real chat / agent / LM Studio session, `rice dev` with an AI. Owner's priorities after this: README,

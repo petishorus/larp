@@ -11,6 +11,8 @@
 #    rice remove <name>        delete an installed rice
 #    rice new <name> [--like <rice>]  create your own rice (~/.config/wsl-desktop/rices/<name>),
 #                              from the template or as a copy of an existing one (--like base)
+#    rice make                 make a rice without commands: pick a rice and an AI, LARP opens the rest
+#                              (also "Make a rice" in the LARP menu and the apps grid)
 #    rice ai [<name>]          which AI can help you make a rice, and how to start with it (Claude Pro
 #                              or Free, ChatGPT, Gemini, an agent in VS Code, a local model…)
 #    rice chat <name> [idea…]  make a rice with any AI chat in a browser (claude.ai, ChatGPT, Gemini…):
@@ -269,6 +271,8 @@ Step by step, with tips for free accounts: $(winpath "$WSLD_ROOT/docs/AI-RICING.
   (in French: AI-RICING.fr.md, same folder)
 EOF
     ;;
+  make)
+    exec bash "$WSLD_ROOT/extensions/ricing/make.sh" ;;
   chat)
     [ -n "${2:-}" ] || { echo "Usage: rice chat <name> [your idea…] [--full]   (rice new <name> --like base first)"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2  (rice new $2 --like base creates it)"; exit 1; }
@@ -338,7 +342,7 @@ EOF
     echo "  3. Say for instance: \"Use larp: make me a rice <your idea>\". Claude edits your rice,"
     echo "     you keep  rice dev <id>  running and tell it what you see."
     echo "  Not listed? Settings > Desktop app > Extensions > Local MCP servers shows its status."
-    echo "  No local servers on your account? Use the chat way: rice ask <id> / rice take <id>."
+    echo "  No local servers on your account? Use a chat in the browser: rice chat <id> \"<your idea>\""
     echo "  Every way to work with an AI: rice ai" ;;
   sha)
     [ -n "${2:-}" ] || { echo "Usage: rice sha <https url>   (sha256 of a file to download, for [[download]])"; exit 1; }
