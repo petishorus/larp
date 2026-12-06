@@ -20,10 +20,15 @@ five seconds, with nothing to install but WSL. It already looks finished (the ba
 **"Jade & Tide"**), and its whole look — bar, menus, colors, fonts, terminal, wallpaper — is a
 **rice** you apply, edit live and share with one command.
 
-> **In progress.** LARP is being rebuilt as a **Box**: a stable base on WSL that owns its Linux
-> instances (Arch today), and **extensions** on top, Ricing first
-> ([decision 0017](docs/decisions/0017-box-and-extensions.md)). The one-click installer comes with
-> that work; today the install is a script for testers.
+## How it is built: a Box and extensions
+
+- **The Box** is the stable base on WSL ([decision 0017](docs/decisions/0017-box-and-extensions.md)):
+  the Linux instances it creates and owns (Arch today, Ubuntu later), the `LARP.exe` window, the
+  GPU path, the base desktop "Jade & Tide", a backup before every update and a way back. It never
+  touches your other WSL distros.
+- **Extensions** add to an instance and can be taken away cleanly. **Ricing** is the first one,
+  installed by default: the `rice` command, the rice format, the official rices and the MCP server
+  for AI assistants. Without it, LARP is the same desktop with nothing to rice.
 
 ## What you get
 
@@ -32,29 +37,33 @@ five seconds, with nothing to install but WSL. It already looks finished (the ba
 - **"Jade & Tide"**: Ubuntu's ergonomics (a dock that is also the taskbar, Activities, an apps
   grid, quick settings, Ubuntu's shortcuts), a start menu, title bars, Ghostty
   with starship and fastfetch, dressed Firefox, GTK and Qt apps.
-- **Rices**: `rice apply`, `rice reset`, `rice dev` (every saved change at once), `rice new`,
-  `rice install owner/repo`, and an MCP server so an AI assistant can rice with you.
+- **Rices** (extension Ricing): `rice apply`, `rice reset`, `rice dev` (every saved change at
+  once), `rice new`, `rice install owner/repo`, and an MCP server so an AI assistant can rice with you.
 - Every tool you can rice with, installed or one line away: **[docs/TOOLS.md](docs/TOOLS.md)**.
 
-## Install (testers)
+## Install
 
-Windows 11 with WSL 2.4 or later (`wsl --update`); tested on one PC so far (Radeon 890M + RTX 5060). From a clone of this repository:
+Windows 11 with WSL 2.4 or later; tested on one PC so far (Radeon 890M + RTX 5060). Get the LARP
+folder (a release zip or a clone), then **double-click `Install LARP.cmd`**. It:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File box\windows\install-wsl.ps1
-```
+1. checks WSL (and offers to install or update it);
+2. copies LARP to `%LOCALAPPDATA%\LARP\app`, so the folder you started from can go afterwards;
+3. creates the WSL instance `LARP-Arch` from the official Arch image, with the desktop and the
+   Ricing extension (about 10 minutes and a few GB the first time);
+4. puts a **LARP** shortcut with its logo on the Desktop and in the Start menu;
+5. adds the `larp` command, and LARP to Windows' installed apps (to uninstall it).
 
-It creates the WSL instance `LARP-Full-WSL` from the official Arch image (about 10 minutes the
-first time), builds `LARP.exe` and puts a **LARP** shortcut on the Desktop and in the Start menu.
-Re-run it to apply a newer version of the repository. Details: [box/README.md](box/README.md).
+Run it again to update: LARP is backed up first. Options (the Box alone without Ricing, another
+instance name, `-Dev` to run from a clone): the top of [box/windows/install.ps1](box/windows/install.ps1).
 
-It also adds the `larp` command (open a new terminal first):
+The `larp` command (open a new terminal first):
 
 ```powershell
 larp list       # LARP's WSL instances and their backups (your other distros are never touched)
-larp update     # back up LARP, apply this repository, check that the desktop starts
+larp update     # back up LARP, apply the installed version, check that the desktop starts
 larp restore    # put the last good backup back if something went wrong
-larp backup     # a backup by hand; larp check: is LARP healthy?
+larp ext list   # the extensions of LARP; larp ext install|remove ricing
+larp check      # is LARP healthy? larp backup: a backup by hand; larp uninstall
 ```
 
 ## Rices

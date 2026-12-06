@@ -4,6 +4,32 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-06 (night) — Box step 7: the one-click installer
+
+**Done** (branch `claude/project-thread-ppihln`, PR to `next`): `Install LARP.cmd` at the top →
+`box/windows/install.ps1`: Windows and WSL checks (offers `wsl --install --no-distribution` or
+`wsl --update`), a copy in `%LOCALAPPDATA%\LARP\app` (the window and `larp` run from it; `-Dev`
+keeps the checkout), then `larp update` + `larp window` for an instance the Box has, else `larp
+install` (new name `LARP-Arch`), `larp path`, and `HKCU\…\Uninstall\LARP` → `larp uninstall`. The
+instance creation moved from `install-wsl.ps1` (now `install.ps1 -Dev`) into `larp install
+[-User] [-ArchiveDate] [-Extensions]`. One window per instance (`box.json` `window`, `port`;
+`build-viewer.ps1 -Name -Port`): the first "LARP" on 50600, others "LARP <name>" on 50610…;
+`Stop-Instance` closes only that instance's window, `larp remove` takes its window away. The base
+`hyprland.lua` turns off Hyprland's "updated" window and donation nag (it showed on a fresh
+instance). README rewritten around Box + extensions.
+
+**Tested** on the owner's PC: a full install into the throwaway `LARP-Install-Test` (3.5 min:
+health all ok, its own window "LARP Install-Test" on port 50610 showed the desktop, shortcut and
+uninstall entry made), then `larp remove`; `larp.cmd` put back on the checkout, `app` and the
+uninstall entry removed. `LARP-Full-WSL` and its `LARP.exe` not touched.
+
+**Not tested:** `larp uninstall` (it would remove the owner's instance), the WSL install / update
+offers (WSL is there), a re-run on an installed instance (= `larp update` + `larp window`, both
+tested before). No download: the repository is private.
+
+**Next:** 0017 step 8 (Lite-only code out of the rice tools); a public download when the owner
+makes the repository public.
+
 ## 2026-12-06 (evening) — Box step 6: the extension contract v0
 
 **Done** (branch `claude/project-thread-4jbctv`, PR to `next`): `extensions/ricing/extension.toml`

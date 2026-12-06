@@ -49,7 +49,7 @@ guest connects out to the host (AF_HYPERV on the VM's id, no admin); Hyprland ne
 
 **LARP on WSL** (the main engine, decisions 0014 and 0015; `docs/wsl-gpu/full-on-wsl.md`):
 the same `box/desktop/` desktop and rices in the Arch instance `LARP-Full-WSL`, set up by
-`box/windows/install-wsl.ps1` (bootstrap-root.sh, then setup-wsl.sh, the WSL counterpart of
+`larp install` (bootstrap-root.sh, then setup-wsl.sh, the WSL counterpart of
 `setup-arch.sh`: keep their "LARP tools and rices" sections in step), shown by `LARP.exe`
 (`build-viewer.ps1 -Full`, which compiles `LarpFull.cs` in for the window and puts the "LARP"
 shortcut on the Desktop and in the Start menu; `Larp.StartScreen.Title` is "LARP" there, "LARP
@@ -76,9 +76,9 @@ both sides together; larp-stream ignores message types it does not know. The win
 by itself when the connection drops (`Lost` / `Reconnect` in `LarpView.cs`).
 
 **The Box manager** (decision 0017, step 5): `box/windows/larp.ps1`, the `larp` command
-(`larp path` puts `%LOCALAPPDATA%\LARP\bin\larp.cmd` on the user's PATH; install-wsl.ps1 runs it).
-`list`, `check [-Start]`, `backup`, `update`, `restore [-From file] [-As name]`, `install`,
-`remove`. Its state is `%LOCALAPPDATA%\LARP\box.json` (instances the Box owns, each backup's file,
+(`larp path` puts `%LOCALAPPDATA%\LARP\bin\larp.cmd` on the user's PATH; the installer runs it).
+`list`, `check [-Start]`, `backup`, `update`, `restore [-From file] [-As name]`, `install
+[-User] [-ArchiveDate] [-Extensions]`, `remove`, `window`, `uninstall`. Its state is `%LOCALAPPDATA%\LARP\box.json` (instances the Box owns, each backup's file,
 sha256, reason and whether the instance was healthy when it was made); backups go to
 `%LOCALAPPDATA%\LARP\backups\<instance>\`. `LARP-Full-WSL` and `LARP-Arch` are adopted as they
 are; any other WSL distro is refused. `update` = backup, `setup-wsl.sh`, then
@@ -91,6 +91,25 @@ Pitfalls: backups are `.tar` (`wsl --export`, ~5 GB, ~1 min), not `.vhdx`: the W
 stopped instance's disk attached, so `--format vhd` fails with `ERROR_SHARING_VIOLATION` until a
 `wsl --shutdown`, which would stop the owner's other distros; the LARP window must be closed
 before a backup (it reconnects, and so restarts the instance): `Stop-Instance` does it.
+
+**The one-click installer** (decision 0017, step 7): `Install LARP.cmd` at the top of the
+repository runs `box/windows/install.ps1`: Windows and WSL checks (`wsl --version` ≥ 2.4; offers
+`wsl --install --no-distribution` elevated, or `wsl --update`), a copy of what the Box uses to
+`%LOCALAPPDATA%\LARP\app` (`box`, `distros`, `extensions`, `rices`, `docs`, `assets`, not
+`legacy/` nor `tools/`; `.installed-from` says from where), then `larp list` (adoption), `larp
+update` + `larp window` for an instance the Box has, else `larp install` (default `LARP-Arch`),
+then `larp path` and the entry `HKCU\…\Uninstall\LARP` (its UninstallString is `larp.ps1
+uninstall`). `LARP.exe` compiles in the WSL path of `session.sh`, so the window and `larp` run
+from the installed copy; `-Dev` keeps everything on the checkout it was started from
+(`install-wsl.ps1` is now that, for older notes). Windows: each instance has its own
+(`box.json`: `window`, `port`): the first one "LARP" on port 50600, the others "LARP <name
+without LARP->" on 50610, 50620… (`build-viewer.ps1 -Name -Port`, `BuildInfo.Title/Port/Log`,
+log `wslview-<instance>.log`), so a test instance never replaces the owner's `LARP.exe`, and
+`Stop-Instance` closes only that instance's window. `larp remove` takes its window and shortcuts
+away too. Test the installer on a throwaway name (`-Distro LARP-Install-Test`), then `larp remove`
+it; it rewrites `larp.cmd` (to the installed copy) and the uninstall entry: run `larp.ps1 path`
+from the checkout afterwards. No download yet: the repository is private; a web bootstrap
+(`irm … | iex`, a release zip checked by sha256) comes when it is public.
 
 **Extensions** (decision 0017, step 6: contract v0): a folder `extensions/<name>/` with
 `extension.toml` (`name` = the folder's name, `version`, `description`, `contract = 0`,
