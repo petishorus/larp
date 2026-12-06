@@ -12,7 +12,9 @@ What comes next, in order. Each item links to the decision that explains it.
             on WSL only
       - [x] the vision ([VISION.md](docs/VISION.md)) and the reasoning ([WHY.md](docs/WHY.md))
       - [x] 3. moved to `box/`, `distros/arch/`, `extensions/ricing/` (no behaviour change)
-      - [ ] 4. base look applied without the rice engine; 5. Box manager v0; 6. extension
+      - [x] 4. base look applied without the rice engine: look engine in `box/desktop/look/`,
+            `larp-look base`, Ricing as `extensions/ricing/install.sh` / `remove.sh` (2026-12-06)
+      - [ ] 5. Box manager v0; 6. extension
             contract v0; 7. one-click installer; 8. Lite-only code out of the rice tools;
             9. later: Ubuntu 26.04, Debian
 - [ ] **The base desktop with Ubuntu's ergonomics** ([0018](docs/decisions/0018-ubuntu-ergonomics.md)): dock that

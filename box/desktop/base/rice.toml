@@ -8,7 +8,8 @@ license     = "MIT"
 tags        = ["default", "dark", "blue", "gold"]
 engine      = "full"
 
-# Built into LARP Full: "rice reset" applies it. Start your own from it: rice new my-rice --like base
+# Built into the Box: "larp-look base" applies it (no extension needed), "rice reset" too with Ricing.
+# Start your own from it: rice new my-rice --like base
 requires = ["waybar", "mako", "rofi", "quickshell"]   # quickshell: the control center (assets/quickshell)
 
 [packages]
