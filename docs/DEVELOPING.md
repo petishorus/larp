@@ -24,7 +24,7 @@ a later step of 0017; until then those branches point to files that are no longe
 | `box/desktop/look/look.sh`, `lookkit.py` | the Box's **look engine** (0017 step 4): applies a look folder (`rice.toml` + `assets/` + `apply.sh`): packages, components, GTK, wallpaper, `rice.lua` / terminals / window colors, the look's programs. No file of `extensions/` is needed, but `ricekit.py fetch` for a rice's `[[download]]` |
 | `box/desktop/look/larp-look.sh` (`larp-look`) | `larp-look base`: the default look "Jade & Tide" without any extension (setup-wsl.sh uses it when the current look is `base` or Ricing is absent); `larp-look current` |
 | `extensions/ricing/lib.sh`, `rice-full.sh`, `dev.sh` | the Ricing extension's commands for Full (`rice apply/reset/dev/shot/new`); `lib.sh` sources the look engine and adds `KIT` (ricekit) |
-| `extensions/ricing/install.sh`, `remove.sh` | Ricing in or out of an instance: the `rice` link in `~/.local/bin`; `remove.sh` puts the default look back if a rice was in place (your rices are kept). setup-wsl.sh follows `LARP_EXTENSIONS` (`ricing` by default; `LARP_EXTENSIONS=""`: the Box alone) |
+| `extensions/ricing/extension.toml`, `install.sh`, `remove.sh`, `check.sh` | Ricing as an extension (contract v0, below): the `rice` link in `~/.local/bin`; `remove.sh` puts the default look back if a rice was in place (your rices are kept); `check.sh`: `rice` linked and answering, the rice in place passes `rice check`, the MCP server answers |
 | `box/desktop/session.sh` (`larp-session`) | the rice's programs in process groups (wallpaper, bar, notifications…), welcome notice |
 | `box/desktop/run.sh` (`larp-run`) | terminal / launcher / files / browser / editor, overridable by the rice; overview / apps / settings / calendar (the rice's Quickshell IPC, else the launcher, the LARP menu and its calendar) |
 | `box/desktop/menu.sh` + `menu.rasi` (`larp-menu`) | the LARP start menu (rofi grid), power, rices, shortcuts, clipboard, calendar (yad) |
@@ -91,6 +91,24 @@ Pitfalls: backups are `.tar` (`wsl --export`, ~5 GB, ~1 min), not `.vhdx`: the W
 stopped instance's disk attached, so `--format vhd` fails with `ERROR_SHARING_VIOLATION` until a
 `wsl --shutdown`, which would stop the owner's other distros; the LARP window must be closed
 before a backup (it reconnects, and so restarts the instance): `Stop-Instance` does it.
+
+**Extensions** (decision 0017, step 6: contract v0): a folder `extensions/<name>/` with
+`extension.toml` (`name` = the folder's name, `version`, `description`, `contract = 0`,
+`distros` = IDs of `/etc/os-release`, `requires`, `default` = installed on a fresh instance,
+`provides` = paths under `$HOME` that `install.sh` puts in place and `remove.sh` takes away) and
+`install.sh`, `remove.sh`, `check.sh`, run as the normal user with `WSLD_ROOT` set; `install.sh`
+must be safe to re-run (each `larp update` re-runs it). `box/linux/larp-ext.py`, installed as
+`larp-ext` by setup-wsl.sh: `list`, `install`, `remove`, `check`, `sync [--fresh]`. It refuses a
+manifest of another contract, a distro not listed, a removal another installed extension needs,
+and checks `provides` after install and after remove. The installed set is
+`~/.config/wsl-desktop/extensions` (without it, the extensions whose `provides` are all there
+count as installed: instances from before step 6). setup-wsl.sh runs `larp-ext sync`: the set is
+kept across updates, a fresh instance gets the `default` ones, `LARP_EXTENSIONS="a b"` sets it
+(`""`: the Box alone). On Windows: `larp ext list|check [instance]`, `larp ext install|remove
+<extension> [instance]`; `larp check` (health.sh) ends with `larp-ext check`. A second extension
+needs nothing else: `tools/check.sh` installs, checks and removes every folder of `extensions/`
+in a temporary HOME (`LARP_DISTRO=arch`). No backup before `larp ext`: an extension changes
+files in the home only and goes away with `remove`.
 
 **Settings** (record 0018): `box/desktop/settings.sh` (installed as `larp-settings`: `get`, `set KEY
 VALUE`, or no argument to open the window) and its window `box/desktop/settings/shell.qml`

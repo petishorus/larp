@@ -17,7 +17,7 @@ else
   echo "  (shellcheck not installed: sudo apt install shellcheck — the CI runs it anyway)"
 fi
 
-for f in extensions/ricing/*.py box/desktop/*.py box/desktop/look/*.py; do
+for f in extensions/ricing/*.py box/desktop/*.py box/desktop/look/*.py box/linux/*.py; do
   [ -f "$f" ] && { python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" || fail "python: $f"; }
 done
 
@@ -157,5 +157,41 @@ PY
         | grep -v '^[^:]*:[0-9]*: *#' | grep -v '^box/desktop/look/look.sh:[0-9]*:RICEKIT=' || true)
   [ -z "$bad" ] || { echo "  ✗ box/ uses the Ricing extension:"; echo "$bad"; exit 1; }
 ) || fail "Box without extensions smoke test (rerun: bash -x tools/check.sh)"
+
+
+# Extension contract v0 (decision 0017 § 6): every manifest is valid, and each extension installs,
+# passes its check.sh and removes cleanly (nothing it provides left) in a temporary HOME
+(
+  set -e
+  E="$T/ext"; mkdir -p "$E/home/.config/wsl-desktop"; echo full > "$E/home/.config/wsl-desktop/engine"
+  export HOME="$E/home" WSLD_ROOT="$PWD" LARP_DISTRO=arch; unset LARP_EXTENSIONS
+  X="python3 box/linux/larp-ext.py"
+  $X list > "$E/list" 2>&1 || { cat "$E/list"; exit 1; }
+  for d in extensions/*/; do
+    n=$(basename "$d"); grep -q "^  $n " "$E/list" || { echo "  ✗ $n: no valid extension.toml"; cat "$E/list"; exit 1; }
+    $X install "$n" > "$E/out" 2>&1 || { cat "$E/out"; exit 1; }
+    grep -qx "$n" "$HOME/.config/wsl-desktop/extensions"
+    $X check "$n" > "$E/out" 2>&1 || { cat "$E/out"; exit 1; }
+    $X remove "$n" > "$E/out" 2>&1 || { cat "$E/out"; exit 1; }
+    ! grep -qx "$n" "$HOME/.config/wsl-desktop/extensions"
+  done
+  test ! -e "$HOME/.local/bin/rice"
+  # sync: a fresh instance gets the default ones, a removal is kept, LARP_EXTENSIONS="" empties
+  rm "$HOME/.config/wsl-desktop/extensions"
+  $X sync --fresh >/dev/null && test -L "$HOME/.local/bin/rice"
+  $X remove ricing >/dev/null && $X sync >/dev/null && test ! -e "$HOME/.local/bin/rice"
+  $X install ricing >/dev/null && LARP_EXTENSIONS="" $X sync >/dev/null && test ! -e "$HOME/.local/bin/rice"
+  # an instance from before the state file: what is in place counts as installed
+  rm "$HOME/.config/wsl-desktop/extensions"; ln -s "$PWD/extensions/ricing/rice" "$HOME/.local/bin/rice"
+  $X list > "$E/list"; grep -q '^  ricing .* installed' "$E/list"
+  # refusals: a distro it is not made for, a manifest from another contract
+  rm "$HOME/.local/bin/rice"
+  if LARP_DISTRO=ubuntu $X install ricing >/dev/null 2>&1; then
+    echo "  ✗ ricing installed on a distro it does not support"; exit 1
+  fi
+  mkdir -p "$E/exts"; cp -r extensions/ricing "$E/exts/"; sed -i 's/^contract = 0/contract = 9/' "$E/exts/ricing/extension.toml"
+  LARP_EXT_DIR="$E/exts" $X list > "$E/list" 2>&1 || true
+  if grep -q '^  ricing ' "$E/list"; then echo "  ✗ a manifest of another contract accepted"; exit 1; fi
+) || fail "extension contract smoke test (rerun: bash -x tools/check.sh)"
 
 [ "$ok" = 1 ] && echo "All checks passed." || { echo "Checks FAILED."; exit 1; }

@@ -3,8 +3,9 @@
 # as the normal user (sudo without a password, set by bootstrap-root.sh). install-wsl.ps1 runs it;
 # by hand, to apply the repository again (safe to re-run):
 #   wsl -d LARP-Full-WSL -- bash /mnt/c/.../distros/arch/setup-wsl.sh
-# Extensions (decision 0017): LARP_EXTENSIONS lists the ones to have, "ricing" by default;
-# LARP_EXTENSIONS="" gives the Box alone (same desktop, no `rice` command) and removes Ricing.
+# Extensions (decision 0017): the installed ones are kept (larp-ext sync); a fresh instance gets
+# the default ones (Ricing). LARP_EXTENSIONS="ricing …" sets the list; LARP_EXTENSIONS="" gives
+# the Box alone (same desktop, no `rice` command) and removes the others.
 # Same desktop as the VM (legacy/vm/setup-arch.sh): Hyprland 0.57 in Lua, the protected base
 # box/desktop/hyprland.lua, the LARP tools and the current rice ("Jade & Tide" the first time).
 # Different: no VMware pieces (open-vm-tools, shared folder, autofit, boot menu); Hyprland runs
@@ -83,6 +84,7 @@ bash "$BOX/build.sh" || { warn "larp-stream build failed"; exit 1; }
 
 say "LARP tools and rices (as in setup-arch.sh, section of the same name)"
 W="$HOME/.local/share/wsl-desktop"
+FRESH=""; [ -d "$W" ] || FRESH=--fresh   # a fresh instance gets the default extensions
 rm -rf "$W.new"; mkdir -p "$W.new/assets"
 cp -r "$REPO/box" "$REPO/extensions" "$REPO/rices" "$REPO/docs" "$W.new/" && cp -r "$REPO/assets/wallpapers" "$W.new/assets/" \
     || { warn "could not copy the LARP tools from $REPO"; exit 1; }
@@ -176,11 +178,10 @@ fi
 grep -q 'wsl-desktop/shell.sh' ~/.bashrc 2>/dev/null || \
     echo '[ -f "$HOME/.config/wsl-desktop/shell.sh" ] && . "$HOME/.config/wsl-desktop/shell.sh"   # prompt of the rice' >> ~/.bashrc
 
-say "Extensions: ${LARP_EXTENSIONS-ricing}"
-case " ${LARP_EXTENSIONS-ricing} " in
-  *" ricing "*) bash "$W/extensions/ricing/install.sh" || warn "the Ricing extension could not be installed" ;;
-  *) [ -e ~/.local/bin/rice ] && bash "$W/extensions/ricing/remove.sh" ;;
-esac
+say "Extensions (larp-ext, extension contract v0)"
+install -m 755 "$W/box/linux/larp-ext.py" ~/.local/bin/larp-ext
+# shellcheck disable=SC2086
+~/.local/bin/larp-ext sync $FRESH || warn "the extensions could not all be installed: larp-ext list"
 
 say "The look"
 # The current rice if Ricing is there and it applies, else the Box's default look "Jade & Tide"
