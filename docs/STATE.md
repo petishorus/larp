@@ -4,6 +4,67 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-06 (night, later) — rices with any AI
+
+**Done** (branch `claude/project-thread-owi7jb`, PR to `next`; owner's first priority, so friends
+can make rices with Claude Pro, Claude Free or another free model): `rice ai [<id>]` (the four ways
+with commands, and whether Claude Desktop is connected to this instance and Claude Code installed),
+`rice connect --print` (the MCP entry for LM Studio, Jan, Cursor, VS Code…), the template's notes
+are `AGENTS.md` (`CLAUDE.md` imports it; `rice edit` / `rice ai <id>` add it to older rices),
+`rice ask` names its file to attach. Guide `docs/AI-RICING.md` + `AI-RICING.fr.md` (keep them in
+step); RICES-FULL, RECIPES, base description without "LARP Full"; decision 0007 updated.
+
+**Tested:** `tools/check.sh` in `LARP-Full-WSL` (all passed); in a temporary HOME: `rice ai`, `new`,
+`connect --print`, `ask` without clipboard, `take`; on a throwaway `LARP-Install-Test` (`larp
+install`, health all ok, then `larp remove`): `rice new --like base`, `rice ai`, `connect --print`,
+the MCP server started from Windows with the printed entry (`list_rices`, `write_file`, `check`),
+`ask` / `take`, `rice apply` then `rice reset`.
+
+**Then, the web chats** (owner: most friends will use free web chats; make it practical and
+complete): **`rice chat <id> "<idea>"`** (`extensions/ricing/chat.sh`) — a compact first message
+(~20–35 KB: short guide + the rice's main files) in the clipboard, `rice dev` in the background,
+a PowerShell clipboard watcher: every answer copied is written and checked; what the AI asked for
+(`=== NEED: path | guide | screenshot ===`) or a report of problems goes back to the clipboard.
+Keys s (screenshot of LARP as an image), r, u, a, f, n (new chat), q. Answers may use `=== EDIT ===`
+SEARCH / REPLACE (spaces ignored when not exact); an answer cut off is refused. `rice get` copies a
+file of the PC. Tested on a throwaway `LARP-Install-Test` with its window open: answer applied
+live (Hyprland rounding 14 → 18 through rice dev), the screenshot in the Windows clipboard
+(2434×1452), rice dev stopped with rice chat; the watcher with a NEED and a bad EDIT; check.sh.
+The owner's clipboard was saved and put back around the tests.
+
+**Then, claude.ai Free (Sonnet) first** (owner: friends will mostly use Claude Desktop / Code and
+claude.ai Free): parity in the chat — `=== NEED: logs | pacman <words> | sha <url> ===`,
+`=== GET: <https url> -> assets/… ===` (downloads like `rice get`); rules: no artifacts, the tool
+runs check itself; `rice chat` warns when code is copied without === lines (artifact) and suggests
+a new chat after ~12 answers / 150 KB (free usage is counted on what Claude re-reads);
+`rice connect --print` adds the `claude mcp add` line for Claude Code on Windows. Format test with
+Sonnet playing the claude.ai chat (no tools, the compact first message of a `--like base` rice,
+an autumn idea): turn 1 = one EDIT block with 8 SEARCH / REPLACE pairs on rice.toml + 2 NEED, all
+applied; turn 2 = 2 whole files, applied; it refused to guess a wallpaper link (good). Not tested:
+the real claude.ai web app (artifacts, copy button, its free allowance) — protocol for a friend in
+the thread.
+
+**Then, images, Claude Desktop Free, resume** (owner: friends juggle free limits; easy images):
+way A is now the first thing to try on a free Claude account (Anthropic lists local tools for the
+free plan; unconfirmed on a real free account). MCP: a `screenshot` tool (grim, JPEG half size;
+error when the desktop is closed), `download` takes a Windows path. `get()` shrinks images over
+4 MB with ffmpeg (≤ 2560 px, JPEG; 30 MB max before), tells width × height (also in the bundle
+listing). `rice chat`: the watcher sends T / F / I lines (text, files copied in the Explorer, an
+image saved as PNG; Win32 clipboard sequence number), key **i** adds the copied image(s) and
+puts a note for the chat in the clipboard, key **o** opens the rice folder; a history per rice
+(`~/.cache/wsl-desktop/chat-<id>.history.txt`, first line of each answer + files) goes into
+key **n** and into `rice chat <id>` without an idea (`RICE_HISTORY` → "WHAT WE DID SO FAR").
+Account juggling: not documented (provider's terms). Tested in `LARP-Full-WSL` with a temporary
+rice and the owner's clipboard saved / put back: watcher T/F/I lines, a scripted `rice chat` run
+(answer with a bad EDIT + a FILE, an Explorer-copied image + i, n with history), a 17 MB PNG made
+smaller (2560×1920), a Windows path; the MCP screenshot only in its "desktop closed" path (the
+owner's LARP window was closed).
+
+**Not tested:** `rice connect` into a real Claude Desktop (the owner's entry `larp` still points
+to LARP Lite's `WSL-Desktop`: his go first), whether a free Claude plan runs local MCP servers, a
+real chat / agent / LM Studio session, `rice dev` with an AI. Owner's priorities after this: README,
+then the Box's guarantees; Ubuntu set aside.
+
 ## 2026-12-06 (late night) — Box step 8: Ricing without LARP Lite code
 
 **Done** (branch `claude/project-thread-aucu9m`, PR to `next`): `extensions/ricing/rice` is one

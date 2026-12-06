@@ -1,4 +1,4 @@
-# Recipes — LARP Full (Hyprland)
+# Recipes — LARP (Hyprland)
 
 Exact steps for the usual requests. After each one: `rice check <id>`, then ask the user what they
 see (`rice dev <id>` shows it at once).
@@ -81,4 +81,4 @@ then `rice apply <id>` (apply.sh is not live).
 
 The user runs `rice shot <id>` (desktop arranged as it should be shown), then `rice check <id>`
 must print `[ok]`. Sharing: `rice export <id> <folder>` (a clone of the rice's GitHub repository),
-commit, push; others run `rice install <owner>/<repo>` in LARP Full.
+commit, push; others run `rice install <owner>/<repo>` in LARP.
