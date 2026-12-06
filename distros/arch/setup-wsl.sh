@@ -93,6 +93,18 @@ cp "$REPO/assets/wallpapers/larp-jade-tide.jpg" ~/Pictures/larp.jpg 2>/dev/null 
 # The folders of an Ubuntu home (Documents, Downloads, Pictures…; Screenshots for Print), and the
 # file manager's side bar: those folders, then the Windows user folder (kept: the user's own lines).
 LANG=C xdg-user-dirs-update 2>/dev/null
+# The languages of Settings › Region & Language (record 0018): English (US) by default, as an
+# English Ubuntu; the others generated once so a change there needs no password.
+need=0
+for l in en_US en_GB fr_FR de_DE es_ES it_IT pt_BR; do
+  grep -q "^$l.UTF-8 UTF-8" /etc/locale.gen && continue
+  sudo sed -i "s/^#[[:space:]]*$l.UTF-8 UTF-8/$l.UTF-8 UTF-8/" /etc/locale.gen
+  grep -q "^$l.UTF-8 UTF-8" /etc/locale.gen || echo "$l.UTF-8 UTF-8" | sudo tee -a /etc/locale.gen >/dev/null
+  need=1
+done
+[ "$need" = 1 ] && { sudo locale-gen >/dev/null || warn "locale-gen failed"; }
+# The Arch WSL image says C.UTF-8 (dates and sorting of no language): English (US) instead
+grep -qv '^LANG=C\.UTF-8$' /etc/locale.conf 2>/dev/null || echo 'LANG=en_US.UTF-8' | sudo tee /etc/locale.conf >/dev/null
 mkdir -p ~/Pictures/Screenshots ~/.config/gtk-3.0
 bm=~/.config/gtk-3.0/bookmarks; touch "$bm"
 add_bm() { [ -d "$1" ] && ! grep -q "^file://$1\( \|$\)" "$bm" && echo "file://$1 $2" >> "$bm"; }
