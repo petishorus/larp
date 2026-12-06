@@ -79,6 +79,10 @@ The owner's order (2026-12-06): rices with any AI first, then the README, then t
 ## Next
 
 - [ ] **README** on GitHub: complete, clean, appealing (screenshots, gallery, the AI ways).
+      Rewritten 2026-12-06 (PR to `next`): new screenshots in `docs/screenshots/`, quick start for
+      invited friends (private repository: ZIP or clone of `main`, `Install LARP.cmd`), shortcuts,
+      *Make a rice* and the four AI ways, `larp` commands, known limits; short `README.fr.md`.
+      Left: the owner's review; a public release once the repository opens.
 - [ ] **The Box's guarantees** (a decision record first): easy and ergonomic management of the WSL
       instances; the best use of an instance alongside Windows; security and reliability
       (hardening, the links between the instances and Windows: `/mnt/c`, Windows programs).
