@@ -20,7 +20,8 @@ apply` and `rice install`, and left out of `rice list`, the MCP server and the R
 | Path | What |
 |---|---|
 | `extensions/ricing/rice`, `extensions/ricing/ricekit.py` | the `rice` command (bash, one script: list, apply, reset, new, dev, shot, ask/take, connect…) and its Python tooling (check, gallery, info, ask/take, bundle, install; stdlib only) |
-| `extensions/ricing/rice-mcp.py` | the MCP server for AI assistants (`rice connect`) |
+| `extensions/ricing/rice-mcp.py` | the MCP server for AI assistants (`rice connect` for Claude Desktop, `rice connect --print` for any MCP app) |
+| `docs/AI-RICING.md`, `docs/AI-RICING.fr.md` | making a rice with any AI (the four ways); `rice ai` prints its short version. Keep the French page in step with the English one |
 | `box/desktop/hyprland.lua` | the **protected base** config: monitor, env, free floating windows, title bars (hyprbars), binds, events; loads `settings.lua` then the rice's `rice.lua` with `pcall(require)` |
 | `box/desktop/look/look.sh`, `lookkit.py` | the Box's **look engine** (0017 step 4): applies a look folder (`rice.toml` + `assets/` + `apply.sh`): packages, components, GTK, wallpaper, `rice.lua` / terminals / window colors, the look's programs. No file of `extensions/` is needed, but `ricekit.py fetch` for a rice's `[[download]]` |
 | `box/desktop/look/larp-look.sh` (`larp-look`) | `larp-look base`: the default look "Jade & Tide" without any extension (setup-wsl.sh uses it when the current look is `base` or Ricing is absent); `larp-look current` |
