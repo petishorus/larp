@@ -55,7 +55,7 @@ PanelWindow {
     Component.onCompleted: rebuild()
 
     function launch(a) {
-        if (a.entry) a.entry.execute()
+        if (a.entry) Pins.run(a.entry)
         else Quickshell.execDetached(["sh", "-c", a.id])
     }
     function click(a) {

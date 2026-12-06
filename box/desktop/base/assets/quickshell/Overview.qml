@@ -1,5 +1,6 @@
 // Activities, as on Ubuntu (Super, or the logo at the left of the bar): the desktops at the top,
-// the windows of the current desktop side by side, a search field that finds apps as you type.
+// the windows of the current desktop side by side, a search field that finds apps, a sum, pages
+// of Settings and files as you type (SearchResults.qml).
 // The apps grid (Super+A) is the same view in "apps" mode.
 //   click a window: go to it · middle click: close it · drag it onto a desktop: move it there
 //   click a desktop: show it · Escape or a click on the background: back to the desktop
@@ -43,6 +44,7 @@ PanelWindow {
         return Hyprland.toplevels.values.filter(t => wsOf(t) === id && t.wayland && t.lastIpcObject && t.lastIpcObject.size)
     }
     function close() { ov.closeRequested() }
+    function enter() { if (ov.query.length) found.activateCurrent(); else if (ov.showApps) apps.launchCurrent() }
 
     Component.onCompleted: { Hyprland.refreshToplevels(); Hyprland.refreshWorkspaces(); search.forceActiveFocus() }
 
@@ -88,18 +90,18 @@ PanelWindow {
                 selectionColor: Theme.jade; clip: true
                 onTextChanged: ov.query = text
                 Keys.onEscapePressed: text.length ? text = "" : ov.close()
-                Keys.onReturnPressed: if (ov.showApps) apps.launchCurrent()
-                Keys.onEnterPressed: if (ov.showApps) apps.launchCurrent()
+                Keys.onReturnPressed: ov.enter()
+                Keys.onEnterPressed: ov.enter()
                 Keys.onLeftPressed: (e) => { if (ov.showApps && text.length === 0) apps.move(-1, 0); else e.accepted = false }
                 Keys.onRightPressed: (e) => { if (ov.showApps && text.length === 0) apps.move(1, 0); else e.accepted = false }
-                Keys.onUpPressed: if (ov.showApps) apps.move(0, -1)
-                Keys.onDownPressed: if (ov.showApps) apps.move(0, 1)
+                Keys.onUpPressed: if (text.length) found.move(-1); else if (ov.showApps) apps.move(0, -1)
+                Keys.onDownPressed: if (text.length) found.move(1); else if (ov.showApps) apps.move(0, 1)
                 Keys.onTabPressed: ov.modeRequested(ov.mode === "apps" ? "windows" : "apps")
             }
             Text {
                 anchors { left: lens.right; leftMargin: 10; verticalCenter: parent.verticalCenter }
                 visible: search.text.length === 0
-                text: ov.mode === "apps" ? "Search apps" : "Type to search apps"
+                text: "Type to search"
                 font.family: Theme.font; font.pixelSize: 14; color: Theme.mute
             }
         }
@@ -215,10 +217,18 @@ PanelWindow {
 
         AppGrid {
             id: apps
-            visible: ov.showApps
+            visible: ov.showApps && ov.query.length === 0
             anchors { top: searchBox.bottom; topMargin: 24; bottom: parent.bottom; bottomMargin: 16; left: parent.left; right: parent.right; leftMargin: 24; rightMargin: 24 }
             query: ov.query
             onLaunched: ov.close()
+        }
+
+        SearchResults {
+            id: found
+            visible: ov.query.length > 0
+            anchors { top: searchBox.bottom; topMargin: 24; bottom: parent.bottom; bottomMargin: 16; left: parent.left; right: parent.right; leftMargin: 24; rightMargin: 24 }
+            query: ov.query
+            onDone: ov.close()
         }
     }
 

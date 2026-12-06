@@ -213,9 +213,27 @@ hl.bind(mod .. " + S", hl.dsp.exec_cmd(run .. "settings"))
 hl.bind(mod .. " + E", hl.dsp.exec_cmd(run .. "files"))
 hl.bind("CTRL + ALT + T", hl.dsp.exec_cmd(run .. "terminal"))
 hl.bind("ALT + F4", hl.dsp.window.close())
--- Alt+Tab / Alt+Shift+Tab: the next / previous window, brought to the front (Ubuntu, Windows)
-hl.bind("ALT + Tab", function () hl.dispatch(hl.dsp.window.cycle_next()); hl.dispatch(hl.dsp.window.bring_to_top()) end)
-hl.bind("ALT + SHIFT + Tab", function () hl.dispatch(hl.dsp.window.cycle_next({ next = false })); hl.dispatch(hl.dsp.window.bring_to_top()) end)
+-- Alt+Tab / Alt+Shift+Tab: the rice's window switcher (the base: GNOME's, with the pictures of the
+-- windows; the rice sets _G.larp_switcher = true), else the next / previous window, brought up
+local alt_switching = false
+local function alt_tab(next)
+    if _G.larp_switcher then
+        alt_switching = true
+        hl.dispatch(hl.dsp.global("quickshell:switcher-" .. (next and "next" or "prev")))
+    else
+        hl.dispatch(hl.dsp.window.cycle_next(next and nil or { next = false })); hl.dispatch(hl.dsp.window.bring_to_top())
+    end
+end
+hl.bind("ALT + Tab", function () alt_tab(true) end)
+hl.bind("ALT + SHIFT + Tab", function () alt_tab(false) end)
+-- Alt let go: the switcher goes to the chosen window. Watched here rather than with a release bind
+-- on Alt (which may not fire once Tab was pressed): (xkb key code, ?, pressed); 64 = Alt_L, 108 = Alt_R
+pcall(hl.on, "input.keyboard.key", function (code, _, pressed)
+    if alt_switching and (code == 64 or code == 108) and (pressed == 0 or pressed == false) then
+        alt_switching = false
+        hl.dispatch(hl.dsp.global("quickshell:switcher-commit"))
+    end
+end)
 for _, k in ipairs({ { mod .. " + Prior", mod .. " + Next" }, { "CTRL + ALT + left", "CTRL + ALT + right" } }) do
     hl.bind(k[1], hl.dsp.focus({ workspace = "r-1" }))
     hl.bind(k[2], hl.dsp.focus({ workspace = "r+1" }))
@@ -226,8 +244,9 @@ end
 hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m region -o " .. home .. "/Pictures/Screenshots"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m output -o " .. home .. "/Pictures/Screenshots"))
 hl.bind("ALT + Print", hl.dsp.exec_cmd("hyprshot -m window -m active -o " .. home .. "/Pictures/Screenshots"))
--- Super+M shows the notifications on Ubuntu: here the last one again; leaving the desktop is Super+Shift+M
-hl.bind(mod .. " + M", hl.dsp.exec_cmd(home .. "/.local/bin/larp-notify history 2>/dev/null || makoctl restore"))
+-- Super+M shows the notifications on Ubuntu (the date menu of the clock: larp-run calendar);
+-- leaving the desktop is Super+Shift+M
+hl.bind(mod .. " + M", hl.dsp.exec_cmd(run .. "calendar"))
 hl.bind(mod .. " + SHIFT + M", hl.dsp.exec_cmd("hyprctl dispatch 'hl.dsp.exit()'"))
 hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + CTRL + left",  hl.dsp.focus({ direction = "left" }))
@@ -242,6 +261,7 @@ hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- Your settings (keyboard layout…), then the rice. Errors there do not break the base.
+_G.larp_switcher = nil   -- a rice with a window switcher sets it again (Alt+Tab above)
 for _, f in ipairs({ larp .. "settings.lua", larp .. "rice.lua" }) do
     local file = io.open(f, "r")
     if file then
@@ -250,3 +270,5 @@ for _, f in ipairs({ larp .. "settings.lua", larp .. "rice.lua" }) do
         if not ok then print("LARP: " .. f .. ": " .. tostring(err)) end
     end
 end
+-- Animations off in Settings (GNOME's "Reduce motion"): over what the rice chose
+if _G.larp_animations == false then pcall(hl.config, { animations = { enabled = false } }) end
