@@ -14,14 +14,17 @@ not maintained, checked for syntax only. The shared rice tools (`extensions/rici
 `extensions/ricing/rice-mcp.py`) still carry LARP Lite branches (engine `lite`, eww kit): they are removed in
 a later step of 0017; until then those branches point to files that are no longer there.
 
-### The desktop (`box/desktop/`) and the rice engine (`extensions/ricing/`)
+### The desktop (`box/desktop/`), its look engine (`box/desktop/look/`) and Ricing (`extensions/ricing/`)
 
 | Path | What |
 |---|---|
 | `extensions/ricing/rice`, `extensions/ricing/ricekit.py` | the `rice` command (bash; hands the engine's commands to `extensions/ricing/rice-full.sh`) and its Python tooling (check, gallery, info, ask/take, bundle, install; stdlib only) |
 | `extensions/ricing/rice-mcp.py` | the MCP server for AI assistants (`rice connect`) |
 | `box/desktop/hyprland.lua` | the **protected base** config: monitor, env, free floating windows, title bars (hyprbars), binds, events; loads `settings.lua` then the rice's `rice.lua` with `pcall(require)` |
-| `extensions/ricing/lib.sh`, `rice-full.sh`, `dev.sh` | the rice engine for Full (`rice apply/reset/dev/shot/new` when the engine is `full`) |
+| `box/desktop/look/look.sh`, `lookkit.py` | the Box's **look engine** (0017 step 4): applies a look folder (`rice.toml` + `assets/` + `apply.sh`): packages, components, GTK, wallpaper, `rice.lua` / terminals / window colors, the look's programs. No file of `extensions/` is needed, but `ricekit.py fetch` for a rice's `[[download]]` |
+| `box/desktop/look/larp-look.sh` (`larp-look`) | `larp-look base`: the default look "Jade & Tide" without any extension (setup-wsl.sh uses it when the current look is `base` or Ricing is absent); `larp-look current` |
+| `extensions/ricing/lib.sh`, `rice-full.sh`, `dev.sh` | the Ricing extension's commands for Full (`rice apply/reset/dev/shot/new`); `lib.sh` sources the look engine and adds `KIT` (ricekit) |
+| `extensions/ricing/install.sh`, `remove.sh` | Ricing in or out of an instance: the `rice` link in `~/.local/bin`; `remove.sh` puts the default look back if a rice was in place (your rices are kept). setup-wsl.sh follows `LARP_EXTENSIONS` (`ricing` by default; `LARP_EXTENSIONS=""`: the Box alone) |
 | `box/desktop/session.sh` (`larp-session`) | the rice's programs in process groups (wallpaper, bar, notifications…), welcome notice |
 | `box/desktop/run.sh` (`larp-run`) | terminal / launcher / files / browser / editor, overridable by the rice; overview / apps / settings / calendar (the rice's Quickshell IPC, else the launcher, the LARP menu and its calendar) |
 | `box/desktop/menu.sh` + `menu.rasi` (`larp-menu`) | the LARP start menu (rofi grid), power, rices, shortcuts, clipboard, calendar (yad) |
@@ -30,10 +33,10 @@ a later step of 0017; until then those branches point to files that are no longe
 | `box/desktop/prime-run.sh` (`prime-run`) | start a program on the discrete GPU (`MESA_D3D12_DEFAULT_ADAPTER_NAME`, NVIDIA found with `nvidia-smi -L`, or `~/.config/wsl-desktop/full/dgpu`); the desktop stays on the integrated one. The rice's `Pins.run` uses it for apps whose desktop file has `PrefersNonDefaultGPU=true`, and for "Launch using Discrete Graphics Card" (right click in the dock and the apps grid) |
 | `box/desktop/plugins.sh` (`larp-plugins`) | builds hyprbars from source for the installed Hyprland, loads it, rebuilds after an update |
 | `box/desktop/base/` | the default rice "Jade & Tide": Ubuntu's ergonomics (record 0018): a sober waybar (Activities, desktops, clock, quick settings), a Quickshell dock + Activities (search of apps, sums, settings, files) + apps grid + control center + Alt+Tab switcher + date menu (notifications, calendar), rofi, mako, starship, fastfetch banner, Ghostty (+ glow and cursor-trail shaders), Firefox userChrome, GTK/Qt colors, jade folders |
-| `extensions/ricing/components/` | optional components a Full rice can require (waybar, quickshell, rofi, eww…) |
+| `box/desktop/look/components/` | components a look can require (waybar, quickshell, rofi, eww…), installed by the look engine (the base needs waybar, mako, rofi, quickshell) |
 
 Decision records behind it: 0013 (rices on Full), 0015 (LARP on WSL), 0017 (the Box: the desktop in
-`box/desktop/`, the rice engine in `extensions/ricing/`, step 3).
+`box/desktop/`, the rice engine in `extensions/ricing/`, step 3; the look engine in the Box, step 4).
 
 ### LARP on WSL (`box/linux/`, `box/windows/`, `distros/arch/`: the main engine)
 
