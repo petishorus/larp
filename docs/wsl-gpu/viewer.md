@@ -75,7 +75,7 @@ study's VNC figure** — and the study's figure did not include a viewer's decod
 7. **Input.** A low-level keyboard hook turns Windows scancodes into evdev codes, sent to a
    `zwp_virtual_keyboard_v1` with an `fr` (pc105) keymap: the AZERTY layout is applied by xkb in
    Linux, so every key, dead key and AltGr combination works as on a native AZERTY session (AltGr's
-   fake Left Ctrl is dropped; Alt+Tab stays with Windows). The mouse goes to
+   fake Left Ctrl is dropped; Alt+Tab goes to Linux, Ctrl+Alt+Tab stays with Windows). The mouse goes to
    `zwlr_virtual_pointer_v1` (absolute position, buttons, wheel); Hyprland draws the cursor.
 
 ### The capture blocker and the shim

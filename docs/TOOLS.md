@@ -172,7 +172,9 @@ Checked in `LARP-Full-WSL` on 2026-12-05 (Hyprland 0.57.2, packages of the Arch 
 Installed with Jade & Tide (`[packages]` of `box/desktop/base/rice.toml`) and themed by its
 `apply.sh`, Ubuntu 26.04's apps where Arch has them: Firefox, Thunar (+ File Roller), Text Editor, Loupe (images), Papers (PDF), Resources (system monitor), mpv
 (+ mpv-mpris), pavucontrol, Calculator, Clocks, Characters, Disks (gnome-calculator, gnome-clocks,
-gnome-characters, gnome-disk-utility), playerctl, VS Code (Code - OSS). A rice made with
+gnome-characters, gnome-disk-utility), Disk Usage Analyzer, Fonts, Logs (baobab, gnome-font-viewer,
+gnome-logs), playerctl. VS Code (Code - OSS) left the base on 2026-12-06 (Text Editor edits code, as
+on Ubuntu); `sudo pacman -S code` brings it back, still dressed. A rice made with
 `rice new my-rice --like base` keeps them; a rice from scratch lists what it needs. Zathura, btop and Mousepad
 left the base on 2026-12-05 for Papers, Resources and Text Editor; zathura and btop are still dressed
 when you install them.

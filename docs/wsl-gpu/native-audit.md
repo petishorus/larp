@@ -29,6 +29,37 @@ scanout, 120 Hz). Status: ✅ as native or close; 🟡 usable but measurably beh
 still told 120 Hz; the GPU runs slower on battery. Plug the PC in to judge smoothness. Not changed
 here (it is a Windows power setting).
 
+**2026-12-06, on mains, the ~64 images/s came back** (Windows' mode read, not changed: Balanced,
+whose mains overlay is already "Best performance"). Searched on LARP's side, at the reference size
+(2434×1452):
+- Not a code regression: since the reference (06b4c92) `larp-stream.c` gained only the button
+  FIFO and the faster slide, `LarpView.cs` only the Alt+Tab change; Hyprland's config changes
+  (keys, the switcher, `follow_mouse`) do not draw. The desktop layer off: the same.
+- Not the viewer: Linux reports ~97 frames/s sent while the window shows 69, but Hyprland alone
+  (`--probe-changes`, glmark2, no window) renders only ~105; the Radeon 890M is busier or slower
+  than on the reference day. A 1 ms Windows timer held by a process: pointer 16.9 → 12.8 ms,
+  images/s unchanged.
+- **Linux on the RTX 5060** (`LARP_GPU=NVIDIA`, see [full-on-wsl.md](full-on-wsl.md)): glmark2
+  **119 images/s, stutters 0.2 %**, Ghostty printing 88, slide 54; but from an idle desktop the
+  first reaction is slow (Ghostty key 82 ms, foot 26, pointer 22.5: the NVIDIA GPU sleeps
+  between bursts; with glmark2 running, a key shows in 4.6 ms). Not made the default: the owner's
+  choice (smoothness under load vs reaction from idle and battery).
+- Not the laptop's own mode either: G-Helper shows Balanced 90 W, GPU Standard (both GPUs on),
+  120 Hz (owner's screenshot).
+- Keeping the RTX awake does not help: it never sleeps (nvidia-smi: P8, 4.5 W at idle), it runs
+  at low clocks between bursts. A tiny GPU job every 50 ms: Ghostty key 68 ms; a heavy one every
+  4 ms (P5, +6 W): 57 ms. Dropped.
+- **Both at once, as PRIME offload on a native laptop:** the desktop (Hyprland, Ghostty) on the
+  Radeon and only the GL program on the RTX (`MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA` for
+  glmark2 alone; clients hand Hyprland `wl_shm` buffers anyway, so no cross-GPU cost): glmark2
+  **105 images/s, interval median 8.3 ms**, while the desktop keeps the Radeon's reactions
+  (Ghostty key 39.7 ms, foot 16.5, pointer 15.8). Ghostty printing and the slide stay on the
+  Radeon (54, 47).
+  **Done (2026-12-06):** `prime-run` (`box/desktop/prime-run.sh`); apps whose desktop file asks
+  for it (`PrefersNonDefaultGPU`, Steam, games) start on the RTX by themselves; a right click in
+  the dock or the apps grid offers "Launch using Discrete Graphics Card" (or Integrated), as
+  GNOME does on a laptop with two GPUs. The rofi launcher (Super+R) does not (rofi ignores the key).
+
 ### Input
 
 | Criterion | Native | LARP | Status |
@@ -37,7 +68,7 @@ here (it is a Windows power setting).
 | Held key repeat | Hyprland's `repeat_rate` / `repeat_delay` | **fixed**: before, Windows' repeats were sent as new presses (~45 characters in 1.5 s); now 25, Hyprland's rate | ✅ |
 | Caps Lock / Num Lock | keyboard lights = state | **fixed**: before, Linux kept its own state (Num Lock off: the keypad moved the cursor); now Windows' state is sent at start, on focus and after each press | ✅ |
 | Super, Super+keys | Hyprland | Hyprland (Start menu does not open); Win+L and Ctrl+Alt+Del stay Windows' (cannot be caught) | ✅ |
-| Alt+Tab | Hyprland | stays Windows' (to leave the window) | by design |
+| Alt+Tab | Hyprland | **Hyprland** (LARP's switcher, owner, 2026-12-06); Ctrl+Alt+Tab stays Windows' (to leave the window with the keyboard) | to check by hand |
 | Mouse buttons, drag outside the window | yes | yes (Windows captures the mouse while a button is down) | ✅ |
 | Wheel, high-resolution wheel, touchpad | `value120` | Hyprland turns small Windows deltas into `value120` (smooth); no touchpad gestures (pinch, 3-finger swipe) | 🟡 |
 | Cursor shapes (text, resize, hand) | yes | yes (Hyprland draws the cursor) | ✅ |

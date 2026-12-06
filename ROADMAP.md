@@ -18,9 +18,13 @@ What comes next, in order. Each item links to the decision that explains it.
 - [ ] **The base desktop with Ubuntu's ergonomics** ([0018](docs/decisions/0018-ubuntu-ergonomics.md)): dock that
       is also the taskbar, Activities, apps grid, sober top bar, Ubuntu's shortcuts, a Settings
       app, desktop right-click menu, apps' own icons, night light; checked against a reference
-      Ubuntu 26.04 instance (`LARP-Ubuntu-Ref`). Clocks / Characters / Disks added, a "New tab"
-      for Ghostty in the dock. Left: the owner's look at it all, window
-      pictures of Activities slow on WSL (1–3 s)
+      Ubuntu 26.04 instance (`LARP-Ubuntu-Ref`) and GNOME 51. Clocks / Characters / Disks added,
+      Ghostty's "+" for tabs, windows dropped on a screen edge (now on WSL too, with a preview
+      frame), known icons for Ghostty / VS Code / Thunar, an Animations switch; GNOME's Alt+Tab
+      with pictures, date menu with the notifications, search of files / settings / sums; no VS
+      Code in the base, Disk Usage / Fonts / Logs added. Left: the
+      owner's look at it all and the key → screen bench, window pictures of Activities slow on
+      WSL (1–3 s)
 - [ ] **LARP on WSL, the main engine** — the Hyprland desktop of LARP Full in the WSL instance
       `LARP-Full-WSL`, window `LARP.exe` ("LARP" icon on the Desktop), installed by
       `box/windows/install-wsl.ps1`. → [0015](docs/decisions/0015-larp-on-wsl.md). Left:
@@ -37,6 +41,10 @@ What comes next, in order. Each item links to the decision that explains it.
       - [ ] the owner's choice: Ghostty (~32 ms, ligatures, glow) or foot (~15 ms) as the terminal
       - [ ] workspace slide ~78 images/s (Hyprland ~100 distinct images/s, then LZ4 + send); Ghostty
             ~32 ms (its own read-back left: a patched Ghostty); ~60 images/s on battery
+      - [x] the Radeon 890M ~64 images/s even on mains (2026-12-06, not LARP's code): 3D programs
+            on the RTX 5060 while the desktop stays on the Radeon (`prime-run`, "Launch using
+            Discrete Graphics Card", `PrefersNonDefaultGPU`): glmark2 69 -> 105 images/s
+            → [native-audit.md](docs/wsl-gpu/native-audit.md)
       - [ ] night light: hyprsunset has no visible effect on WSL (output CTM not in the capture);
             confirm by eye, then drop or replace the control center button → [TOOLS.md](docs/TOOLS.md)
       - [ ] touchpad gestures, a 1-hour run (volume control: done, in the base rice's bar and control center)

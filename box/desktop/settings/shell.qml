@@ -334,7 +334,7 @@ ShellRoot {
     } }
 
     Component { id: pAppearance; ColumnLayout { spacing: 22
-        Group { title: "Style"; note: "Jade & Tide is a dark style: navy, jade and gold, in the desktop and in the apps (GTK 3, GTK 4, Qt, Firefox, VS Code)."
+        Group { title: "Style"; note: "Jade & Tide is a dark style: navy, jade and gold, in the desktop and in the apps (GTK 3, GTK 4, Qt, Firefox)."
             SRow { first: true; title: "Look"; sub: "A rice changes the whole look: bar, dock, colors, wallpaper"
                   Choice { options: root.rices.map(r => ({ label: r.label.split(",")[0], value: r.id })); current: root.s.rice || "base"
                            onPicked: (v) => { if (v !== root.s.rice) root.set("rice", v, 6000) } } }
@@ -380,9 +380,11 @@ ShellRoot {
                   Toggle { on: root.s.tiled === "1"; onToggled: root.set("tiled", "") } }
             SRow { title: "Click to focus"; sub: "On: a click gives a window the keyboard (Ubuntu). Off: the pointer does"
                   Toggle { on: root.s.follow_mouse !== "1"; onToggled: root.set("follow_mouse", on ? 1 : 2, 1200) } }
+            SRow { title: "Animations"; sub: "Off: windows and desktops change at once (GNOME's Reduce motion)"
+                  Toggle { on: root.s.animations !== "0"; onToggled: root.set("animations", on ? 0 : 1, 1200) } }
         }
         Group { title: "Dock"; note: "The dock is the taskbar: click an app to open it or bring it to the front; right-click it to pin it."
-            SRow { first: true; title: "Put the dock back as it was"; sub: "Files, Firefox, Terminal, Code"; clickable: true
+            SRow { first: true; title: "Put the dock back as it was"; sub: "Firefox, Files, Terminal, Text Editor"; clickable: true
                   onClicked: root.run("rm -f ~/.config/wsl-desktop/full/dock-pins")
                   Icon { code: 0xf0e2; color: Theme.dim } }
         }

@@ -12,3 +12,6 @@ hl.animation({ leaf = "windowsOut", enabled = true, speed = 2,   bezier = "tide"
 hl.animation({ leaf = "border",     enabled = true, speed = 6,   bezier = "tide" })
 hl.animation({ leaf = "fade",       enabled = true, speed = 4,   bezier = "tide" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 4,   bezier = "tide", style = "slide" })
+
+-- The window switcher of the shell (Switcher.qml) takes Alt+Tab (hyprland.lua)
+_G.larp_switcher = true
