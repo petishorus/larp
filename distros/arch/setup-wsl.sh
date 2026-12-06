@@ -23,6 +23,28 @@ warn() { printf '\033[1;33m[!] %s\033[0m\n' "$*"; }
 [ -e /dev/dxg ] || { echo "No /dev/dxg: this is not WSL 2 with GPU support."; exit 1; }
 say "Guest: $(uname -r), packages of $(cat /etc/larp-archive-date 2>/dev/null || echo '?')"
 
+# The repository's archive date (distros/arch/pins.env) moves when LARP was re-tested on newer
+# packages (docs/MAINTENANCE.md): larp update brings the instance forward to it, never back (an
+# instance installed with a later -ArchiveDate keeps its own). LARP_ARCHIVE=keep skips the move.
+# shellcheck source=distros/arch/pins.env
+. "$HERE/pins.env"
+cur_date=$(cat /etc/larp-archive-date 2>/dev/null || true)
+if [ "${LARP_ARCHIVE:-}" != keep ] && [[ "$cur_date" =~ ^[0-9]{4}/[0-9]{2}/[0-9]{2}$ ]] \
+   && [[ "$cur_date" < "$LARP_ARCHIVE_DATE" ]]; then
+  say "Moving the packages from $cur_date to $LARP_ARCHIVE_DATE (the date LARP was tested with)"
+  printf '# LARP: pinned (distros/arch/pins.env)\nServer = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' \
+    "$LARP_ARCHIVE_DATE" | sudo tee /etc/pacman.d/mirrorlist >/dev/null
+  # the keyring first: packages of the new date may be signed by keys the old one does not know
+  if sudo pacman -Syy --noconfirm --needed archlinux-keyring && sudo pacman -Su --noconfirm; then
+    echo "$LARP_ARCHIVE_DATE" | sudo tee /etc/larp-archive-date >/dev/null
+  else
+    printf '# LARP: pinned (distros/arch/pins.env)\nServer = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' \
+      "$cur_date" | sudo tee /etc/pacman.d/mirrorlist >/dev/null
+    warn "the move to $LARP_ARCHIVE_DATE failed: back to $cur_date (larp restore puts the instance back if needed)"
+    exit 1
+  fi
+fi
+
 say "Packages"
 # The base only: what the protected base, the LARP tools and Jade & Tide use (audit 2026-12-05,
 # docs/TOOLS.md "The base, package by package"). Ghostty is the terminal, foot the fast one; a
