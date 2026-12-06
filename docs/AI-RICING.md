@@ -26,11 +26,14 @@ state of your setup (is Claude Desktop connected? is Claude Code installed?).
 | Claude Pro or Max, you like a terminal | **B** with Claude Code | the same, plus any command you allow |
 | VS Code with GitHub Copilot, Cursor, Codex… | **B** | the same, in your editor |
 | LM Studio, Jan or another app that speaks MCP, a local model | **C** | the same as A, with the model you chose |
-| A free Claude account, ChatGPT, Gemini, Le Chat, DeepSeek… in a browser | **D** with `rice chat` | writes files you only have to copy: `rice chat` does the rest |
+| A free Claude account | **A** if Claude Desktop shows `larp`, else **D** with claude.ai | the same as Pro, within the free allowance |
+| ChatGPT, Gemini, Le Chat, DeepSeek… in a browser | **D** with `rice chat` | writes files you only have to copy: `rice chat` does the rest |
 
-Free Claude account: try **A** first (some plans can run local tools in Claude Desktop, some
-cannot). If `larp` does not show in Claude Desktop's connectors, use **D** with claude.ai: same
-result, with one copy per answer.
+**Free Claude account: try A first.** Claude Desktop runs local tools like `larp` on its own,
+and Anthropic's pages list local tools for the free plan too (not yet tried by one of us on a free
+account: tell us). Then nothing is copied by hand, Claude looks at the desktop itself, and your
+own images are one sentence away. If `larp` does not show in Claude Desktop's connectors, use
+**D** with claude.ai: the same result, with one copy per answer.
 
 All the ways do the same work and follow the same rules; only the copying differs.
 
@@ -54,15 +57,22 @@ live desktop: you run them). `rice reset` always brings Jade & Tide back.
 
 ## A. Claude Desktop
 
-For Claude Pro or Max (and a free account if its plan allows local tools). Install Claude Desktop
-from <https://claude.ai/download> and open it once.
+For Claude Pro or Max, and the first thing to try with a free Claude account. Install Claude
+Desktop from <https://claude.ai/download>, sign in, and open it once.
 
 1. In a terminal of LARP: `rice connect`. It adds the **larp** tools to Claude Desktop's settings
    (your other settings are kept, a `.bak` copy is made).
 2. Quit Claude Desktop **completely** (right-click its icon near the clock › Quit), open it again.
 3. In a new chat, **+ › Connectors**: `larp` is listed and on.
 4. Say: *"Use larp: make me a rice called my-rice, dark, with soft green accents and a bar at the
-   bottom."* Claude reads the guide, edits the files, checks them and asks what you see.
+   bottom."* Claude reads the guide, edits the files, checks them, looks at the desktop (its
+   `screenshot` tool, when LARP is open) and asks what you think.
+5. Your own images: give their Windows path, *"use C:\Users\me\Pictures\sky.jpg as the
+   wallpaper"* (Shift+right-click on the file › Copy as path). Big images are made smaller.
+
+On a free account the allowance runs out sooner: keep a chat to one part of the rice (the colors,
+then the bar…), and start a new chat for the next part with *"Use larp: go on with my-rice, read
+its files first"*: the rice is the memory, nothing is lost.
 
 `larp` missing? Settings › Desktop app › Extensions › Local MCP servers shows its state and errors.
 Run `rice connect` again after quitting Claude Desktop (it rewrites its file while it runs).
@@ -135,11 +145,13 @@ rice chat my-rice "cosy autumn evening, orange and brown, a thin bar at the top"
    | Key | What it does |
    |---|---|
    | **s** | a screenshot of LARP in the clipboard, after 3 seconds (open a menu meanwhile): paste it in the chat |
+   | **i** | adds the image you copied to the rice (`assets/wallpapers/`) and puts a note for the chat in the clipboard |
+   | **o** | opens the rice folder in the Windows Explorer |
    | **r** | a report of the current errors and logs, to paste |
    | **u** | undo the last answer |
    | **a** | `rice apply` (when the AI changed packages or `apply.sh`; `rice chat` tells you) |
    | **f** | the current files for the same chat (after you changed files by hand) |
-   | **n** | a message for a **new** chat, with the current files: when the chat gets slow, forgets the rules or hits its limit |
+   | **n** | a message for a **new** chat, with the current files and a list of what was done: when the chat gets slow, forgets the rules or hits its limit |
    | **q** | quit |
 
 Why it suits free accounts:
@@ -149,10 +161,15 @@ Why it suits free accounts:
   (`=== EDIT: path ===` with SEARCH / REPLACE), so its answer is not cut off by the chat's limit. If it
   is cut anyway, `rice chat` notices, writes nothing broken and copies a report asking for the rest.
 - **Screenshots** in two keys: s, then Ctrl+V in the chat. Most free chats read images.
-- **Your own images:** `rice get my-rice 'C:\Users\you\Pictures\sky.jpg' assets/wallpapers/`
-  (keep the quotes); images
-  the AI found on the web: `rice get my-rice <https link> assets/wallpapers/`. Each needs a
-  `[[credits]]` entry (author, license).
+- **Your own images, in two keys:** copy the image (Ctrl+C on the file in the Windows Explorer,
+  or right-click › *Copy image* in a browser), press **i** in `rice chat`: the image goes into the
+  rice (made smaller when it is too big) and a note for the chat goes into the clipboard; replace
+  its last line with what to do (*"make it the wallpaper, take the colors from it"*), paste, send.
+  Or press **o** and drop images in `assets/wallpapers`, then **f**. Images the AI found on the
+  web come by themselves (`=== GET: … ===`). Each image needs a `[[credits]]` entry (author,
+  license): the AI asks you.
+- **Coming back later:** `rice chat my-rice` (without an idea) starts the new chat from the
+  current files and a short list of what was done before. Key **n** does the same during a session.
 - `rice chat my-rice "…" --full` sends everything at once: for chats with a big memory (Claude,
   Gemini) when you prefer fewer round trips.
 
@@ -165,8 +182,9 @@ stays yours: one copy per answer, one paste when `rice chat` says so.
 **With claude.ai on a free account** (Sonnet), the most common case:
 - Free use is counted on what Claude reads: every message re-reads the whole chat. Keep chats short:
   `rice chat` tells you when to press **n** (about every 12 answers), and the new chat starts from
-  the current files. When the allowance runs out, it comes back after a few hours: your rice and
-  `rice chat` wait (or press **n** later and go on).
+  the current files and what was done. When the allowance runs out, it comes back after a few
+  hours: your rice waits; later, `rice chat my-rice` goes on where you stopped.
+- Try way **A** too: with Claude Desktop, nothing to copy at all (see above).
 - Claude may put code in an **artifact** (a panel beside the chat): the rules ask it not to. If it
   does, `rice chat` warns you; say *"no artifacts, put the files in the message"*.
 - Copy with the copy button **under** Claude's message (it copies the whole answer, code included).

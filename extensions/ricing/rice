@@ -235,10 +235,12 @@ case "${1:-help}" in
     cat <<EOF
 Make a rice with an AI: pick the first line that matches what you have.
 
- A. Claude Desktop on Windows (Claude Pro or Max; Free if your plan lets it run local MCP servers)
-    The AI reads, writes and checks your rice itself.        [$dstate]
+ A. Claude Desktop on Windows: Claude Pro or Max, and try it first with a FREE Claude account
+    The AI reads, writes, checks and looks at your rice itself.   [$dstate]
       rice connect              once, then quit Claude Desktop completely and open it again
       In a new chat: "Use larp: make me a rice called $id, <your idea>"
+      Your images: give their Windows path ("use C:/Users/me/Pictures/sky.jpg as the wallpaper")
+      Free account and larp is not in its connectors: take D with claude.ai
 
  B. An AI agent in a terminal or an editor: Claude Code (Pro or Max), VS Code with GitHub
     Copilot, Cursor, Cline, Codex, Gemini CLI…              [Claude Code: $cstate]
@@ -256,7 +258,9 @@ Make a rice with an AI: pick the first line that matches what you have.
                                 pastes nothing itself: it puts the first message in the clipboard,
                                 then each AI answer you copy is written and checked at once, and what
                                 the AI asks for (files, a screenshot) or the errors go back to the
-                                clipboard. Keys: s screenshot, u undo, n new chat, q quit
+                                clipboard. Keys: s screenshot, i add the image you copied,
+                                u undo, n new chat (keeps what was done), q quit
+      Later: rice chat $id      (no idea) goes on from where you stopped
       By hand instead: rice ask $id, then rice take $id after copying each answer
 
 Whatever the way, keep  rice dev $id  running (LARP open): every saved file shows at once.

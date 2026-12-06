@@ -27,11 +27,15 @@ anglais), avec l'état de ton installation (Claude Desktop connecté ? Claude Co
 | Claude Pro ou Max, tu aimes le terminal | **B** avec Claude Code | pareil, plus les commandes que tu autorises |
 | VS Code avec GitHub Copilot, Cursor, Codex… | **B** | pareil, dans ton éditeur |
 | LM Studio, Jan ou une autre appli qui parle MCP, un modèle local | **C** | comme A, avec le modèle de ton choix |
-| Un compte Claude gratuit, ChatGPT, Gemini, Le Chat, DeepSeek… dans le navigateur | **D** avec `rice chat` | écrit des fichiers que tu n'as qu'à copier : `rice chat` fait le reste |
+| Un compte Claude gratuit | **A** si Claude Desktop affiche `larp`, sinon **D** avec claude.ai | comme avec Pro, dans la limite du quota gratuit |
+| ChatGPT, Gemini, Le Chat, DeepSeek… dans le navigateur | **D** avec `rice chat` | écrit des fichiers que tu n'as qu'à copier : `rice chat` fait le reste |
 
-Compte Claude gratuit : essaie d'abord **A** (certains plans peuvent lancer des outils locaux dans
-Claude Desktop, d'autres non). Si `larp` n'apparaît pas dans les connecteurs de Claude Desktop,
-prends **D** avec claude.ai : même résultat, avec une copie par réponse.
+**Compte Claude gratuit : essaie d'abord A.** Claude Desktop lance lui-même des outils locaux comme
+`larp`, et les pages d'Anthropic les indiquent aussi pour le plan gratuit (pas encore essayé par
+l'un de nous sur un compte gratuit : dis-nous). Alors rien n'est copié à la main, Claude regarde le
+bureau lui-même, et tes propres images sont à une phrase. Si `larp` n'apparaît pas dans les
+connecteurs de Claude Desktop, prends **D** avec claude.ai : même résultat, avec une copie par
+réponse.
 
 Toutes les voies font le même travail et suivent les mêmes règles ; seule la copie change.
 
@@ -57,8 +61,8 @@ lance `rice check` après chaque changement, et elle ne lance **jamais** `rice a
 
 ## A. Claude Desktop
 
-Pour Claude Pro ou Max (et un compte gratuit si son plan autorise les outils locaux). Installe
-Claude Desktop depuis <https://claude.ai/download> et ouvre-le une fois.
+Pour Claude Pro ou Max, et la première chose à essayer avec un compte Claude gratuit. Installe
+Claude Desktop depuis <https://claude.ai/download>, connecte-toi et ouvre-le une fois.
 
 1. Dans un terminal de LARP : `rice connect`. Ça ajoute les outils **larp** aux réglages de Claude
    Desktop (tes autres réglages sont gardés, une copie `.bak` est faite).
@@ -66,8 +70,16 @@ Claude Desktop depuis <https://claude.ai/download> et ouvre-le une fois.
    puis rouvre-le.
 3. Dans une nouvelle conversation, **+ › Connecteurs** : `larp` est listé et activé.
 4. Dis : *« Use larp: make me a rice called mon-rice, sombre, avec des touches vert doux et une
-   barre en bas. »* Claude lit le guide, modifie les fichiers, les vérifie et te demande ce que tu
-   vois. Tu peux lui parler en français.
+   barre en bas. »* Claude lit le guide, modifie les fichiers, les vérifie, regarde le bureau (son
+   outil `screenshot`, quand LARP est ouvert) et te demande ton avis. Tu peux lui parler en français.
+5. Tes propres images : donne leur chemin Windows, *« prends C:\Users\moi\Images\ciel.jpg comme
+   fond d'écran »* (Maj+clic droit sur le fichier › Copier en tant que chemin d'accès). Les grosses
+   images sont réduites.
+
+Sur un compte gratuit, le quota s'épuise plus vite : garde une conversation pour une partie du
+rice (les couleurs, puis la barre…), et ouvre une nouvelle conversation pour la suivante avec
+*« Use larp: go on with mon-rice, read its files first »* : le rice sert de mémoire, rien n'est
+perdu.
 
 `larp` absent ? Paramètres › Application de bureau › Extensions › Serveurs MCP locaux montre son
 état et ses erreurs. Relance `rice connect` après avoir quitté Claude Desktop (il réécrit son
@@ -143,11 +155,13 @@ rice chat mon-rice "soirée d'automne cosy, orange et brun, une fine barre en ha
    | Touche | Ce qu'elle fait |
    |---|---|
    | **s** | une capture de LARP dans le presse-papiers, après 3 secondes (ouvre un menu pendant ce temps) : colle-la dans le chat |
+   | **i** | ajoute l'image que tu as copiée au rice (`assets/wallpapers/`) et met un mot pour le chat dans le presse-papiers |
+   | **o** | ouvre le dossier du rice dans l'Explorateur Windows |
    | **r** | un rapport des erreurs et journaux actuels, à coller |
    | **u** | annule la dernière réponse |
    | **a** | `rice apply` (quand l'IA a changé des paquets ou `apply.sh` ; `rice chat` te le dit) |
    | **f** | les fichiers actuels pour la même conversation (après des changements faits à la main) |
-   | **n** | un message pour une **nouvelle** conversation, avec les fichiers actuels : quand le chat ralentit, oublie les règles ou atteint sa limite |
+   | **n** | un message pour une **nouvelle** conversation, avec les fichiers actuels et la liste de ce qui a été fait : quand le chat ralentit, oublie les règles ou atteint sa limite |
    | **q** | quitter |
 
 Pourquoi ça convient aux comptes gratuits :
@@ -160,10 +174,17 @@ Pourquoi ça convient aux comptes gratuits :
   rapport qui demande la suite.
 - **Captures d'écran** en deux touches : s, puis Ctrl+V dans le chat. La plupart des chats gratuits
   lisent les images.
-- **Tes propres images :** `rice get mon-rice 'C:\Users\toi\Images\ciel.jpg' assets/wallpapers/`
-  (garde les guillemets) ;
-  images trouvées par l'IA sur le web : `rice get mon-rice <lien https> assets/wallpapers/`. Chacune
-  demande une entrée `[[credits]]` (auteur, licence).
+- **Tes propres images, en deux touches :** copie l'image (Ctrl+C sur le fichier dans
+  l'Explorateur Windows, ou clic droit › *Copier l'image* dans un navigateur), appuie sur **i** dans
+  `rice chat` : l'image entre dans le rice (réduite si elle est trop grosse) et un mot pour le chat
+  va dans le presse-papiers ; remplace sa dernière ligne par ce qu'il faut faire (*« mets-la en fond
+  d'écran, prends-lui ses couleurs »*), colle, envoie. Ou appuie sur **o** et dépose des images dans
+  `assets/wallpapers`, puis **f**. Les images trouvées par l'IA sur le web arrivent toutes seules
+  (`=== GET: … ===`). Chaque image demande une entrée `[[credits]]` (auteur, licence) : l'IA te
+  la demande.
+- **Revenir plus tard :** `rice chat mon-rice` (sans idée) démarre la nouvelle conversation avec
+  les fichiers actuels et une courte liste de ce qui a été fait. La touche **n** fait pareil en
+  cours de route.
 - `rice chat mon-rice "…" --full` envoie tout d'un coup : pour les chats à grande mémoire (Claude,
   Gemini) si tu préfères moins d'allers-retours.
 
@@ -177,9 +198,10 @@ images ou des polices (`=== GET: <lien https> -> assets/wallpapers/ ===`, vérif
 **Avec claude.ai sur un compte gratuit** (Sonnet), le cas le plus courant :
 - L'usage gratuit se compte sur ce que Claude lit : chaque message relit toute la conversation.
   Garde des conversations courtes : `rice chat` te dit quand appuyer sur **n** (environ toutes les
-  12 réponses), et la nouvelle conversation repart des fichiers actuels. Quand le quota est épuisé,
-  il revient après quelques heures : ton rice et `rice chat` attendent (ou appuie sur **n** plus
-  tard et continue).
+  12 réponses), et la nouvelle conversation repart des fichiers actuels et de ce qui a été fait.
+  Quand le quota est épuisé, il revient après quelques heures : ton rice attend ; plus tard,
+  `rice chat mon-rice` reprend là où tu t'es arrêté.
+- Essaie aussi la voie **A** : avec Claude Desktop, plus rien à copier (voir plus haut).
 - Claude peut mettre du code dans un **artefact** (un panneau à côté du chat) : les règles lui
   demandent de ne pas le faire. S'il le fait, `rice chat` te prévient ; dis-lui *« pas
   d'artefacts, mets les fichiers dans le message »*.
