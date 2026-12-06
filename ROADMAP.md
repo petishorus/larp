@@ -16,8 +16,9 @@ What comes next, in order. Each item links to the decision that explains it.
             `larp-look base`, Ricing as `extensions/ricing/install.sh` / `remove.sh` (2026-12-06)
       - [x] 5. Box manager v0: `larp list / check / backup / update / restore / install /
             remove`, `box.json`, a backup before every update (2026-12-06)
-      - [ ] 6. extension
-            contract v0; 7. one-click installer; 8. Lite-only code out of the rice tools;
+      - [x] 6. extension contract v0: `extension.toml` + install/remove/check, `larp-ext` in
+            the instance, `larp ext` on Windows, Ricing as the first one (2026-12-06)
+      - [ ] 7. one-click installer; 8. Lite-only code out of the rice tools;
             9. later: Ubuntu 26.04, Debian
 - [ ] **The base desktop with Ubuntu's ergonomics** ([0018](docs/decisions/0018-ubuntu-ergonomics.md)): dock that
       is also the taskbar, Activities, apps grid, sober top bar, Ubuntu's shortcuts, a Settings

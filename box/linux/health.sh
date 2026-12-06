@@ -2,7 +2,8 @@
 # =============================================================================
 #  The Box's health check of one LARP instance (decision 0017, step 5), run inside it by
 #  `larp check` and after `larp update` (box/windows/larp.ps1):
-#    bash box/linux/health.sh            the pieces are there and the look is in place
+#    bash box/linux/health.sh            the pieces are there, the look is in place and every
+#                                        installed extension passes its check.sh (larp-ext check)
 #    bash box/linux/health.sh --start    also start Hyprland on the GPU if it is not running
 #                                        (session.sh --hyprland-only), check it answers, and
 #                                        stop it again
@@ -37,7 +38,14 @@ if GALLIUM_DRIVER=d3d12 eglinfo -B -p surfaceless 2>/dev/null | grep -q 'OpenGL 
 else
   fail "GPU: Mesa d3d12 (eglinfo -B -p surfaceless)"
 fi
-if [ -x "$HOME/.local/bin/rice" ]; then ok "extension: Ricing (rice)"; else ok "extension: none"; fi
+# Each installed extension's own checks (extension contract v0: larp-ext runs its check.sh)
+if command -v larp-ext >/dev/null; then
+  larp-ext check || bad=1
+elif [ -x "$HOME/.local/bin/rice" ]; then
+  ok "extension: Ricing (rice; larp-ext comes with the next larp update)"
+else
+  ok "extensions: none"
+fi
 
 running() { hyprctl instances -j 2>/dev/null | grep -q '"instance"'; }
 started=0

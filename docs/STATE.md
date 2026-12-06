@@ -4,9 +4,26 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-06 (evening) — Box step 6: the extension contract v0
+
+**Done** (branch `claude/project-thread-4jbctv`, PR to `next`): `extensions/ricing/extension.toml`
+and `check.sh`; `box/linux/larp-ext.py` (`larp-ext list / install / remove / check / sync`),
+installed by setup-wsl.sh, which now runs `larp-ext sync` (the installed set kept across updates;
+a fresh instance gets the `default` ones; `LARP_EXTENSIONS` still overrides). `larp ext …` on
+Windows; `larp check` runs each extension's check. `tools/check.sh` tests the contract for every
+folder of `extensions/`. Tested: the contract test inside `LARP-Full-WSL` (not the whole
+check.sh: it hangs there on `rice dev`), and on the owner's instance `larp ext list / install
+ricing / check` and `larp check` (all ok; state file written). Only `larp-ext` and Ricing's new
+files were copied into the instance, not a full `larp update`.
+
+**Not tested:** `larp ext remove ricing` on the owner's instance (tested in a temporary HOME
+only); a `larp update` with this branch (it re-runs setup-wsl.sh: next update does it).
+
+**Next:** 0017 step 7 (one-click installer, README around Box + extensions).
+
 ## 2026-12-06 (evening) — Box step 5: the Box manager `larp`
 
-**Done** (branch `claude/project-thread-d880ab`, PR to `next`): `box/windows/larp.ps1`, the `larp`
+**Done** (PR 25, merged into `next`): `box/windows/larp.ps1`, the `larp`
 command (`larp path` writes `%LOCALAPPDATA%\LARP\bin\larp.cmd` and puts it on the user's PATH;
 install-wsl.ps1 runs it): `list`, `check [-Start]`, `backup`, `update` (backup, setup-wsl.sh,
 health check with Hyprland started), `restore [-From] [-As]`, `install`, `remove`. State in

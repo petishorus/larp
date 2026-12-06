@@ -1,0 +1,13 @@
+# The Ricing extension's manifest (extension contract v0, decision 0017 § 6). Read by the Box's
+# larp-ext (box/linux/larp-ext.py); install.sh, remove.sh and check.sh are run inside the instance,
+# as the normal user, with WSLD_ROOT set to the LARP tools (~/.local/share/wsl-desktop).
+name = "ricing"
+version = "0.1.0"
+description = "Change the look with rices: the rice command, the rice format, the MCP server for AI chats"
+contract = 0            # version of the extension contract this folder follows
+distros = ["arch"]      # where it can be installed (ID of /etc/os-release)
+requires = []           # other extensions it needs, installed first
+default = true          # installed on a fresh instance (setup-wsl.sh) unless LARP_EXTENSIONS says otherwise
+# What install.sh puts outside the LARP tools, relative to $HOME: there after install, gone after
+# remove. The user's own rices (~/.config/wsl-desktop/rices) are data and stay.
+provides = [".local/bin/rice"]
