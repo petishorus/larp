@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **README**, English and French now the same page: install in three steps near the top, *What
+  you get* without repeats, the shortcuts to leave LARP (Ctrl+Alt+Tab) and see notifications
+  (Super+M), the two GPUs, the real disk space (16 GB), an FAQ, honest wording on free AI plans
+  and untested GPUs.
 - **Maintenance** ([0019](docs/decisions/0019-maintenance.md), [MAINTENANCE.md](docs/MAINTENANCE.md)):
   the Arch pin in one file (`distros/arch/pins.env`); `larp update` brings an instance forward to
   a newer pin after its backup, never back; a weekly `upstream` workflow builds LARP's Arch side
