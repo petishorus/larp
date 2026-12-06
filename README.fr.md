@@ -20,6 +20,38 @@ Tout le reste (ce qu'est LARP, comment il est construit, limites connues, projet
   <img src="docs/screenshots/desktop.jpg" alt="Le bureau LARP, look « Jade & Tide »" width="100%">
 </p>
 
+## Pourquoi LARP ?
+
+Les plus beaux bureaux, et les plus efficaces, se font sous Linux : on les appelle des *rices*, et
+il s'en partage des milliers. Mais sur un PC Windows, en avoir un voulait toujours dire un
+compromis : redémarrer sur un autre système, entretenir une machine virtuelle, ou rester dans un
+terminal WSL nu. **LARP supprime le compromis.** Linux est à côté de Windows, dans une fenêtre,
+fini comme un vrai bureau, et on change son look en discutant avec une IA.
+
+| Sur un PC Windows | Dual boot | Machine virtuelle | WSL seul | Conteneurs | **LARP** |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Linux et Windows en même temps | ✗ redémarrer | ✓ | ✓ | ✓ | ✓ |
+| Un bureau Linux complet | ✓ | ✓ | ✗ des applis seules | ✗ faits pour des services | ✓ |
+| Mise en place | disque et chargeur de démarrage | un OS à installer | puis tout à la main | affichage et GPU à brancher | **un double-clic** |
+| Dessiné par ta carte graphique | ✓ | GPU virtuel | ✓ | NVIDIA (CUDA) seulement | ✓ AMD, NVIDIA, Intel |
+| Un look prêt, refait avec n'importe quelle IA | ✗ | ✗ | ✗ | ✗ | ✓ |
+| Un retour en arrière après une mise à jour ratée | à la main | instantanés | à la main | reconstruire l'image | ✓ sauvegarde automatique |
+| Un mur entre Linux et Windows | ✓ | ✓ | ✗ | en partie | ✗ (voir [À savoir](#à-savoir)) |
+
+- ⚡ **Fluide, et c'est mesuré :** environ 33 ms entre la touche et l'écran dans le terminal,
+  une fenêtre 3D à 117 images/s presque sans saccade.
+- 🧘 **Une Arch aussi calme qu'une LTS :** paquets figés à une date, sauvegarde avant chaque mise
+  à jour, `larp restore` pour revenir.
+- 🎁 **Utile dès la première minute :** dock, Activités, raccourcis d'Ubuntu, applis habillées,
+  presse-papiers et son partagés avec Windows.
+- 🤖 **Le ricing pour tout le monde :** pas besoin d'apprendre Hyprland, Lua ou CSS. Tu décris le
+  look à Claude, ChatGPT, Gemini ou un modèle local, même gratuit ; `rice reset` ramène toujours
+  le look de base.
+- 🔓 **Ouvert, en texte :** licence MIT, un rice est un dossier qu'on lit, versionne et partage.
+
+Pourquoi WSL plutôt que des conteneurs, Hyprland plutôt que GNOME, Arch avant Ubuntu :
+[docs/WHY.md](docs/WHY.md) (en anglais).
+
 ## Installer
 
 ### Ce qu'il faut
