@@ -1,0 +1,33 @@
+name: release
+
+# Publishing a new VERSION on main makes its release: tag vX.Y.Z on that commit and a GitHub
+# release whose notes are the CHANGELOG.md entry "## X.Y.Z". Nothing happens if the tag exists.
+# docs/MAINTENANCE.md, *Releases*.
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag and release the version of VERSION
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v=$(tr -d ' \r\n' < VERSION)
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::VERSION is not X.Y.Z: '$v'"; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$v" >/dev/null 2>&1; then
+            echo "v$v exists already: nothing to do"; exit 0
+          fi
+          awk -v v="$v" '$0 ~ "^## " v "( |$)" { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "::error::no '## $v' entry in CHANGELOG.md"; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="v$v" -f target_commitish="$GITHUB_SHA" \
+            -f name="LARP $v" -F body=@notes.md --jq .html_url

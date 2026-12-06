@@ -16,6 +16,7 @@ Start every session here, then read only what the task needs:
 | A rice / the base look "Jade & Tide" | `docs/RICES.md`, `box/desktop/base/`, template `rices/_template-full/` |
 | The Box, its migration steps | `docs/decisions/0017-box-and-extensions.md` |
 | Which ricing tools exist for LARP on WSL (installed, available, not on WSL) | `docs/TOOLS.md` |
+| Keeping LARP working over time: the pin, the `upstream` watch, moving the pin, releases | `docs/MAINTENANCE.md` |
 | Why a design choice | `docs/decisions/` (index in its README), `docs/HISTORY.md` |
 
 ## Rules that always apply
