@@ -5,7 +5,7 @@ now, Ubuntu later; LARP Lite and the VM set aside completely) — builds on
 [0015](0015-larp-on-wsl.md); supersedes [0011](0011-ubuntu-26-04.md) (Ubuntu 26.04 becomes a
 future distro of the Box instead of LARP Lite's base) and sets aside LARP Lite and the VM
 ([0002](0002-lite-engine-wsl-xephyr-x11.md), [0009](0009-larp-full-vm.md)), kept in `legacy/`.
-Migration: steps 1–3 done (2026-12-05), step 4 and step 5 (the Box manager `larp`) done (2026-12-06; step 4: the look engine in
+Migration: steps 1–3 done (2026-12-05), steps 4, 5 (the Box manager `larp`) and 6 (extension contract v0) done (2026-12-06; step 4: the look engine in
 `box/desktop/look/`, `larp-look base`, Ricing installed by `extensions/ricing/install.sh`).
 
 ## Context
@@ -186,6 +186,11 @@ Each step is its own PR to `next`, with `tools/check.sh` green and the desktop r
    two during an update; `update` re-applies the repository as it is (no download before the
    installer of step 7).
 6. **Extension contract v0**: `extension.toml` + install/remove/check, Ricing as the first one.
+   Done (2026-12-06): `box/linux/larp-ext.py` (`larp-ext` in the instance; `larp ext` on
+   Windows); the manifest carries `contract = 0` rather than a Box version (the Box has no
+   release number before step 7), `default` and `provides` (what install puts in `$HOME`, checked
+   gone after remove); the installed set is kept across `larp update` (an extension removed stays
+   removed), a fresh instance gets the `default` ones.
 7. **One-click installer** for the Box (replaces `install-wsl.ps1`), README rewritten around Box
    + extensions, with the list of tools (inventory under way in another thread).
 8. **Clean the Ricing extension of Lite-only code** (engine `lite`, eww kit, XFCE helpers).
