@@ -1,9 +1,9 @@
 -- =============================================================================================
---  LARP Full — protected base of the Hyprland config (installed as ~/.config/hypr/hyprland.lua)
+--  LARP — protected base of the Hyprland config (installed as ~/.config/hypr/hyprland.lua)
 --  Written by LARP: changes here are lost at the next update. The look belongs to the rice
 --  (rice apply <id>); your own settings (keyboard…) go in ~/.config/wsl-desktop/full/settings.lua.
 --
---  What stays here, whatever the rice: the screen that follows the LARP Full window, LARP's helpers
+--  What stays here, whatever the rice: the screen that follows the LARP window, LARP's helpers
 --  (window size, clipboard, bridge to Windows), the keyboard layout, and these shortcuts
 --  (Super, or Alt when Windows keeps the Super key):
 --    Super+Enter terminal · Alt+F2, Super+R, Alt+D apps · Super+Escape LARP menu · Super+Q close · Super+H hide
@@ -23,7 +23,7 @@
 local home = os.getenv("HOME")
 local larp = home .. "/.config/wsl-desktop/full/"
 
--- The screen follows the LARP Full window (larp-autofit, larp-bridge): the last size they set is
+-- The screen follows the LARP window (larp-autofit, larp-bridge): the last size they set is
 -- loaded again on every reload, so applying a rice does not change the resolution or the scale.
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 do
@@ -59,9 +59,9 @@ for _, c in ipairs({
 }) do pcall(hl.config, c) end
 
 hl.on("hyprland.start", function ()
-    hl.exec_cmd(home .. "/.local/bin/larp-autofit")      -- the screen follows the LARP Full window
+    hl.exec_cmd(home .. "/.local/bin/larp-autofit")      -- the screen follows the LARP window
     hl.exec_cmd(home .. "/.local/bin/larp-clipboard")    -- clipboard shared with Windows
-    hl.exec_cmd(home .. "/.local/bin/larp-bridge")       -- fast channel to the LARP Full window
+    hl.exec_cmd(home .. "/.local/bin/larp-bridge")       -- fast channel to the LARP window
     hl.exec_cmd(home .. "/.local/bin/larp-session start")   -- the rice's wallpaper, bar, widgets…
     hl.exec_cmd(home .. "/.local/bin/larp-plugins load")     -- title bars (then the config reloads)
     hl.exec_cmd(home .. "/.local/bin/larp-edges")            -- drop a window on a screen edge
@@ -140,7 +140,7 @@ hl.on("window.active", function (w)
     hl.exec_cmd(home .. "/.local/bin/larp-windows bring " .. w.address)
 end)
 
--- Title bars (hyprbars, loaded by larp-plugins): colors of the rice's [window] (the LARP Full
+-- Title bars (hyprbars, loaded by larp-plugins): colors of the rice's [window] (the LARP
 -- window's own title bar), buttons from right to left: close, maximize, hide.
 local function hex(c, a)   -- "#0b1230" → "rgba(0b1230ff)"
     c = (c or ""):gsub("^#", "")

@@ -1,4 +1,4 @@
--- Jade & Tide (the default look of LARP Full): what [hyprland] in rice.toml does not cover.
+-- Jade & Tide (the default look of LARP): what [hyprland] in rice.toml does not cover.
 -- Loaded after LARP's protected base: no hl.monitor, no kb_layout, no base shortcut here.
 hl.config({
     decoration = { rounding_power = 2, blur = { vibrancy = 0.2 }, shadow = { range = 24, render_power = 3 } },

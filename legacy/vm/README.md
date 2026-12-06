@@ -20,7 +20,7 @@ About 10–20 minutes, progress shown in the console. Options: `-MemoryGB`, `-Cp
 `-User`, `-Name`, `-NoBuild`. An existing VM with the same name is never touched.
 
 Rices: the VM gets the `rice` command with the LARP Full engine (`linux/full/`, decision 0013):
-see [docs/RICES-FULL.md](../../docs/RICES-FULL.md). Claude Desktop: `connect-claude.ps1` (done by
+see [docs/RICES.md](../../docs/RICES.md). Claude Desktop: `connect-claude.ps1` (done by
 the installer when Claude Desktop is there). `verify-rices.sh` checks in the VM what the rices rely on.
 
 Developing on the VM (with Claude Code or by hand): run `dev-vm.sh` once in the VM (sudo without

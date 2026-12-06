@@ -4,7 +4,7 @@ Pas besoin de connaître Hyprland, Lua ou CSS pour faire un rice : une IA écrit
 montre chaque changement tout de suite, et tu dis ce qui te plaît. Cette page marche quelle que
 soit ton IA : Claude Pro ou Max, un compte Claude gratuit, ChatGPT, Gemini, Le Chat, un agent dans
 VS Code, un modèle local. In English: [AI-RICING.md](AI-RICING.md) (la version de référence). Le
-format d'un rice : [RICES-FULL.md](RICES-FULL.md).
+format d'un rice : [RICES.md](RICES.md).
 
 Dans un terminal de l'instance LARP, `rice ai <id>` affiche la version courte de cette page (en
 anglais), avec l'état de ton installation (Claude Desktop connecté ? Claude Code installé ?).

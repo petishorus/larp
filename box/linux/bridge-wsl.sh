@@ -1,5 +1,5 @@
 #!/bin/sh
-# larp-bridge for LARP Full on WSL (installed as ~/.local/bin/larp-bridge by setup-wsl.sh).
+# larp-bridge for LARP on WSL (installed as ~/.local/bin/larp-bridge by setup-wsl.sh).
 # The VM's larp-bridge (legacy/vm/bridge.py) is a TCP channel to "LARP Full.exe"; here the
 # window is LarpView.exe and the channel is larp-stream's control connection: a notice written to
 # larp-stream's FIFO goes to the window as one line.
@@ -14,7 +14,7 @@ case "${1:-}" in
   "") exit 0 ;;
   notify)
     shift
-    [ -p "$fifo" ] || { echo "larp-bridge: the LARP Full window is not connected" >&2; exit 1; }
+    [ -p "$fifo" ] || { echo "larp-bridge: the LARP window is not connected" >&2; exit 1; }
     # A FIFO with no reader would block: larp-stream keeps it open while it runs.
     timeout 2 sh -c 'printf "%s\n" "$2" > "$1"' sh "$fifo" "$*" || { echo "larp-bridge: no answer" >&2; exit 1; }
     echo ok ;;

@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/desktop.jpg" alt="The LARP desktop, look 'Jade & Tide': Ghostty with the LARP banner and the Thunar file manager" width="100%">
+  <img src="docs/screenshots/desktop.jpg" alt="The LARP desktop, look Jade &amp; Tide: Ghostty with the LARP banner and a rice.toml in the Text Editor" width="100%">
 </p>
 
 ## What is LARP?
@@ -76,12 +76,14 @@ in a few seconds, with nothing to install but WSL.
 > the e-mail GitHub sent you, or at <https://github.com/petishorus/larp/invitations>.
 
 1. **Get the LARP folder**, either way:
-   - **ZIP (simplest):** on the [repository page](https://github.com/petishorus/larp), signed in to
-     GitHub, click **Code › Download ZIP**, then right-click the ZIP › **Extract All…**
+   - **ZIP (simplest):** signed in to GitHub, open the
+     [latest release](https://github.com/petishorus/larp/releases/latest) and download
+     **Source code (zip)** (or, for the very latest state, **Code › Download ZIP** on the
+     repository page), then right-click the ZIP › **Extract All…**
    - **Git:** `git clone https://github.com/petishorus/larp.git` (Git for Windows asks you to sign
      in to GitHub the first time; or use GitHub Desktop).
 
-   Take the `main` branch, as above. The older releases of the Releases page predate this LARP.
+   Take LARP 2.0 or later: the 1.x releases are the old LARP Lite.
 2. **Double-click `Install LARP.cmd`** at the top of the folder. If Windows SmartScreen warns
    you, click **More info › Run anyway**. The installer:
    1. checks Windows and WSL (and offers to install or update WSL; Windows may need a restart,
@@ -185,7 +187,7 @@ rice reset                     # back to "Jade & Tide", whatever happened
 | `rice export my-rice <folder>` | a folder of its own, ready to push to GitHub and share |
 | `rice ai` | which AI can help you, and how to start with yours |
 
-The rice format: [docs/RICES-FULL.md](docs/RICES-FULL.md) and the template
+The rice format: [docs/RICES.md](docs/RICES.md) and the template
 [rices/_template-full/](rices/_template-full/). Every tool you can rice with, installed or one
 line away: [docs/TOOLS.md](docs/TOOLS.md). Share rices you made yourself, and credit every image
 and font you did not make (`[[credits]]`, never a guessed license).

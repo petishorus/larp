@@ -1,4 +1,4 @@
-# Jade & Tide prompt (starship), for the LARP Full rice "base", on one line: a capsule from jade
+# Jade & Tide prompt (starship), for the LARP rice "base", on one line: a capsule from jade
 # (Arch; the user name only over SSH) to tide blue (the folder), a gold one for git, a gold arrow.
 # Docs: https://starship.rs/config/
 add_newline = false  # no blank line between prompts, like the bash prompt of Ubuntu's terminal (owner)
