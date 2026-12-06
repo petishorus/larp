@@ -4,6 +4,13 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-06 (night) — README: why LARP
+
+**Done** (PR to `next`): a "Why LARP?" section in `README.md` and `README.fr.md` (the trade-off
+LARP removes, a table against dual boot / VM / WSL alone / containers, measured arguments) and a
+"WSL or containers?" section in `docs/WHY.md`, with sources checked on 2026-12-06. Next: the
+owner's review, then publish.
+
 ## 2026-12-06 (late evening) — one name, LARP 2.0.0
 
 **Done** (branch `claude/project-thread-3unagi`, PR to `next`): the product is only "LARP" now.
