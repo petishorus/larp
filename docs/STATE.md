@@ -4,6 +4,23 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-06 (evening) — Box step 5: the Box manager `larp`
+
+**Done** (branch `claude/project-thread-d880ab`, PR to `next`): `box/windows/larp.ps1`, the `larp`
+command (`larp path` writes `%LOCALAPPDATA%\LARP\bin\larp.cmd` and puts it on the user's PATH;
+install-wsl.ps1 runs it): `list`, `check [-Start]`, `backup`, `update` (backup, setup-wsl.sh,
+health check with Hyprland started), `restore [-From] [-As]`, `install`, `remove`. State in
+`%LOCALAPPDATA%\LARP\box.json`; `LARP-Full-WSL` adopted. New `box/linux/health.sh`. Tested on the
+owner's PC: backup 75 s / 5.3 GB, restore as `LARP-Restore-Test` 35 s (healthy, Hyprland started,
+the right user back), removed after; a real `larp update` of `LARP-Full-WSL` 99 s, its backup kept.
+Backups are tars: `--format vhd` fails while the WSL VM runs (DEVELOPING.md).
+
+**Not tested:** an in-place `larp restore` of `LARP-Full-WSL` (unregisters it: only with the
+owner's go), a failing update (the message and exit code only), `larp install` of a new name,
+`larp path` (changes the owner's PATH: his choice).
+
+**Next:** 0017 step 6 (extension contract v0).
+
 ## 2026-12-06 (afternoon) — Box step 4: the default look without the rice engine
 
 **Done** (branch `claude/box-step4`, PR to `next`; owner's choice of the next step, his hand tests
