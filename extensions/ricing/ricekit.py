@@ -875,6 +875,7 @@ FILE_RE = re.compile(_M + r"FILE\s*:\s*`?(.+?)`?\s*(?:\\?=){2,}[\s*_`]*$", re.I)
 DEL_RE = re.compile(_M + r"DELETE\s*:\s*`?(.+?)`?\s*(?:\\?=){2,}[\s*_`]*$", re.I)
 END_RE = re.compile(_M + r"END\s+(?:FILE|EDIT)\s*(?:\\?=){2,}[\s*_`]*$", re.I)
 EDIT_RE = re.compile(_M + r"EDIT\s*:\s*`?(.+?)`?\s*(?:\\?=){2,}[\s*_`]*$", re.I)
+GET_RE = re.compile(_M + r"GET\s*:\s*`?(https://\S+?)`?\s*->\s*`?(assets/\S*?)`?\s*(?:\\?=){2,}[\s*_`]*$", re.I)
 NEED_RE = re.compile(_M + r"NEED\s*:\s*`?(.+?)`?\s*(?:\\?=){2,}[\s*_`]*$", re.I)
 SEARCH_RE = re.compile(r"^\s*<{5,}\s*SEARCH\s*$")
 SPLIT_RE = re.compile(r"^\s*={5,}\s*$")
@@ -889,8 +890,10 @@ about my system, recent logs, my rice's files) or one request away (below). You 
 screen: ask me for a screenshot, I paste it.
 
 HOW TO ANSWER — a LARP tool applies your answer as soon as I copy it, so follow this format exactly.
-Put every block INSIDE A CODE BLOCK (three backticks): outside of one, the chat app rewrites the
-text (indentation lost, backticks added) and the file breaks.
+Put every block INSIDE A CODE BLOCK (three backticks) IN THE MESSAGE ITSELF: outside of one, the chat
+app rewrites the text (indentation lost, backticks added) and the file breaks. Do NOT use artifacts,
+canvas or any side panel (I copy the message, not the panel); if your app puts code there anyway,
+keep the === lines inside it too.
 - A new file, or a short one rewritten: its COMPLETE content (never "…rest unchanged…"):
 === FILE: assets/waybar/style.css ===
 ```
@@ -910,10 +913,19 @@ text (indentation lost, backticks added) and the file breaks.
 ```
 === END EDIT ===
 - Delete a file, one line:  === DELETE: assets/old.txt ===
-- You need a file of my rice that you do not have (listed as "not sent"), or the full LARP
-  documentation, or a screenshot of my desktop: one line each, and stop there until I answer:
-    === NEED: assets/quickshell/Bar.qml ===      === NEED: guide ===      === NEED: screenshot ===
-  The tool copies what you asked for and I paste it to you.
+- You need something you do not have: one line each, then stop and wait (the tool copies the
+  answer and I paste it to you):
+    === NEED: assets/quickshell/Bar.qml ===   a file of my rice listed as "not sent"
+    === NEED: guide ===                       the full LARP documentation
+    === NEED: screenshot ===                  a screenshot of my desktop now
+    === NEED: logs ===                        `rice check`, Hyprland errors, the bar's / widgets' logs
+    === NEED: pacman papirus ===              official Arch packages matching words (no AUR)
+    === NEED: sha https://… ===               the sha256 of a download, for [[download]]
+- An image or a font from the web (a wallpaper, an avatar, an icon): give a DIRECT link to the file
+  (not a web page) and where it goes; the tool downloads it (https, ≤ 4 MB) and checks it is one:
+    === GET: https://example.org/sky.jpg -> assets/wallpapers/ ===
+  Every such file needs [[credits]] in rice.toml (author, license, source). I can add my own images
+  too: tell me the file name and folder to use.
 - Paths are relative to the rice folder. Files you do not change: no block. Explanations go outside
   the blocks, short. You can write any text file of the rice: rice.toml, apply.sh,
   assets/hypr/rice.lua, waybar config.jsonc / style.css, quickshell .qml, rofi .rasi, mako / swaync /
@@ -921,13 +933,8 @@ text (indentation lost, backticks added) and the file breaks.
 - When the tool finds a problem (lines starting with x: check errors, a SEARCH not found, an answer
   cut off), I paste its report to you: fix it. If your answer may be long, split it: a few files per
   answer, and say "(continued)" — I ask for the rest.
-- Other things I can run for you, if you tell me the exact command:
-    rice sha <url>                  the sha256 of a download, for [[download]]
-    pacman -Si <package>            whether an Arch package exists (official repositories only, no AUR)
-    rice get <id> <https url> assets/wallpapers/   downloads an image (wallpaper, avatar, icon) or a
-                                    font into the rice: you can search the web and give me direct links
-                                    to image files; every such file needs [[credits]] (author, license)
-  I can also add my own images: tell me the file name and folder to use.
+- The tool runs `rice check` after each answer and shows the change at once: do not ask me to run
+  rice check, rice apply or rice dev. Ask me what I see, or for a screenshot.
 - Sharing: when the rice is finished, give me the commands (rice shot, rice check, rice export, git).
 - Work in small steps (one or two changes), then ask me what I see.
 """
@@ -1034,8 +1041,30 @@ def bundle(rdir, mode="full", extra=(), idea=""):
         out = []
         for rel in extra:
             fp = os.path.join(rdir, rel)
-            if rel.lower() in ("guide", "documentation", "docs"):
+            low = rel.lower()
+            if low in ("guide", "documentation", "docs"):
                 out.append("=== FULL LARP DOCUMENTATION ===\n" + _guide())
+            elif low in ("logs", "log", "errors", "check"):
+                buf = __import__("io").StringIO()
+                with __import__("contextlib").redirect_stdout(buf):
+                    check(rdir, draft=True)
+                out.append("=== `rice check` ===\n" + buf.getvalue().strip() + "\n\n=== RECENT LOGS ===\n" + _logs())
+            elif low.startswith("pacman "):
+                words = rel.split()[1:][:4]
+                r = subprocess.run(["pacman", "-Ss", *words], capture_output=True, text=True) if shutil.which("pacman") else None
+                found = "\n".join((r.stdout if r else "").splitlines()[:60]) or "(nothing found)"
+                out.append(f"=== pacman -Ss {' '.join(words)} (official Arch packages) ===\n" + found)
+            elif low.startswith("sha "):
+                url = rel.split(None, 1)[1].strip()
+                try:
+                    import hashlib as _h
+                    h = _h.sha256()
+                    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "larp"}), timeout=60) as r:
+                        for chunk in iter(lambda: r.read(1 << 16), b""):
+                            h.update(chunk)
+                    out.append(f"=== sha256 of {url} ===\n{h.hexdigest()}")
+                except Exception as e:
+                    out.append(f"=== sha256 of {url} ===\ncould not download it: {e}")
             elif os.path.isfile(fp):
                 out.append(f"=== FILE: {rel} ===\n" + open(fp, encoding="utf-8", errors="replace").read().rstrip("\n")
                            + "\n=== END FILE ===")
@@ -1150,7 +1179,7 @@ def apply_edits(content, pairs):
 
 def take(rdir, text, backup_dir, as_path=None):
     files, dels, damaged, cur, buf, kind = {}, [], [], None, [], None
-    edits, needs, problems = {}, [], []
+    edits, needs, problems, gets = {}, [], [], []
     text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\u00a0", " ").replace("\u202f", " ").lstrip("\ufeff")
     try:
         os.makedirs(os.path.dirname(backup_dir), exist_ok=True)
@@ -1161,6 +1190,8 @@ def take(rdir, text, backup_dir, as_path=None):
         m = FILE_RE.match(ln.strip()) or EDIT_RE.match(ln.strip())
         if cur is None and DEL_RE.match(ln.strip()):
             dels.append(DEL_RE.match(ln.strip()).group(1).strip().strip("`")); continue
+        if cur is None and GET_RE.match(ln.strip()):
+            g = GET_RE.match(ln.strip()); gets.append((g.group(1).strip(), g.group(2).strip())); continue
         if cur is None and NEED_RE.match(ln.strip()):
             for n in re.findall(r"NEED\s*:\s*`?([^=`]+?)`?\s*(?:\\?=){2,}", ln, re.I):
                 needs.append(n.strip())
@@ -1210,6 +1241,18 @@ def take(rdir, text, backup_dir, as_path=None):
         open(backup_dir + ".needs", "w", encoding="utf-8").write("\n".join(dict.fromkeys(needs)))
     except OSError:
         pass
+    for url, dest in gets:          # === GET: <url> -> assets/… === : downloads, as rice get does
+        buf = __import__("io").StringIO()
+        with __import__("contextlib").redirect_stdout(buf):
+            try:
+                get(rdir, url, dest); ok = True
+            except SystemExit:
+                ok = False
+        msg = buf.getvalue().strip().split("\n")[0] if buf.getvalue().strip() else ""
+        if ok:
+            print(f"   ✓ {msg} (from {url})")
+        else:
+            problems.append(f"download {url}: {msg or 'failed'} — give a direct link to the image file, or another one")
     for pb in problems:
         print("   x " + pb)
     if needs:
@@ -1223,9 +1266,9 @@ def take(rdir, text, backup_dir, as_path=None):
         print(f"   x {rel}: not written — it was not in a code block and the chat app changed it "
               "(indentation lost or backticks added). Tell the assistant: put every file in a ``` code block.")
     if not files and not dels:
-        if damaged or problems:
+        if damaged or (problems and not gets):
             sys.exit(1)
-        if needs:
+        if needs or gets:
             return
         g = guess_file(text)
         if text.strip() and g:
@@ -1369,6 +1412,8 @@ def connect_print(distro, user, script):
     print(json.dumps({"mcpServers": {"larp": e}}, indent=2))
     print("\nVS Code (Copilot agent mode: Ctrl+Shift+P > MCP: Open User Configuration) uses \"servers\":\n")
     print(json.dumps({"servers": {"larp": dict(type="stdio", **e)}}, indent=2))
+    print("\nClaude Code on Windows (in a Windows terminal, not in LARP):\n")
+    print("  claude mcp add --scope user larp -- " + " ".join([e["command"]] + e["args"]))
     print("\nThen tell the AI: \"Use the larp tools: start with guide, then make me a rice …\".")
     print("Small local models (7-14B) often break files with these tools: prefer a big model, or rice ask.")
 

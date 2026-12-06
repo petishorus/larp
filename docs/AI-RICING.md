@@ -80,6 +80,10 @@ curl -fsSL https://claude.ai/install.sh | bash     # once (official installer)
 cd ~/.config/wsl-desktop/rices/my-rice && claude
 ```
 
+**Claude Code on Windows** (outside LARP): give it LARP's tools once, with the line
+`rice connect --print` shows (`claude mcp add --scope user larp -- wsl.exe …`), then in any folder:
+*"Use the larp tools: make me a rice …"*. It works like way A.
+
 **VS Code** (with GitHub Copilot, Cline, Continue…) or **Cursor** on Windows: `rice edit my-rice`
 opens the folder in VS Code through WSL (install VS Code's *WSL* extension when it asks). Other
 agents (Codex, Gemini CLI, Antigravity…): start them in the folder printed by `rice edit my-rice`.
@@ -151,6 +155,23 @@ Why it suits free accounts:
   `[[credits]]` entry (author, license).
 - `rice chat my-rice "…" --full` sends everything at once: for chats with a big memory (Claude,
   Gemini) when you prefer fewer round trips.
+
+What the AI can do in a chat, like the paid ways: write and change any file, ask for any file,
+the full documentation, the logs and check results (`=== NEED: logs ===`), a screenshot, search
+Arch packages (`=== NEED: pacman <words> ===`), the sha256 of a download, and download images or
+fonts itself (`=== GET: <https link> -> assets/wallpapers/ ===`, checked like `rice get`). What
+stays yours: one copy per answer, one paste when `rice chat` says so.
+
+**With claude.ai on a free account** (Sonnet), the most common case:
+- Free use is counted on what Claude reads: every message re-reads the whole chat. Keep chats short:
+  `rice chat` tells you when to press **n** (about every 12 answers), and the new chat starts from
+  the current files. When the allowance runs out, it comes back after a few hours: your rice and
+  `rice chat` wait (or press **n** later and go on).
+- Claude may put code in an **artifact** (a panel beside the chat): the rules ask it not to. If it
+  does, `rice chat` warns you; say *"no artifacts, put the files in the message"*.
+- Copy with the copy button **under** Claude's message (it copies the whole answer, code included).
+- Pasting the first message makes it a "pasted text" attachment: that is fine.
+- Screenshots: press **s**, then Ctrl+V in the chat: Claude reads images.
 
 By hand, without the watcher (another terminal, a Windows clipboard tool that gets in the way):
 `rice ask my-rice` copies the first message (or names its file, to attach); after copying each
