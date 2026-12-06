@@ -41,6 +41,10 @@ What comes next, in order. Each item links to the decision that explains it.
       - [ ] the owner's choice: Ghostty (~32 ms, ligatures, glow) or foot (~15 ms) as the terminal
       - [ ] workspace slide ~78 images/s (Hyprland ~100 distinct images/s, then LZ4 + send); Ghostty
             ~32 ms (its own read-back left: a patched Ghostty); ~60 images/s on battery
+      - [x] the Radeon 890M ~64 images/s even on mains (2026-12-06, not LARP's code): 3D programs
+            on the RTX 5060 while the desktop stays on the Radeon (`prime-run`, "Launch using
+            Discrete Graphics Card", `PrefersNonDefaultGPU`): glmark2 69 -> 105 images/s
+            → [native-audit.md](docs/wsl-gpu/native-audit.md)
       - [ ] night light: hyprsunset has no visible effect on WSL (output CTM not in the capture);
             confirm by eye, then drop or replace the control center button → [TOOLS.md](docs/TOOLS.md)
       - [ ] touchpad gestures, a 1-hour run (volume control: done, in the base rice's bar and control center)
