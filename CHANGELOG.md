@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Maintenance** ([0019](docs/decisions/0019-maintenance.md), [MAINTENANCE.md](docs/MAINTENANCE.md)):
+  the Arch pin in one file (`distros/arch/pins.env`); `larp update` brings an instance forward to
+  a newer pin after its backup, never back; a weekly `upstream` workflow builds LARP's Arch side
+  on the pin and on today's Arch and keeps an `upstream` issue up to date; Dependabot for the
+  GitHub Actions; a *Broken after an update* issue form.
+
 ## 2.0.0 — 2026-12-06
 
 **One LARP: Arch Linux and Hyprland on your GPU, in a Windows window, installed in one click.**

@@ -1,0 +1,33 @@
+name: Broken after an update
+description: LARP worked, then stopped after `larp update`, a Windows or WSL update
+labels: [bug, upstream]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        First, get your LARP back: `larp restore` puts the instance back as it was before the last
+        `larp update` (the backup is made for that). Then tell us what broke, so it can be fixed.
+  - type: dropdown
+    attributes:
+      label: What was updated?
+      options:
+        - larp update (LARP itself)
+        - Windows Update
+        - WSL (wsl --update)
+        - GPU driver
+        - I don't know
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: What broke?
+      description: What you see now (window black, no desktop, an app missing…). Screenshots welcome.
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: larp check
+      description: "Output of `larp check` in a Windows terminal."
+      render: text
+  - type: input
+    attributes:
+      label: Versions
+      description: "`wsl --version` (first two lines), and in LARP: `cat /etc/larp-archive-date ~/.config/wsl-desktop/installed`"

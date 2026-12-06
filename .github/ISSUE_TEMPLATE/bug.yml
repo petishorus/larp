@@ -10,9 +10,9 @@ body:
   - type: textarea
     attributes:
       label: Output
-      description: The installer's messages, or `rice log` for a rice problem.
+      description: The installer's messages, `larp check` (in a Windows terminal), or `rice log` for a rice problem.
       render: text
   - type: input
     attributes:
       label: Versions
-      description: "`cat ~/.config/wsl-desktop/installed` and `wsl --version` (first line)"
+      description: "`cat ~/.config/wsl-desktop/installed /etc/larp-archive-date` and `wsl --version` (first line)"

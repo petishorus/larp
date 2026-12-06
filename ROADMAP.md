@@ -88,6 +88,11 @@ The owner's order (2026-12-06): rices with any AI first, then the README, then t
 - [ ] **The Box's guarantees** (a decision record first): easy and ergonomic management of the WSL
       instances; the best use of an instance alongside Windows; security and reliability
       (hardening, the links between the instances and Windows: `/mnt/c`, Windows programs).
+- [ ] **Maintenance over time** → [0019](docs/decisions/0019-maintenance.md),
+      [MAINTENANCE.md](docs/MAINTENANCE.md): the pin in `distros/arch/pins.env`, `larp update`
+      moves instances forward to it, weekly `upstream` workflow + issue, Dependabot, *Broken after
+      an update* form (2026-12-06, PR to `next`). Left: the owner's go on 0019; the watch starts
+      once on `main`; the first pin move (test on a copy, hand checklist), then a 2.0.1 release.
 
 - [ ] **Rices on LARP Full** — design and engine done ([0013](docs/decisions/0013-rices-on-larp-full.md)):
       `rice` command, components, MCP over SSH, base rice "Jade & Tide" (title bars with
