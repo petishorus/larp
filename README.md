@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <a href="#why-larp">Why LARP</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#make-your-own-rice">Make a rice</a> ·
   <a href="#manage-larp">Manage LARP</a> ·
@@ -46,6 +47,46 @@ in a few seconds, with nothing to install but WSL.
 - 🛟 **Safe to play with.** LARP lives in WSL instances it creates and owns. It backs them up
   before every update, puts the last good one back if needed, and never touches your other
   distros.
+
+## Why LARP?
+
+The most beautiful and most efficient desktops are made on Linux: people call them *rices*, and
+share them by the thousand. But on a Windows PC, getting one has always meant a trade-off: reboot
+into another system, look after a whole virtual machine, or stay in a bare WSL terminal. **LARP
+removes the trade-off.** Linux sits next to Windows, in a window, as finished as a real desktop,
+and changing its look is a conversation with an AI.
+
+| On a Windows PC | Dual boot | Virtual machine | WSL alone | Containers | **LARP** |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Linux and Windows at the same time | ✗ reboot | ✓ | ✓ | ✓ | ✓ |
+| A complete Linux desktop | ✓ | ✓ | ✗ single apps | ✗ made for services | ✓ |
+| Set up | disk and boot loader | an OS to install | then all by hand | display and GPU to wire | **one double-click** |
+| Drawn on your GPU | ✓ | virtual GPU | ✓ | NVIDIA (CUDA) only | ✓ AMD, NVIDIA, Intel |
+| Ready-made look, re-done with any AI | ✗ | ✗ | ✗ | ✗ | ✓ |
+| A way back after a bad update | by hand | snapshots | by hand | rebuild the image | ✓ automatic backup |
+| A wall between Linux and Windows | ✓ | ✓ | ✗ | partial | ✗ (see [limits](#known-limits)) |
+
+What makes it worth it:
+
+- ⚡ **It feels native, and it is measured.** About 33 ms from key to screen in the terminal
+  (15 ms in foot), a 3D window at 117 images/s with almost no stutter
+  ([measures](docs/wsl-gpu/smoothness.md)). Hyprland does not run on the GPU under WSL out of the box:
+  LARP built that path ([decision 0014](docs/decisions/0014-hyprland-gpu-in-wsl.md)).
+- 🧘 **A rolling distro, as calm as an LTS.** Every package is pinned to one day of the Arch Linux
+  Archive. An update is *backup, update, check*, and `larp restore` puts the last good state
+  back. Nothing moves until LARP has tested it.
+- 🎁 **Useful from the first minute.** Not a demo: a dock, Activities, Ubuntu's shortcuts, themed
+  apps, clipboard and sound shared with Windows. You can work in it every day, and rice it when
+  you feel like it.
+- 🤖 **Ricing for everyone.** No need to learn Hyprland, Lua or CSS: describe the look you want to
+  Claude, ChatGPT, Gemini or a local model, even with a free account. LARP checks every change and
+  shows it at once; `rice reset` always brings the base look back.
+- 🔓 **Open, in plain text.** MIT, scripts and text files only: a rice is a folder you can read,
+  version, diff and share with one command.
+
+Why WSL rather than containers, Hyprland rather than GNOME, Arch before Ubuntu:
+[docs/WHY.md](docs/WHY.md). Who LARP is for and how it compares with other tools:
+[docs/VISION.md](docs/VISION.md).
 
 ## Screenshots
 
@@ -225,7 +266,8 @@ so nothing moves until LARP has tested the move.
 - **Extensions** add to an instance and can be taken away cleanly. **Ricing** is the first one,
   installed by default: the `rice` command, the rice format, the official rices, the MCP server
   for AI assistants and *Make a rice*. Without it, LARP is the same desktop with nothing to rice.
-- Why Hyprland rather than GNOME, why Arch before Ubuntu: [docs/WHY.md](docs/WHY.md).
+- Why WSL rather than containers, Hyprland rather than GNOME, Arch before Ubuntu:
+  [docs/WHY.md](docs/WHY.md).
 
 ## Known limits
 

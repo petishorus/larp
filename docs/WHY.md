@@ -1,6 +1,7 @@
 # Why LARP — what it is for, and the choices behind it
 
-A short read for anyone who wonders why LARP exists and why it is built the way it is. Each
+A short read for anyone who wonders why LARP exists and why it is built the way it is (WSL
+rather than containers, Hyprland rather than GNOME, Arch before Ubuntu). Each
 point links to the decision record that holds the evidence; this page only gives the reasoning.
 
 ## What LARP is for
@@ -73,6 +74,41 @@ Both are good distros; the question is which one can run *this* desktop cleanly 
 fear of a rolling release ("an update broke everything"). **Ubuntu 26.04 later**, as a second
 distro of the Box, once LARP builds its own Hyprland packages for it: then both distros show the
 same desktop and run the same rices.
+
+## WSL or containers?
+
+Containers (Docker, Podman, Microsoft's WSL containers `wslc`) are a natural question: they also
+give "a Linux on Windows", from an image anyone can rebuild. For a **desktop you live in**, they
+are the wrong tool; for **building and testing** LARP, they are a good one. Checked on 2026-12-06,
+sources below.
+
+| | WSL distro (what LARP uses) | Container on Windows |
+|---|---|---|
+| Where it runs | WSL 2's lightweight VM and Linux kernel | **in that same WSL 2 VM** by default: Docker Desktop uses WSL 2 wherever it can [1], Podman's machine is a WSL 2 instance unless Hyper-V is chosen [2], `wslc` is part of WSL [3]. A container adds a layer on top of WSL; it replaces nothing |
+| Made for | a long-lived system: you install apps, change settings, keep your files; systemd runs as usual [4] | a disposable process built from an image; Docker's own guide asks for containers that can be stopped, destroyed and rebuilt at any time [5]. Running a whole desktop (systemd, session, many services) goes against that |
+| Display and GPU | LARP's path is built and measured: Hyprland on the GPU through d3d12 (AMD, NVIDIA, Intel), its own window `LARP.exe` ([0014](decisions/0014-hyprland-gpu-in-wsl.md), [0015](decisions/0015-larp-on-wsl.md)) | everything would have to be passed through again: the display sockets and the GPU device. Docker Desktop's documented GPU support is NVIDIA only, for CUDA workloads [6] |
+| Speed | the WSL VM itself | at best the same (same VM, same kernel), with one more layer to manage |
+| Safety | no wall between distros and Windows (see below) | namespaces between containers, but the same VM and kernel underneath: not a wall against Windows either |
+| Where it wins | the desktop: persistent, integrated, already working | **reproducible images**: build the same system from a recipe, test it from scratch, throw it away |
+
+**So:** the desktop stays a WSL distro, and containers are a tool next to it, not under it. Two
+uses fit the Box well ([0017](decisions/0017-box-and-extensions.md)): building the LARP image
+reproducibly from a recipe, and testing rices automatically in a throwaway system (the CI already
+runs the rice checks on every pull request). And inside LARP, Docker, Podman or `wslc` work as
+usual for your own projects.
+
+Sources (2026-12-06):
+1. Docker, *Docker Desktop WSL 2 backend on Windows* — <https://docs.docker.com/desktop/features/wsl/>
+2. Podman Desktop, *Installing on Windows* (WSL 2 by default, Hyper-V as an option) —
+   <https://podman-desktop.io/docs/installation/windows-install>
+3. Microsoft, *WSL containers now generally available* (2026-09-29) —
+   <https://blogs.windows.com/windowsdeveloper/2026/09/29/wsl-containers-now-generally-available/>
+4. Microsoft Learn, *Use systemd to manage Linux services with WSL* —
+   <https://learn.microsoft.com/windows/wsl/systemd>
+5. Docker, *Building best practices*, "Create ephemeral containers" —
+   <https://docs.docker.com/build/building/best-practices/>
+6. Docker, *GPU support in Docker Desktop for Windows* —
+   <https://docs.docker.com/desktop/features/gpu/>
 
 ## What LARP does not promise
 
