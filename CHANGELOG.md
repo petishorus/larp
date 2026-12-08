@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Fixed** the terminal opening then closing at once on some PCs: Ghostty draws with OpenGL 4.3,
+  and the OpenGL LARP gets from the PC's GPU through WSL depends on the GPU and its Windows
+  driver. The terminal now starts through `larp-terminal` (shortcuts, dock, LARP menu): Ghostty on
+  the GPU, else Ghostty drawn by the CPU, else foot, chosen once per PC with a notice saying why.
+  Its messages go to `~/.cache/wsl-desktop/terminal.log`; `larp-terminal --report` writes a
+  readable report (also in the Windows user folder), and `larp check` shows the OpenGL version.
 - **README**, English and French now the same page: install in three steps near the top, *What
   you get* without repeats, the shortcuts to leave LARP (Ctrl+Alt+Tab) and see notifications
   (Super+M), the two GPUs, the real disk space (16 GB), an FAQ, honest wording on free AI plans

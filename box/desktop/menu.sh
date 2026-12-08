@@ -53,7 +53,8 @@ list() {
 
 in_terminal() { # a command in a terminal that stays open (to read what it did)
   local cmd="$1; echo; echo 'Press Enter to close.'; read -r _"
-  if command -v ghostty >/dev/null; then ghostty --title=LARP -e sh -c "$cmd" >/dev/null 2>&1 &
+  if [ -x "$BIN/larp-terminal" ]; then "$BIN/larp-terminal" --title=LARP -e sh -c "$cmd" >/dev/null 2>&1 &
+  elif command -v ghostty >/dev/null; then ghostty --title=LARP -e sh -c "$cmd" >/dev/null 2>&1 &
   else foot --title LARP sh -c "$cmd" >/dev/null 2>&1 & fi
 }
 
