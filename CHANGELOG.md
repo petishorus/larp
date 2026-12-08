@@ -1,12 +1,21 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 — 2026-12-08
 
 - **LARP on another disk**: with more than one disk, the installer asks which one (or
-  `-Location D:\LARP`) and checks its free space; `larp move -To D:\LARP` moves an installed
-  instance and its backups without reinstalling (`wsl --manage --move`); backups stay on the
-  instance's disk; `larp list` shows where each instance is. On another disk, WSL's swap file
-  goes there too (`.wslconfig`), so a PC with about 1 GB free on C: can install LARP.
+  `-Location D:\LARP`) and checks its free space. The instance, its backups and WSL's swap file
+  (`.wslconfig`) then go there, so a PC with about 1 GB free on C: can install LARP.
+  `larp move -To D:\LARP` moves an installed instance and its backups without reinstalling
+  (`wsl --manage --move`); `larp list` shows where each instance is.
+
+## 2.0.1 — 2026-12-08
+
+- **Fixed** the terminal opening then closing at once on some PCs: Ghostty draws with OpenGL 4.3,
+  and the OpenGL LARP gets from the PC's GPU through WSL depends on the GPU and its Windows
+  driver. The terminal now starts through `larp-terminal` (shortcuts, dock, LARP menu): Ghostty on
+  the GPU, else Ghostty drawn by the CPU, else foot, chosen once per PC with a notice saying why.
+  Its messages go to `~/.cache/wsl-desktop/terminal.log`; `larp-terminal --report` writes a
+  readable report (also in the Windows user folder), and `larp check` shows the OpenGL version.
 - **README**, English and French now the same page: install in three steps near the top, *What
   you get* without repeats, the shortcuts to leave LARP (Ctrl+Alt+Tab) and see notifications
   (Super+M), the two GPUs, the real disk space (16 GB), an FAQ, honest wording on free AI plans

@@ -38,6 +38,16 @@ if GALLIUM_DRIVER=d3d12 eglinfo -B -p surfaceless 2>/dev/null | grep -q 'OpenGL 
 else
   fail "GPU: Mesa d3d12 (eglinfo -B -p surfaceless)"
 fi
+# Ghostty draws with OpenGL 4.3 or newer; d3d12 offers what the GPU and its Windows driver allow.
+# Less is not a failure: larp-terminal then draws Ghostty with the CPU (larp-terminal --report).
+glv=$(GALLIUM_DRIVER=d3d12 eglinfo -B -p surfaceless 2>/dev/null \
+  | sed -n 's/^OpenGL core profile version: \([0-9]*\.[0-9]*\).*/\1/p' | head -1)
+if awk -v v="$glv" 'BEGIN { split(v, a, "."); exit !((a[1] > 4) || (a[1] == 4 && a[2] >= 3)) }'; then
+  ok "terminal: Ghostty on the GPU (OpenGL $glv)"
+else
+  ok "terminal: Ghostty drawn by the CPU (the GPU offers OpenGL ${glv:-none}, Ghostty needs 4.3)"
+fi
+check "larp-terminal" command -v larp-terminal
 # Each installed extension's own checks (extension contract v0: larp-ext runs its check.sh)
 if command -v larp-ext >/dev/null; then
   larp-ext check || bad=1
