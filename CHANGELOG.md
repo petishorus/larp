@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0 — 2026-12-08
+
+- **LARP on another disk**: with more than one disk, the installer asks which one (or
+  `-Location D:\LARP`) and checks its free space. The instance, its backups and WSL's swap file
+  (`.wslconfig`) then go there, so a PC with about 1 GB free on C: can install LARP.
+  `larp move -To D:\LARP` moves an installed instance and its backups without reinstalling
+  (`wsl --manage --move`); `larp list` shows where each instance is.
+
 ## 2.0.1 — 2026-12-08
 
 - **Fixed** the terminal opening then closing at once on some PCs: Ghostty draws with OpenGL 4.3,
