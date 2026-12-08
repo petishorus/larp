@@ -134,30 +134,38 @@ LARP:
 rice chat my-rice "cosy autumn evening, orange and brown, a thin bar at the top"
 ```
 
-1. It puts the **first message** in the clipboard (rules, a short guide, what is installed, your
-   rice's main files, your idea) and starts `rice dev` if it is not running. Open a **new chat**,
-   Ctrl+V, send.
-2. Each time the AI answers, **copy its whole answer** (the copy button under the message). That is
-   all: `rice chat` sees it, writes the files, checks them, and the change is on screen.
-3. Then, by itself, it puts back in the clipboard what the chat needs next, and says so:
-   - the files the AI asked for (it only gets the main ones at first, to keep messages short),
-     or the full documentation;
-   - a **report** when something went wrong (a check error, a change it could not apply, an answer
-     cut off);
-   - nothing when all went well: look at LARP and tell the chat what you see.
-   Paste (Ctrl+V) and send. You never type a command between two answers.
-4. Keys in the `rice chat` window:
+Or, without typing anything: **Make a rice** (LARP menu, or the apps grid) › your rice's name ›
+*A chat in the browser* › *claude.ai* › your idea. The chat's page opens on Windows, next to the
+`rice chat` window.
+
+The `rice chat` window always shows **one thing to do**, in a **YOUR TURN** box. It speaks French
+when Windows (or LARP) is in French (`--fr` / `--en` to choose); the AI is then asked to talk to you
+in French too. The whole loop:
+
+1. `rice chat` copies the **first message** (rules, a short guide, what is installed, your rice's
+   main files, your idea) and starts `rice dev`. **Open a new chat, Ctrl+V, Enter.** The message is
+   long: the chat shows it as an attachment, that is normal.
+2. When the AI has finished writing, **click Copy under its answer**. That is all: `rice chat` sees
+   it, writes the files, checks them, and the change is on screen. **Do not paste anything in the
+   `rice chat` window**: it reads the clipboard by itself (text typed or pasted there is ignored).
+3. Then its YOUR TURN box says what comes next, one of:
+   - **look at LARP** and tell the AI, in the chat, what you see or want next;
+   - **paste (Ctrl+V) and send**: what the AI asked for (files, the full documentation, a
+     screenshot of LARP) or a **report** when something went wrong (a check error, a change it
+     could not apply, an answer cut off). It is already in the clipboard.
+   You never type a command between two answers.
+4. Keys in the `rice chat` window, **pressed alone** (h shows them):
 
    | Key | What it does |
    |---|---|
    | **s** | a screenshot of LARP in the clipboard, after 3 seconds (open a menu meanwhile): paste it in the chat |
-   | **i** | adds the image you copied to the rice (`assets/wallpapers/`) and puts a note for the chat in the clipboard |
-   | **o** | opens the rice folder in the Windows Explorer |
-   | **r** | a report of the current errors and logs, to paste |
+   | **i** | adds the image you copied to the rice (`assets/wallpapers/`), asks you here what to do with it and who made it, and copies a note for the chat |
+   | **n** | a message for a **new** chat, with the current files and a list of what was done (asks you what to do next): when the chat gets slow, forgets the rules or hits its limit |
    | **u** | undo the last answer |
+   | **r** | a report of the current errors and logs, to paste |
    | **a** | `rice apply` (when the AI changed packages or `apply.sh`; `rice chat` tells you) |
    | **f** | the current files for the same chat (after you changed files by hand) |
-   | **n** | a message for a **new** chat, with the current files and a list of what was done: when the chat gets slow, forgets the rules or hits its limit |
+   | **o** | opens the rice folder in the Windows Explorer |
    | **q** | quit |
 
 Why it suits free accounts:
@@ -167,13 +175,13 @@ Why it suits free accounts:
   (`=== EDIT: path ===` with SEARCH / REPLACE), so its answer is not cut off by the chat's limit. If it
   is cut anyway, `rice chat` notices, writes nothing broken and copies a report asking for the rest.
 - **Screenshots** in two keys: s, then Ctrl+V in the chat. Most free chats read images.
-- **Your own images, in two keys:** copy the image (Ctrl+C on the file in the Windows Explorer,
-  or right-click › *Copy image* in a browser), press **i** in `rice chat`: the image goes into the
-  rice (made smaller when it is too big) and a note for the chat goes into the clipboard; replace
-  its last line with what to do (*"make it the wallpaper, take the colors from it"*), paste, send.
+- **Your own images:** copy the image (Ctrl+C on the file in the Windows Explorer, or
+  right-click › *Copy image* in a browser), press **i** in `rice chat` and answer its two questions
+  (what to do with it, Enter alone: the wallpaper and matching colors; who made it). The image goes
+  into the rice (made smaller when it is too big) and the note for the chat is copied: paste, send.
   Or press **o** and drop images in `assets/wallpapers`, then **f**. Images the AI found on the
   web come by themselves (`=== GET: … ===`). Each image needs a `[[credits]]` entry (author,
-  license): the AI asks you.
+  license): the AI asks you when you do not know.
 - **Coming back later:** `rice chat my-rice` (without an idea) starts the new chat from the
   current files and a short list of what was done before. Key **n** does the same during a session.
 - `rice chat my-rice "…" --full` sends everything at once: for chats with a big memory (Claude,
