@@ -146,7 +146,7 @@ if ($owned -contains $Distro -and $exists) {
     Say "$Distro is installed: updating it (a backup first)"
     if ($PSBoundParameters.ContainsKey("Extensions")) { Warn "-Extensions is for a new instance; here use larp ext install|remove <extension>" }
     Invoke-Larp @{ Command = "update"; Name = $Distro; Yes = $Yes }
-    if ($Location) { Warn "-Location is for a new instance; to move $Distro: larp move $Distro -To $Location" }
+    if ($Location) { Warn "-Location is for a new instance; to move ${Distro}: larp move $Distro -To $Location" }
     Invoke-Larp @{ Command = "window"; Name = $Distro }
 } else {
     if (-not $Location -and -not $exists) { $Location = Select-Location }
