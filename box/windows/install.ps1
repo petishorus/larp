@@ -68,6 +68,18 @@ if ($wv -lt [version]"2.4.0") {
     if (-not $wv -or $wv -lt [version]"2.4.0") { throw "WSL is still too old ($wv): run wsl --update, restart Windows, then run Install LARP again." }
 }
 Write-Host "  Windows build $build, WSL $wv"
+try {
+    # WSL 2 needs the CPU's virtualization: on in the firmware (BIOS/UEFI), or a hypervisor running
+    $hv = (Get-CimInstance Win32_ComputerSystem).HypervisorPresent
+    $fw = @(Get-CimInstance Win32_Processor | Where-Object { $_.VirtualizationFirmwareEnabled }).Count -gt 0
+    if (-not $hv -and -not $fw) {
+        Warn "Virtualization looks off on this PC (Task Manager > Performance > CPU: 'Virtualization')."
+        Write-Host "    WSL 2 cannot run without it: turn it on in the BIOS/UEFI ('SVM Mode' on AMD, 'Intel VT-x' on"
+        Write-Host "    Intel), and run  wsl --install --no-distribution  in an administrator terminal, then restart."
+        Write-Host "    Help: https://aka.ms/enablevirtualization"
+        if (-not (Ask "Go on anyway?")) { Write-Host "Nothing changed."; exit 1 }
+    }
+} catch { }   # no WMI answer: wsl --install says it later if need be
 
 function Get-Disks {
     # Local NTFS disks WSL can use, with their free space

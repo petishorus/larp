@@ -413,7 +413,16 @@ switch ($Command) {
                     Write-Host "`nWindows must restart to finish turning on WSL. Restart Windows, then run Install LARP again: it goes on from here." -ForegroundColor Yellow
                     exit 3010
                 }
-                throw "Could not create $n (see above; WSL 2.4 or later is needed for --name and --location: wsl --update)."
+                if (($said -join " ") -match 'HYPERV_NOT_INSTALLED|enablevirtualization|VIRTUALIZATION') {
+                    Write-Host "`nWSL cannot start virtual machines on this PC: virtualization is off." -ForegroundColor Yellow
+                    Write-Host "  1. In an administrator terminal: wsl --install --no-distribution, then restart Windows."
+                    Write-Host "  2. Task Manager > Performance > CPU must say 'Virtualization: Enabled'. If it says Disabled,"
+                    Write-Host "     turn it on in the BIOS/UEFI (restart, then F2/Del/F10): 'SVM Mode' on AMD, 'Intel VT-x' or"
+                    Write-Host "     'Virtualization Technology' on Intel. Help: https://aka.ms/enablevirtualization"
+                    Write-Host "  3. Run Install LARP again: it goes on from here."
+                    exit 3010
+                }
+                throw "Could not create $n (see WSL's message above; if it does not know --name or --location, run wsl --update)."
             }
         }
         if (-not $inst) {
