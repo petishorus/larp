@@ -4,6 +4,17 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-09 (night) — rice chat for newcomers (2.1.7)
+
+**Done** (PR 42 → `next` → `main`, release 2.1.7): a friend got lost in Make a rice › claude.ai
+because he pasted the AI's answer in the `rice chat` window (each letter fired a key). `rice chat`
+now shows one YOUR TURN box per step, speaks French when Windows' language or formats are French
+(`--fr` / `--en`), ignores text typed or pasted in its window, asks its questions (key i, key n) in
+the terminal instead of a last line to edit, and skips its own screenshot. Tested in a temporary
+HOME with stubs and in the real `LARP-Full-WSL` with the Windows clipboard (simulated answers).
+
+**Next:** a friend's real run with claude.ai (free) after `larp update`.
+
 ## 2026-12-06 (night, later) — maintenance over time
 
 **Done** (branch `claude/maintenance`, PR to `next`): record 0019 (accepted) and
