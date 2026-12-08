@@ -14,6 +14,8 @@
 #   larp remove  name                 unregister an instance of the Box and its window (asks first;
 #                                     backups kept)
 #   larp window  [name]               build the instance's window (LARP.exe) and its shortcuts again
+#   larp report  [name]               LARP-report.txt on the Desktop: what is needed to see why LARP
+#                                     does not start (Windows, WSL, the window's log, Linux's logs)
 #   larp ext list|check [name]        the extensions of an instance (larp-ext inside it)
 #   larp ext install|remove ext [name]  add or take away an extension (e.g. ricing)
 #   larp path                         make `larp` a command: %LOCALAPPDATA%\LARP\bin\larp.cmd, on your PATH
@@ -167,6 +169,18 @@ function Get-InstanceBase([string]$n) {
     return ""
 }
 
+function Test-NoDisk([string]$n) {
+    # True when WSL knows the instance's folder but its ext4.vhdx is not there (a failed install)
+    # (WSL 2 only: a WSL 1 instance has no .vhdx)
+    foreach ($k in Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss -ErrorAction SilentlyContinue) {
+        $p = Get-ItemProperty $k.PSPath
+        if ($p.DistributionName -eq $n -and $p.BasePath -and $p.Version -ne 1) {
+            return (-not (Test-Path (Join-Path ($p.BasePath -replace '^\\\\\?\\', '') $(if ($p.VhdFileName) { $p.VhdFileName } else { "ext4.vhdx" }))))
+        }
+    }
+    return $false
+}
+
 function Get-InstanceDiskBytes([string]$n) {
     $base = Get-InstanceBase $n
     if ($base) {
@@ -203,6 +217,20 @@ function Assert-FreeSpace([string]$path, [double]$need, [string]$what) {
         $d = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($path))
         throw ("Not enough space on {0} for {1}: {2:N1} GB free, about {3:N1} GB needed." -f $d, $what, ($free / 1GB), ($need / 1GB))
     }
+}
+
+function Move-SwapFile([string]$from, [string]$to) {
+    # The installer may have put WSL's swap file in the old location (.wslconfig): follow the instance
+    $cfg = Join-Path $env:USERPROFILE ".wslconfig"
+    if (-not $from -or -not (Test-Path $cfg)) { return }
+    $old = "swapFile=" + ((Join-Path $from "swap.vhdx") -replace '\\', '\\')
+    $new = "swapFile=" + ((Join-Path $to "swap.vhdx") -replace '\\', '\\')
+    $lines = @(Get-Content $cfg)
+    if (-not @($lines | Where-Object { $_.Trim() -eq $old }).Count) { return }
+    Copy-Item -Force $cfg "$cfg.bak"
+    $lines = @($lines | ForEach-Object { if ($_.Trim() -eq $old) { $new } else { $_ } })
+    [IO.File]::WriteAllLines($cfg, [string[]]$lines, (New-Object Text.UTF8Encoding $false))
+    Write-Host "  WSL's swap file -> $(Join-Path $to 'swap.vhdx') once WSL restarts (wsl --shutdown, or restart Windows)"
 }
 
 function Resolve-Location([string]$p) {
@@ -387,6 +415,15 @@ switch ($Command) {
         if ($states.ContainsKey($n) -and -not $inst) { throw "$n exists in WSL but is not the Box's: choose another name." }
         $u = if ($User) { $User } else { $env:USERNAME.ToLower() -replace '[^a-z0-9_-]', '' }
         if ($u -notmatch '^[a-z_][a-z0-9_-]*$') { throw "Invalid Linux user name '$u': pass -User <name>." }
+        if ($states.ContainsKey($n) -and (Test-NoDisk $n)) {
+            # Left by an install that failed half-way (e.g. virtualization off): registered, no disk.
+            # Nothing is in it: unregister it and make it again.
+            Warn "$n is registered in WSL but its disk is missing (an earlier install failed): making it again."
+            & wsl.exe --unregister $n | Out-Host
+            if ((Get-WslStates).ContainsKey($n)) { throw "wsl --unregister $n failed: run it yourself, then try again." }
+            $states.Remove($n)
+            if ($inst) { $inst.backups = @(); Save-Box $box }
+        }
         $loc = ""
         if ($Location -and -not $states.ContainsKey($n)) {
             $loc = Resolve-Location $Location
@@ -476,8 +513,10 @@ switch ($Command) {
         New-Item -ItemType Directory -Force $loc | Out-Null   # WSL makes $dir itself
         & wsl.exe --manage $n --move $dir | Out-Host
         if ($LASTEXITCODE -ne 0) { throw "wsl --manage $n --move failed: $n stays where it was ($base). WSL 2.4 or later is needed: wsl --update." }
+        $was = Get-InstanceLocation $inst
         $inst | Add-Member -Force NoteProperty location $loc
         Save-Box $box
+        Move-SwapFile $was $loc
         if ($olds.Count) {
             $bdir = Get-BackupDir $box $inst
             Say "Moving the backups of $n to $bdir"
@@ -500,6 +539,10 @@ switch ($Command) {
         $left = @($inst.backups | Where-Object { Test-Path $_.file })
         Write-Host "`n$Name removed."
         if ($left.Count) { Write-Host "Its backups stay in $(Split-Path $left[0].file) (delete them by hand when you no longer want them)." }
+    }
+
+    "report" {
+        & (Join-Path $PSScriptRoot "report.ps1") -Distro $Name
     }
 
     "window" {

@@ -34,7 +34,7 @@ apply` and `rice install`, and left out of `rice list`, the MCP server and the R
 | `box/desktop/menu.sh` + `menu.rasi` (`larp-menu`) | the LARP start menu (rofi grid), power, rices, shortcuts, clipboard, calendar (yad) |
 | `box/desktop/windows.sh` (`larp-windows`) | hide/restore, snap (halves, maximize), arrange (grid), show desktop, close all, desktop dots |
 | `box/desktop/edges.py` (`larp-edges`) | drop a dragged window on a screen edge (reads the left button from `/dev/input`, on WSL from larp-stream's FIFO `$XDG_RUNTIME_DIR/larp-buttons`); while held on an edge, the rice's Quickshell shows where it goes (`qs ipc call snap place left LARP-1`, `SnapPreview.qml`) |
-| `box/desktop/terminal.sh` (`larp-terminal`) | starts Ghostty for `larp-run terminal`, the dock's Ghostty entry (a copy in `~/.local/share/applications` without D-Bus activation) and the LARP menu. Ghostty needs OpenGL 4.3; Mesa d3d12 offers what the GPU and its Windows driver allow (Hyprland needs only GLES 3). Mode found once per PC and cached with the Ghostty / Mesa / GPU it was found with (`~/.cache/wsl-desktop/terminal-mode`): `gpu`, `software` (llvmpipe) when d3d12 offers < 4.3 or Ghostty quits within 3 s, `foot` when both quit. Log `~/.cache/wsl-desktop/terminal.log`; `--report` for bug reports, `--reset` to try again |
+| `box/desktop/terminal.sh` (`larp-terminal`) | starts Ghostty for `larp-run terminal`, the dock's Ghostty entry (a copy in `~/.local/share/applications` without D-Bus activation) and the LARP menu. Ghostty needs OpenGL 4.3; Mesa d3d12 offers what the GPU and its Windows driver allow (Hyprland needs only GLES 3). Mode found once per PC and cached with the Ghostty / Mesa / GPU it was found with (`~/.cache/wsl-desktop/terminal-mode`, key prefixed `v2`): `gpu`; `gpu-compat` when d3d12 offers 4.2 and lacks only 4.3 extensions Ghostty does not use (old AMD APUs: `GL_ARB_texture_view`, needs D3D12 relaxed format casting), started with `MESA_GL_VERSION_OVERRIDE=4.3` (inherited by what runs in that terminal); `software` (llvmpipe, `env=` gives the GPU back to the shell's programs) otherwise or when Ghostty quits within 3 s or logs an EGL / surface failure; `foot` when both fail. Log `~/.cache/wsl-desktop/terminal.log`; `--report` for bug reports, `--test` tries each mode in its own window, `--use MODE` forces one, `--reset` to try again. Simulate an old GPU on a recent one: `MESA_EXTENSION_OVERRIDE=-GL_ARB_texture_view` (d3d12 then offers 4.2) |
 | `box/desktop/prime-run.sh` (`prime-run`) | start a program on the discrete GPU (`MESA_D3D12_DEFAULT_ADAPTER_NAME`, NVIDIA found with `nvidia-smi -L`, or `~/.config/wsl-desktop/full/dgpu`); the desktop stays on the integrated one. The rice's `Pins.run` uses it for apps whose desktop file has `PrefersNonDefaultGPU=true`, and for "Launch using Discrete Graphics Card" (right click in the dock and the apps grid) |
 | `box/desktop/plugins.sh` (`larp-plugins`) | builds hyprbars from source for the installed Hyprland, loads it, rebuilds after an update |
 | `box/desktop/base/` | the default rice "Jade & Tide": Ubuntu's ergonomics (record 0018): a sober waybar (Activities, desktops, clock, quick settings), a Quickshell dock + Activities (search of apps, sums, settings, files) + apps grid + control center + Alt+Tab switcher + date menu (notifications, calendar), rofi, mako, starship, fastfetch banner, Ghostty (+ glow and cursor-trail shaders), Firefox userChrome, GTK/Qt colors, jade folders |
@@ -86,11 +86,11 @@ by itself when the connection drops (`Lost` / `Reconnect` in `LarpView.cs`).
 **The Box manager** (decision 0017, step 5): `box/windows/larp.ps1`, the `larp` command
 (`larp path` puts `%LOCALAPPDATA%\LARP\bin\larp.cmd` on the user's PATH; the installer runs it).
 `list`, `check [-Start]`, `backup`, `update`, `restore [-From file] [-As name]`, `install
-[-User] [-ArchiveDate] [-Extensions] [-Location]`, `move -To`, `remove`, `window`, `uninstall`. Its state is `%LOCALAPPDATA%\LARP\box.json` (instances the Box owns, each backup's file,
+[-User] [-ArchiveDate] [-Extensions] [-Location]`, `move -To`, `remove`, `window`, `report` (`box/windows/report.ps1`: `LARP-report.txt` on the Desktop, read-only, every command with a time limit), `uninstall`. Its state is `%LOCALAPPDATA%\LARP\box.json` (instances the Box owns, each backup's file,
 sha256, reason and whether the instance was healthy when it was made); backups go to
 `%LOCALAPPDATA%\LARP\backups\<instance>\`, or `<location>\backups\<instance>\` when the
 instance has a `location` in `box.json` (`install -Location D:\LARP` = `wsl --install --location
-D:\LARP\<name>`; `move -To` = `wsl --manage <name> --move`, then its backup files follow; the
+D:\LARP\<name>`; `move -To` = `wsl --manage <name> --move`, then its backup files follow, and the `.wslconfig` swap file if it was in the old location (`Move-SwapFile`); the
 instance's real folder is WSL's `BasePath` in `HKCU\…\Lxss`, shown by `larp list`). Space checks
 use `IO.DriveInfo` of the target (`Assert-FreeSpace`); `Resolve-Location` refuses network paths
 and non-NTFS disks, and turns a bare `D:` into `D:\LARP`. `LARP-Full-WSL` and `LARP-Arch` are adopted as they
@@ -112,7 +112,7 @@ repository runs `box/windows/install.ps1`: Windows and WSL checks (`wsl --versio
 `legacy/` nor `tools/`; `.installed-from` says from where), then `larp list` (adoption), `larp
 update` + `larp window` for an instance the Box has, else `larp install` (default `LARP-Arch`;
 with more than one local NTFS disk it asks which, `Select-Location`, Enter = WSL's default place;
-`-Location` skips the question; under 15 GB free on the target it asks before going on; on
+each disk's type comes from `Get-Partition`/`Get-PhysicalDisk` (`Get-MediaType`: SSD, HDD or unknown), and an HDD asks first; `-Location` skips the question; under 15 GB free on the target it asks before going on; on
 another disk than C: it needs only 1 GB on C: and moves WSL's swap file there with
 `Set-WslSwapFile`: the `swapFile` line of `[wsl2]` in `%USERPROFILE%\.wslconfig`, the rest kept,
 old file saved as `.wslconfig.bak`; it applies once WSL restarts, `wsl --shutdown` is offered,

@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.1.5 — 2026-12-08
+
+- **Ghostty on the GPU on older PCs too**: on some GPUs (old AMD APUs on the legacy driver branch)
+  the Windows driver lacks one Direct3D 12 feature, so LARP gets OpenGL 4.2 and Ghostty was drawn
+  by the CPU. The missing piece is an OpenGL extension Ghostty never uses: `larp-terminal` now
+  sees it and starts Ghostty on the GPU with OpenGL 4.3 forced, checking that it really draws
+  (else the CPU, else foot, as before). PCs set to the CPU by 2.0.1 try again by themselves.
+  Programs started in a CPU-drawn terminal get the GPU again. New: `larp-terminal --test` tries
+  each way in its own window and writes the report; `larp-terminal --use MODE` forces one.
+- **Fixed** the installer trying to update (and back up) an instance left by an install that
+  failed half-way: registered in WSL but without its disk. It is now unregistered and made again
+  (nothing was in it).
+- **SSD or HDD**: the disk question shows each disk's type, and warns before using a hard disk,
+  where LARP is much slower. `larp move` also moves WSL's swap file when the installer had put it
+  next to the instance.
+- **`larp report`**: writes `LARP-report.txt` on the Desktop with what is needed to see why LARP
+  does not start (Windows, GPU, virtualization, WSL, the window's log, Hyprland's and LARP's logs,
+  the health check), each part with a time limit. It only reads.
+
 ## 2.1.3 — 2026-12-08
 
 - **Clearer** when the PC's virtualization is off (WSL's `HCS_E_HYPERV_NOT_INSTALLED`): the
