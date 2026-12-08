@@ -207,6 +207,16 @@ $owned = @()
 if (Test-Path $boxFile) { $owned = @((Get-Content $boxFile -Raw -Encoding UTF8 | ConvertFrom-Json).instances | Where-Object { $_ } | ForEach-Object { $_.name }) }
 if (-not $Distro) { $Distro = if ($owned.Count) { $owned[0] } else { "LARP-Arch" } }
 $exists = @((& wsl.exe -l -q) -replace "`0", "" | ForEach-Object { $_.Trim() }) -contains $Distro
+if ($exists) {
+    # Registered but without its disk: left by an install that failed half-way (larp install makes it again)
+    foreach ($k in Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss -ErrorAction SilentlyContinue) {
+        $p = Get-ItemProperty $k.PSPath
+        if ($p.DistributionName -eq $Distro -and $p.BasePath -and $p.Version -ne 1 -and -not (Test-Path (Join-Path ($p.BasePath -replace '^\\\\\?\\', '') $(if ($p.VhdFileName) { $p.VhdFileName } else { "ext4.vhdx" })))) {
+            Warn "$Distro is left from an install that did not finish (no disk): it is made again."
+            $exists = $false
+        }
+    }
+}
 if ($owned -contains $Distro -and $exists) {
     Say "$Distro is installed: updating it (a backup first)"
     if ($PSBoundParameters.ContainsKey("Extensions")) { Warn "-Extensions is for a new instance; here use larp ext install|remove <extension>" }
