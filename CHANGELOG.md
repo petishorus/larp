@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.5 — 2026-12-08
 
 - **Ghostty on the GPU on older PCs too**: on some GPUs (old AMD APUs on the legacy driver branch)
   the Windows driver lacks one Direct3D 12 feature, so LARP gets OpenGL 4.2 and Ghostty was drawn
@@ -9,9 +9,6 @@
   (else the CPU, else foot, as before). PCs set to the CPU by 2.0.1 try again by themselves.
   Programs started in a CPU-drawn terminal get the GPU again. New: `larp-terminal --test` tries
   each way in its own window and writes the report; `larp-terminal --use MODE` forces one.
-
-## 2.1.4 — 2026-12-08
-
 - **Fixed** the installer trying to update (and back up) an instance left by an install that
   failed half-way: registered in WSL but without its disk. It is now unregistered and made again
   (nothing was in it).
