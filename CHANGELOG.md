@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.6 — 2026-12-08
+
+- **Fixed** LARP loading forever when Hyprland cannot start: the window now shows Linux's last
+  lines and closes, instead of waiting. The usual cause is a WSL older than 3.0.5, whose kernel
+  has no GPU render node (`/dev/dri/renderD128`): Hyprland stops with `CBackend::create()
+  failed!`. The installer now needs WSL 3.0.5 or later (it offers `wsl --update`), the session
+  says so in plain words, and `larp check` checks the render node.
+
 ## 2.1.5 — 2026-12-08
 
 - **Ghostty on the GPU on older PCs too**: on some GPUs (old AMD APUs on the legacy driver branch)

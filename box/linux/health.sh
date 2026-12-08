@@ -28,6 +28,7 @@ check() { # check <label> <command…>
 
 check "Hyprland $(Hyprland --version 2>/dev/null | head -1 | awk '{print $2}')" command -v Hyprland
 check "patched aquamarine ($AQ_LIB)" test -e "$AQ_LIB/libaquamarine.so"
+check "GPU render node /dev/dri/renderD128 (WSL 3.0.5 or later)" test -e /dev/dri/renderD128
 check "larp-stream and dxg-dmabuf-shim built" test -x "$BUILD/larp-stream" -a -e "$BUILD/dxg-dmabuf-shim.so"
 for c in qs larp-look larp-session larp-menu larp-settings; do check "$c" command -v "$c"; done
 check "protected base ~/.config/hypr/hyprland.lua" test -s "$HOME/.config/hypr/hyprland.lua"

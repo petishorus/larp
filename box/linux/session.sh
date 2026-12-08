@@ -59,6 +59,12 @@ if [ -z "${SIG:-}" ]; then
       sudo -n chmod 1777 /tmp/.X11-unix; } 2>/dev/null ||
       echo "session: could not free /tmp/.X11-unix, X11 programs will not run" >&2
   fi
+  # Hyprland's headless backend needs the vgem render node, which WSL's kernel has since WSL 3.0.5:
+  # without it aquamarine fails with "CBackend::create() failed!"
+  if [ ! -e /dev/dri/renderD128 ]; then
+    echo "session: no GPU render node (/dev/dri/renderD128): WSL 3.0.5 or later is needed. In Windows: wsl --update, then wsl --shutdown, then open LARP again." >&2
+    exit 1
+  fi
   echo "session: starting Hyprland (log: $LOG)" >&2
   # Not nested in WSLg: no WAYLAND_DISPLAY / DISPLAY, so aquamarine falls back to headless.
   # The shim lets Hyprland take larp-stream's d3d12 capture buffers (see dxg-dmabuf-shim.c).

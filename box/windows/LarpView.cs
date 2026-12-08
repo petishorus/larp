@@ -510,9 +510,31 @@ namespace LarpView
                     wsl.OutputDataReceived += (s, a) => LinuxLine(a.Data);
                     wsl.BeginErrorReadLine(); wsl.BeginOutputReadLine();
                     Log("started: wsl.exe " + args);
+                    WatchEarlyExit(wsl, gen);
                 }
             }
             catch (Exception ex) { Fail(ex.Message); }
+        }
+
+        // session.sh ends with exec larp-stream: if wsl.exe ends before the first frame, Linux gave up
+        // (e.g. Hyprland did not start). Say so with Linux's last lines, instead of loading forever.
+        void WatchEarlyExit(Process p, int g)
+        {
+            new Thread(() =>
+            {
+                try { p.WaitForExit(); } catch { return; }
+                Thread.Sleep(700);   // the last lines of output arrive after the exit
+                if (closing || firstFrame || gen != g) return;
+                var sb = new StringBuilder();
+                lock (LinuxLines)
+                    for (int i = Math.Max(0, LinuxLines.Count - 8); i < LinuxLines.Count; i++)
+                    {
+                        string l = LinuxLines[i];
+                        sb.Append(l.Length > 200 ? l.Substring(0, 200) + "..." : l).Append('\n');
+                    }
+                Fail("Linux stopped before the desktop appeared.\n\n" + sb +
+                     "\nIn a terminal, larp check and larp report tell more.");
+            }) { IsBackground = true, Name = "wsl-exit" }.Start();
         }
 
         void LinuxLine(string l)
