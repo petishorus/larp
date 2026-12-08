@@ -86,7 +86,7 @@ by itself when the connection drops (`Lost` / `Reconnect` in `LarpView.cs`).
 **The Box manager** (decision 0017, step 5): `box/windows/larp.ps1`, the `larp` command
 (`larp path` puts `%LOCALAPPDATA%\LARP\bin\larp.cmd` on the user's PATH; the installer runs it).
 `list`, `check [-Start]`, `backup`, `update`, `restore [-From file] [-As name]`, `install
-[-User] [-ArchiveDate] [-Extensions] [-Location]`, `move -To`, `remove`, `window`, `uninstall`. Its state is `%LOCALAPPDATA%\LARP\box.json` (instances the Box owns, each backup's file,
+[-User] [-ArchiveDate] [-Extensions] [-Location]`, `move -To`, `remove`, `window`, `report` (`box/windows/report.ps1`: `LARP-report.txt` on the Desktop, read-only, every command with a time limit), `uninstall`. Its state is `%LOCALAPPDATA%\LARP\box.json` (instances the Box owns, each backup's file,
 sha256, reason and whether the instance was healthy when it was made); backups go to
 `%LOCALAPPDATA%\LARP\backups\<instance>\`, or `<location>\backups\<instance>\` when the
 instance has a `location` in `box.json` (`install -Location D:\LARP` = `wsl --install --location

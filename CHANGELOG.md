@@ -18,6 +18,9 @@
 - **SSD or HDD**: the disk question shows each disk's type, and warns before using a hard disk,
   where LARP is much slower. `larp move` also moves WSL's swap file when the installer had put it
   next to the instance.
+- **`larp report`**: writes `LARP-report.txt` on the Desktop with what is needed to see why LARP
+  does not start (Windows, GPU, virtualization, WSL, the window's log, Hyprland's and LARP's logs,
+  the health check), each part with a time limit. It only reads.
 
 ## 2.1.3 — 2026-12-08
 
