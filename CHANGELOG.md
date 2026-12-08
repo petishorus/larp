@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.1.7 — 2026-12-09
+
+- **`rice chat` is simpler to follow** (Make a rice › a chat in the browser, the way for free
+  accounts): one **YOUR TURN** box at a time says the single thing to do (paste and send, copy the
+  AI's answer, or look at LARP), in French when Windows or LARP is in French (`--fr` / `--en`), and
+  the AI is asked to answer in French too. No more editing the last line of a message: the AI asks
+  what you want, key **i** asks here what to do with your image and who made it, key **n** asks what
+  to do next.
+- **Fixed** text pasted or typed in the `rice chat` window firing one key per letter (screenshot,
+  undo, apply, new chat, quit…): keys now work only pressed alone, and the window says to paste
+  nothing there. **Fixed** LARP's own screenshot sometimes seen as an image to add (it became a
+  wallpaper with key i).
+
 ## 2.1.6 — 2026-12-08
 
 - **Fixed** LARP loading forever when Hyprland cannot start: the window now shows Linux's last
