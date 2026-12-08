@@ -5,19 +5,29 @@
 #   larp-terminal --report    a readable report for a bug report (also saved as
 #                             LARP-terminal-report.txt in the Windows user folder)
 #   larp-terminal --reset     forget the mode found for this PC (try the GPU again)
+#   larp-terminal --test      try every mode on this PC now and say which works (for a bug report)
+#   larp-terminal --use MODE  always use that mode on this PC (gpu, gpu-compat, software, foot)
 # Why: Ghostty draws with OpenGL 4.3 or newer. In LARP, Mesa reaches the PC's GPU through
 # Direct3D 12 (d3d12), and the OpenGL version it offers depends on the GPU and its Windows driver:
 # Hyprland needs much less (OpenGL ES 3), so the desktop can show while Ghostty cannot draw and
 # quits at once. Modes, chosen once per PC (cached with the versions they were found with):
 #   gpu       Ghostty on the GPU (d3d12), the normal case
-#   software  Ghostty drawn by the CPU (Mesa llvmpipe, OpenGL 4.5): when d3d12 offers less than
-#             OpenGL 4.3, or Ghostty quit at once on the GPU
+#   gpu-compat  Ghostty on the GPU, older GPUs: d3d12 offers OpenGL 4.2 because the Windows driver
+#             lacks a Direct3D 12 feature behind one or two OpenGL 4.3 extensions that Ghostty never
+#             uses (on old AMD APUs: GL_ARB_texture_view, which needs "relaxed format casting",
+#             D3D12 options 12). Mesa is told to offer 4.3 anyway, for Ghostty only (see
+#             compat_env); the start is checked (still running, no OpenGL error in its messages)
+#   software  Ghostty drawn by the CPU (Mesa llvmpipe, OpenGL 4.5): when d3d12 offers less, or
+#             Ghostty quit at once (or failed to draw) on the GPU. Programs started in that
+#             terminal still get the GPU (Ghostty's env= puts GALLIUM_DRIVER back)
 #   foot      foot (dressed like the rice's Ghostty): when Ghostty quits at once in both
 # Each start, Ghostty's messages go to ~/.cache/wsl-desktop/terminal.log (the last 400 lines kept).
 set -u
 CACHE="$HOME/.cache/wsl-desktop"
 LOG="$CACHE/terminal.log"
 MODE_FILE="$CACHE/terminal-mode"
+FORCED_FILE="$CACHE/terminal-mode-forced"
+MODES="gpu gpu-compat software foot"
 mkdir -p "$CACHE"; touch "$LOG"
 
 gl_core() { # gl_core <driver>: the OpenGL core version Mesa offers with that driver, e.g. 4.6
@@ -28,15 +38,49 @@ gl_renderer() {
   GALLIUM_DRIVER="$1" eglinfo -B -p surfaceless 2>/dev/null \
     | sed -n 's/^OpenGL core profile renderer: //p' | head -1
 }
-ge43() { # ge43 <version>: true when it is 4.3 or more
-  local v=$1
-  [ -n "$v" ] || return 1
-  awk -v v="$v" 'BEGIN { split(v, a, "."); exit !((a[1] > 4) || (a[1] == 4 && a[2] >= 3)) }'
+ge() { # ge <version> <minor of 4>: true when the version is 4.<minor> or more
+  [ -n "$1" ] || return 1
+  awk -v v="$1" -v m="$2" 'BEGIN { split(v, a, "."); exit !((a[1] > 4) || (a[1] == 4 && a[2] >= m)) }'
+}
+ge43() { ge "$1" 3; }
+# The extensions OpenGL 4.3 adds to 4.2. Mesa offers 4.3 only when the driver has all of them.
+REQ43="GL_ARB_ES3_compatibility GL_ARB_arrays_of_arrays GL_ARB_clear_buffer_object
+  GL_ARB_compute_shader GL_ARB_copy_image GL_ARB_explicit_uniform_location
+  GL_ARB_fragment_layer_viewport GL_ARB_framebuffer_no_attachments GL_ARB_internalformat_query2
+  GL_ARB_invalidate_subdata GL_ARB_multi_draw_indirect GL_ARB_program_interface_query
+  GL_ARB_robust_buffer_access_behavior GL_ARB_shader_image_size GL_ARB_shader_storage_buffer_object
+  GL_ARB_stencil_texturing GL_ARB_texture_buffer_range GL_ARB_texture_query_levels
+  GL_ARB_texture_storage_multisample GL_ARB_texture_view GL_ARB_vertex_attrib_binding GL_KHR_debug"
+# Those of them Ghostty does not use. Mesa d3d12 turns GL_ARB_texture_view on only when the Windows
+# driver offers D3D12 "relaxed format casting" (options 12, recent drivers): old AMD APUs on the
+# legacy driver branch lack it and get OpenGL 4.2. Ghostty checks the version number, not the
+# extensions: with MESA_GL_VERSION_OVERRIDE=4.3 it runs and draws normally on the GPU (tested on
+# 8 Dec 2026, Ghostty 1.4.0, Mesa 26.3.1, d3d12 with GL_ARB_texture_view switched off).
+UNUSED43="GL_ARB_texture_view GL_ARB_internalformat_query2 GL_ARB_robust_buffer_access_behavior
+  GL_ARB_texture_storage_multisample GL_ARB_framebuffer_no_attachments GL_ARB_stencil_texturing
+  GL_ARB_copy_image GL_ARB_fragment_layer_viewport GL_ARB_invalidate_subdata
+  GL_ARB_texture_query_levels GL_ARB_shader_image_size"
+missing43() { # the OpenGL 4.3 extensions d3d12 lacks (core profile), on one line
+  local have e out=""
+  have=$(GALLIUM_DRIVER=d3d12 eglinfo -p surfaceless 2>/dev/null \
+    | awk '/^OpenGL core profile extensions:/ { f = 1; next } f && /^[^ ]/ { f = 0 } f' \
+    | grep -o 'GL_[A-Za-z0-9_]*')
+  [ -n "$have" ] || { echo "?"; return; }
+  for e in $REQ43; do grep -qx "$e" <<< "$have" || out+="$e "; done
+  echo "${out% }"
+}
+compat_ok() { # compat_ok <d3d12 version>: 4.2, and what it lacks for 4.3 is unused by Ghostty
+  local e
+  ge "$1" 2 || return 1
+  for e in $(missing43); do
+    case " $(echo $UNUSED43) " in *" $e "*) ;; *) return 1 ;; esac
+  done
+  return 0
 }
 # What the mode depends on: Ghostty's and Mesa's versions and the GPU Mesa uses. One of them
 # changes (an update, another GPU chosen in Settings) and the mode is found again.
 key() {
-  printf '%s|%s|%s\n' "$(pacman -Q ghostty 2>/dev/null | awk '{print $2}')" \
+  printf 'v2|%s|%s|%s\n' "$(pacman -Q ghostty 2>/dev/null | awk '{print $2}')" \
     "$(pacman -Q mesa 2>/dev/null | awk '{print $2}')" "${MESA_D3D12_DEFAULT_ADAPTER_NAME:-default}"
 }
 log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG"; }
@@ -51,9 +95,10 @@ report() {
     echo "LARP $(cat "$HOME/.local/share/wsl-desktop/VERSION" 2>/dev/null || echo '?'), packages of $(cat /etc/larp-archive-date 2>/dev/null || echo '?'), kernel $(uname -r)"
     echo "ghostty: $(pacman -Q ghostty 2>/dev/null || echo 'not installed')   foot: $(pacman -Q foot 2>/dev/null || echo 'not installed')   mesa: $(pacman -Q mesa 2>/dev/null | awk '{print $2}')"
     echo "GPU (d3d12): $(gl_renderer d3d12 || true)   OpenGL core: ${d3d:-none}   (Ghostty needs 4.3)"
+    ge43 "$d3d" || echo "  OpenGL 4.3 extensions d3d12 lacks: $(missing43)   → 4.3 can be forced for Ghostty: $(compat_ok "$d3d" && echo yes || echo no)"
     echo "CPU drawing (llvmpipe): OpenGL core ${soft:-none}"
     echo "GPU chosen in LARP: $(cat "$HOME/.config/wsl-desktop/full/gpu" 2>/dev/null || echo "Windows' choice")"
-    echo "mode: $(cut -d' ' -f1 "$MODE_FILE" 2>/dev/null || echo 'not found yet')   ($(cut -d' ' -f2- "$MODE_FILE" 2>/dev/null))"
+    echo "mode: $(cut -d' ' -f1 "$MODE_FILE" 2>/dev/null || echo 'not found yet')   ($(cut -d' ' -f2- "$MODE_FILE" 2>/dev/null))$([ -s "$FORCED_FILE" ] && echo "   forced: $(cat "$FORCED_FILE")")"
     echo "shell: $(getent passwd "$(id -un)" | cut -d: -f7)   groups: $(id -nG)"
     echo "/dev/dri: $(ls -l /dev/dri 2>/dev/null | awk 'NR > 1 { printf "%s %s %s:%s; ", $NF, $1, $3, $4 }')"
     echo "Hyprland running: $(hyprctl instances -j 2>/dev/null | grep -c '"instance"')   locale: $(cat /etc/locale.conf 2>/dev/null)"
@@ -69,13 +114,18 @@ report() {
   winhome=$(cd /mnt/c 2>/dev/null && wslpath -u "$(cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')" 2>/dev/null)
   if [ -n "$winhome" ] && [ -d "$winhome" ]; then
     out="$winhome/LARP-terminal-report.txt"
-    cp "$CACHE/terminal-report.txt" "$out" 2>/dev/null && echo && echo "Saved for Windows: $(wslpath -w "$out")"
+    cp "$CACHE/terminal-report.txt" "$out" 2>/dev/null && { winout=$(wslpath -w "$out"); echo; echo "Saved for Windows: $winout"; }
   fi
 }
 
 case "${1:-}" in
   --report) report; exit 0 ;;
-  --reset) rm -f "$MODE_FILE"; echo "larp-terminal: the mode will be found again at the next start"; exit 0 ;;
+  --reset) rm -f "$MODE_FILE" "$FORCED_FILE"; echo "larp-terminal: the mode will be found again at the next start"; exit 0 ;;
+  --use)
+    case " $MODES " in
+      *" ${2:-?} "*) echo "$2" > "$FORCED_FILE"; echo "larp-terminal: $2 from now on (larp-terminal --reset to choose again)"; exit 0 ;;
+      *) echo "usage: larp-terminal --use <$(echo "$MODES" | tr ' ' '|')>" >&2; exit 2 ;;
+    esac ;;
 esac
 
 # foot's arguments from Ghostty's: -e (the rest is the command), --title=, --working-directory=
@@ -101,36 +151,81 @@ run_foot() {
 # start <mode> [args…]: Ghostty in that mode, in the background, its messages in the log.
 # Returns 0 when it is still running after 3 s (or quit with 0 while another Ghostty runs:
 # its window went to that one), 1 when it quit at once.
+# Ghostty's own failures that leave it running without a window (seen in its messages).
+FAILED_RE='failed to create EGL context|surface failed to initialize|OpenGLOutdated|failed to initialize surface'
+START_PID=""
 start() {
   local mode=$1; shift
-  local env=(GHOSTTY_LOG=stderr)
-  [ "$mode" = software ] && env+=(GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 GSK_RENDERER=cairo)
+  local env=(GHOSTTY_LOG=stderr) opts=()
+  case "$mode" in
+    gpu-compat) env+=(MESA_GL_VERSION_OVERRIDE=4.3) ;;
+    software)
+      env+=(GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 GSK_RENDERER=cairo)
+      # what runs in the terminal keeps the GPU
+      opts+=(--env=LIBGL_ALWAYS_SOFTWARE=0)
+      [ -n "${GALLIUM_DRIVER:-}" ] && opts+=("--env=GALLIUM_DRIVER=$GALLIUM_DRIVER") ;;
+  esac
   log "start: ghostty ($mode) $*"
-  env "${env[@]}" setsid -w ghostty "$@" >> "$LOG" 2>&1 < /dev/null &
+  local from; from=$(($(wc -l < "$LOG") + 1))
+  env "${env[@]}" setsid -w ghostty "${opts[@]+"${opts[@]}"}" "$@" >> "$LOG" 2>&1 < /dev/null &
   local pid=$! i
+  START_PID=$pid
   for i in $(seq 30); do
     sleep 0.1
     kill -0 "$pid" 2>/dev/null && continue
     wait "$pid"; local rc=$?
-    if [ "$rc" = 0 ] && pgrep -x ghostty >/dev/null; then log "ghostty ($mode): handed over to the running Ghostty"; return 0; fi
+    if [ "$rc" = 0 ] && ! tail -n +"$from" "$LOG" | grep -qE "$FAILED_RE" && pgrep -x ghostty >/dev/null; then
+      log "ghostty ($mode): handed over to the running Ghostty"; return 0
+    fi
     log "ghostty ($mode): quit after $((i / 10)).$((i % 10)) s with code $rc"
     return 1
   done
+  if tail -n +"$from" "$LOG" | grep -qE "$FAILED_RE"; then
+    kill "$pid" 2>/dev/null
+    log "ghostty ($mode): running but could not draw (see the messages above)"
+    return 1
+  fi
   return 0
 }
 
+# larp-terminal --test: each mode, in a window of its own for about 4 s, then the report
+run_test() {
+  local v m
+  v=$(gl_core d3d12)
+  echo "GPU (d3d12): $(gl_renderer d3d12)   OpenGL core: ${v:-none}"
+  ge43 "$v" || echo "OpenGL 4.3 extensions it lacks: $(missing43)"
+  echo "With 4.3 forced: $(MESA_GL_VERSION_OVERRIDE=4.3 gl_core d3d12)"
+  echo "Three short Ghostty windows will open and close: do not type in them."
+  for m in gpu gpu-compat software; do
+    if start "$m" --gtk-single-instance=false --title="LARP terminal test: $m"; then
+      sleep 1; kill "$START_PID" 2>/dev/null
+      log "test: $m works"; echo "  $m: works"
+    else
+      log "test: $m fails"; echo "  $m: fails"
+    fi
+  done
+  rm -f "$MODE_FILE"
+  echo
+  report > /dev/null
+  echo "Report: $CACHE/terminal-report.txt$( [ -n "${winout:-}" ] && echo " (and $winout)")"
+}
+
 trim_log
+[ "${1:-}" = --test ] && { run_test; exit 0; }
 command -v ghostty >/dev/null || { log "ghostty is not installed"; run_foot "$@"; }
 k=$(key)
-mode=""
-if [ -f "$MODE_FILE" ] && [ "$(cut -d' ' -f2- "$MODE_FILE")" = "$k" ]; then
+mode=$(cat "$FORCED_FILE" 2>/dev/null)   # larp-terminal --use
+case " $MODES " in *" $mode "*) ;; *) mode="" ;; esac
+if [ -n "$mode" ]; then :
+elif [ -f "$MODE_FILE" ] && [ "$(cut -d' ' -f2- "$MODE_FILE")" = "$k" ]; then
   mode=$(cut -d' ' -f1 "$MODE_FILE")
 fi
 if [ -z "$mode" ]; then
   # First start on this PC (or after an update): does d3d12 give Ghostty its OpenGL 4.3?
   v=$(gl_core "${GALLIUM_DRIVER:-d3d12}")
-  if ge43 "$v"; then mode=gpu; else mode=software; fi
+  if ge43 "$v"; then mode=gpu; elif compat_ok "$v"; then mode=gpu-compat; else mode=software; fi
   log "first start with $k: the GPU offers OpenGL ${v:-none} → $mode"
+  [ "$mode" = gpu-compat ] && log "OpenGL 4.3 forced for Ghostty (d3d12 lacks: $(missing43))"
   [ "$mode" = software ] && notify "Terminal drawn by the CPU" \
     "This PC's graphics driver offers OpenGL ${v:-none} to Linux, Ghostty needs 4.3: it is drawn by the CPU instead. Updating the GPU driver on Windows may help.
 Details: larp-terminal --report"
@@ -139,8 +234,8 @@ remember() { echo "$1 $k" > "$MODE_FILE"; }
 
 case "$mode" in
   foot) run_foot "$@" ;;
-  gpu)
-    if start gpu "$@"; then remember gpu; exit 0; fi
+  gpu|gpu-compat)
+    if start "$mode" "$@"; then remember "$mode"; exit 0; fi
     if start software "$@"; then
       remember software
       notify "Terminal drawn by the CPU" "Ghostty quit at once on the GPU, so it is drawn by the CPU on this PC.

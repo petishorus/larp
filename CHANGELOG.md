@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Ghostty on the GPU on older PCs too**: on some GPUs (old AMD APUs on the legacy driver branch)
+  the Windows driver lacks one Direct3D 12 feature, so LARP gets OpenGL 4.2 and Ghostty was drawn
+  by the CPU. The missing piece is an OpenGL extension Ghostty never uses: `larp-terminal` now
+  sees it and starts Ghostty on the GPU with OpenGL 4.3 forced, checking that it really draws
+  (else the CPU, else foot, as before). PCs set to the CPU by 2.0.1 try again by themselves.
+  Programs started in a CPU-drawn terminal get the GPU again. New: `larp-terminal --test` tries
+  each way in its own window and writes the report; `larp-terminal --use MODE` forces one.
+
 ## 2.1.3 — 2026-12-08
 
 - **Clearer** when the PC's virtualization is off (WSL's `HCS_E_HYPERV_NOT_INSTALLED`): the
