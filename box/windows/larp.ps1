@@ -14,6 +14,8 @@
 #   larp remove  name                 unregister an instance of the Box and its window (asks first;
 #                                     backups kept)
 #   larp window  [name]               build the instance's window (LARP.exe) and its shortcuts again
+#   larp report  [name]               LARP-report.txt on the Desktop: what is needed to see why LARP
+#                                     does not start (Windows, WSL, the window's log, Linux's logs)
 #   larp ext list|check [name]        the extensions of an instance (larp-ext inside it)
 #   larp ext install|remove ext [name]  add or take away an extension (e.g. ricing)
 #   larp path                         make `larp` a command: %LOCALAPPDATA%\LARP\bin\larp.cmd, on your PATH
@@ -537,6 +539,10 @@ switch ($Command) {
         $left = @($inst.backups | Where-Object { Test-Path $_.file })
         Write-Host "`n$Name removed."
         if ($left.Count) { Write-Host "Its backups stay in $(Split-Path $left[0].file) (delete them by hand when you no longer want them)." }
+    }
+
+    "report" {
+        & (Join-Path $PSScriptRoot "report.ps1") -Distro $Name
     }
 
     "window" {
