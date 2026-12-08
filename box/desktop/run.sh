@@ -15,6 +15,11 @@ EDITOR_APP=gnome-text-editor
 [ -f "$APPS" ] && . "$APPS"
 # shellcheck disable=SC1091
 [ -f "${APPS%/*}/user-apps.conf" ] && . "${APPS%/*}/user-apps.conf"   # your choice in Settings › Apps
+# Ghostty through larp-terminal: it falls back on CPU drawing, then foot, where Ghostty cannot
+# draw (the GPU's OpenGL is too old for it), and keeps a log (larp-terminal --report)
+case "$TERMINAL" in
+  ghostty|"ghostty "*) [ -x "$HOME/.local/bin/larp-terminal" ] && TERMINAL="$HOME/.local/bin/larp-terminal${TERMINAL#ghostty}" ;;
+esac
 what="${1:-}"; shift
 case "$what" in
   terminal) exec sh -c "$TERMINAL \"\$@\"" larp "$@" ;;

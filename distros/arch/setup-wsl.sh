@@ -141,6 +141,7 @@ winhome=$(cd /mnt/c 2>/dev/null && wslpath -u "$(cmd.exe /c 'echo %USERPROFILE%'
 install -m 755 "$W/box/desktop/look/larp-look.sh" ~/.local/bin/larp-look
 install -m 755 "$W/box/desktop/session.sh" ~/.local/bin/larp-session
 install -m 755 "$W/box/desktop/run.sh" ~/.local/bin/larp-run
+install -m 755 "$W/box/desktop/terminal.sh" ~/.local/bin/larp-terminal
 install -m 755 "$W/box/desktop/menu.sh" ~/.local/bin/larp-menu
 install -m 755 "$W/box/desktop/windows.sh" ~/.local/bin/larp-windows
 install -m 755 "$W/box/desktop/plugins.sh" ~/.local/bin/larp-plugins
@@ -165,6 +166,15 @@ Exec=%s/.local/bin/larp-settings
 Categories=Settings;System;
 Keywords=preferences;control;center;settings;
 ' "$HOME" > ~/.local/share/applications/larp-settings.desktop
+# Ghostty's icon (dock, apps grid) starts it through larp-terminal too: same name, icon and id, no
+# D-Bus activation (that would start it outside the desktop's environment). A file of your own
+# there (without our line) is left alone.
+gd=~/.local/share/applications/com.mitchellh.ghostty.desktop
+if [ -f /usr/share/applications/com.mitchellh.ghostty.desktop ] && { [ ! -e "$gd" ] || grep -q '^# started through larp-terminal' "$gd"; }; then
+    sed -e "s|^Exec=[^ ]*ghostty\( --gtk-single-instance=true\)\?|Exec=$HOME/.local/bin/larp-terminal|" \
+        -e '/^DBusActivatable=/d' -e '1a # started through larp-terminal by LARP' \
+        /usr/share/applications/com.mitchellh.ghostty.desktop > "$gd"
+fi
 for app in foot foot-server footclient qv4l2 qvidcap xgps xgpsspeed cmake-gui rofi rofi-theme-selector \
            thunar-bulk-rename thunar-settings qt6ct avahi-discover bssh bvnc lstopo jconsole-java-openjdk \
            jshell-java-openjdk electron uuctl vim; do
