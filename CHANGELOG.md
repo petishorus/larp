@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.3 — 2026-12-08
+
+- **Clearer** when the PC's virtualization is off (WSL's `HCS_E_HYPERV_NOT_INSTALLED`): the
+  installer warns before downloading anything, and if WSL refuses, it lists the steps (Virtual
+  Machine Platform, Task Manager's *Virtualization*, SVM / VT-x in the BIOS) instead of a wrong
+  "WSL 2.4 or later is needed".
+
 ## 2.1.2 — 2026-12-08
 
 - **Fixed** a misleading "WSL 2.4 or later is needed" when WSL had just turned on a Windows
