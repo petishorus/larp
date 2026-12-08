@@ -78,7 +78,8 @@
 **You need:** Windows 11, 64-bit (Windows 10 21H2 or later is accepted but not tested), with
 virtualization on (it is on most PCs; WSL tells you if not) · **WSL 2.4** or later (the installer
 offers to install or update it) · a GPU with a recent Windows driver · about **10 minutes** and
-**16 GB** free (LARP takes about 10 GB, each backup about 6 GB).
+**16 GB** free (LARP takes about 10 GB, each backup about 6 GB), on the Windows disk or another
+one: the installer asks which when you have several.
 
 > **The repository is private for now.** You need an invitation from the owner: accept it from
 > the e-mail GitHub sent you, or at <https://github.com/petishorus/larp/invitations>.
@@ -114,6 +115,7 @@ From PowerShell: `powershell -ExecutionPolicy Bypass -File box\windows\install.p
 | `-User <name>` | the Linux user (default: your Windows name) |
 | `-Extensions ""` | the Box alone, without Ricing (new instance only) |
 | `-ArchiveDate YYYY/MM/DD` | another day of the Arch Linux Archive |
+| `-Location D:\LARP` | where the new instance and its backups go (default: asked when you have several disks) |
 | `-Yes` | no questions |
 | `-Dev` | run everything from this folder (to develop LARP) |
 
@@ -258,6 +260,15 @@ it yet. Details: [docs/AI-RICING.md](docs/AI-RICING.md).
 
 `rice reset` brings the base look back. `larp restore` puts the last good backup of the whole
 instance back (it asks first, and saves the current state before).
+</details>
+
+<details>
+<summary><b>Can LARP live on another disk?</b></summary>
+
+Yes. With several disks, the installer asks which one to use (or pass `-Location D:\LARP`). An
+installed LARP moves without reinstalling: close the LARP window, then in a terminal
+`larp move -To D:\LARP` (the instance goes to `D:\LARP\LARP-Arch`, its backups to
+`D:\LARP\backups`). The disk must be a local NTFS disk that stays plugged in.
 </details>
 
 <details>

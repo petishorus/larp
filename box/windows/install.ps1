@@ -9,14 +9,17 @@
 # 3. the Box's instance: the one it has (LARP-Full-WSL is adopted as it is), else a new LARP-Arch
 #    (larp install): Arch Linux, packages pinned to one day, Hyprland 0.57 on the GPU, the
 #    "Jade & Tide" desktop and the default extensions (Ricing); about 10 minutes and a few GB
-#    downloaded the first time. Your other WSL distros are never touched;
+#    downloaded the first time. With more than one disk, it asks which one (about 10 GB, and
+#    about 6 GB per backup; Enter keeps the Windows disk). Your other WSL distros are never touched;
 # 4. the LARP window (LARP.exe) and the "LARP" shortcut with its logo on the Desktop and in the
 #    Start menu;
 # 5. the `larp` command on your PATH, and LARP in Windows' installed apps (Uninstall: larp uninstall).
 # Options: -Distro <name>, -User <linux user> (default: your Windows name), -ArchiveDate YYYY/MM/DD,
-#          -Extensions "" (the Box alone, without Ricing; new instance only), -Dev, -Yes (no questions).
+#          -Extensions "" (the Box alone, without Ricing; new instance only),
+#          -Location D:\LARP (where a new instance and its backups go; an installed one: larp move),
+#          -Dev, -Yes (no questions).
 param([string]$Distro = "", [string]$User = "", [string]$ArchiveDate = "", [string]$Extensions = "",
-      [switch]$Dev, [switch]$Yes)
+      [string]$Location = "", [switch]$Dev, [switch]$Yes)
 $ErrorActionPreference = "Stop"
 function Say([string]$m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
 function Warn([string]$m) { Write-Host "  ! $m" -ForegroundColor Yellow }
@@ -63,10 +66,45 @@ if ($wv -lt [version]"2.4.0") {
     if (-not $wv -or $wv -lt [version]"2.4.0") { throw "WSL is still too old ($wv): run wsl --update, restart Windows, then run Install LARP again." }
 }
 Write-Host "  Windows build $build, WSL $wv"
-$free = (Get-PSDrive ($env:LOCALAPPDATA.Substring(0, 1))).Free
-if ($free -lt 15GB) {
-    Warn ("{0:N0} GB free on {1}: LARP takes about 10 GB, and each backup about 6 GB." -f ($free / 1GB), $env:LOCALAPPDATA.Substring(0, 2))
-    if (-not (Ask "Go on anyway?")) { Write-Host "Nothing changed."; exit 1 }
+
+function Get-Disks {
+    # Local NTFS disks WSL can use, with their free space
+    return @([IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady -and $_.DriveType -eq [IO.DriveType]::Fixed -and $_.DriveFormat -eq "NTFS" })
+}
+function Select-Location {
+    # "" = WSL's default place on the Windows disk (as before); else "<X>:\LARP"
+    $sys = $env:SystemDrive.ToUpper()
+    $disks = Get-Disks
+    if ($Yes -or $disks.Count -le 1) { return "" }
+    Say "Which disk for LARP? About 10 GB, and about 6 GB for each backup"
+    for ($k = 0; $k -lt $disks.Count; $k++) {
+        $d = $disks[$k]; $l = $d.Name.Substring(0, 2).ToUpper()
+        $label = if ($d.VolumeLabel) { " ($($d.VolumeLabel))" } else { "" }
+        $tag = if ($l -eq $sys) { "  Windows disk" } else { "" }
+        Write-Host ("  {0}. {1}{2}  {3:N0} GB free{4}" -f ($k + 1), $l, $label, ($d.AvailableFreeSpace / 1GB), $tag)
+    }
+    while ($true) {
+        $a = (Read-Host "Number or letter of the disk [Enter: $sys]").Trim().TrimEnd(':', '\').ToUpper()
+        if (-not $a) { return "" }
+        $pick = $null
+        if ($a -match '^\d+$' -and [int]$a -ge 1 -and [int]$a -le $disks.Count) { $pick = $disks[[int]$a - 1] }
+        elseif ($a -match '^[A-Z]$') { $pick = $disks | Where-Object { $_.Name.Substring(0, 1).ToUpper() -eq $a } | Select-Object -First 1 }
+        if ($pick) {
+            $l = $pick.Name.Substring(0, 2).ToUpper()
+            if ($l -eq $sys) { return "" }
+            return "$l\LARP"
+        }
+        Write-Host "  Type a number from the list, a letter such as D, or Enter."
+    }
+}
+function Test-RoomFor([string]$where) {
+    # About 10 GB for LARP and 6 GB per backup: below 15 GB free, ask before going on
+    $root = if ($where) { [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($where)) } else { [IO.Path]::GetPathRoot($env:LOCALAPPDATA) }
+    try { $free = (New-Object IO.DriveInfo $root).AvailableFreeSpace } catch { return }
+    if ($free -lt 15GB) {
+        Warn ("{0:N0} GB free on {1}: LARP takes about 10 GB, and each backup about 6 GB." -f ($free / 1GB), $root.TrimEnd('\'))
+        if (-not (Ask "Go on anyway?")) { Write-Host "Nothing changed."; exit 1 }
+    }
 }
 
 # --- 2. The installed copy ---------------------------------------------------------------------
@@ -108,11 +146,16 @@ if ($owned -contains $Distro -and $exists) {
     Say "$Distro is installed: updating it (a backup first)"
     if ($PSBoundParameters.ContainsKey("Extensions")) { Warn "-Extensions is for a new instance; here use larp ext install|remove <extension>" }
     Invoke-Larp @{ Command = "update"; Name = $Distro; Yes = $Yes }
+    if ($Location) { Warn "-Location is for a new instance; to move $Distro: larp move $Distro -To $Location" }
     Invoke-Larp @{ Command = "window"; Name = $Distro }
 } else {
-    Say "Installing $Distro"
+    if (-not $Location -and -not $exists) { $Location = Select-Location }
+    Test-RoomFor $Location
+    $where = if ($Location) { " in $Location\$Distro" } else { "" }
+    Say "Installing $Distro$where"
     $a = @{ Command = "install"; Name = $Distro; User = $User; ArchiveDate = $ArchiveDate }
     if ($PSBoundParameters.ContainsKey("Extensions")) { $a.Extensions = $Extensions }
+    if ($Location) { $a.Location = $Location }
     Invoke-Larp $a
 }
 

@@ -85,14 +85,19 @@ by itself when the connection drops (`Lost` / `Reconnect` in `LarpView.cs`).
 **The Box manager** (decision 0017, step 5): `box/windows/larp.ps1`, the `larp` command
 (`larp path` puts `%LOCALAPPDATA%\LARP\bin\larp.cmd` on the user's PATH; the installer runs it).
 `list`, `check [-Start]`, `backup`, `update`, `restore [-From file] [-As name]`, `install
-[-User] [-ArchiveDate] [-Extensions]`, `remove`, `window`, `uninstall`. Its state is `%LOCALAPPDATA%\LARP\box.json` (instances the Box owns, each backup's file,
+[-User] [-ArchiveDate] [-Extensions] [-Location]`, `move -To`, `remove`, `window`, `uninstall`. Its state is `%LOCALAPPDATA%\LARP\box.json` (instances the Box owns, each backup's file,
 sha256, reason and whether the instance was healthy when it was made); backups go to
-`%LOCALAPPDATA%\LARP\backups\<instance>\`. `LARP-Full-WSL` and `LARP-Arch` are adopted as they
+`%LOCALAPPDATA%\LARP\backups\<instance>\`, or `<location>\backups\<instance>\` when the
+instance has a `location` in `box.json` (`install -Location D:\LARP` = `wsl --install --location
+D:\LARP\<name>`; `move -To` = `wsl --manage <name> --move`, then its backup files follow; the
+instance's real folder is WSL's `BasePath` in `HKCU\…\Lxss`, shown by `larp list`). Space checks
+use `IO.DriveInfo` of the target (`Assert-FreeSpace`); `Resolve-Location` refuses network paths
+and non-NTFS disks, and turns a bare `D:` into `D:\LARP`. `LARP-Full-WSL` and `LARP-Arch` are adopted as they
 are; any other WSL distro is refused. `update` = backup, `setup-wsl.sh`, then
 `box/linux/health.sh --start` (pieces there, look in place, Mesa d3d12, Hyprland answers with
 output LARP-1); on success the `keep` newest good backups stay (1 by default: the one from before
 the update). `restore` checks the sha256, saves the current state, unregisters and imports into
-`%LOCALAPPDATA%\LARP\instances\<name>` (the Linux user comes back from `/etc/wsl.conf`). Test a
+`%LOCALAPPDATA%\LARP\instances\<name>`, or `<location>\<name>` (the Linux user comes back from `/etc/wsl.conf`). Test a
 restore with `-As <throwaway name>`, then `larp remove <it>`: the owner's instance is not touched.
 Pitfalls: backups are `.tar` (`wsl --export`, ~5 GB, ~1 min), not `.vhdx`: the WSL VM keeps a
 stopped instance's disk attached, so `--format vhd` fails with `ERROR_SHARING_VIOLATION` until a
@@ -104,7 +109,9 @@ repository runs `box/windows/install.ps1`: Windows and WSL checks (`wsl --versio
 `wsl --install --no-distribution` elevated, or `wsl --update`), a copy of what the Box uses to
 `%LOCALAPPDATA%\LARP\app` (`box`, `distros`, `extensions`, `rices`, `docs`, `assets`, not
 `legacy/` nor `tools/`; `.installed-from` says from where), then `larp list` (adoption), `larp
-update` + `larp window` for an instance the Box has, else `larp install` (default `LARP-Arch`),
+update` + `larp window` for an instance the Box has, else `larp install` (default `LARP-Arch`;
+with more than one local NTFS disk it asks which, `Select-Location`, Enter = WSL's default place;
+`-Location` skips the question; under 15 GB free on the target it asks before going on),
 then `larp path` and the entry `HKCU\…\Uninstall\LARP` (its UninstallString is `larp.ps1
 uninstall`). `LARP.exe` compiles in the WSL path of `session.sh`, so the window and `larp` run
 from the installed copy; `-Dev` keeps everything on the checkout it was started from
