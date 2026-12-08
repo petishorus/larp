@@ -10,7 +10,9 @@
 #    (larp install): Arch Linux, packages pinned to one day, Hyprland 0.57 on the GPU, the
 #    "Jade & Tide" desktop and the default extensions (Ricing); about 10 minutes and a few GB
 #    downloaded the first time. With more than one disk, it asks which one (about 10 GB, and
-#    about 6 GB per backup; Enter keeps the Windows disk). Your other WSL distros are never touched;
+#    about 6 GB per backup; Enter keeps the Windows disk). On another disk, its backups and WSL's
+#    swap file go there too (swapFile in %USERPROFILE%\.wslconfig, the old one kept as .bak), so
+#    about 1 GB free on C: is enough. Your other WSL distros are never touched;
 # 4. the LARP window (LARP.exe) and the "LARP" shortcut with its logo on the Desktop and in the
 #    Start menu;
 # 5. the `larp` command on your PATH, and LARP in Windows' installed apps (Uninstall: larp uninstall).
@@ -97,6 +99,48 @@ function Select-Location {
         Write-Host "  Type a number from the list, a letter such as D, or Enter."
     }
 }
+function Set-WslSwapFile([string]$loc) {
+    # WSL's swap file (up to a quarter of the RAM) is on C: by default: put it in $loc\swap.vhdx.
+    # Only the swapFile line of [wsl2] changes; the rest of .wslconfig is kept, and saved as .bak.
+    $cfg = Join-Path $env:USERPROFILE ".wslconfig"
+    $want = "swapFile=" + ((Join-Path $loc "swap.vhdx") -replace '\\', '\\')
+    $lines = @()
+    if (Test-Path $cfg) {
+        $lines = @(Get-Content $cfg)
+        if (@($lines | Where-Object { $_.Trim() -eq $want }).Count) { Write-Host "  WSL's swap file is in $loc already"; return }
+        Copy-Item -Force $cfg "$cfg.bak"
+    }
+    $out = New-Object System.Collections.Generic.List[string]
+    $section = ""; $done = $false
+    foreach ($l in $lines) {
+        if ($l -match '^\s*\[(.+)\]\s*$') {
+            if ($section -eq "wsl2" -and -not $done) { $out.Add($want); $done = $true }
+            $section = $Matches[1].Trim().ToLower()
+            $out.Add($l)
+            continue
+        }
+        if ($section -eq "wsl2" -and $l -match '^\s*swapFile\s*=') {
+            if (-not $done) { $out.Add($want); $done = $true }
+            continue
+        }
+        $out.Add($l)
+    }
+    if (-not $done) {
+        if ($section -ne "wsl2") { $out.Add("[wsl2]") }
+        $out.Add($want)
+    }
+    [IO.File]::WriteAllLines($cfg, $out.ToArray(), (New-Object Text.UTF8Encoding $false))
+    Write-Host "  WSL's swap file -> $(Join-Path $loc 'swap.vhdx') ($cfg$(if ($lines.Count) { ', the old one kept as .wslconfig.bak' }))"
+    $running = @()
+    foreach ($l in ((& wsl.exe -l -v) -replace "`0", "")) {
+        if ($l -match '^\s*\*?\s*(\S+)\s+Running\s+\d+\s*$') { $running += $Matches[1] }
+    }
+    if ($running.Count) {
+        Warn "WSL is running ($($running -join ', ')): the swap file moves only once WSL restarts."
+        if (-not $Yes -and (Ask "Stop WSL now (wsl --shutdown)? Save your work in those distros first.")) { & wsl.exe --shutdown }
+        else { Warn "Then it moves when Windows restarts." }
+    }
+}
 function Test-RoomFor([string]$where) {
     # About 10 GB for LARP and 6 GB per backup: below 15 GB free, ask before going on
     $root = if ($where) { [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($where)) } else { [IO.Path]::GetPathRoot($env:LOCALAPPDATA) }
@@ -104,6 +148,14 @@ function Test-RoomFor([string]$where) {
     if ($free -lt 15GB) {
         Warn ("{0:N0} GB free on {1}: LARP takes about 10 GB, and each backup about 6 GB." -f ($free / 1GB), $root.TrimEnd('\'))
         if (-not (Ask "Go on anyway?")) { Write-Host "Nothing changed."; exit 1 }
+    }
+    if ($where) {
+        # The instance, its backups and the swap file go to $where: C: needs about 1 GB (Arch's download)
+        $sysRoot = [IO.Path]::GetPathRoot($env:LOCALAPPDATA)
+        if ($sysRoot -ne $root) {
+            $cFree = (New-Object IO.DriveInfo $sysRoot).AvailableFreeSpace
+            if ($cFree -lt 1GB) { throw ("Only {0:N1} GB free on {1}: free at least 1 GB there (the download while installing), then run Install LARP again." -f ($cFree / 1GB), $sysRoot.TrimEnd('\')) }
+        }
     }
 }
 
@@ -151,6 +203,10 @@ if ($owned -contains $Distro -and $exists) {
 } else {
     if (-not $Location -and -not $exists) { $Location = Select-Location }
     Test-RoomFor $Location
+    if ($Location -and ([IO.Path]::GetPathRoot([IO.Path]::GetFullPath($Location)) -ne [IO.Path]::GetPathRoot($env:LOCALAPPDATA))) {
+        Say "WSL's swap file on $(Split-Path -Qualifier $Location)"
+        Set-WslSwapFile $Location
+    }
     $where = if ($Location) { " in $Location\$Distro" } else { "" }
     Say "Installing $Distro$where"
     $a = @{ Command = "install"; Name = $Distro; User = $User; ArchiveDate = $ArchiveDate }
