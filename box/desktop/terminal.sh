@@ -60,7 +60,9 @@ UNUSED43="GL_ARB_texture_view GL_ARB_internalformat_query2 GL_ARB_robust_buffer_
   GL_ARB_texture_storage_multisample GL_ARB_framebuffer_no_attachments GL_ARB_stencil_texturing
   GL_ARB_copy_image GL_ARB_fragment_layer_viewport GL_ARB_invalidate_subdata
   GL_ARB_texture_query_levels GL_ARB_shader_image_size"
-missing43() { # the OpenGL 4.3 extensions d3d12 lacks (core profile), on one line
+MISSING43=""
+missing43() { # the OpenGL 4.3 extensions d3d12 lacks (core profile), on one line (asked once)
+  [ -n "$MISSING43" ] && { echo "$MISSING43"; return; }
   local have e out=""
   have=$(GALLIUM_DRIVER=d3d12 eglinfo -p surfaceless 2>/dev/null \
     | awk '/^OpenGL core profile extensions:/ { f = 1; next } f && /^[^ ]/ { f = 0 } f' \
@@ -72,7 +74,8 @@ missing43() { # the OpenGL 4.3 extensions d3d12 lacks (core profile), on one lin
 compat_ok() { # compat_ok <d3d12 version>: 4.2, and what it lacks for 4.3 is unused by Ghostty
   local e
   ge "$1" 2 || return 1
-  for e in $(missing43); do
+  MISSING43=$(missing43)
+  for e in $MISSING43; do
     case " $(echo $UNUSED43) " in *" $e "*) ;; *) return 1 ;; esac
   done
   return 0
@@ -111,7 +114,7 @@ report() {
     grep -i 'ghostty' "$HOME/hyprland.log" 2>/dev/null | tail -10
   } > "$CACHE/terminal-report.txt" 2>&1
   cat "$CACHE/terminal-report.txt"
-  winhome=$(cd /mnt/c 2>/dev/null && wslpath -u "$(cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')" 2>/dev/null)
+  winhome=$(cd /mnt/c 2>/dev/null && wslpath -u "$(timeout 5 cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null < /dev/null | tr -d '\r')" 2>/dev/null)
   if [ -n "$winhome" ] && [ -d "$winhome" ]; then
     out="$winhome/LARP-terminal-report.txt"
     cp "$CACHE/terminal-report.txt" "$out" 2>/dev/null && { winout=$(wslpath -w "$out"); echo; echo "Saved for Windows: $winout"; }
