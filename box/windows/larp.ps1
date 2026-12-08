@@ -401,8 +401,20 @@ switch ($Command) {
                 $wslArgs += @("--location", (Join-Path $loc $n))
                 Write-Host "  in $(Join-Path $loc $n)"
             }
-            & wsl.exe @wslArgs | Out-Host
-            if (-not (Get-WslStates).ContainsKey($n)) { throw "Could not create $n (WSL 2.4 or later is needed for --name and --location: wsl --update)." }
+            Write-Host "  downloading Arch Linux (a minute or two)"
+            # stdout only: with 2>&1, PowerShell 5.1 turns wsl.exe's stderr into errors that stop the script
+            $said = @(& wsl.exe @wslArgs | ForEach-Object { "$_" -replace "`0", "" })
+            $code = $LASTEXITCODE
+            $said | Out-Host
+            if (-not (Get-WslStates).ContainsKey($n)) {
+                # WSL turned on a Windows feature it needs (Virtual Machine Platform): Windows must restart.
+                # 3010 = ERROR_SUCCESS_REBOOT_REQUIRED; the text is in the language of Windows.
+                if ($code -eq 3010 -or (($said -join " ") -match 'restart|reboot|red.{1,3}marr|neustart|riavvi|reinici')) {
+                    Write-Host "`nWindows must restart to finish turning on WSL. Restart Windows, then run Install LARP again: it goes on from here." -ForegroundColor Yellow
+                    exit 3010
+                }
+                throw "Could not create $n (see above; WSL 2.4 or later is needed for --name and --location: wsl --update)."
+            }
         }
         if (-not $inst) {
             # Owned from now on, so a failure below can be cleaned with larp remove

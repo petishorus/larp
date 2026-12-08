@@ -184,6 +184,7 @@ function Invoke-Larp([hashtable]$a) {
     # larp.ps1 in this process: its questions use this console; `exit 1` there sets LASTEXITCODE
     $global:LASTEXITCODE = 0
     & $larp @a
+    if ($LASTEXITCODE -eq 3010) { exit 1 }   # Windows must restart first: larp said so
     if ($LASTEXITCODE -ne 0) { throw "larp $($a.Command) $($a.Name) failed (see above)." }
 }
 
