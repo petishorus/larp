@@ -541,3 +541,6 @@ switch ($Command) {
     default {        $head = @(Get-Content $PSCommandPath -Encoding UTF8); $end = [array]::FindIndex($head, [Predicate[string]] { param($l) $l -notmatch '^#' }); $head[0..($end - 1)] | ForEach-Object { $_ -replace '^# ?', '' }
     }
 }
+# Success: callers (install.ps1, larp.cmd) read the exit code, and the last wsl.exe call may have
+# failed harmlessly (wsl -l -v exits non-zero on a PC without any WSL distro yet)
+exit 0
