@@ -5,6 +5,9 @@
 - **Fixed** the installer trying to update (and back up) an instance left by an install that
   failed half-way: registered in WSL but without its disk. It is now unregistered and made again
   (nothing was in it).
+- **SSD or HDD**: the disk question shows each disk's type, and warns before using a hard disk,
+  where LARP is much slower. `larp move` also moves WSL's swap file when the installer had put it
+  next to the instance.
 
 ## 2.1.3 — 2026-12-08
 

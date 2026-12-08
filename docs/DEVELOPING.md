@@ -90,7 +90,7 @@ by itself when the connection drops (`Lost` / `Reconnect` in `LarpView.cs`).
 sha256, reason and whether the instance was healthy when it was made); backups go to
 `%LOCALAPPDATA%\LARP\backups\<instance>\`, or `<location>\backups\<instance>\` when the
 instance has a `location` in `box.json` (`install -Location D:\LARP` = `wsl --install --location
-D:\LARP\<name>`; `move -To` = `wsl --manage <name> --move`, then its backup files follow; the
+D:\LARP\<name>`; `move -To` = `wsl --manage <name> --move`, then its backup files follow, and the `.wslconfig` swap file if it was in the old location (`Move-SwapFile`); the
 instance's real folder is WSL's `BasePath` in `HKCU\…\Lxss`, shown by `larp list`). Space checks
 use `IO.DriveInfo` of the target (`Assert-FreeSpace`); `Resolve-Location` refuses network paths
 and non-NTFS disks, and turns a bare `D:` into `D:\LARP`. `LARP-Full-WSL` and `LARP-Arch` are adopted as they
@@ -112,7 +112,7 @@ repository runs `box/windows/install.ps1`: Windows and WSL checks (`wsl --versio
 `legacy/` nor `tools/`; `.installed-from` says from where), then `larp list` (adoption), `larp
 update` + `larp window` for an instance the Box has, else `larp install` (default `LARP-Arch`;
 with more than one local NTFS disk it asks which, `Select-Location`, Enter = WSL's default place;
-`-Location` skips the question; under 15 GB free on the target it asks before going on; on
+each disk's type comes from `Get-Partition`/`Get-PhysicalDisk` (`Get-MediaType`: SSD, HDD or unknown), and an HDD asks first; `-Location` skips the question; under 15 GB free on the target it asks before going on; on
 another disk than C: it needs only 1 GB on C: and moves WSL's swap file there with
 `Set-WslSwapFile`: the `swapFile` line of `[wsl2]` in `%USERPROFILE%\.wslconfig`, the rest kept,
 old file saved as `.wslconfig.bak`; it applies once WSL restarts, `wsl --shutdown` is offered,
