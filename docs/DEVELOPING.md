@@ -106,7 +106,7 @@ stopped instance's disk attached, so `--format vhd` fails with `ERROR_SHARING_VI
 before a backup (it reconnects, and so restarts the instance): `Stop-Instance` does it.
 
 **The one-click installer** (decision 0017, step 7): `Install LARP.cmd` at the top of the
-repository runs `box/windows/install.ps1`: Windows and WSL checks (`wsl --version` ≥ 2.4; offers
+repository runs `box/windows/install.ps1`: Windows and WSL checks (`wsl --version` ≥ 3.0.5, whose kernel has the vgem node `/dev/dri/renderD128` that aquamarine's headless backend needs, else Hyprland dies with `CBackend::create() failed!`; offers
 `wsl --install --no-distribution` elevated, or `wsl --update`), a copy of what the Box uses to
 `%LOCALAPPDATA%\LARP\app` (`box`, `distros`, `extensions`, `rices`, `docs`, `assets`, not
 `legacy/` nor `tools/`; `.installed-from` says from where), then `larp list` (adoption), `larp

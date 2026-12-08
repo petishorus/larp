@@ -28,7 +28,7 @@ says how LARP stays working anyway: what is pinned, what watches upstream, and t
 | hyprbars (title bars) | built from `hyprland-plugins` tag `v<Hyprland version>` | `box/desktop/plugins.sh` | no tag yet for a new Hyprland, or its API changed |
 | Quickshell | Arch package, at the archive day | `pins.env` | QML APIs used by the base (dock, Activities, settings) |
 | Wayland protocol files for larp-stream | pinned commits | `box/linux/build.sh` | a URL disappears (GitLab move) |
-| WSL | not pinned (Windows updates it): 2.4 or later required | `box/windows/install.ps1` | GPU (`/dev/dxg`, d3d12), vsock, `--name` |
+| WSL | not pinned (Windows updates it): 3.0.5 or later required | `box/windows/install.ps1` | GPU (`/dev/dxg`, d3d12), `/dev/dri/renderD128` (vgem, 3.0.5), vsock, `--name` |
 | GPU drivers, Windows | not pinned | — | d3d12 capture, performance |
 | GitHub Actions | Dependabot, monthly PR to `next` | `.github/dependabot.yml` | CI only |
 

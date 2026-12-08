@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-0078D4?logo=windows&logoColor=white">
-  <img alt="WSL 2.4+" src="https://img.shields.io/badge/WSL-2.4%2B-4E9A06?logo=linux&logoColor=white">
+  <img alt="WSL 3.0.5+" src="https://img.shields.io/badge/WSL-3.0.5%2B-4E9A06?logo=linux&logoColor=white">
   <img alt="Arch Linux" src="https://img.shields.io/badge/Arch%20Linux-pinned-1793D1?logo=archlinux&logoColor=white">
   <img alt="Hyprland 0.57" src="https://img.shields.io/badge/Hyprland-0.57-58E1FF?logo=wayland&logoColor=white">
   <img alt="Licence MIT" src="https://img.shields.io/badge/License-MIT-D7B46A">
@@ -78,7 +78,7 @@
 ## Installer
 
 **Il te faut :** Windows 11 64 bits (Windows 10 21H2 et plus est accepté, mais pas testé), avec la
-virtualisation activée (elle l'est sur la plupart des PC ; WSL te prévient sinon) · **WSL 2.4** ou
+virtualisation activée (elle l'est sur la plupart des PC ; WSL te prévient sinon) · **WSL 3.0.5** ou
 plus récent (l'installeur propose de l'installer ou de le mettre à jour) · une carte graphique
 avec un pilote Windows récent · environ **10 minutes** et **16 Go** libres (LARP prend environ
 10 Go, chaque sauvegarde environ 6 Go), sur le disque de Windows ou un autre : l'installeur
