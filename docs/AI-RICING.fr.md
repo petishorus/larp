@@ -144,30 +144,40 @@ pour toi. Dans un terminal de LARP :
 rice chat mon-rice "soirée d'automne cosy, orange et brun, une fine barre en haut"
 ```
 
-1. Il met le **premier message** dans le presse-papiers (règles, guide court, ce qui est installé,
-   les fichiers principaux de ton rice, ton idée) et lance `rice dev` s'il ne tourne pas. Ouvre une
-   **nouvelle conversation**, Ctrl+V, envoie.
-2. À chaque réponse de l'IA, **copie toute sa réponse** (le bouton copier sous le message). C'est
-   tout : `rice chat` la voit, écrit les fichiers, les vérifie, et le changement est à l'écran.
-3. Ensuite il remet tout seul dans le presse-papiers ce dont le chat a besoin, et te le dit :
-   - les fichiers que l'IA a demandés (au début elle n'a que les principaux, pour garder des
-     messages courts), ou la documentation complète ;
-   - un **rapport** quand quelque chose s'est mal passé (erreur de vérification, changement
-     impossible à appliquer, réponse coupée) ;
-   - rien quand tout va bien : regarde LARP et dis au chat ce que tu vois.
-   Colle (Ctrl+V) et envoie. Tu ne tapes jamais de commande entre deux réponses.
-4. Touches dans la fenêtre de `rice chat` :
+Ou, sans rien taper : **Make a rice** (menu LARP, ou la grille des applis) › le nom de ton rice ›
+*A chat in the browser* › *claude.ai* › ton idée. La page du chat s'ouvre dans Windows, à côté de
+la fenêtre `rice chat`.
+
+La fenêtre `rice chat` affiche toujours **une seule chose à faire**, dans un cadre **À TOI**. Elle
+parle français quand Windows (ou LARP) est en français (`--fr` / `--en` pour choisir) ; l'IA reçoit
+alors la consigne de te parler en français aussi. Toute la boucle :
+
+1. `rice chat` copie le **premier message** (règles, guide court, ce qui est installé, les fichiers
+   principaux de ton rice, ton idée) et lance `rice dev`. **Ouvre une nouvelle conversation, Ctrl+V,
+   Entrée.** Le message est long : le chat en fait une pièce jointe, c'est normal.
+2. Quand l'IA a fini d'écrire, **clique sur Copier sous sa réponse**. C'est tout : `rice chat` la
+   voit, écrit les fichiers, les vérifie, et le changement est à l'écran. **Ne colle rien dans la
+   fenêtre `rice chat`** : elle lit le presse-papiers toute seule (le texte tapé ou collé dedans est
+   ignoré).
+3. Ensuite son cadre À TOI dit la suite, l'une de ces deux choses :
+   - **regarde LARP** et dis à l'IA, dans le chat, ce que tu vois ou ce que tu veux ensuite ;
+   - **colle (Ctrl+V) et envoie** : ce que l'IA a demandé (des fichiers, la documentation
+     complète, une capture de LARP) ou un **rapport** quand quelque chose s'est mal passé (erreur
+     de vérification, changement impossible à appliquer, réponse coupée). C'est déjà dans le
+     presse-papiers.
+   Tu ne tapes jamais de commande entre deux réponses.
+4. Touches dans la fenêtre de `rice chat`, **appuyées seules** (h les affiche) :
 
    | Touche | Ce qu'elle fait |
    |---|---|
    | **s** | une capture de LARP dans le presse-papiers, après 3 secondes (ouvre un menu pendant ce temps) : colle-la dans le chat |
-   | **i** | ajoute l'image que tu as copiée au rice (`assets/wallpapers/`) et met un mot pour le chat dans le presse-papiers |
-   | **o** | ouvre le dossier du rice dans l'Explorateur Windows |
-   | **r** | un rapport des erreurs et journaux actuels, à coller |
+   | **i** | ajoute au rice l'image que tu as copiée (`assets/wallpapers/`), te demande ici quoi en faire et qui l'a faite, et copie un mot pour le chat |
+   | **n** | un message pour une **nouvelle** conversation, avec les fichiers actuels et la liste de ce qui a été fait (te demande la suite) : quand le chat ralentit, oublie les règles ou atteint sa limite |
    | **u** | annule la dernière réponse |
+   | **r** | un rapport des erreurs et journaux actuels, à coller |
    | **a** | `rice apply` (quand l'IA a changé des paquets ou `apply.sh` ; `rice chat` te le dit) |
    | **f** | les fichiers actuels pour la même conversation (après des changements faits à la main) |
-   | **n** | un message pour une **nouvelle** conversation, avec les fichiers actuels et la liste de ce qui a été fait : quand le chat ralentit, oublie les règles ou atteint sa limite |
+   | **o** | ouvre le dossier du rice dans l'Explorateur Windows |
    | **q** | quitter |
 
 Pourquoi ça convient aux comptes gratuits :
@@ -180,14 +190,13 @@ Pourquoi ça convient aux comptes gratuits :
   rapport qui demande la suite.
 - **Captures d'écran** en deux touches : s, puis Ctrl+V dans le chat. La plupart des chats gratuits
   lisent les images.
-- **Tes propres images, en deux touches :** copie l'image (Ctrl+C sur le fichier dans
-  l'Explorateur Windows, ou clic droit › *Copier l'image* dans un navigateur), appuie sur **i** dans
-  `rice chat` : l'image entre dans le rice (réduite si elle est trop grosse) et un mot pour le chat
-  va dans le presse-papiers ; remplace sa dernière ligne par ce qu'il faut faire (*« mets-la en fond
-  d'écran, prends-lui ses couleurs »*), colle, envoie. Ou appuie sur **o** et dépose des images dans
-  `assets/wallpapers`, puis **f**. Les images trouvées par l'IA sur le web arrivent toutes seules
-  (`=== GET: … ===`). Chaque image demande une entrée `[[credits]]` (auteur, licence) : l'IA te
-  la demande.
+- **Tes propres images :** copie l'image (Ctrl+C sur le fichier dans l'Explorateur Windows, ou
+  clic droit › *Copier l'image* dans un navigateur), appuie sur **i** dans `rice chat` et réponds à
+  ses deux questions (quoi en faire, Entrée seule : fond d'écran et couleurs assorties ; qui l'a
+  faite). L'image entre dans le rice (réduite si elle est trop grosse) et le mot pour le chat est
+  copié : colle, envoie. Ou appuie sur **o** et dépose des images dans `assets/wallpapers`, puis
+  **f**. Les images trouvées par l'IA sur le web arrivent toutes seules (`=== GET: … ===`). Chaque
+  image demande une entrée `[[credits]]` (auteur, licence) : l'IA te la demande si tu ne sais pas.
 - **Revenir plus tard :** `rice chat mon-rice` (sans idée) démarre la nouvelle conversation avec
   les fichiers actuels et une courte liste de ce qui a été fait. La touche **n** fait pareil en
   cours de route.
