@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-0078D4?logo=windows&logoColor=white">
-  <img alt="WSL 2.4+" src="https://img.shields.io/badge/WSL-2.4%2B-4E9A06?logo=linux&logoColor=white">
+  <img alt="WSL 3.0.5+" src="https://img.shields.io/badge/WSL-3.0.5%2B-4E9A06?logo=linux&logoColor=white">
   <img alt="Arch Linux" src="https://img.shields.io/badge/Arch%20Linux-pinned-1793D1?logo=archlinux&logoColor=white">
   <img alt="Hyprland 0.57" src="https://img.shields.io/badge/Hyprland-0.57-58E1FF?logo=wayland&logoColor=white">
   <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-D7B46A">
@@ -76,7 +76,7 @@
 ## Quick start
 
 **You need:** Windows 11, 64-bit (Windows 10 21H2 or later is accepted but not tested), with
-virtualization on (it is on most PCs; WSL tells you if not) · **WSL 2.4** or later (the installer
+virtualization on (it is on most PCs; WSL tells you if not) · **WSL 3.0.5** or later (the installer
 offers to install or update it) · a GPU with a recent Windows driver · about **10 minutes** and
 **16 GB** free (LARP takes about 10 GB, each backup about 6 GB), on the Windows disk or another
 one: the installer asks which when you have several.

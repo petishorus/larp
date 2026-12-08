@@ -2,7 +2,8 @@
 # the LARP folder (a release zip or a clone), or:
 #   powershell -ExecutionPolicy Bypass -File box\windows\install.ps1
 # Safe to re-run: an existing LARP is updated (a backup first: larp update), else LARP is installed.
-# 1. checks Windows and WSL (2.4 or later; offers to install or update WSL);
+# 1. checks Windows and WSL (3.0.5 or later: its kernel has the GPU render node Hyprland needs;
+#    offers to install or update WSL);
 # 2. copies LARP to %LOCALAPPDATA%\LARP\app: the window and `larp` run from there, so the folder
 #    you started from can be moved or deleted afterwards (-Dev: everything runs from this folder
 #    instead, for development);
@@ -60,12 +61,12 @@ if (-not $wv) {
     } else { Write-Host "Nothing changed. To do it yourself, in an administrator terminal:  wsl --install --no-distribution" }
     exit 1
 }
-if ($wv -lt [version]"2.4.0") {
-    Warn "WSL $wv is too old (2.4 or later is needed)."
+if ($wv -lt [version]"3.0.5") {
+    Warn "WSL $wv is too old (3.0.5 or later is needed: its kernel has the GPU render node LARP uses)."
     if (-not (Ask "Update WSL now (wsl --update)?")) { Write-Host "Nothing changed."; exit 1 }
     & wsl.exe --update
     $wv = Get-WslVersion
-    if (-not $wv -or $wv -lt [version]"2.4.0") { throw "WSL is still too old ($wv): run wsl --update, restart Windows, then run Install LARP again." }
+    if (-not $wv -or $wv -lt [version]"3.0.5") { throw "WSL is still too old ($wv): run wsl --update, restart Windows, then run Install LARP again." }
 }
 Write-Host "  Windows build $build, WSL $wv"
 try {
