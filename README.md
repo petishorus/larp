@@ -265,7 +265,8 @@ instance back (it asks first, and saves the current state before).
 <details>
 <summary><b>Can LARP live on another disk?</b></summary>
 
-Yes. With several disks, the installer asks which one to use (or pass `-Location D:\LARP`). An
+Yes. With several disks, the installer asks which one to use (or pass `-Location D:\LARP`). The
+instance, its backups and WSL's swap file then go there, so about 1 GB free on C: is enough. An
 installed LARP moves without reinstalling: close the LARP window, then in a terminal
 `larp move -To D:\LARP` (the instance goes to `D:\LARP\LARP-Arch`, its backups to
 `D:\LARP\backups`). The disk must be a local NTFS disk that stays plugged in.

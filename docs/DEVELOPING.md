@@ -111,7 +111,11 @@ repository runs `box/windows/install.ps1`: Windows and WSL checks (`wsl --versio
 `legacy/` nor `tools/`; `.installed-from` says from where), then `larp list` (adoption), `larp
 update` + `larp window` for an instance the Box has, else `larp install` (default `LARP-Arch`;
 with more than one local NTFS disk it asks which, `Select-Location`, Enter = WSL's default place;
-`-Location` skips the question; under 15 GB free on the target it asks before going on),
+`-Location` skips the question; under 15 GB free on the target it asks before going on; on
+another disk than C: it needs only 1 GB on C: and moves WSL's swap file there with
+`Set-WslSwapFile`: the `swapFile` line of `[wsl2]` in `%USERPROFILE%\.wslconfig`, the rest kept,
+old file saved as `.wslconfig.bak`; it applies once WSL restarts, `wsl --shutdown` is offered,
+never done with `-Yes` because it stops the owner's other distros),
 then `larp path` and the entry `HKCU\…\Uninstall\LARP` (its UninstallString is `larp.ps1
 uninstall`). `LARP.exe` compiles in the WSL path of `session.sh`, so the window and `larp` run
 from the installed copy; `-Dev` keeps everything on the checkout it was started from

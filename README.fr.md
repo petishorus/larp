@@ -267,6 +267,8 @@ l'instance (il demande d'abord, et sauvegarde l'état actuel avant).
 <summary><b>LARP peut-il aller sur un autre disque ?</b></summary>
 
 Oui. Avec plusieurs disques, l'installeur demande lequel utiliser (ou passe `-Location D:\LARP`).
+L'instance, ses sauvegardes et le fichier d'échange de WSL y vont alors : environ 1 Go libre sur C:
+suffit.
 Un LARP déjà installé se déplace sans réinstaller : ferme la fenêtre LARP, puis dans un terminal
 `larp move -To D:\LARP` (l'instance va dans `D:\LARP\LARP-Arch`, ses sauvegardes dans
 `D:\LARP\backups`). Le disque doit être un disque NTFS local qui reste branché.
