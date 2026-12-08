@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.2 — 2026-12-08
+
+- **Fixed** a misleading "WSL 2.4 or later is needed" when WSL had just turned on a Windows
+  feature it needs and Windows must restart: the installer now says to restart Windows and run
+  Install LARP again.
+
 ## 2.1.1 — 2026-12-08
 
 - **Fixed** the installer stopping at once with `larp list failed` on a PC without any WSL
