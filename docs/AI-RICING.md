@@ -139,7 +139,7 @@ Or, without typing anything: **Make a rice** (LARP menu, or the apps grid) › y
 `rice chat` window.
 
 The `rice chat` window always shows **one thing to do**, in a **YOUR TURN** box. It speaks French
-when Windows (or LARP) is in French (`--fr` / `--en` to choose); the AI is then asked to talk to you
+when Windows (its language or its formats) or LARP is in French (`--fr` / `--en` to choose); the AI is then asked to talk to you
 in French too. The whole loop:
 
 1. `rice chat` copies the **first message** (rules, a short guide, what is installed, your rice's

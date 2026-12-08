@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.7 — 2026-12-09
 
 - **`rice chat` is simpler to follow** (Make a rice › a chat in the browser, the way for free
   accounts): one **YOUR TURN** box at a time says the single thing to do (paste and send, copy the

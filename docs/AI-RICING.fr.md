@@ -149,7 +149,7 @@ Ou, sans rien taper : **Make a rice** (menu LARP, ou la grille des applis) › l
 la fenêtre `rice chat`.
 
 La fenêtre `rice chat` affiche toujours **une seule chose à faire**, dans un cadre **À TOI**. Elle
-parle français quand Windows (ou LARP) est en français (`--fr` / `--en` pour choisir) ; l'IA reçoit
+parle français quand Windows (sa langue ou ses formats) ou LARP est en français (`--fr` / `--en` pour choisir) ; l'IA reçoit
 alors la consigne de te parler en français aussi. Toute la boucle :
 
 1. `rice chat` copie le **premier message** (règles, guide court, ce qui est installé, les fichiers

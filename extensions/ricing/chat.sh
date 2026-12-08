@@ -32,11 +32,12 @@ HIST="$CACHE/chat-$ID.history.txt"   # one line per answer: what was done, for a
 
 command -v powershell.exe >/dev/null 2>&1 || { echo "rice chat needs the Windows clipboard (run it in the LARP instance). Instead: rice ask $ID / rice take $ID"; exit 1; }
 
-# --- language: French when asked, when LARP is in French, or when Windows is -----------------------
+# --- language: French when asked, when LARP is in French, or when Windows (language or formats) is
 if [ -z "$LANG_OPT" ]; then
   case "${LANG:-}" in fr*) LANG_OPT=fr ;; esac
-  [ -n "$LANG_OPT" ] || case "$(powershell.exe -NoProfile -Command '(Get-UICulture).Name' 2>/dev/null | tr -d '\r')" in
-    fr*) LANG_OPT=fr ;; *) LANG_OPT=en ;; esac
+  # Windows' display language, or its formats (a French speaker with an English Windows)
+  [ -n "$LANG_OPT" ] || case "$(powershell.exe -NoProfile -Command '(Get-UICulture).Name; (Get-Culture).Name' 2>/dev/null | tr -d '\r' | tr '\n' ' ')" in
+    *fr-*|fr\ *) LANG_OPT=fr ;; *) LANG_OPT=en ;; esac
 fi
 FR=0; [ "${LANG_OPT:0:2}" = fr ] && FR=1
 export RICE_LANG=$LANG_OPT           # ricekit: the AI talks to you in that language
