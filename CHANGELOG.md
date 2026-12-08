@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.4 — 2026-12-08
+
+- **Fixed** the installer trying to update (and back up) an instance left by an install that
+  failed half-way: registered in WSL but without its disk. It is now unregistered and made again
+  (nothing was in it).
+
 ## 2.1.3 — 2026-12-08
 
 - **Clearer** when the PC's virtualization is off (WSL's `HCS_E_HYPERV_NOT_INSTALLED`): the
