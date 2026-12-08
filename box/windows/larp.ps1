@@ -438,7 +438,11 @@ switch ($Command) {
         $loc = Resolve-Location $To
         $dir = Join-Path $loc $n
         $base = Get-InstanceBase $n
-        if ($base -and ([IO.Path]::GetFullPath($base).TrimEnd('\') -eq $dir)) { Write-Host "$n is in $dir already."; break }
+        if ($base -and ([IO.Path]::GetFullPath($base).TrimEnd('\') -eq $dir)) {
+            # Made there by hand (wsl --install --location): record it, so its backups go there too
+            $inst | Add-Member -Force NoteProperty location $loc; Save-Box $box
+            Write-Host "$n is in $dir already: its backups now go to $(Get-BackupDir $box $inst)."; break
+        }
         if (Test-Path (Join-Path $dir "ext4.vhdx")) { throw "$dir\ext4.vhdx exists already: choose another folder." }
         $bytes = Get-InstanceDiskBytes $n
         $olds = @($inst.backups | Where-Object { Test-Path $_.file })
