@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1 — 2026-12-08
+
+- **Fixed** the installer stopping at once with `larp list failed` on a PC without any WSL
+  distro yet: `wsl -l -v` exits with an error there, and that error was taken as `larp`'s.
+
 ## 2.1.0 — 2026-12-08
 
 - **LARP on another disk**: with more than one disk, the installer asks which one (or
