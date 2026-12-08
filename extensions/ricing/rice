@@ -260,8 +260,9 @@ Make a rice with an AI: pick the first line that matches what you have.
                                 pastes nothing itself: it puts the first message in the clipboard,
                                 then each AI answer you copy is written and checked at once, and what
                                 the AI asks for (files, a screenshot) or the errors go back to the
-                                clipboard. Keys: s screenshot, i add the image you copied,
-                                u undo, n new chat (keeps what was done), q quit
+                                clipboard. Its YOUR TURN box says the one thing to do; paste
+                                nothing in its window. Keys (alone): s screenshot, i add the image
+                                you copied, u undo, n new chat (keeps what was done), q quit
       Later: rice chat $id      (no idea) goes on from where you stopped
       By hand instead: rice ask $id, then rice take $id after copying each answer
 
@@ -294,7 +295,7 @@ EOF
       case " $* " in
         *" --file "*) echo "  Paste it in the chat (the assistant asked for these files)." ;;
         *" --update "*) echo "  Paste it in the SAME chat: the assistant gets the current files, logs and check." ;;
-        *) echo "  1. Start a NEW chat (claude.ai…), paste it, replace the last line by what you want, send."
+        *) echo "  1. Start a NEW chat (claude.ai…), paste it and send (the AI asks what you want; or add your idea at the end first)."
            echo "     Next messages in that chat: just write, or paste  rice ask $name --update  to resync." ;;
       esac
       echo "  Then copy the WHOLE answer (the copy icon at the bottom of the message, not on a code block)"

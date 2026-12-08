@@ -1113,7 +1113,11 @@ def bundle(rdir, mode="full", extra=(), idea="", history=""):
         out.append("=== WHAT WE DID SO FAR (in an earlier chat; the files above are the result) ===\n"
                    + history.strip())
     out.append("=== WHAT I WANT NOW ===\n" + (idea.strip() or
-               ("(write here what to do next)" if history.strip() else "(write it here)")))
+               ("Ask me, in one short question, what to change next." if history.strip() else
+                "Ask me, in one short question, what I want (a feeling, colors, an image I like).")))
+    if os.environ.get("RICE_LANG", "").lower().startswith("fr"):    # rice chat --fr, or Windows in French
+        out.append("Talk to me in French, short and simple (I am new to Linux): one thing to do at a time. "
+                   "Keep the === lines, file contents and code in English.")
     print("\n\n".join(out))
 
 
