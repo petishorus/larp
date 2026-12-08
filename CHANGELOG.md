@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **LARP on another disk**: with more than one disk, the installer asks which one (or
+  `-Location D:\LARP`) and checks its free space; `larp move -To D:\LARP` moves an installed
+  instance and its backups without reinstalling (`wsl --manage --move`); backups stay on the
+  instance's disk; `larp list` shows where each instance is.
 - **README**, English and French now the same page: install in three steps near the top, *What
   you get* without repeats, the shortcuts to leave LARP (Ctrl+Alt+Tab) and see notifications
   (Super+M), the two GPUs, the real disk space (16 GB), an FAQ, honest wording on free AI plans

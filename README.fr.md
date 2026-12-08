@@ -81,7 +81,8 @@
 virtualisation activée (elle l'est sur la plupart des PC ; WSL te prévient sinon) · **WSL 2.4** ou
 plus récent (l'installeur propose de l'installer ou de le mettre à jour) · une carte graphique
 avec un pilote Windows récent · environ **10 minutes** et **16 Go** libres (LARP prend environ
-10 Go, chaque sauvegarde environ 6 Go).
+10 Go, chaque sauvegarde environ 6 Go), sur le disque de Windows ou un autre : l'installeur
+demande lequel quand tu en as plusieurs.
 
 > **Le dépôt est privé pour l'instant.** Il te faut une invitation : accepte-la depuis l'e-mail
 > de GitHub, ou sur <https://github.com/petishorus/larp/invitations>.
@@ -117,6 +118,7 @@ Depuis PowerShell : `powershell -ExecutionPolicy Bypass -File box\windows\instal
 | `-User <nom>` | l'utilisateur Linux (par défaut : ton nom Windows) |
 | `-Extensions ""` | la Box seule, sans Ricing (nouvelle instance seulement) |
 | `-ArchiveDate AAAA/MM/JJ` | un autre jour de l'Arch Linux Archive |
+| `-Location D:\LARP` | où vont la nouvelle instance et ses sauvegardes (par défaut : demandé si tu as plusieurs disques) |
 | `-Yes` | aucune question |
 | `-Dev` | tout lancer depuis ce dossier (pour développer LARP) |
 
@@ -259,6 +261,15 @@ mais personne ne l'a encore essayé. Le détail : [docs/AI-RICING.fr.md](docs/AI
 
 `rice reset` ramène le look de base. `larp restore` remet la dernière bonne sauvegarde de toute
 l'instance (il demande d'abord, et sauvegarde l'état actuel avant).
+</details>
+
+<details>
+<summary><b>LARP peut-il aller sur un autre disque ?</b></summary>
+
+Oui. Avec plusieurs disques, l'installeur demande lequel utiliser (ou passe `-Location D:\LARP`).
+Un LARP déjà installé se déplace sans réinstaller : ferme la fenêtre LARP, puis dans un terminal
+`larp move -To D:\LARP` (l'instance va dans `D:\LARP\LARP-Arch`, ses sauvegardes dans
+`D:\LARP\backups`). Le disque doit être un disque NTFS local qui reste branché.
 </details>
 
 <details>

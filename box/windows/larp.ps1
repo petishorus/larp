@@ -7,7 +7,10 @@
 #   larp restore [name] [-From file]  put the last good backup back (asks first; the current state
 #                [-As newname]        is saved before); -As imports it as a new instance instead
 #   larp install [name]               create an Arch instance (default LARP-Arch), own it, give it
-#                [-User u] [-ArchiveDate YYYY/MM/DD] [-Extensions "ricing"]   its window
+#                [-User u] [-ArchiveDate YYYY/MM/DD] [-Extensions "ricing"]   its window;
+#                [-Location D:\LARP]  its disk in D:\LARP\<name>, its backups in D:\LARP\backups
+#   larp move    [name] -To D:\LARP  move an instance (and its backups) to another folder or disk
+#                                     (asks first; wsl --manage --move: nothing is reinstalled)
 #   larp remove  name                 unregister an instance of the Box and its window (asks first;
 #                                     backups kept)
 #   larp window  [name]               build the instance's window (LARP.exe) and its shortcuts again
@@ -18,15 +21,17 @@
 #                                     shortcuts, `larp`, the installed copy (asks first; backups kept)
 # [name] defaults to the Box's default instance (the first one: LARP-Full-WSL adopted as it is, or
 # LARP-Arch). -Yes answers the questions. Only instances listed in %LOCALAPPDATA%\LARP\box.json are
-# ever touched: the owner's other distros (e.g. Ubuntu) never are. State and backups:
-# %LOCALAPPDATA%\LARP\. The one-click installer (install.ps1) runs install / update, window, path.
+# ever touched: the owner's other distros (e.g. Ubuntu) never are. State: %LOCALAPPDATA%\LARP\;
+# backups there too, or next to the instance when it has a location (-Location, larp move).
+# The one-click installer (install.ps1) runs install / update, window, path.
 param(
     [Parameter(Position = 0)][string]$Command = "help",
     [Parameter(Position = 1)][string]$Name = "",
     [Parameter(Position = 2)][string]$Arg2 = "",
     [Parameter(Position = 3)][string]$Arg3 = "",
     [string]$From = "", [string]$As = "", [switch]$Start, [switch]$Yes,
-    [string]$User = "", [string]$ArchiveDate = "", [string]$Extensions = ""
+    [string]$User = "", [string]$ArchiveDate = "", [string]$Extensions = "",
+    [string]$Location = "", [string]$To = ""
 )
 $ErrorActionPreference = "Stop"
 $Home_ = Join-Path $env:LOCALAPPDATA "LARP"
@@ -134,11 +139,9 @@ function New-Backup($box, $inst, [string]$reason) {
     Say "Health of $n before the backup"
     $good = Test-Health $n
     if (-not $good) { Warn "some checks failed: the backup is kept, but not counted as a good state" }
-    $dir = Join-Path $box.backupDir $n
+    $dir = Get-BackupDir $box $inst
     New-Item -ItemType Directory -Force $dir | Out-Null
-    $drive = (Get-Item $dir).PSDrive
-    $need = 1.2 * (Get-InstanceDiskBytes $n)
-    if ($drive -and $drive.Free -lt $need) { throw ("Not enough space on {0}: for {1:N1} GB free, about {2:N1} GB needed." -f $drive.Name, ($drive.Free / 1GB), ($need / 1GB)) }
+    Assert-FreeSpace $dir (1.2 * (Get-InstanceDiskBytes $n)) "the backup"
     $file = Join-Path $dir ((Get-Date).ToString("yyyyMMdd-HHmmss") + ".tar")
     Say "Backup of $n ($reason) -> $file"
     Stop-Instance $n
@@ -155,15 +158,64 @@ function New-Backup($box, $inst, [string]$reason) {
     return $b
 }
 
-function Get-InstanceDiskBytes([string]$n) {
+function Get-InstanceBase([string]$n) {
+    # The folder that holds the instance's ext4.vhdx (WSL's registry), or "" if WSL does not know it
     foreach ($k in Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss -ErrorAction SilentlyContinue) {
         $p = Get-ItemProperty $k.PSPath
-        if ($p.DistributionName -eq $n) {
-            $v = Join-Path ($p.BasePath -replace '^\\\\\?\\', '') "ext4.vhdx"
-            if (Test-Path $v) { return (Get-Item $v).Length }
-        }
+        if ($p.DistributionName -eq $n -and $p.BasePath) { return ($p.BasePath -replace '^\\\\\?\\', '') }
+    }
+    return ""
+}
+
+function Get-InstanceDiskBytes([string]$n) {
+    $base = Get-InstanceBase $n
+    if ($base) {
+        $v = Join-Path $base "ext4.vhdx"
+        if (Test-Path $v) { return (Get-Item $v).Length }
     }
     return 0
+}
+
+function Get-InstanceLocation($inst) {
+    # The folder chosen for an instance (larp install -Location, larp move -To), or "" for the default
+    if ($inst.PSObject.Properties["location"] -and $inst.location) { return $inst.location }
+    return ""
+}
+
+function Get-BackupDir($box, $inst) {
+    # Backups stay on the instance's disk when it has a location: <location>\backups\<name>
+    $loc = Get-InstanceLocation $inst
+    if ($loc) { return (Join-Path (Join-Path $loc "backups") $inst.name) }
+    return (Join-Path $box.backupDir $inst.name)
+}
+
+function Get-FreeBytes([string]$path) {
+    # Free space of the drive that holds $path (it may not exist yet); -1 if unknown
+    try {
+        $root = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($path))
+        return [int64](New-Object IO.DriveInfo $root).AvailableFreeSpace
+    } catch { return -1 }
+}
+
+function Assert-FreeSpace([string]$path, [double]$need, [string]$what) {
+    $free = Get-FreeBytes $path
+    if ($free -ge 0 -and $free -lt $need) {
+        $d = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($path))
+        throw ("Not enough space on {0} for {1}: {2:N1} GB free, about {3:N1} GB needed." -f $d, $what, ($free / 1GB), ($need / 1GB))
+    }
+}
+
+function Resolve-Location([string]$p) {
+    # A folder on a local disk, as a full path: D:\LARP (not a network share, not a drive root alone)
+    if ($p -match '^[A-Za-z]:\\?$') { $p = $p.Substring(0, 2) + "\LARP" }   # D: -> D:\LARP, not the drive's root
+    if ($p -match '^\\\\') { throw "$p is a network path: WSL needs a local disk (D:\LARP for example)." }
+    $full = [IO.Path]::GetFullPath($p).TrimEnd('\')
+    $root = [IO.Path]::GetPathRoot($full)
+    try { $di = New-Object IO.DriveInfo $root } catch { throw "No drive $root." }
+    if (-not $di.IsReady) { throw "The drive $root is not ready." }
+    if ($di.DriveType -ne [IO.DriveType]::Fixed) { Warn "$root is not a fixed disk ($($di.DriveType)): LARP will not start while it is unplugged." }
+    if ($di.DriveFormat -ne "NTFS") { throw "$root is $($di.DriveFormat): WSL needs an NTFS disk." }
+    return $full
 }
 
 function Show-List($box) {
@@ -173,6 +225,8 @@ function Show-List($box) {
     foreach ($i in $box.instances) {
         $st = $states[$i.name]; if (-not $st) { $st = "missing from WSL" }
         Write-Host ("  {0,-16} {1,-6} {2,-10} {3}, since {4}" -f $i.name, $i.distro, $st, $i.origin, $i.since)
+        $base = Get-InstanceBase $i.name
+        if ($base) { Write-Host "      disk: $base" }
         if ($i.lastUpdate) { Write-Host "      last good update: $($i.lastUpdate)" }
         foreach ($b in ($i.backups | Sort-Object date -Descending)) {
             $tag = if ($b.good) { "good" } else { "not checked good" }
@@ -292,6 +346,8 @@ switch ($Command) {
         $target = if ($As) { $As } else { $inst.name }
         if ($As) {
             if ((Get-WslStates).ContainsKey($As)) { throw "A WSL instance named $As exists already." }
+            $restoreTo = if (Get-InstanceLocation $inst) { Get-InstanceLocation $inst } else { $Home_ }
+            Assert-FreeSpace $restoreTo (1.5 * $b.bytes) "the restored instance"
         } else {
             Confirm-Step "Replace $target by its backup of $($b.date)? What changed in it since then is lost (it is saved first)."
             New-Backup $box $inst "before restore" | Out-Null
@@ -300,14 +356,20 @@ switch ($Command) {
             & wsl.exe --unregister $target | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "wsl --unregister $target failed." }
         }
-        $dir = Join-Path (Join-Path $Home_ "instances") $target
-        if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }   # left by an earlier import of this name, unregistered since
+        $loc = Get-InstanceLocation $inst
+        if ($loc) {
+            $dir = Join-Path $loc $target
+            if (Test-Path (Join-Path $dir "ext4.vhdx")) { throw "$dir\ext4.vhdx exists already (left by an earlier instance?): move it away, then try again." }
+        } else {
+            $dir = Join-Path (Join-Path $Home_ "instances") $target
+            if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }   # left by an earlier import of this name, unregistered since
+        }
         New-Item -ItemType Directory -Force $dir | Out-Null
         Say "Importing the backup as $target ($dir)"
         & wsl.exe --import $target $dir $b.file | Out-Host
         if ($LASTEXITCODE -ne 0) { throw "wsl --import failed. The backup is untouched: $($b.file)" }
         if ($As) {
-            $box.instances = @($box.instances) + [pscustomobject]@{ name = $As; distro = $inst.distro; since = (Now); origin = "restored from $($inst.name) $($b.date)"; lastUpdate = $null; backups = @() }
+            $box.instances = @($box.instances) + [pscustomobject]@{ name = $As; distro = $inst.distro; since = (Now); origin = "restored from $($inst.name) $($b.date)"; lastUpdate = $null; backups = @(); location = $loc }
         } else {
             $inst.origin = "restored from $($b.date)"
         }
@@ -325,14 +387,26 @@ switch ($Command) {
         if ($states.ContainsKey($n) -and -not $inst) { throw "$n exists in WSL but is not the Box's: choose another name." }
         $u = if ($User) { $User } else { $env:USERNAME.ToLower() -replace '[^a-z0-9_-]', '' }
         if ($u -notmatch '^[a-z_][a-z0-9_-]*$') { throw "Invalid Linux user name '$u': pass -User <name>." }
+        $loc = ""
+        if ($Location -and -not $states.ContainsKey($n)) {
+            $loc = Resolve-Location $Location
+            if (Test-Path (Join-Path (Join-Path $loc $n) "ext4.vhdx")) { throw "$loc\$n\ext4.vhdx exists already: choose another folder or name." }
+            Assert-FreeSpace $loc 12GB "a new LARP (about 10 GB)"
+        } elseif ($Location) { Warn "$n exists already: -Location is ignored (larp move $n -To $Location moves it)." }
         if (-not $states.ContainsKey($n)) {
             Say "Creating the WSL instance $n (Arch Linux)"
-            & wsl.exe --install archlinux --name $n --no-launch | Out-Host
-            if (-not (Get-WslStates).ContainsKey($n)) { throw "Could not create $n (WSL 2.4 or later is needed for --name: wsl --update)." }
+            $wslArgs = @("--install", "archlinux", "--name", $n, "--no-launch")
+            if ($loc) {
+                New-Item -ItemType Directory -Force $loc | Out-Null   # WSL makes <location>\<name> itself
+                $wslArgs += @("--location", (Join-Path $loc $n))
+                Write-Host "  in $(Join-Path $loc $n)"
+            }
+            & wsl.exe @wslArgs | Out-Host
+            if (-not (Get-WslStates).ContainsKey($n)) { throw "Could not create $n (WSL 2.4 or later is needed for --name and --location: wsl --update)." }
         }
         if (-not $inst) {
             # Owned from now on, so a failure below can be cleaned with larp remove
-            $inst = [pscustomobject]@{ name = $n; distro = "arch"; since = (Now); origin = "installed"; lastUpdate = $null; backups = @() }
+            $inst = [pscustomobject]@{ name = $n; distro = "arch"; since = (Now); origin = "installed"; lastUpdate = $null; backups = @(); location = $loc }
             $box.instances = @($box.instances) + $inst
             Save-Box $box
         }
@@ -354,6 +428,43 @@ switch ($Command) {
         Save-Box $box
         Say "Window"
         New-Window $box $inst
+    }
+
+    "move" {
+        $inst = Get-Instance $box $Name
+        $n = $inst.name
+        if (-not $To) { throw "Say where: larp move $n -To D:\LARP (the instance goes to D:\LARP\$n, its backups to D:\LARP\backups\$n)." }
+        if (-not (Get-WslStates).ContainsKey($n)) { throw "$n is missing from WSL (larp list)." }
+        $loc = Resolve-Location $To
+        $dir = Join-Path $loc $n
+        $base = Get-InstanceBase $n
+        if ($base -and ([IO.Path]::GetFullPath($base).TrimEnd('\') -eq $dir)) { Write-Host "$n is in $dir already."; break }
+        if (Test-Path (Join-Path $dir "ext4.vhdx")) { throw "$dir\ext4.vhdx exists already: choose another folder." }
+        $bytes = Get-InstanceDiskBytes $n
+        $olds = @($inst.backups | Where-Object { Test-Path $_.file })
+        $bbytes = 0; foreach ($b in $olds) { $bbytes += $b.bytes }
+        $sameDrive = $base -and ([IO.Path]::GetPathRoot($base) -eq [IO.Path]::GetPathRoot($dir))
+        if (-not $sameDrive) { Assert-FreeSpace $loc (1.1 * ($bytes + $bbytes) + 1GB) ("{0} and its backups" -f $n) }
+        Confirm-Step ("Move {0} ({1:N1} GB) to {2}, and its {3} backup(s) ({4:N1} GB) to {5}? The LARP window closes; it takes a few minutes." -f $n, ($bytes / 1GB), $dir, $olds.Count, ($bbytes / 1GB), (Join-Path (Join-Path $loc "backups") $n))
+        Say "Moving $n to $dir"
+        Stop-Instance $n
+        New-Item -ItemType Directory -Force $loc | Out-Null   # WSL makes $dir itself
+        & wsl.exe --manage $n --move $dir | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "wsl --manage $n --move failed: $n stays where it was ($base). WSL 2.4 or later is needed: wsl --update." }
+        $inst | Add-Member -Force NoteProperty location $loc
+        Save-Box $box
+        if ($olds.Count) {
+            $bdir = Get-BackupDir $box $inst
+            Say "Moving the backups of $n to $bdir"
+            New-Item -ItemType Directory -Force $bdir | Out-Null
+            foreach ($b in $olds) {
+                $f = Join-Path $bdir (Split-Path $b.file -Leaf)
+                Move-Item -Force $b.file $f
+                $b.file = $f
+                Save-Box $box   # after each file: box.json always says where every backup is
+            }
+        }
+        Write-Host "`n$n is now in $dir. The LARP icon opens it as before."
     }
 
     "remove" {
