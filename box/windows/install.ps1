@@ -85,17 +85,29 @@ function Get-Disks {
     # Local NTFS disks WSL can use, with their free space
     return @([IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady -and $_.DriveType -eq [IO.DriveType]::Fixed -and $_.DriveFormat -eq "NTFS" })
 }
+function Get-MediaType([string]$letter) {
+    # "SSD", "HDD" or "" (unknown) for a drive letter, from Windows' storage module
+    try {
+        $dn = (Get-Partition -DriveLetter $letter -ErrorAction Stop | Select-Object -First 1).DiskNumber
+        $pd = Get-PhysicalDisk -ErrorAction Stop | Where-Object { "$($_.DeviceId)" -eq "$dn" } | Select-Object -First 1
+        if ($pd -and ("$($pd.MediaType)" -eq "SSD" -or "$($pd.MediaType)" -eq "HDD")) { return "$($pd.MediaType)" }
+    } catch { }
+    return ""
+}
 function Select-Location {
     # "" = WSL's default place on the Windows disk (as before); else "<X>:\LARP"
     $sys = $env:SystemDrive.ToUpper()
     $disks = Get-Disks
     if ($Yes -or $disks.Count -le 1) { return "" }
-    Say "Which disk for LARP? About 10 GB, and about 6 GB for each backup"
+    Say "Which disk for LARP? About 10 GB, and about 6 GB for each backup. An SSD is much faster"
+    $types = @{}
     for ($k = 0; $k -lt $disks.Count; $k++) {
         $d = $disks[$k]; $l = $d.Name.Substring(0, 2).ToUpper()
+        $types[$l] = Get-MediaType $l.Substring(0, 1)
         $label = if ($d.VolumeLabel) { " ($($d.VolumeLabel))" } else { "" }
+        $kind = if ($types[$l]) { "  $($types[$l])" } else { "" }
         $tag = if ($l -eq $sys) { "  Windows disk" } else { "" }
-        Write-Host ("  {0}. {1}{2}  {3:N0} GB free{4}" -f ($k + 1), $l, $label, ($d.AvailableFreeSpace / 1GB), $tag)
+        Write-Host ("  {0}. {1}{2}  {3:N0} GB free{4}{5}" -f ($k + 1), $l, $label, ($d.AvailableFreeSpace / 1GB), $kind, $tag)
     }
     while ($true) {
         $a = (Read-Host "Number or letter of the disk [Enter: $sys]").Trim().TrimEnd(':', '\').ToUpper()
@@ -105,6 +117,10 @@ function Select-Location {
         elseif ($a -match '^[A-Z]$') { $pick = $disks | Where-Object { $_.Name.Substring(0, 1).ToUpper() -eq $a } | Select-Object -First 1 }
         if ($pick) {
             $l = $pick.Name.Substring(0, 2).ToUpper()
+            if ($types[$l] -eq "HDD") {
+                Warn "$l is a hard disk (HDD): LARP starts and runs much slower there. An SSD is recommended."
+                if (-not (Ask "Use $l anyway?")) { continue }
+            }
             if ($l -eq $sys) { return "" }
             return "$l\LARP"
         }

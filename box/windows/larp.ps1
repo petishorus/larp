@@ -217,6 +217,20 @@ function Assert-FreeSpace([string]$path, [double]$need, [string]$what) {
     }
 }
 
+function Move-SwapFile([string]$from, [string]$to) {
+    # The installer may have put WSL's swap file in the old location (.wslconfig): follow the instance
+    $cfg = Join-Path $env:USERPROFILE ".wslconfig"
+    if (-not $from -or -not (Test-Path $cfg)) { return }
+    $old = "swapFile=" + ((Join-Path $from "swap.vhdx") -replace '\\', '\\')
+    $new = "swapFile=" + ((Join-Path $to "swap.vhdx") -replace '\\', '\\')
+    $lines = @(Get-Content $cfg)
+    if (-not @($lines | Where-Object { $_.Trim() -eq $old }).Count) { return }
+    Copy-Item -Force $cfg "$cfg.bak"
+    $lines = @($lines | ForEach-Object { if ($_.Trim() -eq $old) { $new } else { $_ } })
+    [IO.File]::WriteAllLines($cfg, [string[]]$lines, (New-Object Text.UTF8Encoding $false))
+    Write-Host "  WSL's swap file -> $(Join-Path $to 'swap.vhdx') once WSL restarts (wsl --shutdown, or restart Windows)"
+}
+
 function Resolve-Location([string]$p) {
     # A folder on a local disk, as a full path: D:\LARP (not a network share, not a drive root alone)
     if ($p -match '^[A-Za-z]:\\?$') { $p = $p.Substring(0, 2) + "\LARP" }   # D: -> D:\LARP, not the drive's root
@@ -497,8 +511,10 @@ switch ($Command) {
         New-Item -ItemType Directory -Force $loc | Out-Null   # WSL makes $dir itself
         & wsl.exe --manage $n --move $dir | Out-Host
         if ($LASTEXITCODE -ne 0) { throw "wsl --manage $n --move failed: $n stays where it was ($base). WSL 2.4 or later is needed: wsl --update." }
+        $was = Get-InstanceLocation $inst
         $inst | Add-Member -Force NoteProperty location $loc
         Save-Box $box
+        Move-SwapFile $was $loc
         if ($olds.Count) {
             $bdir = Get-BackupDir $box $inst
             Say "Moving the backups of $n to $bdir"
