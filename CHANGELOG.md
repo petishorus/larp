@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.1 — 2026-12-08
 
 - **Fixed** the terminal opening then closing at once on some PCs: Ghostty draws with OpenGL 4.3,
   and the OpenGL LARP gets from the PC's GPU through WSL depends on the GPU and its Windows
