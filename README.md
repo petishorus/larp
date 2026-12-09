@@ -31,7 +31,7 @@
   <img src="docs/screenshots/desktop.jpg" alt="The LARP desktop, look Jade &amp; Tide: Ghostty with the LARP banner and a rice.toml in the Text Editor" width="100%">
 </p>
 
-> **In one sentence:** double-click `Install LARP.cmd`, wait about ten minutes, and a finished
+> **In one sentence:** double-click `LARP-Setup.exe`, wait about ten minutes, and a finished
 > Linux desktop opens from a **LARP** icon on your Windows Desktop. A *rice* is a whole look (bar,
 > menus, colors, fonts, terminal, wallpaper, animations) in one folder; LARP lets you make one
 > with any AI and share it with one command.
@@ -85,12 +85,14 @@ one: the installer asks which when you have several.
 > the e-mail GitHub sent you, or at <https://github.com/petishorus/larp/invitations>.
 
 1. **Get LARP.** Signed in to GitHub, open the
-   [latest release](https://github.com/petishorus/larp/releases/latest), download
-   **Source code (zip)**, then right-click it › **Extract All…**
-   (Or `git clone https://github.com/petishorus/larp.git`. Take 2.0 or later: 1.x is the old
-   LARP Lite.)
-2. **Double-click `Install LARP.cmd`** at the top of the folder. If SmartScreen warns you:
-   **More info › Run anyway**.
+   [latest release](https://github.com/petishorus/larp/releases/latest) and download
+   **`LARP-Setup.exe`** (one file, LARP is inside).
+2. **Double-click `LARP-Setup.exe`.** Windows shows "Windows protected your PC" the first time
+   (the installer is not signed yet): **More info › Run anyway**. The installer's window checks
+   your PC, lets you pick the disk, then shows each step; it says in plain words what to do if
+   something is missing (a restart, virtualization, WSL).
+   (From a clone or the **Source code (zip)**: double-click **`Install LARP.cmd`** at the top of
+   the folder, it opens the same window. Take 2.0 or later: 1.x is the old LARP Lite.)
 3. **Open LARP** from the new **LARP** icon on your Desktop or in the Start menu. A few seconds,
    and you are on the desktop. **Ctrl+Alt+Tab** takes you back to Windows.
 
@@ -107,7 +109,11 @@ one: the installer asks which when you have several.
 
 It is safe to run again: an existing LARP is backed up, then updated, then checked.
 
-From PowerShell: `powershell -ExecutionPolicy Bypass -File box\windows\install.ps1 [options]`
+Everything goes to `%LOCALAPPDATA%\LARP\install.log`; **Make a report** in the window (or
+`larp report`) puts `LARP-report.txt` on your Desktop to send to whoever helps you.
+
+Without the window, from PowerShell in a clone: `powershell -ExecutionPolicy Bypass -File
+box\windows\install.ps1 [options]` (or `Install LARP.cmd` with options)
 
 | Option | What it does |
 |---|---|
@@ -121,7 +127,8 @@ From PowerShell: `powershell -ExecutionPolicy Bypass -File box\windows\install.p
 
 </details>
 
-**Update:** get the new release (or `git pull`) and run `Install LARP.cmd` again.
+**Update:** download the new `LARP-Setup.exe` (or `git pull` and `Install LARP.cmd`) and run it:
+it sees your LARP and updates it, a backup first.
 **Uninstall:** `larp uninstall`, or Windows' *Installed apps*. Your backups are kept.
 
 ## First steps
