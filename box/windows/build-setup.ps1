@@ -31,6 +31,23 @@ $cscArgs = @(
     "/reference:System.Windows.Forms.dll", "/reference:System.Drawing.dll",
     "/reference:$(Join-Path $fw 'System.IO.Compression.dll')", "/reference:$(Join-Path $fw 'System.IO.Compression.FileSystem.dll')"
 )
+# The manifest: no administrator rights, Windows 10/11 (else Windows reports itself as 6.2)
+$manifest = Join-Path $env:TEMP "LarpSetup.manifest"
+Set-Content -Encoding UTF8 -Path $manifest -Value @'
+<?xml version="1.0" encoding="utf-8"?>
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <assemblyIdentity version="1.0.0.0" name="LARP.Setup"/>
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
+    <security><requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
+      <requestedExecutionLevel level="asInvoker" uiAccess="false"/>
+    </requestedPrivileges></security>
+  </trustInfo>
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application><supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/></application>
+  </compatibility>
+</assembly>
+'@
+$cscArgs += "/win32manifest:$manifest"
 $stage = $null
 if ($Payload) {
     # The same items install.ps1 copies to %LOCALAPPDATA%\LARP\app
@@ -50,6 +67,7 @@ Write-Host "Building $exe"
 & $csc @cscArgs
 $code = $LASTEXITCODE
 if ($stage) { Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue }
+Remove-Item -Force $manifest -ErrorAction SilentlyContinue
 if ($code -ne 0) { throw "Build failed (see the errors above)." }
 Write-Host ("Built: {0} ({1:N1} MB)" -f $exe, ((Get-Item $exe).Length / 1MB))
 if ($Run) { Start-Process -FilePath $exe -ArgumentList "--source", "`"$repo`"" }
