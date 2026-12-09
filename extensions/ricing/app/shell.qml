@@ -560,13 +560,16 @@ ShellRoot {
                                        Button { danger: true; text: root.confirmDelete ? "Delete" : "Delete…"
                                                 onClicked: { if (!root.confirmDelete) { root.confirmDelete = true; return }
                                                              root.confirmDelete = false
-                                                             root.act("Deleting…", ["delete", root.cur.id], () => { root.sel = ""; root.page = root.yours.length > 1 ? "rice" : "new" }) } } }
+                                                             const gone = root.cur.id
+                                                             root.act("Deleting…", ["delete", gone], () => {
+                                                                 const next = root.yours.find(r => r.id !== gone)
+                                                                 root.sel = next ? next.id : ""; root.page = next ? "rice" : "new" }) } } }
                             }
                         }
 
                         // ===== a new rice =====
                         ColumnLayout {
-                            visible: root.page === "new"
+                            visible: root.page === "new" || (root.page === "rice" && root.cur === null)
                             Layout.fillWidth: true
                             spacing: 22
                             ColumnLayout {
