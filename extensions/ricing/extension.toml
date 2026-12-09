@@ -10,4 +10,5 @@ requires = []           # other extensions it needs, installed first
 default = true          # installed on a fresh instance (setup-wsl.sh) unless LARP_EXTENSIONS says otherwise
 # What install.sh puts outside the LARP tools, relative to $HOME: there after install, gone after
 # remove. The user's own rices (~/.config/wsl-desktop/rices) are data and stay.
-provides = [".local/bin/rice"]
+provides = [".local/bin/rice", ".local/share/applications/larp-make-rice.desktop",
+            ".local/share/icons/hicolor/scalable/apps/larp-make-rice.svg"]

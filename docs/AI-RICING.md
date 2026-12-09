@@ -39,11 +39,16 @@ All the ways do the same work and follow the same rules; only the copying differ
 
 ## Before you start (every way)
 
-**Without typing a command:** in LARP, open the LARP menu (Super+Escape, or the LARP button of
-the bar) › **Make a rice** (also in the apps grid, and in *Change the look*). Pick one of your rices
-or name a new one, pick your AI, say your idea: LARP opens the chat's page, the `rice chat`
-window, or puts the first sentence for Claude Desktop in the clipboard. The steps below are the
-same thing by hand.
+**Without typing a command:** in LARP, click **Make a rice** in the dock on the left (the rice bowl
+with a brush; also in the apps grid and the LARP menu). The app lists your rices with their
+previews. **New rice**: a name, where it starts from (a copy of Jade & Tide is the easiest), your
+idea, your AI, then **Create and start**: LARP opens the chat's page and the `rice chat` window,
+or puts the first message for Claude Desktop in the clipboard, or opens the folder for your agent.
+On a rice of yours: **Put it on my desktop**, **Live preview** (each saved change shows at once),
+**Work on it with an AI**, **Undo the AI's last change**, **versions** (one is saved before each AI
+session; restore any of them), its name and description, a preview screenshot, check, export to
+Documents, duplicate, delete. **Back to Jade & Tide** is always one click away. The steps below
+are the same thing by hand.
 
 1. Open LARP (the LARP icon on your Desktop), then a terminal in it: **Super+Enter**.
 2. Make your rice (an id: lowercase letters, digits and `-`):
@@ -134,9 +139,9 @@ LARP:
 rice chat my-rice "cosy autumn evening, orange and brown, a thin bar at the top"
 ```
 
-Or, without typing anything: **Make a rice** (LARP menu, or the apps grid) › your rice's name ›
-*A chat in the browser* › *claude.ai* › your idea. The chat's page opens on Windows, next to the
-`rice chat` window.
+Or, without typing anything: **Make a rice** (the dock) › your rice › *Work on it with an AI* ›
+*claude.ai* › your idea › **Start**. The chat's page opens on Windows, next to the `rice chat`
+window.
 
 The `rice chat` window always shows **one thing to do**, in a **YOUR TURN** box. It speaks French
 when Windows (its language or its formats) or LARP is in French (`--fr` / `--en` to choose); the AI is then asked to talk to you

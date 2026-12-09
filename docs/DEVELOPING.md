@@ -20,7 +20,8 @@ apply` and `rice install`, and left out of `rice list`, the MCP server and the R
 | Path | What |
 |---|---|
 | `extensions/ricing/rice`, `extensions/ricing/ricekit.py` | the `rice` command (bash, one script: list, apply, reset, new, dev, shot, ask/take, connect…) and its Python tooling (check, gallery, info, ask/take, bundle, install; stdlib only) |
-| `extensions/ricing/make.sh` | `rice make` = "Make a rice" (LARP menu, apps grid via `larp-make-rice.desktop` written by `install.sh`, *Change the look*): rofi dialogs (rice, AI, idea), then opens the chat's page on Windows (`explorer.exe`) and a terminal with `rice chat`, or the Claude Desktop sentence in the clipboard + `rice dev`, or `rice edit`. Test it with stub `rofi` / `ghostty` / `explorer.exe` in `PATH` |
+| `extensions/ricing/app/` | `rice make` = the **Make a rice** app: `shell.qml` (Quickshell, `//@ pragma AppId larp-make-rice` so the dock groups it with its pin; Jade & Tide like the Settings app, `Theme.qml` a copy of the Settings one) over `app.sh` (`get` = JSON state, `desk` = `rice connect --status`, one verb per button; their output goes to `~/.cache/wsl-desktop/make-a-rice.log`, shown at the bottom). Live preview = `rice dev` in the background (`app.sh live`); versions = tar.gz in `~/.local/share/wsl-desktop-rices/versions/<id>` (saved on creation, before each AI session and before a restore; 30 kept). `install.sh` installs `larp-make-rice.desktop`, the icon `larp-make-rice.svg` (hicolor) and pins it to the dock once (`dock-pins`, mark `.make-a-rice-pinned`). Test `app.sh` in a temporary `HOME` with `WSLD_ROOT` = the repository; the window only in LARP (`timeout 15 qs -n -p …/app` shows QML errors) |
+| `extensions/ricing/make.sh` | `rice make --menu` (and `rice make` without Quickshell): the rofi version of Make a rice (LARP menu, apps grid via `larp-make-rice.desktop` written by `install.sh`, *Change the look*): rofi dialogs (rice, AI, idea), then opens the chat's page on Windows (`explorer.exe`) and a terminal with `rice chat`, or the Claude Desktop sentence in the clipboard + `rice dev`, or `rice edit`. Test it with stub `rofi` / `ghostty` / `explorer.exe` in `PATH` |
 | `extensions/ricing/chat.sh` | `rice chat`: the web-chat loop (compact first message, `rice dev` in the background, a PowerShell clipboard watcher sending text, files copied in the Explorer and images (T / F / I lines, base64), FILE / EDIT / NEED answers written by `ricekit.py take`, screenshot with grim into the clipboard, key i = `ricekit.py get` of the copied image, a history per rice for new chats via `RICE_HISTORY`; one YOUR TURN box per step, French when `--fr`, `RICE_LANG`, `LANG`, the Windows display language or its formats say so (exported as `RICE_LANG`: ricekit asks the AI to answer in French); `read_key` takes a key only when pressed alone, so a paste in the window fires nothing; its own screenshot is skipped for 8 s via `SKIP_UNTIL`). Test it with stub `powershell.exe` / `wslpath` / `cmd.exe` / `grim` / `hyprctl` in `PATH` driven by pexpect |
 | `extensions/ricing/rice-mcp.py` | the MCP server for AI assistants (`rice connect` for Claude Desktop, `rice connect --print` for any MCP app) |
 | `docs/AI-RICING.md`, `docs/AI-RICING.fr.md` | making a rice with any AI (the four ways); `rice ai` prints its short version. Keep the French page in step with the English one |
@@ -129,6 +130,25 @@ away too. Test the installer on a throwaway name (`-Distro LARP-Install-Test`), 
 it; it rewrites `larp.cmd` (to the installed copy) and the uninstall entry: run `larp.ps1 path`
 from the checkout afterwards. No download yet: the repository is private; a web bootstrap
 (`irm … | iex`, a release zip checked by sha256) comes when it is public.
+
+**LARP Setup, the installer's window** (decision 0020): `box/windows/Setup.cs` (WinForms, C# 5,
+painted: no designer), built by `box/windows/build-setup.ps1` with the .NET Framework's `csc`.
+`-Run` (what `Install LARP.cmd` does with no option) builds `%LOCALAPPDATA%\LARP\setup\LARP
+Setup.exe` and opens it with `--source <checkout>`; `-Payload -Out dist\LARP-Setup.exe` (CI) puts
+a zip of the installed items inside as `Larp.payload.zip`, unpacked to `…\setup\payload`. The
+window runs `install.ps1 -Probe` (prints `@@probe <key> <value>` and `@@disk
+<C:>|<label>|<free>|<SSD/HDD/>|<1 = Windows>`, changes nothing), then `install.ps1 -Yes
+[-Location X:\LARP]` hidden, with `LARP_SETUP_GUI=1`: `Mark` in install.ps1 and larp.ps1 prints
+`@@step check|copy|instance|window|path`, `@@need restart`, `@@fail
+virtualization|wsl-old|update|space`, `@@done`; exit code 3010 = restart (or virtualization, with
+its `@@fail`). Every line goes to `%LOCALAPPDATA%\LARP\install.log` (the run before:
+`install.prev.log`; `larp report` includes both), and to the window's log pane (painted, not a
+RichTextBox: the same in mono, scroll with the wheel). Pages: Welcome, Options (disk, `-User`,
+`-Extensions none`, open at the end), Running, Done/Failed/Restart. The window closes an open LARP window before an
+update. Look at it without Windows: `mcs -langversion:5` (package mono-devel) and a small harness
+that sets the page and probe fields by reflection, under `xvfb-run mono` (fonts differ). The CI's
+Windows job builds `LARP-Setup.exe` (artifact `LARP-Setup`, 14 days) and runs `-Probe`;
+`release.yml` attaches it to each release.
 
 **Extensions** (decision 0017, step 6: contract v0): a folder `extensions/<name>/` with
 `extension.toml` (`name` = the folder's name, `version`, `description`, `contract = 0`,
