@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.2.0 — 2026-12-09
+
+- **A real installer: `LARP-Setup.exe`.** One file in each release, LARP inside: double-click it,
+  no zip to extract, no console. Its window, in the "Jade & Tide" look and in French when Windows
+  is in French, goes Welcome › Options › Installation › Done: it checks your PC (Windows, WSL,
+  virtualization, space, an open LARP window), lets you choose the disk (cards with free space,
+  SSD or HDD), your Linux name and whether to add Ricing, then shows each step, a percentage and
+  the log live beside them. It ends with *Open LARP*, *Restart now* when Windows must
+  restart, or what went wrong in plain words with *Make a report* and *Open the log*
+  (`%LOCALAPPDATA%\LARP\install.log`, now also in `larp report`). The same file updates an
+  installed LARP, a backup first. Not signed yet: Windows warns the first time (*More info › Run
+  anyway*). `Install LARP.cmd` (clone or source zip) opens the same window; with options it runs in
+  the console as before. Decision 0020.
+
 ## 2.1.7 — 2026-12-09
 
 - **`rice chat` is simpler to follow** (Make a rice › a chat in the browser, the way for free

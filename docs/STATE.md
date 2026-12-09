@@ -4,6 +4,18 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-09 (night, later) — graphical installer (2.2.0, not published)
+
+**Done** (PR → `next`): decision 0020. `LARP-Setup.exe` (box/windows/Setup.cs, built by
+build-setup.ps1 with the .NET Framework's csc; CI builds it with LARP inside and `release.yml`
+attaches it to each release) is a "Jade & Tide" window over `install.ps1`: `-Probe` first (checks,
+disks, install or update), then install.ps1 hidden with `-Yes`, reading `@@` lines (steps, restart,
+fail reason). `Install LARP.cmd` opens the same window (console with options or if the build
+fails). Only looked at under mono + Xvfb: not yet run on Windows.
+
+**Next:** download the `LARP-Setup` artifact of the PR's CI run and test on the owner's PC (an
+update), then on a Windows 10 friend's PC (a new install); then publish 2.2.0.
+
 ## 2026-12-09 (night) — rice chat for newcomers (2.1.7)
 
 **Done** (PR 42 → `next` → `main`, release 2.1.7): a friend got lost in Make a rice › claude.ai
