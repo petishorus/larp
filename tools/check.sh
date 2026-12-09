@@ -7,7 +7,7 @@ set -u; cd "$(dirname "$0")/.."; ok=1
 fail() { echo "  ✗ $*"; ok=0; }
 
 shopt -s nullglob
-SH=(extensions/ricing/rice extensions/ricing/*.sh box/desktop/*.sh box/desktop/look/*.sh box/desktop/look/components/*.sh box/desktop/base/*.sh rices/*/*.sh tools/*.sh
+SH=(extensions/ricing/rice extensions/ricing/*.sh extensions/ricing/app/*.sh box/desktop/*.sh box/desktop/look/*.sh box/desktop/look/components/*.sh box/desktop/base/*.sh rices/*/*.sh tools/*.sh
     box/linux/*.sh distros/arch/*.sh)
 shopt -u nullglob
 for f in "${SH[@]}"; do [ -f "$f" ] && { bash -n "$f" || fail "syntax: $f"; }; done
