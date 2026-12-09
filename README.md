@@ -155,8 +155,9 @@ The whole list is in the LARP menu › **Shortcuts**.
   <img src="docs/screenshots/make-a-rice.jpg" alt="The Make a rice dialog" width="80%">
 </p>
 
-**Without a command:** LARP menu (Super+Escape) › **Make a rice** (also in the apps grid). Start
-from one of your rices or from "Jade & Tide", pick your AI, say your idea. Then you say what you
+**Without a command:** click **Make a rice** in the dock (also in the apps grid and the LARP menu).
+Start from one of your rices or from "Jade & Tide", pick your AI, say your idea; the app keeps a
+live preview, undoes the AI's last change and saves versions you can go back to. Then you say what you
 see, the AI changes the files, and LARP shows each change at once. Every AI works; only the
 amount of copying changes:
 
