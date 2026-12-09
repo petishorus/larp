@@ -12,8 +12,19 @@ W="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
 chmod +x "$W/extensions/ricing/rice" "$W"/extensions/ricing/*.sh "$W"/extensions/ricing/*.py 2>/dev/null
 mkdir -p "$HOME/.local/bin" "$HOME/.config/wsl-desktop/rices"
 ln -sfn "$W/extensions/ricing/rice" "$HOME/.local/bin/rice"
-# "Make a rice" in the apps grid and the launcher: pick a rice and an AI, no command to type
-mkdir -p "$HOME/.local/share/applications"
-printf '[Desktop Entry]\nType=Application\nName=Make a rice\nComment=Change the look of LARP with an AI (claude.ai, Claude Desktop, ChatGPT, Gemini…)\nIcon=applications-graphics\nExec=%s/.local/bin/rice make\nCategories=Settings;DesktopSettings;\nKeywords=rice;theme;look;ai;claude;chatgpt;wallpaper;\n' \
+# "Make a rice" (the app, extensions/ricing/app/): in the apps grid, the launcher, and pinned to the
+# dock once (unpinning it there is kept: the mark file says it was pinned already)
+mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor/scalable/apps"
+chmod +x "$W/extensions/ricing/app/app.sh"
+cp "$W/extensions/ricing/app/larp-make-rice.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/larp-make-rice.svg"
+printf '[Desktop Entry]\nType=Application\nName=Make a rice\nComment=Make your own look for LARP with an AI (claude.ai, Claude Desktop, ChatGPT, Gemini…)\nIcon=larp-make-rice\nExec=%s/.local/bin/rice make\nStartupWMClass=larp-make-rice\nCategories=Settings;DesktopSettings;\nKeywords=rice;theme;look;ai;claude;chatgpt;wallpaper;customize;\n' \
   "$HOME" > "$HOME/.local/share/applications/larp-make-rice.desktop"
+pins="$HOME/.config/wsl-desktop/full/dock-pins"; mark="$HOME/.config/wsl-desktop/full/.make-a-rice-pinned"
+if [ ! -e "$mark" ]; then
+  mkdir -p "${pins%/*}"
+  # no file yet: the dock's defaults (box/desktop/base/assets/quickshell/Pins.qml), then this app
+  [ -f "$pins" ] || printf '%s\n' firefox thunar com.mitchellh.ghostty org.gnome.TextEditor > "$pins"
+  grep -qx larp-make-rice "$pins" || echo larp-make-rice >> "$pins"
+  touch "$mark"
+fi
 echo "Ricing: the rice command is installed (rice list, rice new, rice apply…)"

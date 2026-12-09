@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  rice make — "Make a rice" without typing a command (the LARP menu, the apps grid, Change the
-#  look): pick one of your rices or name a new one, pick your AI, and LARP opens what is needed:
+#  rice make --menu — the rofi version of "Make a rice", used when Quickshell is missing (the app
+#  itself is extensions/ricing/app/): pick one of your rices or name a new one, pick your AI, and
+#  LARP opens what is needed:
 #    - a chat in the browser: the chat's page on Windows + the rice chat window (it copies the
 #      first message; every answer you copy is written and shown at once);
 #    - Claude Desktop: the sentence to paste in the clipboard + rice dev (or rice connect first);
