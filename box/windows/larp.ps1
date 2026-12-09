@@ -43,6 +43,7 @@ $wslRepo = "/mnt/" + $repo.Substring(0, 1).ToLower() + $repo.Substring(2).Replac
 $Known = @("LARP-Full-WSL", "LARP-Arch")   # instances the Box adopts as they are (record 0010)
 
 function Say([string]$m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
+function Mark([string]$m) { if ($env:LARP_SETUP_GUI) { Write-Host "@@$m" } }   # read by LARP-Setup.exe (Setup.cs)
 function Warn([string]$m) { Write-Host "  ! $m" -ForegroundColor Yellow }
 function Now { (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss") }
 
@@ -215,6 +216,7 @@ function Assert-FreeSpace([string]$path, [double]$need, [string]$what) {
     $free = Get-FreeBytes $path
     if ($free -ge 0 -and $free -lt $need) {
         $d = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($path))
+        Mark "fail space"
         throw ("Not enough space on {0} for {1}: {2:N1} GB free, about {3:N1} GB needed." -f $d, $what, ($free / 1GB), ($need / 1GB))
     }
 }
@@ -349,6 +351,7 @@ switch ($Command) {
         if (-not $ok) {
             Write-Host "`nThe update failed. Your LARP from before it is saved in $($b.file)." -ForegroundColor Red
             Write-Host "Put it back with:  larp restore $($inst.name)"
+            Mark "fail update"
             exit 1
         }
         $inst.lastUpdate = (Now)
@@ -448,6 +451,7 @@ switch ($Command) {
                 # 3010 = ERROR_SUCCESS_REBOOT_REQUIRED; the text is in the language of Windows.
                 if ($code -eq 3010 -or (($said -join " ") -match 'restart|reboot|red.{1,3}marr|neustart|riavvi|reinici')) {
                     Write-Host "`nWindows must restart to finish turning on WSL. Restart Windows, then run Install LARP again: it goes on from here." -ForegroundColor Yellow
+                    Mark "need restart"
                     exit 3010
                 }
                 if (($said -join " ") -match 'HYPERV_NOT_INSTALLED|enablevirtualization|VIRTUALIZATION') {
@@ -457,6 +461,7 @@ switch ($Command) {
                     Write-Host "     turn it on in the BIOS/UEFI (restart, then F2/Del/F10): 'SVM Mode' on AMD, 'Intel VT-x' or"
                     Write-Host "     'Virtualization Technology' on Intel. Help: https://aka.ms/enablevirtualization"
                     Write-Host "  3. Run Install LARP again: it goes on from here."
+                    Mark "fail virtualization"
                     exit 3010
                 }
                 throw "Could not create $n (see WSL's message above; if it does not know --name or --location, run wsl --update)."

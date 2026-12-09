@@ -31,3 +31,21 @@ jobs:
           [ -s notes.md ] || { echo "::error::no '## $v' entry in CHANGELOG.md"; exit 1; }
           gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="v$v" -f target_commitish="$GITHUB_SHA" \
             -f name="LARP $v" -F body=@notes.md --jq .html_url
+
+  setup:
+    # LARP-Setup.exe (box/windows/build-setup.ps1 -Payload): the one file to download, LARP inside.
+    # Attached to the release of VERSION (made above, or already there); replaced if it exists.
+    needs: release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build LARP-Setup.exe
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File box\windows\build-setup.ps1 -Payload -Out dist\LARP-Setup.exe
+      - name: Attach it to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v=$(tr -d ' \r\n' < VERSION)
+          gh release upload "v$v" dist/LARP-Setup.exe --clobber --repo "$GITHUB_REPOSITORY"
