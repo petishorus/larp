@@ -680,10 +680,12 @@ ShellRoot {
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1a2350" }
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: logOpen ? 170 : 38
-                    color: "#0a1029"
-                    property bool logOpen: true
                     id: logPane
+                    Layout.preferredHeight: logOpen ? 150 : 34
+                    color: "#0a1029"
+                    // open on tall windows; on small screens it opens when a button runs something
+                    property bool logOpen: win.height >= 720
+                    Connections { target: root; function onBusyChanged() { if (root.busy !== "") logPane.logOpen = true } }
                     ColumnLayout {
                         anchors { fill: parent; leftMargin: 18; rightMargin: 14; topMargin: 6; bottomMargin: 8 }
                         spacing: 4
