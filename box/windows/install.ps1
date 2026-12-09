@@ -21,12 +21,13 @@
 # -Probe first (what this PC has, nothing changed), then this script hidden with -Yes, and reads
 # the @@ lines it prints when LARP_SETUP_GUI is set (steps, why it stopped).
 # Options: -Distro <name>, -User <linux user> (default: your Windows name), -ArchiveDate YYYY/MM/DD,
-#          -Extensions "" (the Box alone, without Ricing; new instance only),
+#          -Extensions "" or none (the Box alone, without Ricing; new instance only),
 #          -Location D:\LARP (where a new instance and its backups go; an installed one: larp move),
 #          -Dev, -Yes (no questions), -Probe (print what this PC has for LARP-Setup.exe, change nothing).
 param([string]$Distro = "", [string]$User = "", [string]$ArchiveDate = "", [string]$Extensions = "",
       [string]$Location = "", [switch]$Dev, [switch]$Yes, [switch]$Probe)
 $ErrorActionPreference = "Stop"
+if ($Extensions -eq "none") { $Extensions = "" }   # LARP-Setup.exe: no Ricing (an empty argument is awkward to pass)
 $Gui = [bool]$env:LARP_SETUP_GUI
 if ($Gui) { try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } catch { } }
 function Mark([string]$m) { if ($Gui) { Write-Host "@@$m" } }   # read by LARP-Setup.exe

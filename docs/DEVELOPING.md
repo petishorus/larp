@@ -141,7 +141,9 @@ window runs `install.ps1 -Probe` (prints `@@probe <key> <value>` and `@@disk
 `@@step check|copy|instance|window|path`, `@@need restart`, `@@fail
 virtualization|wsl-old|update|space`, `@@done`; exit code 3010 = restart (or virtualization, with
 its `@@fail`). Every line goes to `%LOCALAPPDATA%\LARP\install.log` (the run before:
-`install.prev.log`; `larp report` includes both). The window closes an open LARP window before an
+`install.prev.log`; `larp report` includes both), and to the window's log pane (painted, not a
+RichTextBox: the same in mono, scroll with the wheel). Pages: Welcome, Options (disk, `-User`,
+`-Extensions none`, open at the end), Running, Done/Failed/Restart. The window closes an open LARP window before an
 update. Look at it without Windows: `mcs -langversion:5` (package mono-devel) and a small harness
 that sets the page and probe fields by reflection, under `xvfb-run mono` (fonts differ). The CI's
 Windows job builds `LARP-Setup.exe` (artifact `LARP-Setup`, 14 days) and runs `-Probe`;
