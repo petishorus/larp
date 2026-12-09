@@ -167,8 +167,9 @@ La liste complète : menu LARP › **Shortcuts**.
   <img src="docs/screenshots/make-a-rice.jpg" alt="La fenêtre « Make a rice »" width="80%">
 </p>
 
-**Sans commande :** menu LARP (Super+Échap) › **Make a rice** (aussi dans la grille d'applis).
-Pars d'un de tes rices ou de « Jade & Tide », choisis ton IA, donne ton idée. Ensuite tu dis ce
+**Sans commande :** clique sur **Make a rice** dans le dock (aussi dans la grille d'applis et le
+menu LARP). Pars d'un de tes rices ou de « Jade & Tide », choisis ton IA, donne ton idée ; l'appli
+garde un aperçu en direct, annule le dernier changement de l'IA et garde des versions où revenir. Ensuite tu dis ce
 que tu vois, l'IA change les fichiers, et LARP montre chaque changement aussitôt. Toutes les IA
 marchent ; seule la quantité de copier-coller change :
 

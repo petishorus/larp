@@ -13,6 +13,17 @@
   installed LARP, a backup first. Not signed yet: Windows warns the first time (*More info › Run
   anyway*). `Install LARP.cmd` (clone or source zip) opens the same window; with options it runs in
   the console as before. Decision 0020.
+- **Make a rice is now a real app**, pinned to the dock on the left with its own icon (a rice bowl
+  and a brush, in Jade & Tide). It lists your rices with their previews and makes a new one in four
+  steps: a name, where it starts from (a copy of Jade & Tide, the blank template or any rice),
+  your idea, your AI. Then, on one of your rices: put it on your desktop, **live preview** (each
+  saved change shows at once), work on it with claude.ai (a free account works), ChatGPT, Gemini,
+  Le Chat, Claude Desktop (connected from the app), an agent or by hand, **undo the AI's last
+  change**, **versions** (one saved before each AI session, restore any of them), name and
+  description, a preview screenshot, check, export to Documents, duplicate, delete. **Back to Jade
+  & Tide** is always one click away, an activity panel shows what each button did, and
+  *How it works* explains the ways. Shared rices install from the same window. `rice make --menu`
+  keeps the old dialogs.
 
 ## 2.1.7 — 2026-12-09
 
