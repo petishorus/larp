@@ -190,8 +190,11 @@ case "${1:-help}" in
       mkdir -p "$dst/assets/wallpapers"; cp "$WSLD_ROOT/assets/wallpapers/larp-tide.jpg" "$dst/assets/wallpapers/" 2>/dev/null
     elif [ "$src" = "$BASE" ]; then            # base takes its wallpaper from LARP: a copy of it
       mkdir -p "$dst/assets/wallpapers"; cp "$WSLD_ROOT/assets/wallpapers/larp-jade-tide.jpg" "$dst/assets/wallpapers/" 2>/dev/null
-      rm -f "$dst/apply.sh"
-      printf '\n[wallpaper]\npath = "assets/wallpapers"\n\n[[credits]]\nwhat    = "Wallpaper larp-jade-tide.jpg"\nauthor  = "LARP"\nlicense = "MIT"\n' >> "$dst/rice.toml"
+      # its apply.sh (GTK and Qt colors, the Papirus-Jade icons) stays, so the copy looks the same;
+      # only its wallpaper line goes: the copy's own [wallpaper] says which picture. The picture
+      # itself, not its folder: the dock's Activities view shows that file
+      sed -i '/^set_wallpaper /d' "$dst/apply.sh" 2>/dev/null
+      printf '\n[wallpaper]\npath = "assets/wallpapers/larp-jade-tide.jpg"\n\n[[credits]]\nwhat    = "Wallpaper larp-jade-tide.jpg"\nauthor  = "LARP"\nlicense = "MIT"\n' >> "$dst/rice.toml"
     fi
     # only the top-level keys (before the first [section]): [[credits]] keep their own author
     awk -v id="$2" -v au="$author" '
