@@ -163,8 +163,9 @@ namespace LarpSetup
         static readonly Color Mist = Color.FromArgb(0x8a, 0x97, 0xb3), Gold = Color.FromArgb(0xd7, 0xb4, 0x6a);
         static readonly Color GoldLight = Color.FromArgb(0xf2, 0xdc, 0xa0), Jade = Color.FromArgb(0x5d, 0xbb, 0xa6);
         static readonly Color Hydro = Color.FromArgb(0x4c, 0xc6, 0xee), Rose = Color.FromArgb(0xe8, 0x78, 0x8a);
+        static readonly Color Console_ = Color.FromArgb(0x07, 0x0c, 0x22);
 
-        enum Page { Checking, Ready, Running, Done, Failed, Restart }
+        enum Page { Checking, Ready, Options, Running, Done, Failed, Restart }
         Page page = Page.Checking;
 
         readonly float s;                      // DPI scale
@@ -187,7 +188,12 @@ namespace LarpSetup
         DateTime started, stepStarted;
         string status = "", lastError = "", failReason = "", needs = "";
         readonly List<string> lines = new List<string>();
-        readonly TextBox details;
+        // the log, painted in the window (always on while it runs): its lines, their colors, the scroll
+        readonly List<KeyValuePair<string, Color>> logLines = new List<KeyValuePair<string, Color>>();
+        int logScroll;                         // lines up from the end
+        RectangleF logRect = RectangleF.Empty;
+        readonly TextBox userBox;              // Options: the Linux user name
+        bool ricing = true, openAtEnd = true;  // Options
         bool showDetails, cancelled;
         string reportState = "";               // "", "running", "done", "failed"
 
@@ -207,7 +213,7 @@ namespace LarpSetup
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(Px(820), Px(600));
+            ClientSize = new Size(Px(860), Px(660));
             BackColor = Ink;
             DoubleBuffered = true;
             KeyPreview = true;
@@ -215,13 +221,20 @@ namespace LarpSetup
             logo = Res("Larp.logo.png");
             wall = Res("Larp.wallpaper.jpg");
 
-            details = new TextBox();
-            details.Multiline = true; details.ReadOnly = true; details.ScrollBars = ScrollBars.Vertical;
-            details.WordWrap = true; details.BorderStyle = BorderStyle.None;
-            details.BackColor = Color.FromArgb(0x08, 0x0d, 0x24); details.ForeColor = Silver;
-            details.Font = new Font("Consolas", 12 * s, FontStyle.Regular, GraphicsUnit.Pixel);
-            details.Visible = false;
-            Controls.Add(details);
+            MouseWheel += delegate(object o, MouseEventArgs e)
+            {
+                if (!logRect.Contains(e.Location)) return;
+                logScroll = Math.Max(0, Math.Min(logLines.Count, logScroll + e.Delta / 120 * 3));
+                Invalidate();
+            };
+
+            userBox = new TextBox();
+            userBox.BorderStyle = BorderStyle.None; userBox.BackColor = Night; userBox.ForeColor = Pearl;
+            userBox.Font = new Font("Segoe UI", 16 * s, FontStyle.Regular, GraphicsUnit.Pixel);
+            userBox.MaxLength = 32; userBox.Visible = false;
+            userBox.Text = Regex.Replace(Environment.UserName.ToLowerInvariant(), "[^a-z0-9_-]", "");
+            userBox.TextChanged += delegate { Invalidate(); };
+            Controls.Add(userBox);
 
             tick.Interval = 50;
             tick.Tick += delegate { frame++; if (page == Page.Checking || page == Page.Running) Invalidate(); };
@@ -237,7 +250,7 @@ namespace LarpSetup
             };
             KeyDown += delegate(object o, KeyEventArgs e)
             {
-                if (e.KeyCode == Keys.Enter && primary != null && !details.Focused) { e.Handled = true; primary(); }
+                if (e.KeyCode == Keys.Enter && primary != null ) { e.Handled = true; primary(); }
                 else if (e.KeyCode == Keys.Escape && escape != null) { e.Handled = true; escape(); }
             };
             FormClosing += OnClosing;
@@ -378,11 +391,17 @@ namespace LarpSetup
                 catch { }
             }
             string args = "-Yes";
-            if (!update && chosen >= 0 && !disks[chosen].System) args += " -Location \"" + disks[chosen].Letter + "\\LARP\"";
+            if (!update)
+            {
+                if (chosen >= 0 && !disks[chosen].System) args += " -Location \"" + disks[chosen].Letter + "\\LARP\"";
+                if (ValidUser(userBox.Text)) args += " -User " + userBox.Text;
+                if (!ricing) args += " -Extensions none";
+            }
             page = Page.Running;
+            userBox.Visible = false;
             step = -1; status = ""; lastError = ""; failReason = ""; needs = ""; cancelled = false;
             lock (lines) lines.Clear();
-            details.Text = "";
+            logLines.Clear(); logScroll = 0;
             started = stepStarted = DateTime.Now;
             runner = new Runner();
             runner.Line += OnLine;
@@ -424,16 +443,28 @@ namespace LarpSetup
 
         void AddDetail(string l)
         {
-            if (details.TextLength > 400000) details.Text = details.Text.Substring(200000);
-            details.AppendText(l + "\r\n");
+            if (logLines.Count > 6000) logLines.RemoveRange(0, 1000);
+            Color c = l.StartsWith("==> ") ? Hydro : l.StartsWith("!! ") ? Rose : l.TrimStart().StartsWith("! ") ? Gold
+                    : l.StartsWith("LARP ") ? Pearl : Color.FromArgb(0xa8, 0xb2, 0xc9);
+            if (l.StartsWith("==> ") && logLines.Count > 0) logLines.Add(new KeyValuePair<string, Color>("", c));
+            logLines.Add(new KeyValuePair<string, Color>(l, c));
+            if (logScroll > 0) logScroll++;     // reading higher up: stay on the same lines
         }
+
+        static bool ValidUser(string u) { return Regex.IsMatch(u ?? "", "^[a-z_][a-z0-9_-]{0,31}$"); }
 
         void EndRun(int code)
         {
             Log.Write("finished: code " + code + ", step " + step + ", need '" + needs + "', fail '" + failReason + "'");
             if (cancelled) { Fail("cancelled", ""); return; }
             if (failReason == "" && (needs == "restart" || code == 3010)) { page = Page.Restart; Invalidate(); return; }
-            if (code == 0) { page = Page.Done; Invalidate(); return; }
+            if (code == 0)
+            {
+                page = Page.Done;
+                if (openAtEnd) Open(LarpExe, "");
+                Invalidate();
+                return;
+            }
             Fail(failReason, lastError);
         }
 
@@ -477,6 +508,11 @@ namespace LarpSetup
             try { r.Start(larp, "report"); } catch { reportState = "failed"; }
         }
 
+        static string LarpExe
+        {
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\LARP\LARP.exe"); }
+        }
+
         static void Open(string what, string args)
         {
             try { Process.Start(new ProcessStartInfo(what, args) { UseShellExecute = true }); } catch { }
@@ -505,31 +541,74 @@ namespace LarpSetup
                 }
             }
             Banner(g, W);
+            Stepper(g, W);
+            // the bottom bar: a thin line above the buttons
+            using (var p = new Pen(Color.FromArgb(36, Mist), Math.Max(1, s))) g.DrawLine(p, Px(44), H - Px(84), W - Px(44), H - Px(84));
 
-            float x = Px(44), y = Px(176), w = W - Px(88);
+            float x = Px(44), y = Px(186), w = W - Px(88);
             switch (page)
             {
                 case Page.Checking: PaintChecking(g, x, y, w); break;
                 case Page.Ready: PaintReady(g, x, y, w, H); break;
+                case Page.Options: PaintOptions(g, x, y, w, H); break;
                 case Page.Running: PaintRunning(g, x, y, w, H); break;
                 case Page.Done: PaintDone(g, x, y, w, H); break;
                 case Page.Failed: PaintFailed(g, x, y, w, H); break;
                 case Page.Restart: PaintRestart(g, x, y, w, H); break;
             }
 
-            // the details box, under the page's text, when asked
-            bool want = showDetails && (page == Page.Running || page == Page.Done || page == Page.Failed || page == Page.Restart);
+            // the log: the right column while it runs, under the text after, when asked
+            bool want = page == Page.Running || (showDetails && (page == Page.Done || page == Page.Failed || page == Page.Restart));
             if (want)
             {
-                var r = new Rectangle(Px(44), Px(page == Page.Running ? 388 : 380), (int)w, (int)(H - Px(page == Page.Running ? 388 : 380) - Px(80)));
-                if (details.Bounds != r) details.Bounds = r;
+                Rectangle r;
+                if (page == Page.Running) r = new Rectangle(Px(404), Px(240), (int)(W - Px(404) - Px(56)), (int)(H - Px(240) - Px(108)));
+                else r = new Rectangle(Px(56), Px(262), (int)(W - Px(112)), (int)(H - Px(262) - Px(108)));
+                // its frame, painted around the box
+                var frame_ = new RectangleF(r.X - Px(12), r.Y - Px(10), r.Width + Px(24), r.Height + Px(20));
+                using (var path = Round(frame_, Px(10)))
+                {
+                    using (var b = new SolidBrush(Console_)) g.FillPath(b, path);
+                    using (var p = new Pen(Color.FromArgb(50, Gold), Math.Max(1, s))) g.DrawPath(p, path);
+                }
+                using (var f = F(12, true)) using (var b = new SolidBrush(Mist))
+                    g.DrawString(T.S("JOURNAL", "LOG"), f, b, frame_.X + Px(2), frame_.Y - Px(20));
+                DrawLog(g, r);
             }
-            if (details.Visible != want) details.Visible = want;
+            else logRect = RectangleF.Empty;
+            if (page != Page.Options && userBox.Visible) userBox.Visible = false;
+        }
+
+        void DrawLog(Graphics g, RectangleF r)
+        {
+            logRect = r;
+            using (var f = new Font("Consolas", 12 * s, FontStyle.Regular, GraphicsUnit.Pixel))
+            {
+                float lh = Px(17);
+                int fit = Math.Max(1, (int)(r.Height / lh));
+                int end = Math.Max(0, logLines.Count - logScroll);
+                int first = Math.Max(0, end - fit);
+                var fmt = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+                g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+                for (int i = first; i < end; i++)
+                    using (var b = new SolidBrush(logLines[i].Value))
+                        g.DrawString(logLines[i].Key, f, b, new RectangleF(r.X, r.Y + (i - first) * lh, r.Width - Px(8), lh), fmt);
+                if (logLines.Count == 0)
+                    using (var b = new SolidBrush(Mist)) g.DrawString(T.S("En attente des premières lignes…", "Waiting for the first lines…"), f, b, r.X, r.Y);
+                // a thin scroll thumb when there is more than fits
+                if (logLines.Count > fit)
+                {
+                    float th = Math.Max(Px(20), r.Height * fit / logLines.Count);
+                    float ty = r.Y + (r.Height - th) * (first / (float)Math.Max(1, logLines.Count - fit));
+                    using (var path = Round(new RectangleF(r.Right - Px(3), ty, Px(3), th), Px(1.5f)))
+                    using (var b = new SolidBrush(Color.FromArgb(90, Mist))) g.FillPath(b, path);
+                }
+            }
         }
 
         void Banner(Graphics g, float W)
         {
-            float bh = Px(150);
+            float bh = Px(124);
             if (wall != null)
             {
                 // cover: the middle band of the wallpaper
@@ -538,17 +617,17 @@ namespace LarpSetup
                 var src = new RectangleF(0, (wall.Height - srcH) * 0.42f, wall.Width, srcH);
                 g.DrawImage(wall, new RectangleF(0, 0, W, bh), src, GraphicsUnit.Pixel);
             }
-            using (var lg = new LinearGradientBrush(new RectangleF(0, 0, W, bh + 1), Color.FromArgb(205, Ink), Color.FromArgb(60, Ink), LinearGradientMode.Horizontal))
+            using (var lg = new LinearGradientBrush(new RectangleF(0, 0, W, bh + 1), Color.FromArgb(215, Ink), Color.FromArgb(50, Ink), LinearGradientMode.Horizontal))
                 g.FillRectangle(lg, 0, 0, W, bh);
-            using (var lg = new LinearGradientBrush(new RectangleF(0, bh - Px(40), W, Px(41)), Color.FromArgb(0, Ink), Ink, LinearGradientMode.Vertical))
-                g.FillRectangle(lg, 0, bh - Px(40), W, Px(40));
-            float lx = Px(40), ly = Px(34), ls = Px(76);
+            using (var lg = new LinearGradientBrush(new RectangleF(0, bh - Px(34), W, Px(35)), Color.FromArgb(0, Ink), Ink, LinearGradientMode.Vertical))
+                g.FillRectangle(lg, 0, bh - Px(34), W, Px(34));
+            float lx = Px(40), ly = Px(26), ls = Px(68);
             if (logo != null) g.DrawImage(logo, lx, ly, ls, ls);
-            using (var f = new Font("Segoe UI Semibold", 34 * s, FontStyle.Regular, GraphicsUnit.Pixel))
-            using (var b = new SolidBrush(Pearl)) g.DrawString("LARP", f, b, lx + ls + Px(16), ly + Px(2));
+            using (var f = new Font("Segoe UI Semibold", 30 * s, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var b = new SolidBrush(Pearl)) g.DrawString("LARP", f, b, lx + ls + Px(14), ly + Px(2));
             using (var f = new Font("Segoe UI", 14 * s, FontStyle.Regular, GraphicsUnit.Pixel))
             using (var b = new SolidBrush(Silver))
-                g.DrawString("Linux Aesthetic Rice Playground" + (version != "" ? "   ·   " + version : ""), f, b, lx + ls + Px(19), ly + Px(48));
+                g.DrawString("Linux Aesthetic Rice Playground" + (version != "" ? "   ·   " + version : ""), f, b, lx + ls + Px(17), ly + Px(43));
             // the gold thread
             using (var lg = new LinearGradientBrush(new RectangleF(0, bh, W, 2), Color.FromArgb(0, Gold), Gold, LinearGradientMode.Horizontal))
             {
@@ -558,6 +637,39 @@ namespace LarpSetup
                 lg.InterpolationColors = bl;
                 g.FillRectangle(lg, 0, bh, W, Math.Max(1, Px(1)));
             }
+        }
+
+        // where we are: Welcome · Options · Installation · Done
+        void Stepper(Graphics g, float W)
+        {
+            string[] names = { T.S("Bienvenue", "Welcome"), T.S("Options", "Options"),
+                               update ? T.S("Mise à jour", "Update") : T.S("Installation", "Installation"), T.S("Terminé", "Done") };
+            int at = page == Page.Checking || page == Page.Ready ? 0 : page == Page.Options ? 1 : page == Page.Running ? 2 : 3;
+            bool bad = page == Page.Failed;
+            float x = Px(44), y = Px(140);
+            using (var f = F(13, true))
+                for (int i = 0; i < names.Length; i++)
+                {
+                    bool done = i < at, now = i == at;
+                    Color c = now ? (bad ? Rose : Gold) : done ? Jade : Color.FromArgb(120, Mist);
+                    float r = Px(11);
+                    using (var b = new SolidBrush(now || done ? c : Color.FromArgb(0, 0, 0, 0)))
+                        g.FillEllipse(b, x, y, 2 * r, 2 * r);
+                    using (var p = new Pen(c, Math.Max(1, 1.5f * s))) g.DrawEllipse(p, x, y, 2 * r, 2 * r);
+                    var fmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+                    if (done) Mark(g, "ok", x + r, y + r, r);
+                    else using (var b = new SolidBrush(now ? Ink : c))
+                        g.DrawString((i + 1).ToString(), f, b, new RectangleF(x, y + Px(1), 2 * r, 2 * r), fmt);
+                    using (var b = new SolidBrush(now ? Pearl : done ? Silver : Mist))
+                        g.DrawString(names[i], f, b, x + 2 * r + Px(8), y + Px(2));
+                    float tw = g.MeasureString(names[i], f).Width;
+                    x += 2 * r + Px(8) + tw + Px(10);
+                    if (i < names.Length - 1)
+                    {
+                        using (var p = new Pen(Color.FromArgb(done ? 160 : 60, done ? Jade : Mist), Math.Max(1, s))) g.DrawLine(p, x, y + r, x + Px(36), y + r);
+                        x += Px(46);
+                    }
+                }
         }
 
         Font F(float px, bool semi = false) { return new Font(semi ? "Segoe UI Semibold" : "Segoe UI", px * s, FontStyle.Regular, GraphicsUnit.Pixel); }
@@ -642,7 +754,7 @@ namespace LarpSetup
         // buttons at the bottom right, the first one rightmost; returns where the left one starts
         float Buttons(Graphics g, float H, params object[] spec)   // spec: text, action, primary, …
         {
-            float right = ClientSize.Width - Px(44), y = H - Px(64), bh = Px(40);
+            float right = ClientSize.Width - Px(44), y = H - Px(66), bh = Px(40);
             using (var f = F(15, true))
                 for (int i = 0; i + 2 < spec.Length; i += 3)
                 {
@@ -732,95 +844,162 @@ namespace LarpSetup
         void PaintReady(Graphics g, float x, float y, float w, float H)
         {
             y = Title(g, blocker != null ? T.S("LARP ne peut pas s'installer ici", "LARP cannot be installed here")
-                       : update ? T.S("Mettre à jour LARP", "Update LARP") : T.S("Installer LARP", "Install LARP"), x, y);
+                       : update ? T.S("Mettre à jour LARP", "Update LARP") : T.S("Bienvenue dans LARP", "Welcome to LARP"), x, y);
             string intro = blocker != null ? blocker
-                : update ? string.Format(T.S("LARP est déjà installé ({0}) : il passe à la version {1}. Une sauvegarde est faite avant (environ 6 Go), c'est le chemin du retour si quelque chose casse.",
-                                             "LARP is installed ({0}): it moves to version {1}. A backup is made first (about 6 GB): the way back if something breaks."), Get("distro"), version)
-                : T.S("Un bureau Linux à un clic de Windows, fait pour être personnalisé. Arch Linux et Hyprland dans WSL, sur ta carte graphique. Compte une dizaine de minutes et quelques Go téléchargés.",
-                      "A Linux desktop one click away from Windows, made to be riced: Arch Linux and Hyprland in WSL, on your graphics card. About ten minutes and a few GB downloaded.");
-            y = Para(g, intro, x, y, w, blocker != null ? Rose : Silver) + Px(14);
+                : update ? string.Format(T.S("LARP est déjà installé sur ce PC ({0}) : cet installeur le passe à la version {1}, sans toucher à tes fichiers ni à tes rices.",
+                                             "LARP is installed on this PC ({0}): this installer moves it to version {1}, without touching your files or your rices."), Get("distro"), version)
+                : T.S("Un bureau Linux à un clic de Windows, fait pour être personnalisé : Arch Linux et Hyprland dans WSL, sur ta carte graphique. Voici ce que l'installeur a trouvé sur ton PC.",
+                      "A Linux desktop one click away from Windows, made to be riced: Arch Linux and Hyprland in WSL, on your graphics card. Here is what the installer found on your PC.");
+            y = Para(g, intro, x, y, w, blocker != null ? Rose : Silver) + Px(16);
 
-            // the checks
+            // the checks, in a card
             string wsl = Get("wsl");
-            y = Row(g, "ok", "Windows", T.S("build ", "build ") + Get("build") + (Get("win10") == "1" ? T.S(" (Windows 10)", " (Windows 10)") : ""), x, y, w);
-            if (wsl == "none") y = Row(g, "warn", "WSL", T.S("absent : il sera installé (Windows demande les droits d'administrateur), puis il faudra redémarrer.",
-                                                            "missing: it is installed (Windows asks for administrator rights), then Windows must restart."), x, y, w);
-            else if (Get("wslold") == "1") y = Row(g, "warn", "WSL", wsl + T.S(" : trop ancien, il sera mis à jour (3.0.5 minimum).", ": too old, it is updated (3.0.5 or later)."), x, y, w);
-            else y = Row(g, "ok", "WSL", wsl, x, y, w);
+            var card = new RectangleF(x, y, w, Px(24) + Px(30) * (Get("running") == "1" ? 5 : 4));
+            using (var path = Round(card, Px(12)))
+            {
+                using (var b = new SolidBrush(Color.FromArgb(150, Night))) g.FillPath(b, path);
+                using (var p = new Pen(Color.FromArgb(40, Mist), Math.Max(1, s))) g.DrawPath(p, path);
+            }
+            float cx = x + Px(18), cy = y + Px(14), cw = w - Px(36);
+            cy = Row(g, "ok", "Windows", T.S("build ", "build ") + Get("build") + (Get("win10") == "1" ? " (Windows 10)" : " (Windows 11)"), cx, cy, cw);
+            if (wsl == "none") cy = Row(g, "warn", "WSL", T.S("absent : il sera installé (Windows demande les droits d'administrateur), puis il faudra redémarrer.",
+                                                              "missing: it is installed (Windows asks for administrator rights), then Windows must restart."), cx, cy, cw);
+            else if (Get("wslold") == "1") cy = Row(g, "warn", "WSL", wsl + T.S(" : trop ancien, il sera mis à jour (3.0.5 minimum).", ": too old, it is updated (3.0.5 or later)."), cx, cy, cw);
+            else cy = Row(g, "ok", "WSL", wsl, cx, cy, cw);
             if (Get("virt") == "off")
-                y = Row(g, "bad", T.S("Virtualisation", "Virtualization"), T.S("semble désactivée : WSL ne pourra pas démarrer. Active-la dans le BIOS/UEFI (SVM sur AMD, VT-x sur Intel).",
-                                                                               "looks off: WSL cannot start. Turn it on in the BIOS/UEFI (SVM on AMD, VT-x on Intel)."), x, y, w);
-            else y = Row(g, "ok", T.S("Virtualisation", "Virtualization"), T.S("active", "on"), x, y, w);
+                cy = Row(g, "bad", T.S("Virtualisation", "Virtualization"), T.S("semble désactivée : WSL ne pourra pas démarrer. Active-la dans le BIOS/UEFI (SVM sur AMD, VT-x sur Intel).",
+                                                                                 "looks off: WSL cannot start. Turn it on in the BIOS/UEFI (SVM on AMD, VT-x on Intel)."), cx, cy, cw);
+            else cy = Row(g, "ok", T.S("Virtualisation", "Virtualization"), T.S("active", "on"), cx, cy, cw);
+            long free = chosen >= 0 ? disks[chosen].Free : 0;
+            if (update) cy = Row(g, "ok", "LARP", Get("distro") + T.S(" : mise à jour, une sauvegarde d'abord (environ 6 Go)", ": update, a backup first (about 6 GB)"), cx, cy, cw);
+            else if (chosen >= 0) cy = Row(g, free < 15L << 30 && disks.Count <= 1 ? "warn" : "ok", T.S("Espace", "Space"),
+                                           string.Format(T.S("{0} libres sur {1}{2}", "{0} free on {1}{2}"), T.Gb(free), disks[chosen].Letter,
+                                                         disks.Count > 1 ? T.S(" (le disque se choisit à l'étape suivante)", " (the disk is chosen next)") : ""), cx, cy, cw);
             if (Get("running") == "1")
-                y = Row(g, "warn", T.S("Fenêtre LARP", "LARP window"), T.S("ouverte : elle sera fermée (enregistre ton travail dans LARP d'abord).",
-                                                                            "open: it is closed (save your work in LARP first)."), x, y, w);
+                Row(g, "warn", T.S("Fenêtre LARP", "LARP window"), T.S("ouverte : elle sera fermée (enregistre ton travail dans LARP d'abord).",
+                                                                        "open: it is closed (save your work in LARP first)."), cx, cy, cw);
 
-            // the disk, for a new install with more than one
-            if (!update && blocker == null && disks.Count > 1)
-            {
-                y += Px(12);
-                using (var f = F(15, true)) using (var b = new SolidBrush(Silver))
-                    g.DrawString(T.S("Où installer LARP ?  Environ 10 Go, et 6 Go par sauvegarde.", "Where should LARP go?  About 10 GB, and 6 GB per backup."), f, b, x, y);
-                y += Px(30);
-                int n = Math.Min(disks.Count, 4);
-                float gap = Px(12), cw = (w - gap * (n - 1)) / n, ch = Px(78);
-                for (int i = 0; i < n; i++)
-                {
-                    var d = disks[i];
-                    var r = new RectangleF(x + i * (cw + gap), y, cw, ch);
-                    bool sel = i == chosen, hover = r.Contains(mouse);
-                    using (var path = Round(r, Px(10)))
-                    {
-                        using (var b = new SolidBrush(sel ? Color.FromArgb(0x18, 0x26, 0x5c) : hover ? NightHover : Night)) g.FillPath(b, path);
-                        using (var p = new Pen(sel ? Gold : Color.FromArgb(60, Mist), sel ? 2 * s : s)) g.DrawPath(p, path);
-                    }
-                    using (var f = F(17, true)) using (var b = new SolidBrush(Pearl))
-                        g.DrawString(d.Letter + (d.Label != "" ? "  " + d.Label : ""), f, b, new RectangleF(r.X + Px(12), r.Y + Px(8), r.Width - Px(20), Px(24)), new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap });
-                    bool low = d.Free < 15L << 30;
-                    using (var f = F(14)) using (var b = new SolidBrush(low ? Rose : Silver))
-                        g.DrawString(T.Gb(d.Free) + T.S(" libres", " free"), f, b, r.X + Px(12), r.Y + Px(33));
-                    string tag = (d.Kind == "" ? "" : d.Kind) + (d.System ? (d.Kind != "" ? " · " : "") + "Windows" : "");
-                    using (var f = F(13)) using (var b = new SolidBrush(d.Kind == "HDD" ? GoldLight : Mist))
-                        g.DrawString(tag + (d.Kind == "HDD" ? T.S(" : plus lent", ": slower") : ""), f, b, r.X + Px(12), r.Y + Px(53));
-                    int idx = i;
-                    hots.Add(new Hot { R = r, Do = delegate { chosen = idx; Invalidate(); } });
-                }
-                y += ch;
-            }
-            else if (!update && blocker == null && chosen >= 0 && disks[chosen].Free < 15L << 30)
-            {
-                y += Px(6);
-                Row(g, "warn", T.S("Espace", "Space"), string.Format(T.S("{0} libres sur {1} : LARP prend environ 10 Go.", "{0} free on {1}: LARP takes about 10 GB."), T.Gb(disks[chosen].Free), disks[chosen].Letter), x, y, w);
-            }
-
-            Link(g, T.S("Ouvrir le journal", "Open the log"), x, H - Px(54), delegate { Open("notepad.exe", "\"" + Log.File_ + "\""); });
-            if (blocker != null) { Buttons(g, H, T.S("Fermer", "Close"), (Action)Close, true); escape = Close; return; }
-            Buttons(g, H, update ? T.S("Mettre à jour", "Update") : T.S("Installer", "Install"), (Action)BeginRun, true,
-                          T.S("Annuler", "Cancel"), (Action)Close, false);
+            Link(g, T.S("Ouvrir le journal", "Open the log"), x, H - Px(58), delegate { Open("notepad.exe", "\"" + Log.File_ + "\""); });
             escape = Close;
+            if (blocker != null) { Buttons(g, H, T.S("Fermer", "Close"), (Action)Close, true); return; }
+            Buttons(g, H, T.S("Suivant", "Next"), (Action)delegate { page = Page.Options; Invalidate(); }, true,
+                          T.S("Annuler", "Cancel"), (Action)Close, false);
+        }
+
+        // a switch: a pill with a knob, gold when on
+        float Toggle(Graphics g, string label, string help, bool on, Action flip, float x, float y, float w)
+        {
+            var pill = new RectangleF(x, y + Px(2), Px(40), Px(22));
+            using (var path = Round(pill, Px(11)))
+            using (var b = new SolidBrush(on ? Gold : Color.FromArgb(70, Mist))) g.FillPath(b, path);
+            float kx = on ? pill.Right - Px(20) : pill.X + Px(2);
+            using (var b = new SolidBrush(on ? Ink : Silver)) g.FillEllipse(b, kx, pill.Y + Px(2), Px(18), Px(18));
+            using (var f = F(15, true)) using (var b = new SolidBrush(Silver)) g.DrawString(label, f, b, x + Px(54), y);
+            float h = Px(24);
+            if (help != "")
+                using (var f = F(13)) using (var b = new SolidBrush(Mist))
+                {
+                    var sz = g.MeasureString(help, f, (int)(w - Px(54)));
+                    g.DrawString(help, f, b, new RectangleF(x + Px(54), y + Px(22), w - Px(54), sz.Height + 2));
+                    h = Px(22) + sz.Height;
+                }
+            hots.Add(new Hot { R = new RectangleF(x, y, w, h), Do = delegate { flip(); Invalidate(); } });
+            return y + h + Px(12);
+        }
+
+        void PaintOptions(Graphics g, float x, float y, float w, float H)
+        {
+            y = Title(g, update ? T.S("Avant la mise à jour", "Before the update") : T.S("Tes choix", "Your choices"), x, y);
+            if (update)
+            {
+                y = Para(g, string.Format(T.S("1. {0} est arrêté puis sauvegardé (environ 6 Go, la plus ancienne sauvegarde est retirée).\n2. LARP {1} est appliqué : paquets, bureau, extensions.\n3. LARP est vérifié. Si quelque chose casse, la sauvegarde reste le chemin du retour (larp restore).",
+                                              "1. {0} is stopped, then backed up (about 6 GB; the oldest backup goes).\n2. LARP {1} is applied: packages, desktop, extensions.\n3. LARP is checked. If something breaks, the backup stays as the way back (larp restore)."), Get("distro"), version),
+                         x, y, w, Silver) + Px(22);
+                userBox.Visible = false;
+            }
+            else
+            {
+                // the disk
+                if (disks.Count > 1)
+                {
+                    using (var f = F(15, true)) using (var b = new SolidBrush(Silver))
+                        g.DrawString(T.S("Où installer LARP ?", "Where should LARP go?"), f, b, x, y);
+                    using (var f = F(13)) using (var b = new SolidBrush(Mist))
+                        g.DrawString(T.S("Environ 10 Go, et 6 Go par sauvegarde. Un SSD est bien plus rapide.", "About 10 GB, and 6 GB per backup. An SSD is much faster."), f, b, x + Px(170), y + Px(2));
+                    y += Px(28);
+                    int n = Math.Min(disks.Count, 4);
+                    float gap = Px(12), cw = (w - gap * (n - 1)) / n, ch = Px(76);
+                    for (int i = 0; i < n; i++)
+                    {
+                        var d = disks[i];
+                        var r = new RectangleF(x + i * (cw + gap), y, cw, ch);
+                        bool sel = i == chosen, hover = r.Contains(mouse);
+                        using (var path = Round(r, Px(10)))
+                        {
+                            using (var b = new SolidBrush(sel ? Color.FromArgb(0x18, 0x26, 0x5c) : hover ? NightHover : Night)) g.FillPath(b, path);
+                            using (var p = new Pen(sel ? Gold : Color.FromArgb(60, Mist), sel ? 2 * s : s)) g.DrawPath(p, path);
+                        }
+                        if (sel) Mark(g, "ok", r.Right - Px(18), r.Y + Px(18), Px(8));
+                        using (var f = F(17, true)) using (var b = new SolidBrush(Pearl))
+                            g.DrawString(d.Letter + (d.Label != "" ? "  " + d.Label : ""), f, b, new RectangleF(r.X + Px(12), r.Y + Px(8), r.Width - Px(40), Px(24)), new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap });
+                        bool low = d.Free < 15L << 30;
+                        using (var f = F(14)) using (var b = new SolidBrush(low ? Rose : Silver))
+                            g.DrawString(T.Gb(d.Free) + T.S(" libres", " free") + (low ? T.S(" : juste", ": tight") : ""), f, b, r.X + Px(12), r.Y + Px(33));
+                        string tag = d.Kind + (d.System ? (d.Kind != "" ? " · " : "") + T.S("disque de Windows", "Windows disk") : "");
+                        using (var f = F(13)) using (var b = new SolidBrush(d.Kind == "HDD" ? GoldLight : Mist))
+                            g.DrawString(tag + (d.Kind == "HDD" ? T.S(" : plus lent", ": slower") : ""), f, b, r.X + Px(12), r.Y + Px(52));
+                        int idx = i;
+                        hots.Add(new Hot { R = r, Do = delegate { chosen = idx; Invalidate(); } });
+                    }
+                    y += ch + Px(20);
+                }
+                // the Linux user name
+                using (var f = F(15, true)) using (var b = new SolidBrush(Silver))
+                    g.DrawString(T.S("Ton nom dans Linux", "Your name in Linux"), f, b, x, y + Px(6));
+                var field = new RectangleF(x + Px(190), y, Px(240), Px(34));
+                bool ok = ValidUser(userBox.Text);
+                using (var path = Round(field, Px(8)))
+                {
+                    using (var b = new SolidBrush(Night)) g.FillPath(b, path);
+                    using (var p = new Pen(ok ? (userBox.Focused ? Gold : Color.FromArgb(90, Mist)) : Rose, Math.Max(1, (userBox.Focused ? 2 : 1) * s))) g.DrawPath(p, path);
+                }
+                var tb = new Rectangle((int)field.X + Px(10), (int)field.Y + Px(6), (int)field.Width - Px(20), Px(22));
+                if (userBox.Bounds != tb) userBox.Bounds = tb;
+                if (!userBox.Visible) userBox.Visible = true;
+                using (var f = F(13)) using (var b = new SolidBrush(ok ? Mist : Rose))
+                    g.DrawString(ok ? T.S("minuscules, chiffres, - et _", "lowercase, digits, - and _") : T.S("minuscules, chiffres, - et _ seulement", "lowercase, digits, - and _ only"),
+                                 f, b, field.Right + Px(12), y + Px(8));
+                y += Px(52);
+                y = Toggle(g, T.S("Extension Ricing", "Ricing extension"), T.S("« Make a rice », la commande rice et les rices de LARP. Sans elle, la Box seule (ajoutable plus tard : larp ext install ricing).",
+                                                                               "'Make a rice', the rice command and LARP's rices. Without it, the Box alone (add it later: larp ext install ricing)."),
+                           ricing, delegate { ricing = !ricing; }, x, y, w);
+            }
+            y = Toggle(g, T.S("Ouvrir LARP à la fin", "Open LARP at the end"), "", openAtEnd, delegate { openAtEnd = !openAtEnd; }, x, y, w);
+
+            escape = delegate { userBox.Visible = false; page = Page.Ready; Invalidate(); };
+            bool can = update || ValidUser(userBox.Text);
+            Buttons(g, H, update ? T.S("Mettre à jour", "Update") : T.S("Installer", "Install"), can ? (Action)BeginRun : null, true,
+                          T.S("Retour", "Back"), escape, false);
         }
 
         void PaintRunning(Graphics g, float x, float y, float w, float H)
         {
             y = Title(g, update ? T.S("Mise à jour de LARP…", "Updating LARP…") : T.S("Installation de LARP…", "Installing LARP…"), x, y);
             string[] names = {
-                T.S("Vérification de Windows et de WSL", "Windows and WSL"),
+                T.S("Windows et WSL", "Windows and WSL"),
                 T.S("Copie de LARP sur ton PC", "Copying LARP to your PC"),
-                update ? T.S("Sauvegarde, puis mise à jour de " + Get("distro"), "Backup, then update of " + Get("distro"))
-                       : T.S("Arch Linux, Hyprland et le bureau Jade & Tide", "Arch Linux, Hyprland and the Jade & Tide desktop"),
-                T.S("Fenêtre LARP et raccourcis", "The LARP window and shortcuts"),
-                T.S("Commande larp et entrée dans les applis Windows", "The larp command, LARP in Windows' apps")
+                update ? T.S("Sauvegarde et mise à jour", "Backup and update") : T.S("Arch Linux, Hyprland, le bureau", "Arch Linux, Hyprland, the desktop"),
+                T.S("Fenêtre LARP et raccourcis", "LARP window and shortcuts"),
+                T.S("Commande larp, applis Windows", "larp command, Windows' apps")
             };
-            if (!showDetails)
+            float ly = y + Px(10);
+            for (int i = 0; i < names.Length; i++)
             {
-                for (int i = 0; i < names.Length; i++)
-                {
-                    string k = i < step ? "ok" : i == step ? "now" : "todo";
-                    Mark(g, k, x + Px(9), y + Px(11), Px(8));
-                    using (var f = F(15, i == step)) using (var b = new SolidBrush(i <= step ? Silver : Mist)) g.DrawString(names[i], f, b, x + Px(28), y);
-                    y += Px(30);
-                }
-                y += Px(10);
+                string k = i < step ? "ok" : i == step ? "now" : "todo";
+                Mark(g, k, x + Px(9), ly + Px(11), Px(8));
+                using (var f = F(15, i == step)) using (var b = new SolidBrush(i == step ? Pearl : i < step ? Silver : Mist))
+                    g.DrawString(names[i], f, b, new RectangleF(x + Px(28), ly, Px(300), Px(24)), new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap });
+                ly += Px(34);
             }
             // a fraction that moves on its own inside each step (weights: the instance is the long one)
             float[] start = { 0f, 0.03f, 0.08f, 0.90f, 0.96f, 1f };
@@ -831,18 +1010,20 @@ namespace LarpSetup
                 double t = (DateTime.Now - stepStarted).TotalSeconds;
                 frac = start[step] + (start[step + 1] - start[step]) * (float)(1 - Math.Exp(-t / tau[step]));
             }
-            Bar(g, x, y, w, step < 0 ? -1 : frac);
-            y += Px(20);
+            ly += Px(8);
+            using (var f = F(28, true)) using (var b = new SolidBrush(Pearl))
+                g.DrawString(step < 0 ? "…" : string.Format("{0:0} %", Math.Min(99, frac * 100)), f, b, x, ly);
+            ly += Px(44);
+            Bar(g, x, ly, Px(320), step < 0 ? -1 : frac);
+            ly += Px(18);
             var el = DateTime.Now - started;
-            string time = string.Format(T.S("{0} min {1:00} s", "{0} min {1:00} s"), (int)el.TotalMinutes, el.Seconds)
-                + (update ? "" : T.S("   ·   environ 10 min la première fois", "   ·   about 10 min the first time"));
-            using (var f = F(13)) using (var b = new SolidBrush(Mist)) g.DrawString(time, f, b, x, y);
-            y += Px(22);
+            using (var f = F(13)) using (var b = new SolidBrush(Mist))
+                g.DrawString(string.Format("{0} min {1:00} s", (int)el.TotalMinutes, el.Seconds)
+                             + (update ? "" : T.S("  ·  environ 10 min", "  ·  about 10 min")), f, b, x, ly);
             if (status != "")
-                using (var f = F(14)) using (var b = new SolidBrush(Hydro))
-                    g.DrawString(status, f, b, new RectangleF(x, y, w, Px(22)), new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap });
-            Link(g, showDetails ? T.S("Masquer les détails", "Hide the details") : T.S("Afficher les détails", "Show the details"), x, H - Px(54),
-                 delegate { showDetails = !showDetails; if (showDetails) { details.SelectionStart = details.TextLength; details.ScrollToCaret(); } Invalidate(); });
+                using (var f = F(13)) using (var b = new SolidBrush(Hydro))
+                    g.DrawString(status, f, b, new RectangleF(x, ly + Px(22), Px(330), Px(40)), new StringFormat { Trimming = StringTrimming.EllipsisWord });
+            Link(g, T.S("Ouvrir le journal", "Open the log"), x, H - Px(58), delegate { Open("notepad.exe", "\"" + Log.File_ + "\""); });
             Buttons(g, H, T.S("Arrêter", "Stop"), (Action)Close, false);
         }
 
@@ -858,23 +1039,47 @@ namespace LarpSetup
             y = Hero(g, "ok", update ? T.S("LARP est à jour", "LARP is up to date") : T.S("LARP est prêt", "LARP is ready"), x, y);
             if (!showDetails)
             {
-                y = Para(g, T.S("Ouvre-le avec l'icône LARP sur le Bureau ou dans le menu Démarrer. Ctrl+Alt+Tab revient à Windows.",
-                                "Open it with the LARP icon on the Desktop or in the Start menu. Ctrl+Alt+Tab goes back to Windows."), x, y, w, Silver) + Px(10);
-                y = Para(g, T.S("Dans un terminal Windows : larp list, larp check, larp update. Pour désinstaller : Paramètres > Applications.",
-                                "In a Windows terminal: larp list, larp check, larp update. To uninstall: Settings > Apps."), x, y, w, Mist, 14);
+                y = Para(g, openAtEnd ? T.S("LARP s'ouvre dans sa fenêtre. Ensuite, l'icône LARP est sur le Bureau et dans le menu Démarrer.",
+                                            "LARP opens in its window. Later, the LARP icon is on the Desktop and in the Start menu.")
+                                      : T.S("L'icône LARP est sur le Bureau et dans le menu Démarrer.", "The LARP icon is on the Desktop and in the Start menu."),
+                         x, y, w, Silver) + Px(18);
+                // three tiles: what to do next
+                string[,] tiles = {
+                    { T.S("Faire un rice", "Make a rice"), T.S("Le bouton « Make a rice » du dock : change le look avec ton IA, même gratuite.", "The dock's 'Make a rice' button: change the look with your AI, even a free one.") },
+                    { T.S("Revenir à Windows", "Back to Windows"), T.S("Ctrl+Alt+Tab, à tout moment. Super+M réduit LARP.", "Ctrl+Alt+Tab, any time. Super+M minimizes LARP.") },
+                    { T.S("Garder LARP à jour", "Keep LARP up to date"), T.S("Relance un nouveau LARP-Setup.exe, ou tape larp update dans un terminal Windows.", "Run a newer LARP-Setup.exe, or type larp update in a Windows terminal.") }
+                };
+                float gap = Px(12), tw = (w - 2 * gap) / 3, th = Px(118);
+                for (int i = 0; i < 3; i++)
+                {
+                    var r = new RectangleF(x + i * (tw + gap), y, tw, th);
+                    using (var path = Round(r, Px(12)))
+                    {
+                        using (var b = new SolidBrush(Color.FromArgb(160, Night))) g.FillPath(b, path);
+                        using (var p = new Pen(Color.FromArgb(50, Gold), Math.Max(1, s))) g.DrawPath(p, path);
+                    }
+                    using (var b = new SolidBrush(i == 0 ? Gold : i == 1 ? Hydro : Jade)) g.FillRectangle(b, r.X + Px(14), r.Y + Px(16), Px(22), Px(3));
+                    using (var f = F(15, true)) using (var b = new SolidBrush(Pearl)) g.DrawString(tiles[i, 0], f, b, r.X + Px(12), r.Y + Px(26));
+                    using (var f = F(13)) using (var b = new SolidBrush(Silver))
+                        g.DrawString(tiles[i, 1], f, b, new RectangleF(r.X + Px(14), r.Y + Px(52), r.Width - Px(26), r.Height - Px(56)));
+                }
+                y += th + Px(16);
                 if (update) Para(g, T.S("La sauvegarde d'avant la mise à jour reste le chemin du retour : larp restore.",
-                                        "The backup from before the update stays as the way back: larp restore."), x, y + Px(8), w, Mist, 14);
+                                        "The backup from before the update stays as the way back: larp restore."), x, y, w, Mist, 13);
+                else Para(g, T.S("Pour désinstaller : Paramètres Windows > Applications > LARP.", "To uninstall: Windows Settings > Apps > LARP."), x, y, w, Mist, 13);
             }
             DetailsLink(g, x, H);
-            string exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\LARP\LARP.exe");
-            Buttons(g, H, T.S("Ouvrir LARP", "Open LARP"), (Action)delegate { Open(exe, ""); Close(); }, true,
-                          T.S("Fermer", "Close"), (Action)Close, false);
+            if (openAtEnd)
+                Buttons(g, H, T.S("Terminer", "Finish"), (Action)Close, true);
+            else
+                Buttons(g, H, T.S("Ouvrir LARP", "Open LARP"), (Action)delegate { Open(LarpExe, ""); Close(); }, true,
+                              T.S("Terminer", "Finish"), (Action)Close, false);
             escape = Close;
         }
 
         void DetailsLink(Graphics g, float x, float H)
         {
-            Link(g, showDetails ? T.S("Masquer les détails", "Hide the details") : T.S("Afficher les détails", "Show the details"), x, H - Px(54),
+            Link(g, showDetails ? T.S("Masquer les détails", "Hide the details") : T.S("Afficher les détails", "Show the details"), x, H - Px(58),
                  delegate { showDetails = !showDetails; Invalidate(); });
         }
 
@@ -925,7 +1130,7 @@ namespace LarpSetup
             }
             DetailsLink(g, x, H);
             using (var f = F(14))
-                Link(g, T.S("Ouvrir le journal", "Open the log"), x + g.MeasureString(showDetails ? T.S("Masquer les détails", "Hide the details") : T.S("Afficher les détails", "Show the details"), f).Width + Px(24), H - Px(54),
+                Link(g, T.S("Ouvrir le journal", "Open the log"), x + g.MeasureString(showDetails ? T.S("Masquer les détails", "Hide the details") : T.S("Afficher les détails", "Show the details"), f).Width + Px(24), H - Px(58),
                      delegate { Open("notepad.exe", "\"" + Log.File_ + "\""); });
             if (failReason == "cancelled" || failReason == "")
                 Buttons(g, H, T.S("Réessayer", "Try again"), (Action)Retry, true,

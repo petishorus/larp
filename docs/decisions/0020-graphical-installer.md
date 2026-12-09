@@ -14,14 +14,17 @@ a wall of text. The owner asked for a clean, complete launcher in LARP's look.
 ## Decision
 
 1. **One window, `LARP Setup`** (`box/windows/Setup.cs`, WinForms painted in "Jade & Tide",
-   French when Windows is in French, else English): what this PC has (Windows, WSL, virtualization,
-   an open LARP window), the disk as cards (free space, SSD/HDD, Windows' one), then the steps with
-   a progress bar, the current action and a *Details* pane, then a clear end: ready (*Open LARP*),
-   restart needed (*Restart now*), or what failed in plain words with *Make a report*
-   (`larp report`) and *Open the log* (`%LOCALAPPDATA%\LARP\install.log`). It installs or updates:
-   the same file does both.
+   French when Windows is in French, else English), a wizard in four steps shown at the top:
+   **Welcome** (what this PC has: Windows, WSL, virtualization, space, an open LARP window),
+   **Options** (a new install: the disk as cards with free space and SSD/HDD, the Linux user name,
+   the Ricing extension on or off; an update: what will happen; both: open LARP at the end),
+   **Installation** (the steps, a percentage and a bar, the current action, and the log itself
+   in a pane beside them, colored, scrollable), **Done** (what to do next), or *Restart now*, or
+   what failed in plain words with *Make a report* (`larp report`) and *Open the log*
+   (`%LOCALAPPDATA%\LARP\install.log`). It installs or updates: the same file does both.
 2. **It does not reimplement the installer.** `install.ps1` stays the one place that installs; the
-   window runs it hidden with `-Yes` (and `-Location` for the disk chosen), after `install.ps1
+   window runs it hidden with `-Yes` (and `-Location`, `-User`, `-Extensions none` from the
+   Options page), after `install.ps1
    -Probe`, which prints what the first page shows and changes nothing. With `LARP_SETUP_GUI=1`
    the scripts print `@@` lines (step, need restart, fail reason, done) the window reads; nothing
    changes for the console.
