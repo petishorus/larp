@@ -4,8 +4,10 @@
 #    larp-settings [page]        open the window (Quickshell, box/desktop/settings/), or bring it back
 #    larp-settings get           the current state, one "key=value" per line (read by the window)
 #    larp-settings set KEY VALUE change one setting (see "set" below)
-#  Your choices live in ~/.config/wsl-desktop/full/settings.env. Those Hyprland reads (keyboard,
-#  mouse, focus) are written as a block at the end of settings.lua, then Hyprland reloads;
+#  Your choices live in ~/.config/wsl-desktop/full/settings.env. Those Hyprland reads (mouse,
+#  focus) are written as a block at the end of settings.lua, then Hyprland reloads; the keyboard
+#  layout is larp-stream's (the window's keys come through its virtual keyboard, whose keymap
+#  Hyprland's kb_layout does not change): "auto" = the one Windows uses;
 #  the rest goes where the desktop reads it (user-wallpaper.conf, user-apps.conf, mako's mode…).
 #  Nothing here runs while the window is closed.
 # =============================================================================
@@ -30,7 +32,6 @@ hypr_env() { # the running Hyprland, also from a shell opened by wsl.exe (WSLg's
   [ -n "$sock" ] && export WAYLAND_DISPLAY="$sock"
 }
 
-opt() { hyprctl getoption "$1" 2>/dev/null | awk 'NR == 1 { sub(/^[a-z]+: /, ""); print; exit }'; }
 val() { # val KEY DEFAULT: a saved choice, else the default
   local v
   v=$(grep -m1 "^$1=" "$ENV" 2>/dev/null | cut -d= -f2-)
@@ -52,15 +53,14 @@ night() { # night on|off
 }
 
 write_lua() { # the block of settings.lua that belongs to this app, then a reload
-  local layout variant sens nat tpnat follow anim lang
-  layout=$(val kb_layout "$(opt input:kb_layout)"); variant=$(val kb_variant "")
+  local sens nat tpnat follow anim lang
   sens=$(val sensitivity 0); nat=$(lua_bool "$(val natural_scroll 0)"); tpnat=$(lua_bool "$(val touchpad_natural_scroll 1)")
   follow=$(val follow_mouse 2); anim=$(lua_bool "$(val animations 1)"); lang=$(val language "")
   [ -f "$LUA" ] || echo "-- Your settings for LARP (kept when rices change). Hyprland reloads on save." > "$LUA"
   awk '/^-- larp-settings: begin/ { skip = 1 } !skip { print } /^-- larp-settings: end/ { skip = 0 }' "$LUA" > "$LUA.new"
   {
     echo "-- larp-settings: begin (written by the Settings app: change these there)"
-    printf 'hl.config({ input = { kb_layout = "%s", kb_variant = "%s", sensitivity = %s, natural_scroll = %s,\n' "$layout" "$variant" "$sens" "$nat"
+    printf 'hl.config({ input = { sensitivity = %s, natural_scroll = %s,\n' "$sens" "$nat"
     printf '    follow_mouse = %s, touchpad = { natural_scroll = %s } } })\n' "$follow" "$tpnat"
     printf '_G.larp_animations = %s   -- false: none, whatever the rice says (read after rice.lua)\n' "$anim"
     [ -n "$lang" ] && printf 'hl.env("LANG", "%s")   -- Region & Language: the apps started from now on\n' "$lang"
@@ -81,7 +81,11 @@ get() {
   # notifications, windows, keyboard, mouse, night light
   echo "dnd=$(makoctl mode 2>/dev/null | grep -cx do-not-disturb)"
   echo "tiled=$(grep -cx tiled "$FULL/windows" 2>/dev/null)"
-  echo "kb_layout=$(val kb_layout "$(opt input:kb_layout)")"
+  # the layout: the choice ("auto", "fr", "us:intl"…), and the one in use ("fr - windows")
+  local kl kv; kl=$(val kb_layout auto); kv=$(val kb_variant "")
+  echo "kb_layout=$kl${kv:+:$kv}"
+  echo "kb_active=$(awk '{ s = $3 == "windows" ? "same as Windows" : $3 == "settings" ? "chosen here" : "LARP default"
+                           printf "%s%s (%s)", $1, ($2 == "-" ? "" : " " $2), s; exit }' "$XDG_RUNTIME_DIR/larp-keyboard" 2>/dev/null)"
   echo "sensitivity=$(val sensitivity 0)"
   echo "natural_scroll=$(val natural_scroll 0)"
   echo "touchpad_natural_scroll=$(val touchpad_natural_scroll 1)"
@@ -147,7 +151,14 @@ set_() {
     sink) pactl set-default-sink "$value" ;;
     dnd) "$BIN/larp-notify" dnd 2>/dev/null || { if makoctl mode | grep -qx do-not-disturb; then makoctl mode -r do-not-disturb; else makoctl mode -a do-not-disturb; fi; } >/dev/null ;;
     tiled) "$BIN/larp-windows" mode toggle ;;
-    kb_layout|sensitivity|natural_scroll|touchpad_natural_scroll|follow_mouse|animations)
+    kb_layout) # "auto", "fr" or "us:intl"; larp-stream reads settings.env again on SIGUSR1 (its pid
+      # is in larp-keyboard: an older larp-stream writes no such file, and the signal would end it)
+      [[ "$value" =~ ^[a-z0-9,_-]+(:[a-z0-9,_-]*)?$ ]] || { echo "larp-settings: odd layout '$value'" >&2; return 1; }
+      save kb_layout "${value%%:*}"; save kb_variant "$( [[ "$value" == *:* ]] && echo "${value#*:}")"
+      local pid; pid=$(awk '{ print $4; exit }' "$XDG_RUNTIME_DIR/larp-keyboard" 2>/dev/null)
+      [ -n "$pid" ] && [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = larp-stream ] && kill -USR1 "$pid"
+      sleep 0.2 ;;
+    sensitivity|natural_scroll|touchpad_natural_scroll|follow_mouse|animations)
       save "$key" "$value"; write_lua ;;
     language) # Region & Language: Hyprland's LANG (the apps started from now on), the shells'
       # (~/.config/locale.conf, read by /etc/profile.d/locale.sh), then the bar and the dock again,

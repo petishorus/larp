@@ -1,10 +1,12 @@
 -- =============================================================================================
 --  LARP — protected base of the Hyprland config (installed as ~/.config/hypr/hyprland.lua)
 --  Written by LARP: changes here are lost at the next update. The look belongs to the rice
---  (rice apply <id>); your own settings (keyboard…) go in ~/.config/wsl-desktop/full/settings.lua.
+--  (rice apply <id>); your own settings (mouse…) go in ~/.config/wsl-desktop/full/settings.lua.
+--  The keyboard layout is not Hyprland's: the window's keys come through larp-stream's virtual
+--  keyboard, whose keymap wins (Windows' layout, or the one chosen in Settings > Keyboard).
 --
 --  What stays here, whatever the rice: the screen that follows the LARP window, LARP's helpers
---  (window size, clipboard, bridge to Windows), the keyboard layout, and these shortcuts
+--  (window size, clipboard, bridge to Windows), and these shortcuts
 --  (Super, or Alt when Windows keeps the Super key):
 --    Super+Enter terminal · Alt+F2, Super+R, Alt+D apps · Super+Escape LARP menu · Super+Q close · Super+H hide
 --    Super+Shift+H hidden windows · Super+V free/tiled window · Super+T free/tiled windows (all)
@@ -43,7 +45,7 @@ if os.getenv("GALLIUM_DRIVER") == "d3d12" then hl.env("GSK_RENDERER", "cairo") e
 hl.config({
     cursor = { no_hardware_cursors = true },                -- VMware: no hardware cursor plane
     -- like Ubuntu: a click gives the keyboard to a window, the wheel scrolls the one under the pointer
-    input = { kb_layout = "us", follow_mouse = 2 },          -- the layout comes from settings.lua
+    input = { follow_mouse = 2 },        -- no kb_layout: a virtual keyboard keeps its own keymap
     misc = { force_default_wallpaper = 0, disable_hyprland_logo = true },
     -- like on Windows: drag the edge of a window (or the gap between two) to resize it
     general = { resize_on_border = true, extend_border_grab_area = 15, hover_icon_on_border = true },
@@ -262,7 +264,7 @@ end
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Your settings (keyboard layout…), then the rice. Errors there do not break the base.
+-- Your settings (mouse, focus…), then the rice. Errors there do not break the base.
 _G.larp_switcher = nil   -- a rice with a window switcher sets it again (Alt+Tab above)
 for _, f in ipairs({ larp .. "settings.lua", larp .. "rice.lua" }) do
     local file = io.open(f, "r")

@@ -1,7 +1,7 @@
 # box/ — the LARP Box: Hyprland on the GPU in WSL (viewer, LARP on WSL)
 
 Hyprland running headless on the GPU in WSL, shown in a Windows Direct3D window over vsock, with
-the keyboard (AZERTY) and mouse sent back. Design and results: `docs/wsl-gpu/viewer.md`; background:
+the keyboard (any layout: the one Windows uses) and mouse sent back. Design and results: `docs/wsl-gpu/viewer.md`; background:
 `docs/wsl-gpu/feasibility.md`. Two uses, never in the owner's own distros:
 
 - **LARP** (decisions 0014, 0015, 0017; results `docs/wsl-gpu/full-on-wsl.md`): the desktop and
