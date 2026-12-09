@@ -11,8 +11,8 @@
 #    rice remove <name>        delete an installed rice
 #    rice new <name> [--like <rice>]  create your own rice (~/.config/wsl-desktop/rices/<name>),
 #                              from the template or as a copy of an existing one (--like base)
-#    rice make                 make a rice without commands: pick a rice and an AI, LARP opens the rest
-#                              (also "Make a rice" in the LARP menu and the apps grid)
+#    rice make [<name>]        the Make a rice app: your rices, a new one, your AI, live preview,
+#                              undo and versions (also in the dock, the apps grid and the LARP menu)
 #    rice ai [<name>]          which AI can help you make a rice, and how to start with it (Claude Pro
 #                              or Free, ChatGPT, Gemini, an agent in VS Code, a local model…)
 #    rice chat <name> [idea…]  make a rice with any AI chat in a browser (claude.ai, ChatGPT, Gemini…):
@@ -273,7 +273,8 @@ Step by step, with tips for free accounts: $(winpath "$WSLD_ROOT/docs/AI-RICING.
 EOF
     ;;
   make)
-    exec bash "$WSLD_ROOT/extensions/ricing/make.sh" ;;
+    [ "${2:-}" = --menu ] && exec bash "$WSLD_ROOT/extensions/ricing/make.sh"   # the rofi dialogs
+    exec bash "$WSLD_ROOT/extensions/ricing/app/app.sh" open "${2:-}" ;;
   chat)
     [ -n "${2:-}" ] || { echo "Usage: rice chat <name> [your idea…] [--full]   (rice new <name> --like base first)"; exit 1; }
     d=$(find_rice "$2") || { echo "Rice not found: $2  (rice new $2 --like base creates it)"; exit 1; }
@@ -330,6 +331,11 @@ EOF
     d=$(edit_dir "$d")
     python3 "$KIT" get "$d" "$3" "$4" ;;
   connect)
+    if [ "${2:-}" = "--status" ]; then        # connected | not-connected | absent (Make a rice)
+      command -v cmd.exe >/dev/null 2>&1 && [ -n "${WSL_DISTRO_NAME:-}" ] || { echo unknown; exit 0; }
+      mapfile -t cfgs < <(claude_configs)
+      python3 "$KIT" connect --status "$WSL_DISTRO_NAME" "${cfgs[@]}"; exit $?
+    fi
     if [ "${2:-}" = "--print" ]; then
       python3 "$KIT" connect --print "${WSL_DISTRO_NAME:?not in WSL}" "$(id -un)" "$MCP_SERVER"; exit $?
     fi
