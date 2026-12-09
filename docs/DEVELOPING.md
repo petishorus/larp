@@ -130,6 +130,23 @@ it; it rewrites `larp.cmd` (to the installed copy) and the uninstall entry: run 
 from the checkout afterwards. No download yet: the repository is private; a web bootstrap
 (`irm … | iex`, a release zip checked by sha256) comes when it is public.
 
+**LARP Setup, the installer's window** (decision 0020): `box/windows/Setup.cs` (WinForms, C# 5,
+painted: no designer), built by `box/windows/build-setup.ps1` with the .NET Framework's `csc`.
+`-Run` (what `Install LARP.cmd` does with no option) builds `%LOCALAPPDATA%\LARP\setup\LARP
+Setup.exe` and opens it with `--source <checkout>`; `-Payload -Out dist\LARP-Setup.exe` (CI) puts
+a zip of the installed items inside as `Larp.payload.zip`, unpacked to `…\setup\payload`. The
+window runs `install.ps1 -Probe` (prints `@@probe <key> <value>` and `@@disk
+<C:>|<label>|<free>|<SSD/HDD/>|<1 = Windows>`, changes nothing), then `install.ps1 -Yes
+[-Location X:\LARP]` hidden, with `LARP_SETUP_GUI=1`: `Mark` in install.ps1 and larp.ps1 prints
+`@@step check|copy|instance|window|path`, `@@need restart`, `@@fail
+virtualization|wsl-old|update|space`, `@@done`; exit code 3010 = restart (or virtualization, with
+its `@@fail`). Every line goes to `%LOCALAPPDATA%\LARP\install.log` (the run before:
+`install.prev.log`; `larp report` includes both). The window closes an open LARP window before an
+update. Look at it without Windows: `mcs -langversion:5` (package mono-devel) and a small harness
+that sets the page and probe fields by reflection, under `xvfb-run mono` (fonts differ). The CI's
+Windows job builds `LARP-Setup.exe` (artifact `LARP-Setup`, 14 days) and runs `-Probe`;
+`release.yml` attaches it to each release.
+
 **Extensions** (decision 0017, step 6: contract v0): a folder `extensions/<name>/` with
 `extension.toml` (`name` = the folder's name, `version`, `description`, `contract = 0`,
 `distros` = IDs of `/etc/os-release`, `requires`, `default` = installed on a fresh instance,

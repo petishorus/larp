@@ -25,6 +25,7 @@ be justified, questioned, or revisited with the facts that led to it.
 | [0017](0017-box-and-extensions.md) | LARP becomes a Box: a stable base on WSL, Arch as the default distro (Ubuntu later), extensions (Ricing first); LARP Lite and the VM set aside in `legacy/` | accepted |
 | [0018](0018-ubuntu-ergonomics.md) | The base desktop takes Ubuntu's ergonomics in Hyprland: a dock that is also the taskbar, Activities, an apps grid, quick settings, Ubuntu's shortcuts | accepted |
 | [0019](0019-maintenance.md) | Keeping LARP working: packages pinned in `distros/arch/pins.env`, `larp update` moves instances to the pin, a weekly upstream watch issue, the pin moved on purpose | accepted |
+| [0020](0020-graphical-installer.md) | A graphical installer: `LARP-Setup.exe` (one file in each release, LARP inside) and `Install LARP.cmd` open a "Jade & Tide" window over `install.ps1`, which stays the only installer | accepted |
 
 The story in order is in [docs/HISTORY.md](../HISTORY.md); what comes next in
 [ROADMAP.md](../../ROADMAP.md).

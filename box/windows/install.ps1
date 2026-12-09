@@ -17,13 +17,19 @@
 # 4. the LARP window (LARP.exe) and the "LARP" shortcut with its logo on the Desktop and in the
 #    Start menu;
 # 5. the `larp` command on your PATH, and LARP in Windows' installed apps (Uninstall: larp uninstall).
+# LARP-Setup.exe (box/windows/Setup.cs, decision 0020) is the window over this script: it runs
+# -Probe first (what this PC has, nothing changed), then this script hidden with -Yes, and reads
+# the @@ lines it prints when LARP_SETUP_GUI is set (steps, why it stopped).
 # Options: -Distro <name>, -User <linux user> (default: your Windows name), -ArchiveDate YYYY/MM/DD,
 #          -Extensions "" (the Box alone, without Ricing; new instance only),
 #          -Location D:\LARP (where a new instance and its backups go; an installed one: larp move),
-#          -Dev, -Yes (no questions).
+#          -Dev, -Yes (no questions), -Probe (print what this PC has for LARP-Setup.exe, change nothing).
 param([string]$Distro = "", [string]$User = "", [string]$ArchiveDate = "", [string]$Extensions = "",
-      [string]$Location = "", [switch]$Dev, [switch]$Yes)
+      [string]$Location = "", [switch]$Dev, [switch]$Yes, [switch]$Probe)
 $ErrorActionPreference = "Stop"
+$Gui = [bool]$env:LARP_SETUP_GUI
+if ($Gui) { try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } catch { } }
+function Mark([string]$m) { if ($Gui) { Write-Host "@@$m" } }   # read by LARP-Setup.exe
 function Say([string]$m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
 function Warn([string]$m) { Write-Host "  ! $m" -ForegroundColor Yellow }
 function Ask([string]$q) {
@@ -38,11 +44,7 @@ $version = (Get-Content (Join-Path $src "VERSION") -ErrorAction SilentlyContinue
 Write-Host "LARP $version - Linux Aesthetic Rice Playground" -ForegroundColor Cyan
 
 # --- 1. Windows and WSL ------------------------------------------------------------------------
-Say "Windows and WSL"
-if (-not [Environment]::Is64BitOperatingSystem) { throw "LARP needs 64-bit Windows." }
 $build = [Environment]::OSVersion.Version.Build
-if ($build -lt 19044) { throw "LARP needs Windows 11 (or Windows 10 21H2 and later); this is build $build." }
-if ($build -lt 22000) { Warn "Windows 10: LARP is tested on Windows 11 only." }
 
 function Get-WslVersion {
     # wsl --version exists in the Store WSL only (the old built-in one prints its help and fails)
@@ -52,12 +54,29 @@ function Get-WslVersion {
     if (-not $m.Success) { return $null }
     return [version]"$($m.Groups[1].Value).$($m.Groups[2].Value).$($m.Groups[3].Value)"
 }
+function Test-Virtualization {
+    # WSL 2 needs the CPU's virtualization: on in the firmware (BIOS/UEFI), or a hypervisor running.
+    # $true, $false, or $null (no WMI answer: wsl --install says it later if need be)
+    try {
+        $hv = (Get-CimInstance Win32_ComputerSystem).HypervisorPresent
+        $fw = @(Get-CimInstance Win32_Processor | Where-Object { $_.VirtualizationFirmwareEnabled }).Count -gt 0
+        return [bool]($hv -or $fw)
+    } catch { return $null }
+}
+if ($Probe) { $wv = $null } else {
+Mark "step check"
+Say "Windows and WSL"
+if (-not [Environment]::Is64BitOperatingSystem) { throw "LARP needs 64-bit Windows." }
+if ($build -lt 19044) { throw "LARP needs Windows 11 (or Windows 10 21H2 and later); this is build $build." }
+if ($build -lt 22000) { Warn "Windows 10: LARP is tested on Windows 11 only." }
 $wv = Get-WslVersion
 if (-not $wv) {
     Warn "WSL is not installed (or it is the old built-in one)."
     if (Ask "Install WSL now? Windows asks for administrator rights, then Windows must restart.") {
         Start-Process wsl.exe -ArgumentList "--install", "--no-distribution" -Verb RunAs -Wait
         Write-Host "`nRestart Windows, then run Install LARP again."
+        Mark "need restart"
+        exit 3010
     } else { Write-Host "Nothing changed. To do it yourself, in an administrator terminal:  wsl --install --no-distribution" }
     exit 1
 }
@@ -66,21 +85,17 @@ if ($wv -lt [version]"3.0.5") {
     if (-not (Ask "Update WSL now (wsl --update)?")) { Write-Host "Nothing changed."; exit 1 }
     & wsl.exe --update
     $wv = Get-WslVersion
-    if (-not $wv -or $wv -lt [version]"3.0.5") { throw "WSL is still too old ($wv): run wsl --update, restart Windows, then run Install LARP again." }
+    if (-not $wv -or $wv -lt [version]"3.0.5") { Mark "fail wsl-old"; throw "WSL is still too old ($wv): run wsl --update, restart Windows, then run Install LARP again." }
 }
 Write-Host "  Windows build $build, WSL $wv"
-try {
-    # WSL 2 needs the CPU's virtualization: on in the firmware (BIOS/UEFI), or a hypervisor running
-    $hv = (Get-CimInstance Win32_ComputerSystem).HypervisorPresent
-    $fw = @(Get-CimInstance Win32_Processor | Where-Object { $_.VirtualizationFirmwareEnabled }).Count -gt 0
-    if (-not $hv -and -not $fw) {
-        Warn "Virtualization looks off on this PC (Task Manager > Performance > CPU: 'Virtualization')."
-        Write-Host "    WSL 2 cannot run without it: turn it on in the BIOS/UEFI ('SVM Mode' on AMD, 'Intel VT-x' on"
-        Write-Host "    Intel), and run  wsl --install --no-distribution  in an administrator terminal, then restart."
-        Write-Host "    Help: https://aka.ms/enablevirtualization"
-        if (-not (Ask "Go on anyway?")) { Write-Host "Nothing changed."; exit 1 }
-    }
-} catch { }   # no WMI answer: wsl --install says it later if need be
+if ((Test-Virtualization) -eq $false) {
+    Warn "Virtualization looks off on this PC (Task Manager > Performance > CPU: 'Virtualization')."
+    Write-Host "    WSL 2 cannot run without it: turn it on in the BIOS/UEFI ('SVM Mode' on AMD, 'Intel VT-x' on"
+    Write-Host "    Intel), and run  wsl --install --no-distribution  in an administrator terminal, then restart."
+    Write-Host "    Help: https://aka.ms/enablevirtualization"
+    if (-not (Ask "Go on anyway?")) { Write-Host "Nothing changed."; exit 1 }
+}
+}   # not -Probe
 
 function Get-Disks {
     # Local NTFS disks WSL can use, with their free space
@@ -188,7 +203,53 @@ function Test-RoomFor([string]$where) {
     }
 }
 
+function Get-Owned {
+    # The instances the Box owns (box.json), the default one first
+    $boxFile = Join-Path $Home_ "box.json"
+    if (-not (Test-Path $boxFile)) { return @() }
+    return @((Get-Content $boxFile -Raw -Encoding UTF8 | ConvertFrom-Json).instances | Where-Object { $_ } | ForEach-Object { $_.name })
+}
+function Test-NoDisk([string]$name) {
+    # Registered in WSL but without its disk: left by an install that failed half-way
+    foreach ($k in Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss -ErrorAction SilentlyContinue) {
+        $p = Get-ItemProperty $k.PSPath
+        if ($p.DistributionName -eq $name -and $p.BasePath -and $p.Version -ne 1 -and -not (Test-Path (Join-Path ($p.BasePath -replace '^\\\\\?\\', '') $(if ($p.VhdFileName) { $p.VhdFileName } else { "ext4.vhdx" })))) { return $true }
+    }
+    return $false
+}
+
+# --- -Probe: what LARP-Setup.exe shows before anything is done (nothing changes) ----------------
+if ($Probe) {
+    function P([string]$k, [string]$v) { Write-Host "@@probe $k $v" }
+    P version "$version"
+    P build $build
+    if ($build -lt 22000) { P win10 1 }
+    if (-not [Environment]::Is64BitOperatingSystem) { P blocker "LARP needs 64-bit Windows." }
+    elseif ($build -lt 19044) { P blocker "LARP needs Windows 11, or Windows 10 21H2 (build 19044) and later; this PC is build $build. Windows Update can bring it there." }
+    $wv = Get-WslVersion
+    if (-not $wv) { P wsl none } else { P wsl "$wv"; if ($wv -lt [version]"3.0.5") { P wslold 1 } }
+    $v = Test-Virtualization
+    P virt $(if ($v -eq $false) { "off" } elseif ($v) { "on" } else { "unknown" })
+    $names = @()
+    if ($wv) { $names = @((& wsl.exe -l -q 2>$null) -replace "`0", "" | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+    $owned = @(Get-Owned)
+    $d = if ($Distro) { $Distro } elseif ($owned.Count) { $owned[0] } elseif ($names -contains "LARP-Full-WSL") { "LARP-Full-WSL" } else { "LARP-Arch" }
+    $isUpdate = ($names -contains $d) -and -not (Test-NoDisk $d) -and (($owned -contains $d) -or $d -eq "LARP-Full-WSL")
+    P mode $(if ($isUpdate) { "update" } else { "install" })
+    P distro $d
+    $progs = Join-Path $env:LOCALAPPDATA "Programs\LARP\"
+    if (@(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($progs, [StringComparison]::OrdinalIgnoreCase) }).Count) { P running 1 }
+    $sys = $env:SystemDrive.ToUpper()
+    foreach ($dk in Get-Disks) {
+        $l = $dk.Name.Substring(0, 2).ToUpper()
+        $label = "$($dk.VolumeLabel)" -replace '\|', ' '
+        Write-Host ("@@disk {0}|{1}|{2}|{3}|{4}" -f $l, $label, $dk.AvailableFreeSpace, (Get-MediaType $l.Substring(0, 1)), $(if ($l -eq $sys) { 1 } else { 0 }))
+    }
+    exit 0
+}
+
 # --- 2. The installed copy ---------------------------------------------------------------------
+Mark "step copy"
 if ($Dev -or $src -eq [IO.Path]::GetFullPath($app)) {
     $root = $src
     Say "LARP runs from $root"
@@ -213,32 +274,27 @@ function Invoke-Larp([hashtable]$a) {
     # larp.ps1 in this process: its questions use this console; `exit 1` there sets LASTEXITCODE
     $global:LASTEXITCODE = 0
     & $larp @a
-    if ($LASTEXITCODE -eq 3010) { exit 1 }   # Windows must restart first: larp said so
+    if ($LASTEXITCODE -eq 3010) { exit 3010 }   # Windows must restart, or virtualization is off: larp said so
     if ($LASTEXITCODE -ne 0) { throw "larp $($a.Command) $($a.Name) failed (see above)." }
 }
 
 # --- 3. The instance ---------------------------------------------------------------------------
+Mark "step instance"
 Invoke-Larp @{ Command = "list" }          # also adopts LARP-Full-WSL, made before the Box
-$boxFile = Join-Path $Home_ "box.json"
-$owned = @()
-if (Test-Path $boxFile) { $owned = @((Get-Content $boxFile -Raw -Encoding UTF8 | ConvertFrom-Json).instances | Where-Object { $_ } | ForEach-Object { $_.name }) }
+$owned = @(Get-Owned)
 if (-not $Distro) { $Distro = if ($owned.Count) { $owned[0] } else { "LARP-Arch" } }
 $exists = @((& wsl.exe -l -q) -replace "`0", "" | ForEach-Object { $_.Trim() }) -contains $Distro
-if ($exists) {
-    # Registered but without its disk: left by an install that failed half-way (larp install makes it again)
-    foreach ($k in Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss -ErrorAction SilentlyContinue) {
-        $p = Get-ItemProperty $k.PSPath
-        if ($p.DistributionName -eq $Distro -and $p.BasePath -and $p.Version -ne 1 -and -not (Test-Path (Join-Path ($p.BasePath -replace '^\\\\\?\\', '') $(if ($p.VhdFileName) { $p.VhdFileName } else { "ext4.vhdx" })))) {
-            Warn "$Distro is left from an install that did not finish (no disk): it is made again."
-            $exists = $false
-        }
-    }
+if ($exists -and (Test-NoDisk $Distro)) {
+    # larp install makes it again
+    Warn "$Distro is left from an install that did not finish (no disk): it is made again."
+    $exists = $false
 }
 if ($owned -contains $Distro -and $exists) {
     Say "$Distro is installed: updating it (a backup first)"
     if ($PSBoundParameters.ContainsKey("Extensions")) { Warn "-Extensions is for a new instance; here use larp ext install|remove <extension>" }
     Invoke-Larp @{ Command = "update"; Name = $Distro; Yes = $Yes }
     if ($Location) { Warn "-Location is for a new instance; to move ${Distro}: larp move $Distro -To $Location" }
+    Mark "step window"
     Invoke-Larp @{ Command = "window"; Name = $Distro }
 } else {
     if (-not $Location -and -not $exists) { $Location = Select-Location }
@@ -256,6 +312,7 @@ if ($owned -contains $Distro -and $exists) {
 }
 
 # --- 4. `larp`, and LARP in Windows' installed apps --------------------------------------------
+Mark "step path"
 Say "The larp command"
 Invoke-Larp @{ Command = "path" }
 $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\LARP"
@@ -272,3 +329,5 @@ foreach ($k in "NoModify", "NoRepair") { New-ItemProperty -Force -Path $key -Nam
 
 Write-Host "`nLARP is ready: the LARP icon on the Desktop or in the Start menu." -ForegroundColor Green
 Write-Host "In a new terminal: larp list, larp check, larp update, larp ext list. Uninstall: Windows Settings > Apps, or larp uninstall."
+Mark "done"
+exit 0
