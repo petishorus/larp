@@ -238,6 +238,10 @@ if ($Probe) {
     $isUpdate = ($names -contains $d) -and -not (Test-NoDisk $d) -and (($owned -contains $d) -or $d -eq "LARP-Full-WSL")
     P mode $(if ($isUpdate) { "update" } else { "install" })
     P distro $d
+    foreach ($k in Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss -ErrorAction SilentlyContinue) {
+        $p = Get-ItemProperty $k.PSPath
+        if ($p.DistributionName -eq $d -and $p.BasePath) { P instdisk (($p.BasePath -replace '^\\\\\?\\', '').Substring(0, 2).ToUpper()) }
+    }
     $progs = Join-Path $env:LOCALAPPDATA "Programs\LARP\"
     if (@(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($progs, [StringComparison]::OrdinalIgnoreCase) }).Count) { P running 1 }
     $sys = $env:SystemDrive.ToUpper()

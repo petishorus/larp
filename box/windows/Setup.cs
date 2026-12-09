@@ -39,7 +39,9 @@ namespace LarpSetup
     // ---- Words, in French or English ----------------------------------------------------------------
     static class T
     {
-        public static readonly bool Fr = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr";
+        // French when Windows' display language or its formats (region) are French, as rice chat does
+        public static readonly bool Fr = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr"
+                                      || CultureInfo.CurrentCulture.TwoLetterISOLanguageName == "fr";
         public static string S(string fr, string en) { return Fr ? fr : en; }
         public static string Gb(long bytes)
         {
@@ -62,7 +64,7 @@ namespace LarpSetup
                 if (File.Exists(File_)) { if (File.Exists(prev)) File.Delete(prev); File.Move(File_, prev); }
             }
             catch { }
-            Write("LARP Setup started, Windows " + Environment.OSVersion.Version + ", " + CultureInfo.CurrentUICulture.Name);
+            Write("LARP Setup started, Windows " + Environment.OSVersion.Version + ", display " + CultureInfo.CurrentUICulture.Name + ", formats " + CultureInfo.CurrentCulture.Name);
         }
         public static void Write(string line)
         {
@@ -854,7 +856,8 @@ namespace LarpSetup
 
             // the checks, in a card
             string wsl = Get("wsl");
-            var card = new RectangleF(x, y, w, Px(24) + Px(30) * (Get("running") == "1" ? 5 : 4));
+            int rows = 4 + (Get("running") == "1" ? 1 : 0) + (update && Get("instdisk") != "" ? 1 : 0);
+            var card = new RectangleF(x, y, w, Px(24) + Px(30) * rows);
             using (var path = Round(card, Px(12)))
             {
                 using (var b = new SolidBrush(Color.FromArgb(150, Night))) g.FillPath(b, path);
@@ -871,13 +874,28 @@ namespace LarpSetup
                                                                                  "looks off: WSL cannot start. Turn it on in the BIOS/UEFI (SVM on AMD, VT-x on Intel)."), cx, cy, cw);
             else cy = Row(g, "ok", T.S("Virtualisation", "Virtualization"), T.S("active", "on"), cx, cy, cw);
             long free = chosen >= 0 ? disks[chosen].Free : 0;
-            if (update) cy = Row(g, "ok", "LARP", Get("distro") + T.S(" : mise à jour, une sauvegarde d'abord (environ 6 Go)", ": update, a backup first (about 6 GB)"), cx, cy, cw);
+            if (update)
+            {
+                cy = Row(g, "ok", "LARP", Get("distro") + T.S(" : mise à jour, une sauvegarde d'abord (environ 6 Go)", ": update, a backup first (about 6 GB)"), cx, cy, cw);
+                Disk d = null;
+                foreach (var k in disks) if (k.Letter == Get("instdisk")) d = k;
+                if (d != null)
+                    cy = Row(g, d.Free < 8L << 30 ? "warn" : "ok", T.S("Disque", "Disk"),
+                             string.Format(T.S("{0} libres sur {1}{2}", "{0} free on {1}{2}"), T.Gb(d.Free), d.Letter, d.Kind != "" ? " (" + d.Kind + ")" : "")
+                             + (d.Free < 8L << 30 ? T.S(" : juste pour la sauvegarde", ": tight for the backup") : ""), cx, cy, cw);
+            }
             else if (chosen >= 0) cy = Row(g, free < 15L << 30 && disks.Count <= 1 ? "warn" : "ok", T.S("Espace", "Space"),
                                            string.Format(T.S("{0} libres sur {1}{2}", "{0} free on {1}{2}"), T.Gb(free), disks[chosen].Letter,
                                                          disks.Count > 1 ? T.S(" (le disque se choisit à l'étape suivante)", " (the disk is chosen next)") : ""), cx, cy, cw);
             if (Get("running") == "1")
                 Row(g, "warn", T.S("Fenêtre LARP", "LARP window"), T.S("ouverte : elle sera fermée (enregistre ton travail dans LARP d'abord).",
                                                                         "open: it is closed (save your work in LARP first)."), cx, cy, cw);
+            if (blocker == null)
+                Para(g, update ? T.S("Rien ne change avant que tu cliques sur « Mettre à jour » à l'étape suivante. Ensuite, compte quelques minutes : le journal montre tout ce qui se passe.",
+                                     "Nothing changes until you click 'Update' on the next step. Then allow a few minutes: the log shows everything that happens.")
+                               : T.S("Rien n'est installé avant que tu cliques sur « Installer » à l'étape suivante. Compte ensuite une dizaine de minutes et quelques Go téléchargés ; le journal montre tout ce qui se passe.",
+                                     "Nothing is installed until you click 'Install' on the next step. Then allow about ten minutes and a few GB downloaded; the log shows everything that happens."),
+                     x, card.Bottom + Px(18), w, Mist, 14);
 
             Link(g, T.S("Ouvrir le journal", "Open the log"), x, H - Px(58), delegate { Open("notepad.exe", "\"" + Log.File_ + "\""); });
             escape = Close;
