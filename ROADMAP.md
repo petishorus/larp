@@ -31,6 +31,9 @@ The owner's order (2026-12-06): rices with any AI first, then the README, then t
       - [x] 7. one-click installer: `Install LARP.cmd` (`box/windows/install.ps1`), a copy in
             `%LOCALAPPDATA%\LARP\app`, new installs named `LARP-Arch`, a window per instance,
             `larp uninstall` and an entry in Windows' installed apps (2026-12-06)
+            → a graphical installer, `LARP-Setup.exe` in each release
+            ([0020](docs/decisions/0020-graphical-installer.md), 2026-12-09); to test on a real
+            Windows 10 and 11
       - [x] 8. Lite-only and VM-only code out of the Ricing extension: one `rice` script, a rice
             without `engine = "full"` (LARP Lite) refused (2026-12-06)
             9. Ubuntu 26.04, Debian: set aside by the owner (2026-12-06)
