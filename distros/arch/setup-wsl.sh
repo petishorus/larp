@@ -199,14 +199,11 @@ cp "$W/box/desktop/hyprland.lua" ~/.config/hypr/hyprland.lua
 cp "$W/box/desktop/kitty.conf" ~/.config/kitty/kitty.conf
 touch ~/.config/wsl-desktop/full/kitty.conf
 ln -sfn ~/.config/wsl-desktop/full/kitty.conf ~/.config/kitty/larp-rice.conf
-# Your settings: the keyboard layout. The viewer sends Windows scancodes through a virtual keyboard
-# whose keymap is xkb "fr" (larp-stream), so Hyprland's own layout must be the same.
-if [ ! -f ~/.config/wsl-desktop/full/settings.lua ]; then
-    {
-        echo "-- Your settings for LARP (kept when rices change). Hyprland reloads on save."
-        echo "hl.config({ input = { kb_layout = \"fr\", kb_variant = \"\" } })"
-    } > ~/.config/wsl-desktop/full/settings.lua
-fi
+# Your settings (the Settings app writes there). The keyboard layout is not one of them: the viewer
+# sends key positions through larp-stream's virtual keyboard, whose keymap is the layout Windows
+# uses (or the one chosen in Settings > Keyboard); Hyprland's kb_layout does not apply to it.
+[ -f ~/.config/wsl-desktop/full/settings.lua ] || \
+    echo "-- Your settings for LARP (kept when rices change). Hyprland reloads on save." > ~/.config/wsl-desktop/full/settings.lua
 grep -q 'wsl-desktop/shell.sh' ~/.bashrc 2>/dev/null || \
     echo '[ -f "$HOME/.config/wsl-desktop/shell.sh" ] && . "$HOME/.config/wsl-desktop/shell.sh"   # prompt of the rice' >> ~/.bashrc
 

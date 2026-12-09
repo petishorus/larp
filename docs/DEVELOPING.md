@@ -194,6 +194,14 @@ not.
   (`$XDG_RUNTIME_DIR/larp-buttons`; no reader, nothing written). Test without a mouse:
   `printf 1 > $XDG_RUNTIME_DIR/larp-buttons`, move the window and the cursor with `hyprctl
   dispatch`, `printf 0 > …`; the log is `~/.cache/wsl-desktop/full/edges.log`.
+- The keyboard layout is **larp-stream's**, not Hyprland's: a virtual keyboard that sends its own
+  keymap keeps it (Hyprland's `setKeymap` returns early, "keymap is overridden"), so `kb_layout`
+  in a config has no effect on the window's keys. LarpView sends Windows' layout (KLID mapped to
+  xkb names in `XkbLayout`, message `IN_LAYOUT`) at start, when the window comes back in front and
+  on `WM_INPUTLANGCHANGE`; Settings > Keyboard can choose one (`kb_layout` / `kb_variant` in
+  `settings.env`, then `SIGUSR1` to the pid in `$XDG_RUNTIME_DIR/larp-keyboard`, which also says
+  the layout in use and where it comes from). Layouts without Latin letters load as `us,<x>`
+  locked on the last group: Hyprland reads shortcuts in the first group, so Super+E still works.
 - A Quickshell IPC function must not be called `show`: `qs ipc call TARGET show …` is read as
   `qs ipc show` (hence `snap place` / `snap hide`).
 - Quickshell's live reload does not see a **new** `.qml` file ("X is not a type"): restart it

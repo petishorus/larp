@@ -414,14 +414,20 @@ ShellRoot {
     } }
 
     Component { id: pKeyboard; ColumnLayout { spacing: 22
-        Group { title: "Layout"; note: "The layout of your physical keyboard. Key repeat, Caps Lock and Num Lock follow Windows."
+        Group { title: "Layout"; note: "The layout of your physical keyboard. Automatic: the one Windows uses (switch it in Windows, LARP follows when its window comes back in front). Key repeat, Caps Lock and Num Lock follow Windows."
             SRow { first: true; title: "Keyboard layout"
-                  Choice { Layout.maximumWidth: 420
-                           options: [{ label: "French", value: "fr" }, { label: "English (US)", value: "us" }, { label: "English (UK)", value: "gb" },
-                                     { label: "German", value: "de" }, { label: "Belgian", value: "be" }, { label: "Swiss", value: "ch" },
-                                     { label: "Spanish", value: "es" }, { label: "Italian", value: "it" }, { label: "Portuguese", value: "pt" },
-                                     { label: "Canadian", value: "ca" }]
-                           current: root.s.kb_layout || ""; onPicked: (v) => root.set("kb_layout", v, 1200) } }
+                  sub: root.s.kb_active ? "In use: " + root.s.kb_active : ""
+                  Choice { Layout.maximumWidth: 460
+                           options: [{ label: "Automatic", value: "auto" },
+                                     { label: "French (AZERTY)", value: "fr" }, { label: "French (AZERTY, AFNOR)", value: "fr:afnor" },
+                                     { label: "French (BÉPO)", value: "fr:bepo_afnor" }, { label: "Belgian", value: "be" },
+                                     { label: "Swiss French", value: "ch:fr" }, { label: "Canadian French", value: "ca" },
+                                     { label: "Canadian Multilingual", value: "ca:multix" },
+                                     { label: "English (US)", value: "us" }, { label: "English (US, intl., dead keys)", value: "us:intl" },
+                                     { label: "English (UK)", value: "gb" }, { label: "German", value: "de" }, { label: "Swiss German", value: "ch" },
+                                     { label: "Spanish", value: "es" }, { label: "Latin American", value: "latam" }, { label: "Italian", value: "it" },
+                                     { label: "Portuguese", value: "pt" }, { label: "Brazilian", value: "br" }]
+                           current: root.s.kb_layout || "auto"; onPicked: (v) => root.set("kb_layout", v, 700) } }
         }
         Group {
             SRow { first: true; title: "Keyboard shortcuts"; sub: "All of them, in a list"; clickable: true; onClicked: root.run(root.bin + "larp-menu keys")
@@ -469,7 +475,7 @@ ShellRoot {
                            current: root.s.language || "en_US.UTF-8"; onPicked: (v) => root.set("language", v, 1500) } }
         }
         Group {
-            SRow { first: true; title: "Keyboard layout"; sub: "In Keyboard: it does not change with the language"; clickable: true
+            SRow { first: true; title: "Keyboard layout"; sub: "In Keyboard (automatic: the one of Windows): it does not change with the language"; clickable: true
                   onClicked: { root.page = "keyboard"; probe.running = true }
                   Icon { code: 0xf105; color: Theme.dim } }
         }

@@ -9,13 +9,17 @@
 //   damage    the compositor's damage box, narrowed by comparing with the last frame sent
 //   transport the changed box, cut into horizontal stripes, LZ4-compressed by one thread per stripe,
 //             each stripe on its own vsock connection (one vsock stream tops out around 300 MB/s)
-//   input     zwp_virtual_keyboard_v1 with an xkb keymap (layout fr by default: the viewer sends
-//             key positions, not characters) and zwlr_virtual_pointer_v1 (absolute motion)
+//   input     zwp_virtual_keyboard_v1 with an xkb keymap and zwlr_virtual_pointer_v1 (absolute
+//             motion). The viewer sends key positions, not characters: the layout is applied here.
+//             It is the one Windows uses (IN_LAYOUT, at start and when it changes), unless the
+//             Settings app chose one (kb_layout in settings.env, read again on SIGUSR1). Hyprland's
+//             own kb_layout does not apply to a virtual keyboard: this keymap is the only one.
 //
 // The viewer listens (a Hyper-V socket on the WSL VM); this program connects to the host, CID 2.
 // Wire format: see the structs below; LarpView.cs has the same ones. Little-endian everywhere.
 //
 // Usage: larp-stream [--port N] [--output NAME] [--layout fr] [--variant ""]
+//   --layout/--variant: the layout until the viewer tells Windows' (an older viewer never does)
 // Environment: WAYLAND_DISPLAY and HYPRLAND_INSTANCE_SIGNATURE of the Hyprland to stream
 // (session.sh sets them). Statistics go to stderr once per second.
 
@@ -67,7 +71,9 @@ struct viewer_hello {  // viewer -> here, once, on the control connection
 };
 
 enum { IN_KEY = 1, IN_MOTION = 2, IN_BUTTON = 3, IN_WHEEL = 4, IN_RESIZE = 5, IN_RUN = 6,
-       IN_RELEASE_ALL = 7, IN_PAUSE = 8, IN_LOCKS = 9, IN_CLIP = 10 };
+       IN_RELEASE_ALL = 7, IN_PAUSE = 8, IN_LOCKS = 9, IN_CLIP = 10, IN_LAYOUT = 11 };
+// IN_LAYOUT: a..d hold 16 bytes of text, NUL-padded: Windows' layout as xkb "layout\tvariant"
+// (LarpView maps the Windows layout id; layouts in several groups, "us,ru", type in the last one).
 // IN_CLIP: a = length of the Windows clipboard's text (UTF-8) that follows; 0: no text.
 // IN_RESIZE: a = width, b = height, c = refresh (mHz), d = Windows DPI (0: unchanged).
 // IN_LOCKS: a = Caps Lock on, b = Num Lock on (Windows' state, which the lock keys keep).
@@ -181,6 +187,10 @@ static struct {
     struct xkb_context *xkb;
     struct xkb_keymap *keymap;
     struct xkb_state *xstate;
+    char kb_win[2][64];            // Windows' layout and variant (IN_LAYOUT), "" until told
+    char kb_cli[2][64];            // --layout / --variant
+    char kb_now[2][64];            // the keymap in use
+    int caps, num;                 // Windows' lock keys (IN_LOCKS)
     uint8_t keys_down[256];
     int buttons_down[8];
 
@@ -369,21 +379,29 @@ static int shm_alloc(struct shmbuf *b, int w, int h, int stride, uint32_t format
 
 // ---- input -------------------------------------------------------------------------------------
 
-static void keyboard_setup(const char *layout, const char *variant) {
-    S.xkb = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
+// A keymap for "layout" (several groups: "us,ru") and "variant", given to Hyprland through the
+// virtual keyboard (created the first time). 0 on success.
+static int keymap_load(const char *layout, const char *variant) {
+    if (!S.xkb) S.xkb = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
     struct xkb_rule_names names = {.rules = "evdev", .model = "pc105", .layout = layout,
                                    .variant = variant, .options = NULL};
-    S.keymap = xkb_keymap_new_from_names(S.xkb, &names, XKB_KEYMAP_COMPILE_NO_FLAGS);
-    if (!S.keymap) die("xkb keymap");
-    S.xstate = xkb_state_new(S.keymap);
-    char *str = xkb_keymap_get_as_string(S.keymap, XKB_KEYMAP_FORMAT_TEXT_V1);
+    struct xkb_keymap *km = xkb_keymap_new_from_names(S.xkb, &names, XKB_KEYMAP_COMPILE_NO_FLAGS);
+    if (!km) return -1;
+    char *str = xkb_keymap_get_as_string(km, XKB_KEYMAP_FORMAT_TEXT_V1);
     size_t len = strlen(str) + 1;
     int fd = memfd_create("larp-keymap", MFD_CLOEXEC);
     if (fd < 0 || write(fd, str, len) != (ssize_t)len) die("keymap memfd");
     free(str);
-    S.kbd = zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(S.vkm, S.seat);
+    if (S.xstate) xkb_state_unref(S.xstate);
+    if (S.keymap) xkb_keymap_unref(S.keymap);
+    S.keymap = km;
+    S.xstate = xkb_state_new(km);
+    if (!S.kbd) S.kbd = zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(S.vkm, S.seat);
     zwp_virtual_keyboard_v1_keymap(S.kbd, WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1, fd, (uint32_t)len);
     close(fd);
+    snprintf(S.kb_now[0], sizeof S.kb_now[0], "%s", layout);
+    snprintf(S.kb_now[1], sizeof S.kb_now[1], "%s", variant);
+    return 0;
 }
 
 static void send_mods(void) {
@@ -409,6 +427,7 @@ static void key(int code, int down) {
 
 // Caps Lock and Num Lock follow Windows' state (the viewer lets those keys through to Windows).
 static void set_locks(int caps, int num) {
+    S.caps = caps, S.num = num;
     xkb_mod_index_t ci = xkb_keymap_mod_get_index(S.keymap, XKB_MOD_NAME_CAPS);
     xkb_mod_index_t ni = xkb_keymap_mod_get_index(S.keymap, XKB_MOD_NAME_NUM);
     xkb_mod_mask_t locked = xkb_state_serialize_mods(S.xstate, XKB_STATE_MODS_LOCKED);
@@ -419,6 +438,72 @@ static void set_locks(int caps, int num) {
                           xkb_state_serialize_layout(S.xstate, XKB_STATE_LAYOUT_LOCKED));
     send_mods();
 }
+
+// The layout chosen in the Settings app ("auto" or none: Windows'). settings.env holds
+// kb_layout=fr and kb_variant=, like the rest of the app's choices.
+static void kb_settings(char layout[64], char variant[64]) {
+    layout[0] = variant[0] = 0;
+    const char *home = getenv("HOME");
+    char path[512], line[256];
+    snprintf(path, sizeof path, "%s/.config/wsl-desktop/full/settings.env", home ? home : "");
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    while (fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        if (!strncmp(line, "kb_layout=", 10)) snprintf(layout, 64, "%.63s", line + 10);
+        else if (!strncmp(line, "kb_variant=", 11)) snprintf(variant, 64, "%.63s", line + 11);
+    }
+    fclose(f);
+    if (!strcmp(layout, "auto")) layout[0] = variant[0] = 0;
+}
+
+// Only letters, digits, ',', '_', '-' in a layout name: it goes into xkb's rules and a file.
+static int kb_name_ok(const char *s) {
+    for (; *s; s++)
+        if (!((*s >= 'a' && *s <= 'z') || (*s >= '0' && *s <= '9') || *s == ',' || *s == '_' || *s == '-'))
+            return 0;
+    return 1;
+}
+
+// Pick the layout (Settings > Windows > --layout), load it if it changed, and say which in
+// $XDG_RUNTIME_DIR/larp-keyboard ("layout variant source pid") for the Settings app, which
+// signals that pid (an older larp-stream writes no such file, and SIGUSR1 would end it).
+static void kb_apply(void) {
+    char sl[64], sv[64];
+    kb_settings(sl, sv);
+    const char *l, *v, *src;
+    if (sl[0] && kb_name_ok(sl) && kb_name_ok(sv)) l = sl, v = sv, src = "settings";
+    else if (S.kb_win[0][0]) l = S.kb_win[0], v = S.kb_win[1], src = "windows";
+    else l = S.kb_cli[0], v = S.kb_cli[1], src = "default";
+    if (!S.keymap || strcmp(l, S.kb_now[0]) || strcmp(v, S.kb_now[1])) {
+        for (int c = 0; c < 256; c++)      // keys held now were pressed in the old keymap
+            if (S.kb_now[0][0] && S.keys_down[c]) key(c, 0);
+        if (keymap_load(l, v) < 0) {     // an unknown name: the keymap in use stays (or us)
+            fprintf(stderr, "larp-stream: no xkb layout \"%s\" variant \"%s\"\n", l, v);
+            if (!S.keymap && keymap_load("us", "") < 0) die("xkb keymap");
+            src = "fallback";
+        } else {
+            fprintf(stderr, "larp-stream: keyboard layout %s%s%s (%s)\n", l, v[0] ? " " : "", v, src);
+        }
+        // a layout in several groups ("us,ru"): Hyprland's shortcuts read the first, typing uses the last
+        xkb_layout_index_t groups = xkb_keymap_num_layouts(S.keymap);
+        xkb_state_update_mask(S.xstate, 0, 0, 0, 0, 0, groups > 1 ? groups - 1 : 0);
+        set_locks(S.caps, S.num);
+    }
+    const char *dir = getenv("XDG_RUNTIME_DIR");
+    if (!dir) return;
+    char path[512], tmp[520];
+    snprintf(path, sizeof path, "%s/larp-keyboard", dir);
+    snprintf(tmp, sizeof tmp, "%s.new", path);
+    FILE *f = fopen(tmp, "w");
+    if (!f) return;
+    fprintf(f, "%s %s %s %d\n", S.kb_now[0], S.kb_now[1][0] ? S.kb_now[1] : "-", src, (int)getpid());
+    fclose(f);
+    rename(tmp, path);
+}
+
+static volatile sig_atomic_t kb_reload;   // SIGUSR1: the Settings app changed the layout
+static void on_usr1(int sig) { (void)sig; kb_reload = 1; }
 
 // The left button, told to larp-edges (drop a window on a screen edge): on WSL there is no mouse
 // under /dev/input for it to read, every click comes through here. A FIFO it creates in
@@ -664,6 +749,18 @@ static int handle_input(void) {
         set_mode(m.a, m.b, (uint32_t)m.c);
         break;
     case IN_LOCKS: set_locks(m.a, m.b); break;
+    case IN_LAYOUT: {
+        char t[17] = "";
+        memcpy(t, &m.a, 16);   // a, b, c, d: the text, NUL-padded
+        char *tab = strchr(t, '\t');
+        if (tab) *tab++ = 0;
+        if (t[0] && kb_name_ok(t) && (!tab || kb_name_ok(tab))) {
+            snprintf(S.kb_win[0], sizeof S.kb_win[0], "%s", t);
+            snprintf(S.kb_win[1], sizeof S.kb_win[1], "%s", tab ? tab : "");
+            kb_apply();
+        } else fprintf(stderr, "larp-stream: odd layout from the viewer, ignored\n");
+        break;
+    }
     case IN_CLIP: {
         if (m.a < 0 || m.a > (16 << 20)) return -1;
         char *text = malloc((size_t)m.a + 1);
@@ -1158,6 +1255,9 @@ int main(int argc, char **argv) {
     }
     signal(SIGCHLD, SIG_IGN);
     signal(SIGPIPE, SIG_IGN);
+    struct sigaction sa = {0};
+    sa.sa_handler = on_usr1;        // no SA_RESTART: poll() wakes up at once
+    sigaction(SIGUSR1, &sa, NULL);
     setvbuf(stderr, NULL, _IOLBF, 0);
 
     S.dpy = wl_display_connect(NULL);
@@ -1180,7 +1280,9 @@ int main(int argc, char **argv) {
     }
     fprintf(stderr, "larp-stream: output %s, screencopy v%u, capture into %s\n", S.output_name,
             S.scm_version, S.use_dmabuf && S.gbm ? "dmabuf (GBM)" : "wl_shm");
-    keyboard_setup(layout, variant);
+    snprintf(S.kb_cli[0], sizeof S.kb_cli[0], "%s", layout);
+    snprintf(S.kb_cli[1], sizeof S.kb_cli[1], "%s", variant);
+    kb_apply();
     S.ptr = S.vpm_version >= 2
                 ? zwlr_virtual_pointer_manager_v1_create_virtual_pointer_with_output(S.vpm, S.seat, S.output)
                 : zwlr_virtual_pointer_manager_v1_create_virtual_pointer(S.vpm, S.seat);
@@ -1278,6 +1380,7 @@ int main(int argc, char **argv) {
             armed = 0;
         }
         if (p[4].revents & POLLIN) notes_read();
+        if (kb_reload) { kb_reload = 0; kb_apply(); }
         if (S.clipfd >= 0 && (p[5].revents & (POLLIN | POLLHUP))) clip_read();
         print_stats();
     }
