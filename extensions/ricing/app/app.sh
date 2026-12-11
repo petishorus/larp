@@ -7,7 +7,13 @@
 #    app.sh desk                  Claude Desktop: connected | not-connected | absent | unknown
 #    app.sh <action> …            what the buttons do (below); their output goes to the activity
 #                                 log (~/.cache/wsl-desktop/make-a-rice.log) the window shows
-#  Without Quickshell, rice make falls back to the rofi dialogs (make.sh).
+#  Without Quickshell, rice make falls back to the rofi dialogs (make.sh). The Python side (state,
+#  pictures, credits, wallpaper) is apptool.py.
+#  A session = the rice and the AI the user started with (~/.cache/wsl-desktop/make-a-rice.session).
+#  With a chat in the browser, rice chat runs without a terminal (RICE_CHAT_APP): the window shows
+#  its YOUR TURN box, and its buttons send it keys (app.sh chat <key> [answers…]).
+#  Images: app.sh pictures lists the newest images of Windows (Pictures, Downloads, Desktop); add,
+#  add-many and paste put them into the rice (ricekit get), credit writes its [[credits]], wallpaper uses it.
 #  Versions: a copy of the rice's files (tar.gz) in ~/.local/share/wsl-desktop-rices/versions/<id>,
 #  saved on demand, when a rice is made, before each AI session and before a restore.
 # =============================================================================
@@ -20,7 +26,11 @@ VERSIONS="$HOME/.local/share/wsl-desktop-rices/versions"
 CACHE="$HOME/.cache/wsl-desktop"
 LOG="$CACHE/make-a-rice.log"
 PREFS="$HOME/.config/wsl-desktop/make-a-rice.env"
+SESSION="$CACHE/make-a-rice.session"       # "<id> <ai>": the AI session in progress
+CHAT="$CACHE/make-a-rice-chat"             # rice chat driven by the app (RICE_CHAT_APP)
+TOOL="$HERE/apptool.py"
 mkdir -p "$CACHE" "$USER_RICES"
+export LARP_LOG="$LOG"
 
 say() { notify-send -a "Make a rice" "$1" "${2:-}" 2>/dev/null || true; }
 log() { printf '%s\n' "$*" >> "$LOG"; }
@@ -47,6 +57,18 @@ to_windows_clipboard() { # text of stdin into the Windows clipboard
   powershell.exe -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath '$(wslpath -w "$f")' | Set-Clipboard" >/dev/null 2>&1
   local r=$?; rm -f "$f"; return $r
 }
+
+lang() { # fr or en: the user's choice, else like rice chat (LARP's LANG, Windows' language or formats)
+  local l; l=$(pref lang); [ -n "$l" ] || l=$(pref lang_auto)
+  if [ -z "$l" ]; then
+    case "${LANG:-}" in fr*) l=fr ;; esac
+    [ -n "$l" ] || case "$(cd /mnt/c 2>/dev/null && powershell.exe -NoProfile -Command '(Get-UICulture).Name; (Get-Culture).Name' 2>/dev/null | tr -d '\r' | tr '\n' ' ')" in
+      *fr-*) l=fr ;; *) l=en ;; esac
+    set_pref lang_auto "$l"
+  fi
+  echo "$l"
+}
+lang_cached() { local l; l=$(pref lang); [ -n "$l" ] || l=$(pref lang_auto); echo "${l:-en}"; }
 
 own_dir() { # own_dir <id>: the folder of one of the user's rices (fails for built-in ones)
   [[ "${1:-}" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] && [ -f "$USER_RICES/$1/rice.toml" ] || { log "Not one of your rices: ${1:-?}"; return 1; }
@@ -104,88 +126,12 @@ restore_version() { # restore_version <id> <file name>
 
 # --- the state, for the window ----------------------------------------------------------------------
 get() {
-  local live=""
-  local p; for p in $(pgrep -af "extensions/ricing/dev.sh " 2>/dev/null | sed -n 's|.*extensions/ricing/dev.sh ||p'); do live="$live$(basename "$p") "; done
-  python3 - "$WSLD_ROOT" "$USER_RICES" "$VERSIONS" "$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base)" \
-            "$live" "$(pref ai)" "$(cat "$WSLD_ROOT/VERSION" 2>/dev/null)" <<'PY'
-import sys, os, json, tomllib
-root, user, versions, current, live, ai, larp = sys.argv[1:8]
-live = live.split()
-IMG = (".jpg", ".jpeg", ".png", ".webp")
-
-def first_image(d, rel):
-    p = os.path.join(d, rel or "")
-    if os.path.isfile(p) and p.lower().endswith(IMG):
-        return p
-    if os.path.isdir(p):
-        for f in sorted(os.listdir(p)):
-            if f.lower().endswith(IMG):
-                return os.path.join(p, f)
-    return ""
-
-def rice(d, kind):
-    try:
-        t = tomllib.load(open(os.path.join(d, "rice.toml"), "rb"))
-    except Exception as e:
-        return {"id": os.path.basename(d.rstrip("/")), "name": os.path.basename(d.rstrip("/")), "kind": kind,
-                "dir": d, "broken": str(e)[:200], "description": "rice.toml cannot be read: " + str(e)[:120]}
-    if t.get("engine", "lite") != "full":
-        return None
-    rid = os.path.basename(d.rstrip("/")) if kind != "base" else "base"
-    e = d
-    try:
-        f = open(os.path.join(d, ".from")).read().strip()
-        if os.path.isdir(f):
-            e = f
-    except OSError:
-        pass
-    preview = next((os.path.join(e, "preview" + x) for x in IMG if os.path.isfile(os.path.join(e, "preview" + x))), "")
-    wp = first_image(e, t.get("wallpaper", {}).get("path", ""))
-    if not wp and kind == "base":
-        wp = os.path.join(root, "assets/wallpapers/larp-jade-tide.jpg")
-    hy = t.get("hyprland", {})
-    border = hy.get("active_border", [])
-    colors = border if isinstance(border, list) else [border]
-    vers = []
-    vd = os.path.join(versions, rid)
-    if kind == "yours" and os.path.isdir(vd):
-        for f in sorted((x for x in os.listdir(vd) if x.endswith(".tar.gz")), reverse=True):
-            try:
-                label = open(os.path.join(vd, f + ".label")).read().strip()
-            except OSError:
-                label = ""
-            s = f[:-7]
-            when = f"{s[6:8]}/{s[4:6]} {s[9:11]}:{s[11:13]}" if len(s) == 15 else s
-            vers.append({"file": f, "label": label or "Saved", "when": when})
-    return {
-        "id": rid, "name": t.get("name") or rid, "description": t.get("description", ""),
-        "author": t.get("author", ""), "version": t.get("version", ""), "kind": kind, "dir": d, "edit": e,
-        "preview": preview, "mtime": int(os.path.getmtime(preview)) if preview else 0, "wallpaper": wp,
-        "colors": [c for c in colors if isinstance(c, str)][:4], "active": rid == current,
-        "live": os.path.basename(d.rstrip("/")) in live and kind == "yours", "versions": vers,
-        "from": e if e != d else "", "source": open(os.path.join(d, ".source")).read().strip() if os.path.isfile(os.path.join(d, ".source")) else "",
-    }
-
-out = []
-b = rice(os.path.join(root, "box/desktop/base"), "base")
-if b:
-    b["name"] = "Jade & Tide"; b["description"] = b["description"] or "The default look of LARP"
-    out.append(b)
-seen = {"base"}
-for base, kind in ((user, "yours"), (os.path.join(root, "rices"), "bundled")):
-    if not os.path.isdir(base):
-        continue
-    for n in sorted(os.listdir(base)):
-        d = os.path.join(base, n)
-        if n.startswith("_") or n in seen or not os.path.isfile(os.path.join(d, "rice.toml")):
-            continue
-        r = rice(d, kind)
-        if r:
-            seen.add(n); out.append(r)
-print(json.dumps({"rices": out, "current": current, "ai": ai or "claude", "larp": larp,
-                  "code": any(os.access(os.path.join(p, "code"), os.X_OK) for p in os.environ.get("PATH", "").split(":")),
-                  "claude": any(os.access(os.path.join(p, "claude"), os.X_OK) for p in os.environ.get("PATH", "").split(":"))}))
-PY
+  local live="" p chat=0
+  for p in $(pgrep -af "extensions/ricing/dev.sh " 2>/dev/null | sed -n 's|.*extensions/ricing/dev.sh ||p'); do live="$live$(basename "$p") "; done
+  [ -f "$CHAT/pid" ] && kill -0 "$(cut -d' ' -f1 "$CHAT/pid")" 2>/dev/null && chat=1
+  [ $chat = 1 ] || rm -f "$CHAT/todo" "$CHAT/images" "$CHAT/pid"
+  python3 "$TOOL" get "$WSLD_ROOT" "$USER_RICES" "$VERSIONS" "$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base)" \
+    "$live" "$(pref ai)" "$(cat "$WSLD_ROOT/VERSION" 2>/dev/null)" "$(lang)" "$(cat "$SESSION" 2>/dev/null)" "$chat" "$CHAT"
 }
 
 open_window() {
@@ -203,38 +149,99 @@ start() { # start <id> <ai> [idea]
   set_pref ai "$ai"
   [ -f "$CACHE/make-a-rice.new-$id" ] && { new=1; rm -f "$CACHE/make-a-rice.new-$id"; }
   save_version "$id" "Before the AI session of $(date '+%d/%m %H:%M')"
+  stop_session
+  echo "$id $ai" > "$SESSION"
   case "$ai" in
     claude|chatgpt|gemini|lechat|otherchat)
       live_off_all     # rice chat runs its own live preview
-      case "$ai" in
-        claude) windows_open "https://claude.ai/new" ;;
-        chatgpt) windows_open "https://chatgpt.com/" ;;
-        gemini) windows_open "https://gemini.google.com/app" ;;
-        lechat) windows_open "https://chat.mistral.ai/chat" ;;
-      esac
-      term "Make $id — rice chat" "rice chat $(printf '%q' "$id")${idea:+ $(printf '%q' "$idea")}"
-      log "── $(date +%H:%M:%S)  $id with a chat in the browser: follow the YOUR TURN box of the rice chat window" ;;
+      log ""; log "── $(date +%H:%M:%S)  $id with a chat in the browser: the steps show in Make a rice"
+      mkdir -p "$CHAT"; rm -f "$CHAT/todo" "$CHAT/images"
+      local args=("$d"); [ -n "$idea" ] && args+=("$idea"); args+=("--$(lang_cached)")
+      RICE_CHAT_APP="$CHAT" setsid bash -c 'bash "$0" "$@" 2>&1 | sed -u "s/\x1b\[[0-9;?]*[A-Za-z]//g" >> "$LARP_LOG"' \
+        "$WSLD_ROOT/extensions/ricing/chat.sh" "${args[@]}" >/dev/null 2>&1 < /dev/null &
+      # its first YOUR TURN box: the first message is in the clipboard, then the chat's page opens
+      local _i; for _i in $(seq 1 80); do [ -s "$CHAT/todo" ] && break; sleep 0.25; done
+      chat_page "$ai" ;;
     desktop)
       if [ "$("$RICE" connect --status 2>/dev/null)" != connected ]; then
-        term "Connect Claude Desktop" "rice connect; echo; echo 'Then quit Claude Desktop completely (right-click its icon near the clock > Quit), open it again, and press Start again in Make a rice.'"
-        log "── $(date +%H:%M:%S)  Connecting Claude Desktop first (a terminal opened)"
-        return 0
+        run_logged "Connect Claude Desktop to LARP" "$RICE" connect
       fi
       if [ $new = 1 ]; then s="Use larp: I made the rice $id (a copy of a LARP look); make it what I describe. ${idea:-Ask me what I want.}"
       else s="Use larp: go on with my rice $id (read its files first). ${idea:-Ask me what to do next.}"; fi
       live_on "$id"
+      printf '%s\n' "$s" > "$CACHE/make-a-rice.first.txt"
       if printf '%s\n' "$s" | to_windows_clipboard; then
         say "Your first message is in the clipboard" "Open Claude Desktop, start a new chat, Ctrl+V, send. Each change shows at once."
         log "── $(date +%H:%M:%S)  First message for Claude Desktop copied: new chat, Ctrl+V, send"
       else log "Say this to Claude Desktop: $s"; fi ;;
     agent)
       live_on "$id"
-      term "Make $id — agent" "cd $(printf '%q' "$(edit_dir "$d")") && rice edit $(printf '%q' "$id"); echo; echo 'Start your agent here (claude, codex, gemini…) or in VS Code, and tell it:'; echo '  Read AGENTS.md and RECIPES.md, then ${idea:-<your idea>}'; echo 'Make a rice shows each saved change at once (live preview).'; exec bash"
-      log "── $(date +%H:%M:%S)  $id with an agent: a terminal opened in the rice folder" ;;
+      s="Read AGENTS.md and RECIPES.md, then: ${idea:-ask me what I want for this rice.}"
+      printf '%s\n' "$s" > "$CACHE/make-a-rice.first.txt"; printf '%s\n' "$s" | to_windows_clipboard
+      log "── $(date +%H:%M:%S)  $id with an agent: its first sentence is in the clipboard" ;;
     copy)
       run_logged "Message for any chat, copied by hand" "$RICE" ask "$id" ;;
     *) log "Unknown AI: $ai"; return 1 ;;
   esac
+}
+
+chat_page() { case "$1" in
+  claude) windows_open "https://claude.ai/new" ;;
+  chatgpt) windows_open "https://chatgpt.com/" ;;
+  gemini) windows_open "https://gemini.google.com/app" ;;
+  lechat) windows_open "https://chat.mistral.ai/chat" ;;
+esac; }
+stop_session() { # the chat process (and its live preview), the session file
+  local p=""; [ -f "$CHAT/pid" ] && p=$(cut -d' ' -f1 "$CHAT/pid")
+  [ -n "$p" ] && kill_tree "$p"
+  rm -f "$CHAT/todo" "$CHAT/images" "$CHAT/pid" "$SESSION"
+}
+chat_key() { # chat_key <key> [answers…]: one line into rice chat's FIFO
+  [ -p "$CHAT/cmd" ] && [ -f "$CHAT/pid" ] || { log "The chat helper is not running: press Start again."; return 1; }
+  local line="$1" a; shift
+  for a in "$@"; do line+=$'\t'"${a//$'\t'/ }"; done
+  timeout 3 bash -c 'printf "%s\n" "$1" > "$2"' _ "$line" "$CHAT/cmd"
+}
+
+# --- images ------------------------------------------------------------------------------------------
+win_home() { # the Windows user folder, as a Linux path (cached)
+  local f="$CACHE/win-home" h
+  [ -s "$f" ] && [ -d "$(cat "$f")" ] && { cat "$f"; return; }
+  h=$(cd /mnt/c && cmd.exe /c "echo %USERPROFILE%" 2>/dev/null | tr -d '\r'); [ -n "$h" ] || return 1
+  wslpath -u "$h" | tee "$f"
+}
+asset_dest() { case "${1,,}" in *.ttf|*.otf) echo assets/fonts/ ;; *) echo assets/wallpapers/ ;; esac; }
+add_asset() { # add_asset <id> <file or https link> [dest]: prints the path in the rice
+  local d out; d=$(own_dir "$1") || return 1; d=$(edit_dir "$d")
+  out=$(python3 "$WSLD_ROOT/extensions/ricing/ricekit.py" get "$d" "$2" "${3:-$(asset_dest "$2")}" 2>&1)
+  if grep -q '^Saved ' <<< "$out"; then
+    log "── $(date +%H:%M:%S)  $(head -1 <<< "$out")"
+    sed -n 's/^Saved \([^ ]*\) .*/\1/p' <<< "$out" | head -1
+  else log "── $(date +%H:%M:%S)  Could not add $2: $out"; return 1; fi
+}
+paste_asset() { # paste_asset <id>: the image, or the image files, of the Windows clipboard
+  local tmp list f ok=1
+  tmp=$(cd /mnt/c && cmd.exe /c "echo %TEMP%" 2>/dev/null | tr -d '\r')
+  list=$(cd /mnt/c && powershell.exe -NoProfile -STA -Command "Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    if ([Windows.Forms.Clipboard]::ContainsFileDropList()) { [Windows.Forms.Clipboard]::GetFileDropList() }
+    elseif ([Windows.Forms.Clipboard]::ContainsImage()) { \$p = Join-Path '$tmp' ('pasted-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.png')
+      \$i = [Windows.Forms.Clipboard]::GetImage(); \$i.Save(\$p, [Drawing.Imaging.ImageFormat]::Png); \$i.Dispose(); \$p }
+    elseif ([Windows.Forms.Clipboard]::ContainsText()) { \$t = ([Windows.Forms.Clipboard]::GetText()).Trim(); if (\$t -match '^https://\S+$') { \$t } }" 2>/dev/null | tr -d '\r')
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    case "${f,,}" in https://*|*.jpg|*.jpeg|*.png|*.webp|*.gif|*.svg|*.ttf|*.otf) ;; *) continue ;; esac
+    add_asset "$1" "$f" && ok=0
+  done <<< "$list"
+  [ $ok = 0 ] || log "── $(date +%H:%M:%S)  Nothing to add: copy an image first (Ctrl+C on a file in the Explorer, or right-click › Copy image in a browser)"
+  return $ok
+}
+tell_ai() { # tell_ai <id> <what to do> <path>…: a note for the chat, in the clipboard
+  local id="$1" what="$2"; shift 2
+  { echo "I added images to the rice $id (you do not have to download them):"
+    printf '  %s\n' "$@"
+    echo; echo "What to do with them: ${what:-make it the wallpaper, and choose the rice colors to match it.}"
+    echo "Their credits are in rice.toml already."; } > "$CACHE/make-a-rice.tell.txt"
+  to_windows_clipboard < "$CACHE/make-a-rice.tell.txt" && log "── $(date +%H:%M:%S)  A note for the AI is in the clipboard: paste it in the chat (Ctrl+V)"
 }
 
 act="${1:-open}"; [ $# -gt 0 ] && shift
@@ -256,7 +263,34 @@ case "$act" in
   reset) live_off_all; run_logged "Back to the default look (Jade & Tide)" "$RICE" reset ;;
   live) if [ "${2:-on}" = on ]; then live_on "${1:-}"; else live_off "${1:-}"; fi ;;
   start) start "${1:-}" "${2:-claude}" "${3:-}" ;;
-  connect) term "Connect Claude Desktop" "rice connect" ;;
+  connect) run_logged "Connect Claude Desktop to LARP" "$RICE" connect ;;
+  stop) stop_session; live_off_all; log "── $(date +%H:%M:%S)  Session ended" ;;
+  chat) chat_key "$@" ;;
+  page) chat_page "${1:-claude}" ;;
+  copy-first) [ -s "$CACHE/make-a-rice.first.txt" ] && to_windows_clipboard < "$CACHE/make-a-rice.first.txt" && log "── $(date +%H:%M:%S)  Copied again: Ctrl+V in the chat" ;;
+  claude-app) (cd /mnt/c && setsid cmd.exe /c start "" "claude://" >/dev/null 2>&1 < /dev/null &) ;;
+  lang) set_pref lang "${1:-en}" ;;
+  lang-detect) lang ;;
+  pictures) h=$(win_home) && python3 "$TOOL" pictures "$h" || echo '[]' ;;
+  add) add_asset "${1:-}" "${2:-}" "${3:-}" ;;
+  add-many) id="${1:-}"; shift; r=1; for f in "$@"; do add_asset "$id" "$f" && r=0; done; exit $r ;;
+  paste) paste_asset "${1:-}" ;;
+  credit) d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d")
+    python3 "$TOOL" credit "$d/rice.toml" "${2:-}" "${3:-}" "${4:-}" "${5:-}" && log "── $(date +%H:%M:%S)  Credits saved for ${2:-}" ;;
+  wallpaper) d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d")
+    python3 "$TOOL" wallpaper "$d/rice.toml" "${2:-}" && log "── $(date +%H:%M:%S)  Wallpaper of $1: ${2:-}" ;;
+  remove-asset) d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d")
+    case "${2:-}" in assets/*) ;; *) exit 1 ;; esac; [[ "$2" == *..* ]] && exit 1
+    rm -f "${d:?}/$2"; python3 "$TOOL" uncredit "$d/rice.toml" "$2"; log "── $(date +%H:%M:%S)  Removed $2"
+    if grep -qx "path *= *\"$2\"" "$d/rice.toml"; then    # it was the wallpaper: another picture of the rice
+      n=$(cd "$d" && find assets -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) | sort | head -1)
+      if [ -n "$n" ]; then python3 "$TOOL" wallpaper "$d/rice.toml" "$n" && log "   The wallpaper is now $n"
+      else log "   It was the wallpaper: add another picture and press Wallpaper on it"; fi
+    fi ;;
+  tell) tell_ai "$@" ;;
+  terminal) d=$(own_dir "${1:-}") || exit 1; term "${1:-} — terminal" "cd $(printf '%q' "$(edit_dir "$d")"); exec bash" ;;
+  asset-folder) d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d"); mkdir -p "$d/assets/wallpapers"
+    windows_open "$(wslpath -w "$d/assets/wallpapers")" ;;
   shot) run_logged "Preview of ${1:-}" "$RICE" shot "${1:-}" ;;
   check) run_logged "Check ${1:-}" "$RICE" check "${1:-}" ;;
   undo) d=$(own_dir "${1:-}") || exit 1; run_logged "Undo the AI's last change on $1" "$RICE" take "$1" --undo ;;
@@ -285,6 +319,7 @@ PY
   delete)
     d=$(own_dir "${1:-}") || exit 1
     for p in $(dev_pids "$d"); do kill_tree "$p"; done
+    [ "$(cut -d' ' -f1 "$SESSION" 2>/dev/null)" = "$1" ] && stop_session
     save_version "$1" "Before it was deleted"
     rm -rf "${USER_RICES:?}/$1"
     log "── $(date +%H:%M:%S)  Deleted $1 (a copy stays in its versions: make a rice with the same name to find them)"
