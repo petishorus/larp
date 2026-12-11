@@ -21,6 +21,16 @@
   copy). The Windows file picker comes to the front.
 - The activity panel no longer shows raw script lines when the live preview stops, nor pacman's
   "up to date -- skipping" lines.
+- **LARP in French or in English.** Settings, the quick settings, the dock's menus, search,
+  Activities, the LARP menu and its shortcuts list, LARP's notifications and the LARP window's
+  start screen now speak French when Settings › Region & Language is French (English otherwise).
+  The installer has **EN / FR** buttons at the top right: a new LARP gets that language, and an
+  update can switch an installed LARP to it (*LARP in French* in Options).
+- **Lighter backups, and optional.** The backup made before an update no longer holds the
+  downloaded packages and is compressed: about 3 GB instead of 6. The installer's Options have
+  *Backup before the update (advised)*, which can be turned off (`larp update -NoBackup`).
+- The installer says "LARP" instead of the WSL instance's internal name (`LARP-Full-WSL` on PCs
+  that had LARP before the Box, `LARP-Arch` otherwise).
 
 ## 2.3.0 — 2026-12-11
 
