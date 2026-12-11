@@ -101,7 +101,7 @@ PanelWindow {
             Text {
                 anchors { left: lens.right; leftMargin: 10; verticalCenter: parent.verticalCenter }
                 visible: search.text.length === 0
-                text: "Type to search"
+                text: Theme.t("Type to search", "Tape pour chercher")
                 font.family: Theme.font; font.pixelSize: 14; color: Theme.mute
             }
         }
@@ -200,7 +200,7 @@ PanelWindow {
             Text {
                 visible: area.wins.length === 0
                 anchors.centerIn: parent
-                text: "No window on this desktop"; font.family: Theme.font; font.pixelSize: 14; color: Theme.dim
+                text: Theme.t("No window on this desktop", "Aucune fenêtre sur ce bureau"); font.family: Theme.font; font.pixelSize: 14; color: Theme.dim
             }
             Repeater {
                 model: area.layout

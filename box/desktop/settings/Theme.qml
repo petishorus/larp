@@ -4,6 +4,10 @@ import QtQuick
 import Quickshell
 
 Singleton {
+    id: theme
+    // The words follow the language of Region & Language (LANG): French or English
+    readonly property bool fr: Qt.locale().name.startsWith("fr")
+    function t(en, fr) { return theme.fr ? fr : en }
     readonly property color bg: "#f00b1230"
     readonly property color surface: "#141c45"
     readonly property color surface2: "#1a2350"

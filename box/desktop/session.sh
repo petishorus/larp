@@ -7,6 +7,9 @@
 #  so a restart stops all of it. Logs: ~/.cache/wsl-desktop/full/<name>.log
 # =============================================================================
 set -u
+# French or English, as Settings › Region & Language (LANG): t "English" "Français"
+case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in fr*) FR=1 ;; *) FR="" ;; esac
+t() { if [ -n "$FR" ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
 FULL="$HOME/.config/wsl-desktop/full"
 RUN="$HOME/.cache/wsl-desktop/full"
 mkdir -p "$RUN"
@@ -95,8 +98,9 @@ welcome() { # once per user: how to find one's way (the LARP menu, the essential
   local mark="$HOME/.config/wsl-desktop/full/welcomed"
   [ -e "$mark" ] && return 0
   ( sleep 4
-    notify-send -a LARP -t 20000 "Welcome to LARP" \
-      "The LARP menu: the first button of the bar, or Super+Escape.\nSuper+Enter: terminal · Super: Activities · Super+A: apps · Super+arrows: place a window\nShortcuts: LARP menu › Shortcuts" 2>/dev/null \
+    notify-send -a LARP -t 20000 "$(t "Welcome to LARP" "Bienvenue dans LARP")" \
+      "$(t "The LARP menu: the first button of the bar, or Super+Escape.\nSuper+Enter: terminal · Super: Activities · Super+A: apps · Super+arrows: place a window\nShortcuts: LARP menu › Shortcuts" \
+           "Le menu LARP : le premier bouton de la barre, ou Super+Échap.\nSuper+Entrée : terminal · Super : Activités · Super+A : applis · Super+flèches : placer une fenêtre\nRaccourcis : menu LARP › Raccourcis")" 2>/dev/null \
       && mkdir -p "${mark%/*}" && touch "$mark" ) >/dev/null 2>&1 &
 }
 
