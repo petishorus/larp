@@ -9,7 +9,8 @@
   now shows in the app itself, with buttons instead of keys (copy again, screenshot for the AI,
   apply, undo, something is wrong, new chat, I'm done): no terminal any more. Claude Desktop gets
   a 4-step guide (connect, reopen, Ctrl+V, watch) and an agent its buttons (VS Code, terminal,
-  folder).
+  folder). Before you start, it says your desktop shows the rice during the session; at the end
+  *Done, keep this look* or *Done, back to <the look from before>*.
 - **Your pictures and fonts, in the app.** *From my pictures* shows the newest pictures of your
   Windows Pictures, Downloads and Desktop to pick from; *Paste a copied picture* takes a copied file
   or image; a link works too. Each picture can become the wallpaper, be sent to the AI (a note in

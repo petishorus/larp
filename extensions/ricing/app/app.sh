@@ -27,6 +27,7 @@ CACHE="$HOME/.cache/wsl-desktop"
 LOG="$CACHE/make-a-rice.log"
 PREFS="$HOME/.config/wsl-desktop/make-a-rice.env"
 SESSION="$CACHE/make-a-rice.session"       # "<id> <ai>": the AI session in progress
+PREV="$CACHE/make-a-rice.prev"             # the look on the desktop before the session (I'm done › back to it)
 CHAT="$CACHE/make-a-rice-chat"             # rice chat driven by the app (RICE_CHAT_APP)
 TOOL="$HERE/apptool.py"
 mkdir -p "$CACHE" "$USER_RICES"
@@ -69,6 +70,7 @@ lang() { # fr or en: the user's choice, else like rice chat (LARP's LANG, Window
   echo "$l"
 }
 lang_cached() { local l; l=$(pref lang); [ -n "$l" ] || l=$(pref lang_auto); echo "${l:-en}"; }
+T() { if [ "$(lang_cached)" = fr ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }   # T <english> <french>
 
 own_dir() { # own_dir <id>: the folder of one of the user's rices (fails for built-in ones)
   [[ "${1:-}" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] && [ -f "$USER_RICES/$1/rice.toml" ] || { log "Not one of your rices: ${1:-?}"; return 1; }
@@ -118,7 +120,7 @@ restore_version() { # restore_version <id> <file name>
   local d v f; d=$(own_dir "$1") || return 1; d=$(edit_dir "$d")
   v="$VERSIONS/$1"; f="$v/$(basename "$2")"
   [ -f "$f" ] || { echo "No such version: $2"; return 1; }
-  save_version "$1" "Before restoring $(cat "$f.label" 2>/dev/null || basename "$f" .tar.gz)"
+  save_version "$1" "$(T "Before restoring" "Avant de restaurer") $(cat "$f.label" 2>/dev/null || basename "$f" .tar.gz)"
   find "$d" -mindepth 1 -maxdepth 1 ! -name .git ! -name .source ! -name .from -exec rm -rf {} +
   tar -xzf "$f" -C "$d" && echo "Restored: $(cat "$f.label" 2>/dev/null) ($(basename "$f" .tar.gz))"
   echo "The live preview (or Apply) shows it."
@@ -131,7 +133,7 @@ get() {
   [ -f "$CHAT/pid" ] && kill -0 "$(cut -d' ' -f1 "$CHAT/pid")" 2>/dev/null && chat=1
   [ $chat = 1 ] || rm -f "$CHAT/todo" "$CHAT/images" "$CHAT/pid"
   python3 "$TOOL" get "$WSLD_ROOT" "$USER_RICES" "$VERSIONS" "$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base)" \
-    "$live" "$(pref ai)" "$(cat "$WSLD_ROOT/VERSION" 2>/dev/null)" "$(lang)" "$(cat "$SESSION" 2>/dev/null)" "$chat" "$CHAT"
+    "$live" "$(pref ai)" "$(cat "$WSLD_ROOT/VERSION" 2>/dev/null)" "$(lang)" "$(cat "$SESSION" 2>/dev/null)" "$chat" "$CHAT" "$(cat "$PREV" 2>/dev/null)"
 }
 
 open_window() {
@@ -148,13 +150,15 @@ start() { # start <id> <ai> [idea]
   d=$(own_dir "$id") || return 1
   set_pref ai "$ai"
   [ -f "$CACHE/make-a-rice.new-$id" ] && { new=1; rm -f "$CACHE/make-a-rice.new-$id"; }
-  save_version "$id" "Before the AI session of $(date '+%d/%m %H:%M')"
+  save_version "$id" "$(T "Before the AI session of" "Avant la session IA du") $(date '+%d/%m %H:%M')"
   stop_session
+  local cur; cur=$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base)
+  [ "$cur" = "$id" ] && [ -s "$PREV" ] || echo "$cur" > "$PREV"
   echo "$id $ai" > "$SESSION"
   case "$ai" in
     claude|chatgpt|gemini|lechat|otherchat)
       live_off_all     # rice chat runs its own live preview
-      log ""; log "── $(date +%H:%M:%S)  $id with a chat in the browser: the steps show in Make a rice"
+      log ""; log "── $(date +%H:%M:%S)  $(T "$id with a chat in the browser: the steps show in Make a rice" "$id avec un chat dans le navigateur : les étapes s'affichent dans Make a rice")"
       mkdir -p "$CHAT"; rm -f "$CHAT/todo" "$CHAT/images"
       local args=("$d"); [ -n "$idea" ] && args+=("$idea"); args+=("--$(lang_cached)")
       RICE_CHAT_APP="$CHAT" setsid bash -c 'bash "$0" "$@" 2>&1 | sed -u "s/\x1b\[[0-9;?]*[A-Za-z]//g" >> "$LARP_LOG"' \
@@ -171,21 +175,23 @@ start() { # start <id> <ai> [idea]
       live_on "$id"
       printf '%s\n' "$s" > "$CACHE/make-a-rice.first.txt"
       if printf '%s\n' "$s" | to_windows_clipboard; then
-        say "Your first message is in the clipboard" "Open Claude Desktop, start a new chat, Ctrl+V, send. Each change shows at once."
-        log "── $(date +%H:%M:%S)  First message for Claude Desktop copied: new chat, Ctrl+V, send"
+        say "$(T "Your first message is in the clipboard" "Ton premier message est dans le presse-papiers")" "$(T "Open Claude Desktop, start a new chat, Ctrl+V, send." "Ouvre Claude Desktop, une nouvelle conversation, Ctrl+V, envoie.")"
+        log "── $(date +%H:%M:%S)  $(T "First message for Claude Desktop copied: new chat, Ctrl+V, send" "Premier message pour Claude Desktop copié : nouvelle conversation, Ctrl+V, envoyer")"
       else log "Say this to Claude Desktop: $s"; fi ;;
     agent)
       live_on "$id"
       s="Read AGENTS.md and RECIPES.md, then: ${idea:-ask me what I want for this rice.}"
       printf '%s\n' "$s" > "$CACHE/make-a-rice.first.txt"; printf '%s\n' "$s" | to_windows_clipboard
-      log "── $(date +%H:%M:%S)  $id with an agent: its first sentence is in the clipboard" ;;
+      log "── $(date +%H:%M:%S)  $(T "$id with an agent: its first sentence is in the clipboard" "$id avec un agent : sa première phrase est dans le presse-papiers")" ;;
     copy)
       run_logged "Message for any chat, copied by hand" "$RICE" ask "$id" ;;
     *) log "Unknown AI: $ai"; return 1 ;;
   esac
 }
 
-chat_page() { case "$1" in
+chat_page() {
+  [ "$1" = otherchat ] || log "── $(date +%H:%M:%S)  $(T "The chat's page opens in your Windows browser" "La page du chat s'ouvre dans ton navigateur Windows")"
+  case "$1" in
   claude) windows_open "https://claude.ai/new" ;;
   chatgpt) windows_open "https://chatgpt.com/" ;;
   gemini) windows_open "https://gemini.google.com/app" ;;
@@ -232,7 +238,7 @@ paste_asset() { # paste_asset <id>: the image, or the image files, of the Window
     case "${f,,}" in https://*|*.jpg|*.jpeg|*.png|*.webp|*.gif|*.svg|*.ttf|*.otf) ;; *) continue ;; esac
     add_asset "$1" "$f" && ok=0
   done <<< "$list"
-  [ $ok = 0 ] || log "── $(date +%H:%M:%S)  Nothing to add: copy an image first (Ctrl+C on a file in the Explorer, or right-click › Copy image in a browser)"
+  [ $ok = 0 ] || log "── $(date +%H:%M:%S)  $(T "Nothing to add: copy an image first (Ctrl+C on a file in the Explorer, or right-click › Copy image in a browser)" "Rien à ajouter : copie d'abord une image (Ctrl+C sur un fichier dans l'Explorateur, ou clic droit › Copier l'image dans un navigateur)")"
   return $ok
 }
 tell_ai() { # tell_ai <id> <what to do> <path>…: a note for the chat, in the clipboard
@@ -241,7 +247,7 @@ tell_ai() { # tell_ai <id> <what to do> <path>…: a note for the chat, in the c
     printf '  %s\n' "$@"
     echo; echo "What to do with them: ${what:-make it the wallpaper, and choose the rice colors to match it.}"
     echo "Their credits are in rice.toml already."; } > "$CACHE/make-a-rice.tell.txt"
-  to_windows_clipboard < "$CACHE/make-a-rice.tell.txt" && log "── $(date +%H:%M:%S)  A note for the AI is in the clipboard: paste it in the chat (Ctrl+V)"
+  to_windows_clipboard < "$CACHE/make-a-rice.tell.txt" && log "── $(date +%H:%M:%S)  $(T "A note for the AI is in the clipboard: paste it in the chat (Ctrl+V)" "Un mot pour l'IA est dans le presse-papiers : colle-le dans le chat (Ctrl+V)")"
 }
 
 act="${1:-open}"; [ $# -gt 0 ] && shift
@@ -256,7 +262,9 @@ case "$act" in
     like=(); case "${2:-base}" in template) ;; *) like=(--like "${2:-base}") ;; esac
     new_rice "$id" "${like[@]}" || exit 1
     touch "$CACHE/make-a-rice.new-$id"
-    save_version "$id" "As created"
+    save_version "$id" "$(T "As created" "À la création")"
+    # its description is the one of the rice it was copied from: say what it is now
+    python3 "$TOOL" describe "$USER_RICES/$id/rice.toml" "$(T "My rice, made from" "Mon rice, fait à partir de") $([ "${2:-base}" = base ] && echo "Jade & Tide" || echo "${2:-template}")"
     echo "$id" ;;
   install) run_logged "Install a shared rice: ${1:-}" "$RICE" install "${1:-}" ;;
   apply) run_logged "Apply ${1:-}" "$RICE" apply "${1:-}" ;;
@@ -264,10 +272,16 @@ case "$act" in
   live) if [ "${2:-on}" = on ]; then live_on "${1:-}"; else live_off "${1:-}"; fi ;;
   start) start "${1:-}" "${2:-claude}" "${3:-}" ;;
   connect) run_logged "Connect Claude Desktop to LARP" "$RICE" connect ;;
-  stop) stop_session; live_off_all; log "── $(date +%H:%M:%S)  Session ended" ;;
+  stop) # stop [back]: end the session; back = put the look of before it on the desktop again
+    stop_session; live_off_all; log "── $(date +%H:%M:%S)  $(T "Session ended" "Session terminée")"
+    p=$(cat "$PREV" 2>/dev/null); rm -f "$PREV"
+    if [ "${1:-}" = back ] && [ -n "$p" ] && [ "$p" != "$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base)" ]; then
+      if [ "$p" = base ]; then run_logged "$(T "Back to the default look (Jade & Tide)" "Retour au look par défaut (Jade & Tide)")" "$RICE" reset
+      else run_logged "$(T "Back to" "Retour à") $p" "$RICE" apply "$p"; fi
+    fi ;;
   chat) chat_key "$@" ;;
   page) chat_page "${1:-claude}" ;;
-  copy-first) [ -s "$CACHE/make-a-rice.first.txt" ] && to_windows_clipboard < "$CACHE/make-a-rice.first.txt" && log "── $(date +%H:%M:%S)  Copied again: Ctrl+V in the chat" ;;
+  copy-first) [ -s "$CACHE/make-a-rice.first.txt" ] && to_windows_clipboard < "$CACHE/make-a-rice.first.txt" && log "── $(date +%H:%M:%S)  $(T "Copied again: Ctrl+V in the chat" "Copié à nouveau : Ctrl+V dans le chat")" ;;
   claude-app) (cd /mnt/c && setsid cmd.exe /c start "" "claude://" >/dev/null 2>&1 < /dev/null &) ;;
   lang) set_pref lang "${1:-en}" ;;
   lang-detect) lang ;;
@@ -276,12 +290,12 @@ case "$act" in
   add-many) id="${1:-}"; shift; r=1; for f in "$@"; do add_asset "$id" "$f" && r=0; done; exit $r ;;
   paste) paste_asset "${1:-}" ;;
   credit) d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d")
-    python3 "$TOOL" credit "$d/rice.toml" "${2:-}" "${3:-}" "${4:-}" "${5:-}" && log "── $(date +%H:%M:%S)  Credits saved for ${2:-}" ;;
+    python3 "$TOOL" credit "$d/rice.toml" "${2:-}" "${3:-}" "${4:-}" "${5:-}" && log "── $(date +%H:%M:%S)  $(T "Credits saved for" "Crédits enregistrés pour") ${2:-}" ;;
   wallpaper) d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d")
-    python3 "$TOOL" wallpaper "$d/rice.toml" "${2:-}" && log "── $(date +%H:%M:%S)  Wallpaper of $1: ${2:-}" ;;
+    python3 "$TOOL" wallpaper "$d/rice.toml" "${2:-}" && log "── $(date +%H:%M:%S)  $(T "Wallpaper of" "Fond d'écran de") $1 : ${2:-}" ;;
   remove-asset) d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d")
     case "${2:-}" in assets/*) ;; *) exit 1 ;; esac; [[ "$2" == *..* ]] && exit 1
-    rm -f "${d:?}/$2"; python3 "$TOOL" uncredit "$d/rice.toml" "$2"; log "── $(date +%H:%M:%S)  Removed $2"
+    rm -f "${d:?}/$2"; python3 "$TOOL" uncredit "$d/rice.toml" "$2"; log "── $(date +%H:%M:%S)  $(T "Removed" "Retiré :") $2"
     if grep -qx "path *= *\"$2\"" "$d/rice.toml"; then    # it was the wallpaper: another picture of the rice
       n=$(cd "$d" && find assets -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) | sort | head -1)
       if [ -n "$n" ]; then python3 "$TOOL" wallpaper "$d/rice.toml" "$n" && log "   The wallpaper is now $n"
@@ -294,13 +308,13 @@ case "$act" in
   shot) run_logged "Preview of ${1:-}" "$RICE" shot "${1:-}" ;;
   check) run_logged "Check ${1:-}" "$RICE" check "${1:-}" ;;
   undo) d=$(own_dir "${1:-}") || exit 1; run_logged "Undo the AI's last change on $1" "$RICE" take "$1" --undo ;;
-  save) own_dir "${1:-}" >/dev/null || exit 1; save_version "$1" "${2:-}" && log "── $(date +%H:%M:%S)  Version saved: ${2:-Saved}" ;;
+  save) own_dir "${1:-}" >/dev/null || exit 1; save_version "$1" "${2:-}" && log "── $(date +%H:%M:%S)  $(T "Version saved:" "Version gardée :") ${2:-}" ;;
   restore) run_logged "Restore a version of ${1:-}" restore_version "${1:-}" "${2:-}" ;;
   forget) f="$VERSIONS/${1:-x}/$(basename "${2:-x}")"; [ -f "$f" ] && rm -f "$f" "$f.label" ;;
   duplicate) # duplicate <id> <new name>
     id=$(slug "${2:-}"); [[ "$id" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || { log "Name: at least 2 letters or digits"; exit 1; }
     [ -e "$USER_RICES/$id" ] && { log "You already have a rice called $id"; exit 1; }
-    new_rice "$id" --like "${1:-}" && save_version "$id" "As copied from ${1:-}" && echo "$id" ;;
+    new_rice "$id" --like "${1:-}" && save_version "$id" "$(T "As copied from" "Copié de") ${1:-}" && echo "$id" ;;
   rename-meta) # rename-meta <id> <display name> <description>
     d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d")
     python3 - "$d/rice.toml" "${2:-}" "${3:-}" <<'PY' && log "── $(date +%H:%M:%S)  Name and description saved"
@@ -320,7 +334,7 @@ PY
     d=$(own_dir "${1:-}") || exit 1
     for p in $(dev_pids "$d"); do kill_tree "$p"; done
     [ "$(cut -d' ' -f1 "$SESSION" 2>/dev/null)" = "$1" ] && stop_session
-    save_version "$1" "Before it was deleted"
+    save_version "$1" "$(T "Before it was deleted" "Avant sa suppression")"
     rm -rf "${USER_RICES:?}/$1"
     log "── $(date +%H:%M:%S)  Deleted $1 (a copy stays in its versions: make a rice with the same name to find them)"
     if [ "$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null)" = "$1" ]; then run_logged "Back to the default look" "$RICE" reset; fi ;;
