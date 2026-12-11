@@ -26,6 +26,7 @@ be justified, questioned, or revisited with the facts that led to it.
 | [0018](0018-ubuntu-ergonomics.md) | The base desktop takes Ubuntu's ergonomics in Hyprland: a dock that is also the taskbar, Activities, an apps grid, quick settings, Ubuntu's shortcuts | accepted |
 | [0019](0019-maintenance.md) | Keeping LARP working: packages pinned in `distros/arch/pins.env`, `larp update` moves instances to the pin, a weekly upstream watch issue, the pin moved on purpose | accepted |
 | [0020](0020-graphical-installer.md) | A graphical installer: `LARP-Setup.exe` (one file in each release, LARP inside) and `Install LARP.cmd` open a "Jade & Tide" window over `install.ps1`, which stays the only installer | accepted |
+| [0021](0021-french-and-english.md) | LARP in French and in English (one setting: Region & Language; LARP Setup chooses it for a new LARP); lighter backups (`.tar.gz`, caches emptied) that an update can skip | accepted |
 
 The story in order is in [docs/HISTORY.md](../HISTORY.md); what comes next in
 [ROADMAP.md](../../ROADMAP.md).

@@ -23,6 +23,9 @@
 #   foot      foot (dressed like the rice's Ghostty): when Ghostty quits at once in both
 # Each start, Ghostty's messages go to ~/.cache/wsl-desktop/terminal.log (the last 400 lines kept).
 set -u
+# French or English, as Settings › Region & Language (LANG): t "English" "Français"
+case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in fr*) FR=1 ;; *) FR="" ;; esac
+t() { if [ -n "$FR" ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
 CACHE="$HOME/.cache/wsl-desktop"
 LOG="$CACHE/terminal.log"
 MODE_FILE="$CACHE/terminal-mode"
@@ -229,9 +232,10 @@ if [ -z "$mode" ]; then
   if ge43 "$v"; then mode=gpu; elif compat_ok "$v"; then mode=gpu-compat; else mode=software; fi
   log "first start with $k: the GPU offers OpenGL ${v:-none} → $mode"
   [ "$mode" = gpu-compat ] && log "OpenGL 4.3 forced for Ghostty (d3d12 lacks: $(missing43))"
-  [ "$mode" = software ] && notify "Terminal drawn by the CPU" \
-    "This PC's graphics driver offers OpenGL ${v:-none} to Linux, Ghostty needs 4.3: it is drawn by the CPU instead. Updating the GPU driver on Windows may help.
-Details: larp-terminal --report"
+  [ "$mode" = software ] && notify "$(t "Terminal drawn by the CPU" "Terminal dessiné par le processeur")" \
+    "$(t "This PC's graphics driver offers OpenGL ${v:-none} to Linux, Ghostty needs 4.3: it is drawn by the CPU instead. Updating the GPU driver on Windows may help." \
+         "Le pilote graphique de ce PC offre OpenGL ${v:-none} à Linux, Ghostty a besoin de 4.3 : il est dessiné par le processeur. Mettre à jour le pilote graphique dans Windows peut aider.")
+$(t Details Détails) : larp-terminal --report"
 fi
 remember() { echo "$1 $k" > "$MODE_FILE"; }
 
@@ -241,14 +245,14 @@ case "$mode" in
     if start "$mode" "$@"; then remember "$mode"; exit 0; fi
     if start software "$@"; then
       remember software
-      notify "Terminal drawn by the CPU" "Ghostty quit at once on the GPU, so it is drawn by the CPU on this PC.
-Details: larp-terminal --report"
+      notify "$(t "Terminal drawn by the CPU" "Terminal dessiné par le processeur")" "$(t "Ghostty quit at once on the GPU, so it is drawn by the CPU on this PC." "Ghostty s'est fermé tout de suite sur la carte graphique : il est dessiné par le processeur sur ce PC.")
+$(t Details Détails) : larp-terminal --report"
       exit 0
     fi ;;
   software)
     if start software "$@"; then remember software; exit 0; fi ;;
 esac
 remember foot
-notify "Terminal: foot instead of Ghostty" "Ghostty quit at once on this PC, foot opens instead.
-Details: larp-terminal --report (larp-terminal --reset tries Ghostty again)"
+notify "$(t "Terminal: foot instead of Ghostty" "Terminal : foot au lieu de Ghostty")" "$(t "Ghostty quit at once on this PC, foot opens instead." "Ghostty s'est fermé tout de suite sur ce PC : foot s'ouvre à sa place.")
+$(t Details Détails) : larp-terminal --report ($(t "larp-terminal --reset tries Ghostty again" "larp-terminal --reset réessaie Ghostty"))"
 run_foot "$@"

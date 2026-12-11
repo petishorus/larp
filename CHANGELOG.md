@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.4.0 — 2026-12-11
+
+- **Claude Desktop changes show live.** When Claude writes, deletes or undoes a file of the rice
+  that is on your desktop, LARP's live preview starts by itself if it was not running, and Claude's
+  tool answer says LIVE (or NOT SHOWN YET, with the button to press). Claude no longer asks you to
+  type `rice dev` in a terminal.
+- **claude.ai and other chats:** copying a code block alone (its own Copy button) now says so and
+  shows how to copy the whole answer, instead of doing nothing.
+- **Pictures and fonts, per rice, made clear.** *Choose files…* opens the Windows file picker on
+  your Pictures; each folder of the rice has its section (Wallpapers, Fonts, Icons) with *Open this
+  folder in Windows*: files dropped there show in the app in a few seconds. SVG files go to icons.
+- **"Where does it come from?"** replaces "Who made it?": I made it, a free pictures site (the
+  license is found from the link: Unsplash, Pexels, Pixabay), a game/anime/film or fan art (kept
+  *Just for you*), I don't remember. Tiles show *Where from?* or *Just for you*.
+- **Your wallpaper from Settings no longer hides the rice's silently.** A wallpaper chosen in
+  Settings › Appearance wins over every rice's own; Make a rice now says so on the rice's page with
+  *Show the rice's*, and *Use as wallpaper* lifts it.
+- Stopping a chat session also stops its clipboard watcher on Windows (it used to wait for the next
+  copy). The Windows file picker comes to the front.
+- The activity panel no longer shows raw script lines when the live preview stops, nor pacman's
+  "up to date -- skipping" lines.
+- **LARP in French or in English.** Settings, the quick settings, the dock's menus, search,
+  Activities, the LARP menu and its shortcuts list, LARP's notifications and the LARP window's
+  start screen now speak French when Settings › Region & Language is French (English otherwise).
+  The installer has **EN / FR** buttons at the top right: a new LARP gets that language, and an
+  update can switch an installed LARP to it (*LARP in French* in Options).
+- **Lighter backups, and optional.** The backup made before an update no longer holds the
+  downloaded packages and is compressed: about 3 GB instead of 6. The installer's Options have
+  *Backup before the update (advised)*, which can be turned off (`larp update -NoBackup`).
+- The installer says "LARP" instead of the WSL instance's internal name (`LARP-Full-WSL` on PCs
+  that had LARP before the Box, `LARP-Arch` otherwise).
+
 ## 2.3.0 — 2026-12-11
 
 - **Make a rice guides you step by step**, in English or French (it follows LARP or Windows, with

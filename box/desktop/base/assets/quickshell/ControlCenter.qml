@@ -77,16 +77,16 @@ PanelWindow {
             else if (f[0] === "MemAvailable:") memAvail = Number(f[1])
             else if (f[0] === "disk") {
                 panel.disk = Number(f[3]) / Math.max(1, Number(f[2]))
-                panel.diskText = (Number(f[3]) / 1048576).toFixed(0) + " / " + (Number(f[2]) / 1048576).toFixed(0) + " G"
+                panel.diskText = (Number(f[3]) / 1048576).toFixed(0) + " / " + (Number(f[2]) / 1048576).toFixed(0) + Theme.t(" G", " Go")
             }
             else if (/^\d+(\.\d+)?$/.test(f[0])) {
                 const s = Number(f[0]), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60)
-                panel.uptime = "up " + (h > 0 ? h + " h " : "") + m + " min"
+                panel.uptime = Theme.t("up ", "allumé depuis ") + (h > 0 ? h + " h " : "") + m + " min"
             }
         }
         if (memTotal > 0) {
             panel.mem = 1 - memAvail / memTotal
-            panel.memText = ((memTotal - memAvail) / 1048576).toFixed(1) + " / " + (memTotal / 1048576).toFixed(0) + " G"
+            panel.memText = ((memTotal - memAvail) / 1048576).toFixed(1) + " / " + (memTotal / 1048576).toFixed(0) + Theme.t(" G", " Go")
         }
     }
 
@@ -136,10 +136,10 @@ PanelWindow {
                 spacing: 8
                 Repeater {
                     model: [
-                        { icon: 0xf120, label: "Terminal", cmd: "~/.local/bin/larp-run terminal" },
-                        { icon: 0xf07b, label: "Files", cmd: "~/.local/bin/larp-run files" },
-                        { icon: 0xf269, label: "Web", cmd: "~/.local/bin/larp-run browser" },
-                        { icon: 0xf044, label: "Editor", cmd: "~/.local/bin/larp-run editor" }
+                        { icon: 0xf120, label: Theme.t("Terminal", "Terminal"), cmd: "~/.local/bin/larp-run terminal" },
+                        { icon: 0xf07b, label: Theme.t("Files", "Fichiers"), cmd: "~/.local/bin/larp-run files" },
+                        { icon: 0xf269, label: Theme.t("Web", "Web"), cmd: "~/.local/bin/larp-run browser" },
+                        { icon: 0xf044, label: Theme.t("Editor", "Éditeur"), cmd: "~/.local/bin/larp-run editor" }
                     ]
                     delegate: Rectangle {
                         required property var modelData
@@ -198,20 +198,20 @@ PanelWindow {
             GridLayout {
                 Layout.fillWidth: true
                 columns: 3; rowSpacing: 8; columnSpacing: 8
-                Tile { Layout.fillWidth: true; icon: panel.dnd ? 0xf1f6 : 0xf0f3; label: "Do not disturb"; on: panel.dnd
+                Tile { Layout.fillWidth: true; icon: panel.dnd ? 0xf1f6 : 0xf0f3; label: Theme.t("Do not disturb", "Ne pas déranger"); on: panel.dnd
                        onClicked: { panel.dnd = !panel.dnd; panel.run("~/.local/bin/larp-notify dnd") } }
-                Tile { Layout.fillWidth: true; icon: 0xf186; label: "Night light"; on: panel.nightLight
+                Tile { Layout.fillWidth: true; icon: 0xf186; label: Theme.t("Night light", "Éclairage nocturne"); on: panel.nightLight
                        onClicked: { panel.nightLight = !panel.nightLight
                                     panel.run("~/.local/bin/larp-settings set night_light " + (panel.nightLight ? 1 : 0)) } }
-                Tile { Layout.fillWidth: true; icon: 0xf0570; label: "Tiled windows"; on: panel.tiled
+                Tile { Layout.fillWidth: true; icon: 0xf0570; label: Theme.t("Tiled windows", "Mosaïque"); on: panel.tiled
                        onClicked: { panel.tiled = !panel.tiled; panel.run("~/.local/bin/larp-windows mode toggle") } }
-                Tile { Layout.fillWidth: true; icon: 0xf030; label: "Screenshot"; onClicked: panel.runAndClose("hyprshot -m region -o ~/Pictures/Screenshots") }
-                Tile { Layout.fillWidth: true; icon: 0xf0ea; label: "Clipboard"; onClicked: panel.runAndClose("~/.local/bin/larp-menu clipboard") }
-                Tile { Layout.fillWidth: true; icon: 0xf1fb; label: "Pick a color"
-                       onClicked: panel.runAndClose("c=$(hyprpicker -a) && notify-send -a LARP 'Color copied' \"$c\"") }
-                Tile { Layout.fillWidth: true; icon: 0xf065; label: "Full screen"; onClicked: panel.runAndClose("~/.local/bin/larp-bridge notify fullscreen") }
-                Tile { Layout.fillWidth: true; icon: 0xf0379; label: "Show desktop"; onClicked: panel.runAndClose("~/.local/bin/larp-windows desktop") }
-                Tile { Layout.fillWidth: true; icon: 0xf1fc; label: "Change the look"; onClicked: panel.runAndClose("~/.local/bin/larp-menu rices") }
+                Tile { Layout.fillWidth: true; icon: 0xf030; label: Theme.t("Screenshot", "Capture d'écran"); onClicked: panel.runAndClose("hyprshot -m region -o ~/Pictures/Screenshots") }
+                Tile { Layout.fillWidth: true; icon: 0xf0ea; label: Theme.t("Clipboard", "Presse-papiers"); onClicked: panel.runAndClose("~/.local/bin/larp-menu clipboard") }
+                Tile { Layout.fillWidth: true; icon: 0xf1fb; label: Theme.t("Pick a color", "Pipette")
+                       onClicked: panel.runAndClose("c=$(hyprpicker -a) && notify-send -a LARP '" + Theme.t("Color copied", "Couleur copiée") + "' \"$c\"") }
+                Tile { Layout.fillWidth: true; icon: 0xf065; label: Theme.t("Full screen", "Plein écran"); onClicked: panel.runAndClose("~/.local/bin/larp-bridge notify fullscreen") }
+                Tile { Layout.fillWidth: true; icon: 0xf0379; label: Theme.t("Show desktop", "Afficher le bureau"); onClicked: panel.runAndClose("~/.local/bin/larp-windows desktop") }
+                Tile { Layout.fillWidth: true; icon: 0xf1fc; label: Theme.t("Change the look", "Changer de look"); onClicked: panel.runAndClose("~/.local/bin/larp-menu rices") }
             }
 
             // what is playing (only when a player is there)
@@ -248,8 +248,8 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 14
                 Meter { Layout.fillWidth: true; label: "CPU"; value: panel.cpu; detail: Math.round(panel.cpu * 100) + " %"; tint: Theme.jade }
-                Meter { Layout.fillWidth: true; label: "Memory"; value: panel.mem; detail: panel.memText; tint: Theme.sky }
-                Meter { Layout.fillWidth: true; label: "Disk"; value: panel.disk; detail: panel.diskText; tint: Theme.gold }
+                Meter { Layout.fillWidth: true; label: Theme.t("Memory", "Mémoire"); value: panel.mem; detail: panel.memText; tint: Theme.sky }
+                Meter { Layout.fillWidth: true; label: Theme.t("Disk", "Disque"); value: panel.disk; detail: panel.diskText; tint: Theme.gold }
             }
 
             // footer: the LARP menu, power
@@ -258,9 +258,9 @@ PanelWindow {
                 spacing: 8
                 Repeater {
                     model: [
-                        { icon: 0xf013, label: "Settings", cmd: "~/.local/bin/larp-settings", tint: "gold" },
-                        { icon: 0xf303, label: "LARP menu", cmd: "~/.local/bin/larp-menu", tint: "gold" },
-                        { icon: 0xf011, label: "Power", cmd: "~/.local/bin/larp-menu power", tint: "red" }
+                        { icon: 0xf013, label: Theme.t("Settings", "Paramètres"), cmd: "~/.local/bin/larp-settings", tint: "gold" },
+                        { icon: 0xf303, label: Theme.t("LARP menu", "Menu LARP"), cmd: "~/.local/bin/larp-menu", tint: "gold" },
+                        { icon: 0xf011, label: Theme.t("Power", "Alimentation"), cmd: "~/.local/bin/larp-menu power", tint: "red" }
                     ]
                     delegate: Rectangle {
                         required property var modelData

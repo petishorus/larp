@@ -41,9 +41,22 @@ namespace LarpSetup
     // ---- Words, in French or English ----------------------------------------------------------------
     static class T
     {
-        // French when Windows' display language or its formats (region) are French, as rice chat does
-        public static readonly bool Fr = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr"
-                                      || CultureInfo.CurrentCulture.TwoLetterISOLanguageName == "fr";
+        // The language chosen with the EN/FR buttons (%LOCALAPPDATA%\LARP\language: "fr" or "en", also
+        // read by LARP.exe and written by Settings › Region & Language), else French when Windows'
+        // display language or its formats (region) are French, as rice chat does
+        static readonly string File_ = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"LARP\language");
+        public static bool Fr = Initial();
+        static bool Initial()
+        {
+            try { if (File.Exists(File_)) return File.ReadAllText(File_).Trim().StartsWith("fr"); } catch { }
+            return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr"
+                || CultureInfo.CurrentCulture.TwoLetterISOLanguageName == "fr";
+        }
+        public static void Set(bool fr)
+        {
+            Fr = fr;
+            try { Directory.CreateDirectory(Path.GetDirectoryName(File_)); File.WriteAllText(File_, fr ? "fr" : "en"); } catch { }
+        }
         public static string S(string fr, string en) { return Fr ? fr : en; }
         public static string Gb(long bytes)
         {
@@ -307,6 +320,8 @@ namespace LarpSetup
         RectangleF logRect = RectangleF.Empty;
         readonly TextBox userBox;              // Options: the Linux user name
         bool ricing = true, openAtEnd = true;  // Options
+        bool backup = true;                    // Options of an update: the backup before it
+        bool setLanguage;                      // Options of an update: LARP in the installer's language too
         bool showDetails, cancelled;
         string reportState = "";               // "", "running", "done", "failed"
 
@@ -508,6 +523,9 @@ namespace LarpSetup
                 catch { }
             }
             string args = "-Yes";
+            // LARP's language: a new LARP gets the installer's; an installed one only when asked
+            if (!update || setLanguage) args += T.Fr ? " -Language fr" : " -Language en";
+            if (update && !backup) args += " -NoBackup";
             if (!update)
             {
                 if (chosen >= 0 && !disks[chosen].System) args += " -Location \"" + disks[chosen].Letter + "\\LARP\"";
@@ -781,6 +799,22 @@ namespace LarpSetup
             using (var f = new Font("Segoe UI", 14 * s, FontStyle.Regular, GraphicsUnit.Pixel))
             using (var b = new SolidBrush(Silver))
                 g.DrawString("Linux Aesthetic Rice Playground" + (version != "" ? "   ·   " + version : ""), f, b, lx + ls + Px(17), ly + Px(43));
+            // the language: EN | FR, top right (LARP's own language follows it, see Options)
+            float px = W - Px(44) - Px(2 * 46 + 6), py = Px(30);
+            for (int i = 0; i < 2; i++)
+            {
+                bool fr = i == 1, sel = fr == T.Fr;
+                var r = new RectangleF(px + i * Px(52), py, Px(46), Px(30));
+                bool hover = r.Contains(mouse);
+                using (var path = Round(r, Px(15)))
+                {
+                    using (var b = new SolidBrush(sel ? Color.FromArgb(70, Gold) : hover ? Color.FromArgb(150, NightHover) : Color.FromArgb(110, Ink))) g.FillPath(b, path);
+                    using (var p = new Pen(sel ? Gold : Color.FromArgb(90, Mist), Math.Max(1, s))) g.DrawPath(p, path);
+                }
+                using (var f = F(13, true)) using (var b = new SolidBrush(sel ? Pearl : Silver))
+                    g.DrawString(fr ? "FR" : "EN", f, b, r, new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center });
+                hots.Add(new Hot { R = r, Do = delegate { T.Set(fr); Text = T.S("Installer LARP", "Install LARP"); Invalidate(); } });
+            }
             // the gold thread
             using (var lg = new LinearGradientBrush(new RectangleF(0, bh, W, 2), Color.FromArgb(0, Gold), Gold, LinearGradientMode.Horizontal))
             {
@@ -1023,8 +1057,8 @@ namespace LarpSetup
             y = Title(g, blocker != null ? T.S("LARP ne peut pas s'installer ici", "LARP cannot be installed here")
                        : update ? T.S("Mettre à jour LARP", "Update LARP") : T.S("Bienvenue dans LARP", "Welcome to LARP"), x, y);
             string intro = blocker != null ? blocker
-                : update ? string.Format(T.S("LARP est déjà installé sur ce PC ({0}) : cet installeur le passe à la version {1}, sans toucher à tes fichiers ni à tes rices.",
-                                             "LARP is installed on this PC ({0}): this installer moves it to version {1}, without touching your files or your rices."), Get("distro"), version)
+                : update ? string.Format(T.S("LARP est déjà installé sur ce PC : cet installeur le passe à la version {0}, sans toucher à tes fichiers ni à tes rices.",
+                                             "LARP is installed on this PC: this installer moves it to version {0}, without touching your files or your rices."), version)
                 : T.S("Un bureau Linux à un clic de Windows, fait pour être personnalisé : Arch Linux et Hyprland dans WSL, sur ta carte graphique. Voici ce que l'installeur a trouvé sur ton PC.",
                       "A Linux desktop one click away from Windows, made to be riced: Arch Linux and Hyprland in WSL, on your graphics card. Here is what the installer found on your PC.");
             y = Para(g, intro, x, y, w, blocker != null ? Rose : Silver) + Px(16);
@@ -1051,7 +1085,7 @@ namespace LarpSetup
             long free = chosen >= 0 ? disks[chosen].Free : 0;
             if (update)
             {
-                cy = Row(g, "ok", "LARP", Get("distro") + T.S(" : mise à jour, une sauvegarde d'abord (environ 6 Go)", ": update, a backup first (about 6 GB)"), cx, cy, cw);
+                cy = Row(g, "ok", "LARP", T.S("installé : mise à jour, une sauvegarde d'abord (environ 3 Go)", "installed: update, a backup first (about 3 GB)"), cx, cy, cw);
                 Disk d = null;
                 foreach (var k in disks) if (k.Letter == Get("instdisk")) d = k;
                 if (d != null)
@@ -1105,10 +1139,20 @@ namespace LarpSetup
             y = Title(g, update ? T.S("Avant la mise à jour", "Before the update") : T.S("Tes choix", "Your choices"), x, y);
             if (update)
             {
-                y = Para(g, string.Format(T.S("1. {0} est arrêté puis sauvegardé (environ 6 Go, la plus ancienne sauvegarde est retirée).\n2. LARP {1} est appliqué : paquets, bureau, extensions.\n3. LARP est vérifié. Si quelque chose casse, la sauvegarde reste le chemin du retour (larp restore).",
-                                              "1. {0} is stopped, then backed up (about 6 GB; the oldest backup goes).\n2. LARP {1} is applied: packages, desktop, extensions.\n3. LARP is checked. If something breaks, the backup stays as the way back (larp restore)."), Get("distro"), version),
-                         x, y, w, Silver) + Px(22);
+                y = Para(g, string.Format(T.S("LARP est arrêté, puis LARP {0} est appliqué (paquets, bureau, extensions) et vérifié. Tes fichiers et tes rices restent.",
+                                              "LARP is stopped, then LARP {0} is applied (packages, desktop, extensions) and checked. Your files and rices stay."), version),
+                         x, y, w, Silver) + Px(18);
                 userBox.Visible = false;
+                y = Toggle(g, T.S("Sauvegarde avant la mise à jour (conseillé)", "Backup before the update (advised)"),
+                           backup ? T.S("Une copie de ton LARP (environ 3 Go, sans les paquets téléchargés) pour revenir en arrière si la mise à jour casse quelque chose : larp restore. Seule la dernière est gardée.",
+                                        "A copy of your LARP (about 3 GB, without the downloaded packages) to go back if the update breaks something: larp restore. Only the last one is kept.")
+                                  : T.S("Sans sauvegarde, la mise à jour est plus rapide, mais une panne ne pourra être réparée qu'avec une sauvegarde plus ancienne, s'il y en a une.",
+                                        "Without a backup the update is faster, but a failure can only be undone with an older backup, if there is one."),
+                           backup, delegate { backup = !backup; }, x, y, w);
+                y = Toggle(g, T.S("LARP en français", "LARP in English"),
+                           T.S("Le bureau, Paramètres et les applis passent en français (Paramètres › Région et langue le change ensuite).",
+                               "The desktop, Settings and the apps switch to English (Settings › Region & Language changes it later)."),
+                           setLanguage, delegate { setLanguage = !setLanguage; }, x, y, w);
             }
             else
             {
@@ -1118,7 +1162,7 @@ namespace LarpSetup
                     using (var f = F(15, true)) using (var b = new SolidBrush(Silver))
                         g.DrawString(T.S("Où installer LARP ?", "Where should LARP go?"), f, b, x, y);
                     using (var f = F(13)) using (var b = new SolidBrush(Mist))
-                        g.DrawString(T.S("Environ 10 Go, et 6 Go par sauvegarde. Un SSD est bien plus rapide.", "About 10 GB, and 6 GB per backup. An SSD is much faster."), f, b, x + Px(170), y + Px(2));
+                        g.DrawString(T.S("Environ 10 Go, et 3 Go par sauvegarde. Un SSD est bien plus rapide.", "About 10 GB, and 3 GB per backup. An SSD is much faster."), f, b, x + Px(170), y + Px(2));
                     y += Px(28);
                     int n = Math.Min(disks.Count, 4);
                     float gap = Px(12), cw = (w - gap * (n - 1)) / n, ch = Px(76);
@@ -1166,6 +1210,9 @@ namespace LarpSetup
                 y = Toggle(g, T.S("Extension Ricing", "Ricing extension"), T.S("« Make a rice », la commande rice et les rices de LARP. Sans elle, la Box seule (ajoutable plus tard : larp ext install ricing).",
                                                                                "'Make a rice', the rice command and LARP's rices. Without it, the Box alone (add it later: larp ext install ricing)."),
                            ricing, delegate { ricing = !ricing; }, x, y, w);
+                y = Para(g, T.S("LARP sera en français, comme cet installeur (bouton EN en haut à droite pour l'anglais ; Paramètres › Région et langue le change ensuite).",
+                                "LARP will be in English, as this installer (FR button at the top right for French; Settings › Region & Language changes it later)."),
+                         x, y, w, Mist, 13) + Px(10);
             }
             y = Toggle(g, T.S("Ouvrir LARP à la fin", "Open LARP at the end"), "", openAtEnd, delegate { openAtEnd = !openAtEnd; }, x, y, w);
 
