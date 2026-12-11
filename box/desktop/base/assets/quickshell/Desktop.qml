@@ -42,14 +42,14 @@ PanelWindow {
         HyprlandFocusGrab { windows: [menu]; active: menu.visible; onCleared: menu.close() }
 
         readonly property var entries: [
-            { label: "Open a terminal", icon: 0xf120, act: () => desk.run([desk.bin + "larp-run", "terminal"]) },
-            { label: "Files", icon: 0xf07b, act: () => desk.run([desk.bin + "larp-run", "files"]) },
+            { label: Theme.t("Open a terminal", "Ouvrir un terminal"), icon: 0xf120, act: () => desk.run([desk.bin + "larp-run", "terminal"]) },
+            { label: Theme.t("Files", "Fichiers"), icon: 0xf07b, act: () => desk.run([desk.bin + "larp-run", "files"]) },
             { sep: true },
-            { label: "Change background…", icon: 0xf03e, act: () => desk.run([desk.bin + "larp-settings", "appearance"]) },
-            { label: "Display settings", icon: 0xf108, act: () => desk.run([desk.bin + "larp-settings", "displays"]) },
-            { label: "Settings", icon: 0xf013, act: () => desk.run([desk.bin + "larp-settings"]) },
+            { label: Theme.t("Change background…", "Changer le fond d'écran…"), icon: 0xf03e, act: () => desk.run([desk.bin + "larp-settings", "appearance"]) },
+            { label: Theme.t("Display settings", "Paramètres d'affichage"), icon: 0xf108, act: () => desk.run([desk.bin + "larp-settings", "displays"]) },
+            { label: Theme.t("Settings", "Paramètres"), icon: 0xf013, act: () => desk.run([desk.bin + "larp-settings"]) },
             { sep: true },
-            { label: "Keyboard shortcuts", icon: 0xf11c, act: () => desk.run([desk.bin + "larp-menu", "keys"]) }
+            { label: Theme.t("Keyboard shortcuts", "Raccourcis clavier"), icon: 0xf11c, act: () => desk.run([desk.bin + "larp-menu", "keys"]) }
         ]
 
         Rectangle {

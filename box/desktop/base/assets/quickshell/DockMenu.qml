@@ -29,22 +29,22 @@ PopupWindow {
         const list = []
         for (const t of windows) list.push({ label: t.title || (app.entry ? app.entry.name : app.id), icon: 0xf2d0, act: () => t.activate(), bold: t.activated })
         if (windows.length) list.push({ sep: true })
-        list.push({ label: "New window", icon: 0xf067, act: () => menu.runRequested(app) })
+        list.push({ label: Theme.t("New window", "Nouvelle fenêtre"), icon: 0xf067, act: () => menu.runRequested(app) })
         // the other GPU, as GNOME offers when the PC has two (3D programs and games: prime-run)
         if (app && app.entry && Pins.dgpu) {
             const on = Pins.prefersDgpu(app.entry)
-            list.push({ label: on ? "Launch using Integrated Graphics Card" : "Launch using Discrete Graphics Card",
+            list.push({ label: on ? Theme.t("Launch using Integrated Graphics Card", "Lancer avec la carte graphique intégrée") : Theme.t("Launch using Discrete Graphics Card", "Lancer avec la carte graphique dédiée"),
                         icon: 0xf2db, act: () => Pins.run(app.entry, !on) })
         }
         // a terminal with tabs: a new tab in its window (Ctrl+Shift+T, like Ghostty's own right click › Tab)
         if (app && app.id.indexOf("ghostty") >= 0 && windows.length)
-            list.push({ label: "New tab", icon: 0xf0415, act: () => {
+            list.push({ label: Theme.t("New tab", "Nouvel onglet"), icon: 0xf0415, act: () => {
                 const t = windows.find(w => w.activated) || windows[0]
                 t.activate()
                 Quickshell.execDetached(["sh", "-c", "sleep 0.25; wtype -M ctrl -M shift t -m shift -m ctrl"])
             } })
-        if (app) list.push({ label: app.pinned ? "Unpin from the dock" : "Pin to the dock", icon: 0xf08d, act: () => Pins.toggle(app.id) })
-        if (windows.length) list.push({ label: windows.length > 1 ? "Close " + windows.length + " windows" : "Close", icon: 0xf00d, act: () => windows.slice().forEach(t => t.close()), red: true })
+        if (app) list.push({ label: app.pinned ? Theme.t("Unpin from the dock", "Détacher du dock") : Theme.t("Pin to the dock", "Épingler au dock"), icon: 0xf08d, act: () => Pins.toggle(app.id) })
+        if (windows.length) list.push({ label: windows.length > 1 ? Theme.t("Close " + windows.length + " windows", "Fermer " + windows.length + " fenêtres") : Theme.t("Close", "Fermer"), icon: 0xf00d, act: () => windows.slice().forEach(t => t.close()), red: true })
         return list
     }
 

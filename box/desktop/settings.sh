@@ -154,6 +154,11 @@ set_() {
       # started by Hyprland so they get the new LANG (the clock's date)
       locale -a 2>/dev/null | grep -qix "${value%%.*}.utf8" || { echo "language not generated: $value" >&2; return 1; }
       save language "$value"; printf 'LANG=%s\n' "$value" > "$HOME/.config/locale.conf"; write_lua
+      # LARP's windows on Windows (LARP.exe, LARP Setup) follow it: %LOCALAPPDATA%\LARP\language
+      local wl; wl=$(cd /mnt/c 2>/dev/null && timeout 5 cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')
+      if [ -n "$wl" ] && wl=$(wslpath -u "$wl" 2>/dev/null) && [ -d "$wl/LARP" ]; then
+        case "$value" in fr*) echo fr ;; *) echo en ;; esac > "$wl/LARP/language" 2>/dev/null
+      fi
       hyprctl dispatch "hl.dsp.exec_cmd(\"$BIN/larp-session restart\")" >/dev/null 2>&1 ;;
     night_light|night_level)
       save "$key" "$value"; if [ "$(val night_light 0)" = 1 ]; then night on; else night off; fi ;;
