@@ -118,7 +118,7 @@ PanelWindow {
                         visible: menu.items.length === 0
                         spacing: 10
                         Text { Layout.alignment: Qt.AlignHCenter; text: Theme.ic(0xf009a); font.family: Theme.icons; font.pixelSize: 54; color: Theme.mute }
-                        Text { Layout.alignment: Qt.AlignHCenter; text: "No Notifications"; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold; color: Theme.dim }
+                        Text { Layout.alignment: Qt.AlignHCenter; text: Theme.t("No Notifications", "Aucune notification"); font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold; color: Theme.dim }
                     }
                     ListView {
                         id: list
@@ -172,7 +172,7 @@ PanelWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
-                    Text { text: "Do Not Disturb"; font.family: Theme.font; font.pixelSize: 13; color: Theme.text }
+                    Text { text: Theme.t("Do Not Disturb", "Ne pas déranger"); font.family: Theme.font; font.pixelSize: 13; color: Theme.text }
                     Rectangle {     // a switch
                         width: 42; height: 24; radius: 12
                         color: menu.dnd ? Theme.jade : Theme.surface2
@@ -187,7 +187,7 @@ PanelWindow {
                         visible: menu.items.length > 0
                         width: clearText.implicitWidth + 28; height: 30; radius: 15
                         color: clearArea.containsMouse ? Theme.line : Theme.surface2
-                        Text { id: clearText; anchors.centerIn: parent; text: "Clear"; font.family: Theme.font; font.pixelSize: 13; color: Theme.bright }
+                        Text { id: clearText; anchors.centerIn: parent; text: Theme.t("Clear", "Effacer"); font.family: Theme.font; font.pixelSize: 13; color: Theme.bright }
                         MouseArea { id: clearArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: menu.hide(menu.items.map(n => n.id)) }
                     }

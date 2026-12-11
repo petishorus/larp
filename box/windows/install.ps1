@@ -11,7 +11,7 @@
 #    (larp install): Arch Linux, packages pinned to one day, Hyprland 0.57 on the GPU, the
 #    "Jade & Tide" desktop and the default extensions (Ricing); about 10 minutes and a few GB
 #    downloaded the first time. With more than one disk, it asks which one (about 10 GB, and
-#    about 6 GB per backup; Enter keeps the Windows disk). On another disk, its backups and WSL's
+#    about 3 GB per backup; Enter keeps the Windows disk). On another disk, its backups and WSL's
 #    swap file go there too (swapFile in %USERPROFILE%\.wslconfig, the old one kept as .bak), so
 #    about 1 GB free on C: is enough. Your other WSL distros are never touched;
 # 4. the LARP window (LARP.exe) and the "LARP" shortcut with its logo on the Desktop and in the
@@ -23,9 +23,11 @@
 # Options: -Distro <name>, -User <linux user> (default: your Windows name), -ArchiveDate YYYY/MM/DD,
 #          -Extensions "" or none (the Box alone, without Ricing; new instance only),
 #          -Location D:\LARP (where a new instance and its backups go; an installed one: larp move),
+#          -Language fr|en (LARP's language, as Settings > Region & Language; LARP-Setup.exe passes its own),
+#          -NoBackup (an update without the backup before it),
 #          -Dev, -Yes (no questions), -Probe (print what this PC has for LARP-Setup.exe, change nothing).
 param([string]$Distro = "", [string]$User = "", [string]$ArchiveDate = "", [string]$Extensions = "",
-      [string]$Location = "", [switch]$Dev, [switch]$Yes, [switch]$Probe)
+      [string]$Location = "", [string]$Language = "", [switch]$NoBackup, [switch]$Dev, [switch]$Yes, [switch]$Probe)
 $ErrorActionPreference = "Stop"
 if ($Extensions -eq "none") { $Extensions = "" }   # LARP-Setup.exe: no Ricing (an empty argument is awkward to pass)
 $Gui = [bool]$env:LARP_SETUP_GUI
@@ -116,7 +118,7 @@ function Select-Location {
     $sys = $env:SystemDrive.ToUpper()
     $disks = Get-Disks
     if ($Yes -or $disks.Count -le 1) { return "" }
-    Say "Which disk for LARP? About 10 GB, and about 6 GB for each backup. An SSD is much faster"
+    Say "Which disk for LARP? About 10 GB, and about 3 GB for each backup. An SSD is much faster"
     $types = @{}
     for ($k = 0; $k -lt $disks.Count; $k++) {
         $d = $disks[$k]; $l = $d.Name.Substring(0, 2).ToUpper()
@@ -187,11 +189,11 @@ function Set-WslSwapFile([string]$loc) {
     }
 }
 function Test-RoomFor([string]$where) {
-    # About 10 GB for LARP and 6 GB per backup: below 15 GB free, ask before going on
+    # About 10 GB for LARP and 3 GB per backup: below 15 GB free, ask before going on
     $root = if ($where) { [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($where)) } else { [IO.Path]::GetPathRoot($env:LOCALAPPDATA) }
     try { $free = (New-Object IO.DriveInfo $root).AvailableFreeSpace } catch { return }
     if ($free -lt 15GB) {
-        Warn ("{0:N0} GB free on {1}: LARP takes about 10 GB, and each backup about 6 GB." -f ($free / 1GB), $root.TrimEnd('\'))
+        Warn ("{0:N0} GB free on {1}: LARP takes about 10 GB, and each backup about 3 GB." -f ($free / 1GB), $root.TrimEnd('\'))
         if (-not (Ask "Go on anyway?")) { Write-Host "Nothing changed."; exit 1 }
     }
     if ($where) {
@@ -297,7 +299,9 @@ if ($exists -and (Test-NoDisk $Distro)) {
 if ($owned -contains $Distro -and $exists) {
     Say "$Distro is installed: updating it (a backup first)"
     if ($PSBoundParameters.ContainsKey("Extensions")) { Warn "-Extensions is for a new instance; here use larp ext install|remove <extension>" }
-    Invoke-Larp @{ Command = "update"; Name = $Distro; Yes = $Yes }
+    $u = @{ Command = "update"; Name = $Distro; Yes = $Yes; NoBackup = $NoBackup }
+    if ($Language) { $u.Language = $Language }
+    Invoke-Larp $u
     if ($Location) { Warn "-Location is for a new instance; to move ${Distro}: larp move $Distro -To $Location" }
     Mark "step window"
     Invoke-Larp @{ Command = "window"; Name = $Distro }
@@ -313,6 +317,7 @@ if ($owned -contains $Distro -and $exists) {
     $a = @{ Command = "install"; Name = $Distro; User = $User; ArchiveDate = $ArchiveDate }
     if ($PSBoundParameters.ContainsKey("Extensions")) { $a.Extensions = $Extensions }
     if ($Location) { $a.Location = $Location }
+    if ($Language) { $a.Language = $Language }
     Invoke-Larp $a
 }
 

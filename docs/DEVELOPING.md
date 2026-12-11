@@ -158,6 +158,16 @@ that sets the page and probe fields by reflection, under `xvfb-run mono` (fonts 
 Windows job builds `LARP-Setup.exe` (artifact `LARP-Setup`, 14 days) and runs `-Probe`;
 `release.yml` attaches it to each release.
 
+**French and English** (decision 0021): LARP's own words follow Settings › Region & Language
+(`LANG`). In Quickshell (`box/desktop/base/assets/quickshell/`, `box/desktop/settings/`) write
+`Theme.t("English", "Français")`; in the desktop's shell scripts `t "English" "Français"` (a
+3-line helper at their top, from `LANG`); never translate a string that is compared or used as an
+id. On Windows, `%LOCALAPPDATA%\LARP\language` (`fr`/`en`) is read by LARP Setup (`T.Fr`) and
+LARP.exe (`Larp.Words`); `larp install|update -Language fr|en` writes it and passes
+`LARP_LANGUAGE` to setup-wsl.sh, and Region & Language writes it through Windows interop.
+Backups (`larp backup`, before `larp update` unless `-NoBackup`) are `.tar.gz` with pacman's cache
+emptied first.
+
 **Extensions** (decision 0017, step 6: contract v0): a folder `extensions/<name>/` with
 `extension.toml` (`name` = the folder's name, `version`, `description`, `contract = 0`,
 `distros` = IDs of `/etc/os-release`, `requires`, `default` = installed on a fresh instance,

@@ -78,7 +78,7 @@
 **You need:** Windows 11, 64-bit (Windows 10 21H2 or later is accepted but not tested), with
 virtualization on (it is on most PCs; WSL tells you if not) · **WSL 3.0.5** or later (the installer
 offers to install or update it) · a GPU with a recent Windows driver · about **10 minutes** and
-**16 GB** free (LARP takes about 10 GB, each backup about 6 GB), on the Windows disk or another
+**16 GB** free (LARP takes about 10 GB, each backup about 3 GB), on the Windows disk or another
 one: the installer asks which when you have several.
 
 > **The repository is private for now.** You need an invitation from the owner: accept it from
