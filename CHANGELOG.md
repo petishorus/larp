@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- **Make a rice guides you step by step**, in English or French (it follows LARP or Windows, with
+  an EN/FR switch). A rice's page shows one **next step**: *What do you use?* (Claude Desktop,
+  claude.ai, ChatGPT, Gemini, Le Chat, an agent, another chat; free accounts work, the easiest is
+  marked), then that AI's steps. With a chat in the browser, the **YOUR TURN** box of `rice chat`
+  now shows in the app itself, with buttons instead of keys (copy again, screenshot for the AI,
+  apply, undo, something is wrong, new chat, I'm done): no terminal any more. Claude Desktop gets
+  a 4-step guide (connect, reopen, Ctrl+V, watch) and an agent its buttons (VS Code, terminal,
+  folder). Before you start, it says your desktop shows the rice during the session; at the end
+  *Done, keep this look* or *Done, back to <the look from before>*.
+- **Your pictures and fonts, in the app.** *From my pictures* shows the newest pictures of your
+  Windows Pictures, Downloads and Desktop to pick from; *Paste a copied picture* takes a copied file
+  or image; a link works too. Each picture can become the wallpaper, be sent to the AI (a note in
+  the clipboard), be removed, and get its credits in two clicks (Me, Unsplash, Pexels, CC0,
+  CC BY 4.0, I don't know). A picture copied during a chat is offered at once.
+- **Share it** in three steps (preview, check, export).
+- `rice new --like base` and the template now credit the wallpaper by its path, so its credit
+  is found again.
 - **The installer shows every step as it goes.** Under the step that runs, `LARP-Setup.exe` now
   lists its detailed steps one by one (Arch download, pacman keys, packages with their `n/m`
   counter, the aquamarine build, extensions, the look…), each with its time, in French or English.
