@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.4.0 — 2026-12-11
 
 - **Claude Desktop changes show live.** When Claude writes, deletes or undoes a file of the rice
   that is on your desktop, LARP's live preview starts by itself if it was not running, and Claude's
