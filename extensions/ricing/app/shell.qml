@@ -25,6 +25,7 @@ ShellRoot {
     property var st: ({ rices: [], current: "base", ai: "", lang: "en", session: null })
     property string page: "rice"            // rice | new | help | pick
     property string sel: Quickshell.env("LARP_MAKE_RICE") || ""
+    property string asked: sel              // the rice asked for (rice make <id>), to say when it is not there
     property string desk: "unknown"         // Claude Desktop: connected | not-connected | absent | unknown
     property string busy: ""                // what is running (buttons wait)
     property string ai: ""
@@ -47,6 +48,7 @@ ShellRoot {
     readonly property var curA: (cur && cur.assets ? cur.assets.find(a => a.rel === curAsset) : null) || null
     readonly property string recommended: (desk === "connected" || desk === "not-connected") ? "desktop" : "claude"
 
+    function curLookName() { const c = st.current || "base"; return c === "base" ? "Jade & Tide" : ((st.rices.find(x => x.id === c) || {}).name || c) }
     function isChat(id) { return ["claude", "chatgpt", "gemini", "lechat", "otherchat"].indexOf(id) >= 0 }
     function aiName(id) { const a = ais.find(x => x.id === id); return a ? a.name : id }
     function fileUrl(p) { return "file://" + p.split("/").map(encodeURIComponent).join("/") }
@@ -54,7 +56,7 @@ ShellRoot {
     IpcHandler {
         target: "makerice"
         function open(rice: string): void {
-            if (rice !== "") { root.sel = rice; root.page = "rice" }
+            if (rice !== "") { root.sel = rice; root.asked = rice; root.page = "rice" }
             probe.running = true
         }
     }
@@ -355,6 +357,26 @@ ShellRoot {
         Label { id: bdl; anchors.centerIn: parent; text: parent.text; font.pixelSize: 11; font.weight: Font.DemiBold; color: parent.fg; wrapMode: Text.NoWrap }
     }
 
+    // the end of a session: keep this look on the desktop, or go back to the one from before
+    component DoneRow: ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 8
+        readonly property string prev: root.mySess ? (root.mySess.prev || "") : ""
+        readonly property bool canBack: prev !== "" && prev !== root.st.current
+        readonly property string prevName: prev === "base" ? "Jade & Tide" : ((root.st.rices.find(x => x.id === prev) || {}).name || prev)
+        Label { Layout.fillWidth: true; font.pixelSize: 12; color: Theme.dim
+                text: parent.canBack ? root.tr("Finished? Keep this look on your desktop, or go back to " + parent.prevName + ". The rice stays here either way.",
+                                               "Fini ? Garde ce look sur ton bureau, ou reviens à " + parent.prevName + ". Le rice reste ici dans les deux cas.")
+                                     : root.tr("Finished? The rice stays here; you can go on later.", "Fini ? Le rice reste ici ; tu pourras continuer plus tard.") }
+        Flow {
+            Layout.fillWidth: true; spacing: 8
+            Button { icon: 0xf00c; text: parent.parent.canBack ? root.tr("Done, keep this look", "Fini, garder ce look") : root.tr("I'm done", "J'ai fini")
+                     onClicked: root.act(root.tr("Ending the session…", "Fin de la session…"), ["stop"]) }
+            Button { visible: parent.parent.canBack; icon: 0xf0e2; text: root.tr("Done, back to ", "Fini, revenir à ") + parent.parent.prevName
+                     onClicked: root.act(root.tr("Ending the session…", "Fin de la session…"), ["stop", "back"]) }
+        }
+    }
+
     // a thumbnail of a rice: its preview, else its wallpaper, else its colors
     component Thumb: ClippingRectangle {
         id: th
@@ -601,6 +623,9 @@ ShellRoot {
                                                           "ex. des couleurs plus chaudes, une barre fine en haut, ma photo en fond d'écran. Vide : l'IA te demande.") }
                                     Label { text: root.tr("2. What do you use?", "2. Tu utilises quoi ?"); color: Theme.bright; font.weight: Font.DemiBold; Layout.topMargin: 4 }
                                     AiPicker {}
+                                    Label { Layout.fillWidth: true; visible: root.ai !== "" && !root.r.active; font.pixelSize: 12; color: Theme.sky
+                                            text: root.tr("During the session your desktop shows this rice, so you see each change. When you are done, you keep it or go back to " + root.curLookName() + " in one click.",
+                                                          "Pendant la session, ton bureau affiche ce rice pour que tu voies chaque changement. À la fin, tu le gardes ou tu reviens à " + root.curLookName() + " en un clic.") }
                                     RowLayout {
                                         Layout.fillWidth: true; spacing: 10
                                         Label { Layout.fillWidth: true; font.pixelSize: 12; color: Theme.dim
@@ -700,12 +725,7 @@ ShellRoot {
                                         Field { id: nextIdea; hint: root.tr("Chat long or slow? A new chat, with what to do next", "Chat long ou lent ? Une nouvelle conversation, avec la suite") }
                                         Button { icon: 0xf27a; text: root.tr("New chat", "Nouvelle conversation"); onClicked: { root.key("n", [nextIdea.text]); nextIdea.clear() } }
                                     }
-                                    RowLayout {
-                                        Layout.fillWidth: true; Layout.topMargin: 4
-                                        Item { Layout.fillWidth: true }
-                                        Button { icon: 0xf00c; text: root.tr("I'm done", "J'ai fini")
-                                                 onClicked: root.act(root.tr("Ending the session…", "Fin de la session…"), ["stop"]) }
-                                    }
+                                    DoneRow { Layout.topMargin: 4 }
                                 }
                             }
 
@@ -739,8 +759,8 @@ ShellRoot {
                                                     "Chaque changement s'affiche tout de suite (aperçu en direct). Claude peut faire des captures et annuler tout seul.")
                                        Button { icon: 0xf0ac; text: root.tr("Use claude.ai instead", "Passer par claude.ai")
                                                 onClicked: root.act(root.tr("Starting…", "Démarrage…"), ["start", root.r.id, "claude", ""], () => { root.ai = "claude" }) }
-                                       Button { icon: 0xf00c; text: root.tr("I'm done", "J'ai fini"); onClicked: root.act(root.tr("Ending the session…", "Fin de la session…"), ["stop"]) } }
-                                Item { implicitHeight: 6 }
+                                       }
+                                DoneRow { Layout.margins: 16; Layout.topMargin: 4 }
                             }
 
                             // with an agent
@@ -757,9 +777,8 @@ ShellRoot {
                                 Step { n: "2"
                                        title: root.tr("Paste its first sentence (it is in the clipboard)", "Colle-lui sa première phrase (elle est dans le presse-papiers)")
                                        sub: root.tr("AGENTS.md tells it the rules; each saved change shows at once.", "AGENTS.md lui donne les règles ; chaque changement enregistré s'affiche tout de suite.")
-                                       Button { icon: 0xf0c5; text: root.tr("Copy it again", "La recopier"); onClicked: root.quick(["copy-first"]) }
-                                       Button { icon: 0xf00c; text: root.tr("I'm done", "J'ai fini"); onClicked: root.act(root.tr("Ending the session…", "Fin de la session…"), ["stop"]) } }
-                                Item { implicitHeight: 6 }
+                                       Button { icon: 0xf0c5; text: root.tr("Copy it again", "La recopier"); onClicked: root.quick(["copy-first"]) } }
+                                DoneRow { Layout.margins: 16; Layout.topMargin: 4 }
                             }
 
                             // ---- pictures and fonts ----
@@ -836,6 +855,11 @@ ShellRoot {
                                             ColumnLayout {
                                                 Layout.fillWidth: true; spacing: 8
                                                 Label { Layout.fillWidth: true; text: root.curA ? root.curA.rel : ""; color: Theme.bright; font.weight: Font.DemiBold; wrapMode: Text.WrapAnywhere }
+                                                Image { id: fullSize; visible: false; asynchronous: true
+                                                        source: root.curA && root.curA.image ? root.fileUrl(root.curA.path) + "?" + root.curA.mtime : "" }
+                                                Label { Layout.fillWidth: true; visible: fullSize.status === Image.Ready && fullSize.implicitWidth < 1600; font.pixelSize: 12; color: Theme.sand
+                                                        text: root.tr("Small picture (" + fullSize.implicitWidth + "×" + fullSize.implicitHeight + "): blurry as a wallpaper. Look for one at least 1920 wide.",
+                                                                      "Petite image (" + fullSize.implicitWidth + "×" + fullSize.implicitHeight + ") : floue en fond d'écran. Cherches-en une d'au moins 1920 de large.") }
                                                 Label { Layout.fillWidth: true; font.pixelSize: 12; color: Theme.dim
                                                         text: root.curA ? root.curA.kb + " Ko" + (root.curA.credited ? " · " + root.curA.author + " · " + root.curA.license : "") : "" }
                                                 Flow {
@@ -1022,6 +1046,12 @@ ShellRoot {
                             visible: root.page === "new" || (root.page === "rice" && root.cur === null)
                             Layout.fillWidth: true
                             spacing: 22
+                            Label {
+                                visible: root.loaded && root.asked !== "" && !root.st.rices.some(x => x.id === root.asked)
+                                Layout.fillWidth: true; color: Theme.sand
+                                text: root.tr("There is no rice called " + root.asked + " (deleted or never made). Make a new one, or pick one on the left.",
+                                              "Il n'y a pas de rice appelé " + root.asked + " (supprimé ou jamais créé). Crée-en un, ou choisis-en un à gauche.")
+                            }
                             ColumnLayout {
                                 spacing: 4
                                 Label { text: root.tr("Make a new rice", "Faire un nouveau rice"); font.pixelSize: 24; font.weight: Font.DemiBold; color: Theme.bright }

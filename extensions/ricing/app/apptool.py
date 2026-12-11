@@ -5,6 +5,7 @@
   apptool.py credit <rice.toml> <what> <author> <license> [source]   its [[credits]] block (replaced)
   apptool.py uncredit <rice.toml> <what>       remove that [[credits]] block
   apptool.py wallpaper <rice.toml> <path>      [wallpaper] path = <path>
+  apptool.py describe <rice.toml> <text>       the top-level description = <text>
 """
 import json
 import os
@@ -92,7 +93,7 @@ def rice(d, kind, root, versions, current, live):
     }
 
 
-def get(root, user, versions, current, live, ai, larp, lang, session, chat, chatdir):
+def get(root, user, versions, current, live, ai, larp, lang, session, chat, chatdir, prev=""):
     live = live.split()
     out = []
     b = rice(os.path.join(root, "box/desktop/base"), "base", root, versions, current, live)
@@ -124,7 +125,8 @@ def get(root, user, versions, current, live, ai, larp, lang, session, chat, chat
     print(json.dumps({
         "rices": out, "current": current, "ai": ai, "larp": larp, "lang": lang,
         "session": {"id": sid, "ai": sai.strip(), "chat": chat == "1",
-                    "todo": lines("todo") if chat == "1" else [], "images": lines("images") if chat == "1" else []} if sid else None,
+                    "todo": lines("todo") if chat == "1" else [], "images": lines("images") if chat == "1" else [],
+                    "prev": prev.strip()} if sid else None,
         "code": has("code"), "claude": has("claude")}))
 
 
@@ -207,6 +209,19 @@ def wallpaper(toml, rel):
     open(toml, "w", encoding="utf-8").write(t)
 
 
+def describe(toml, text):
+    t = open(toml, encoding="utf-8").read().split("\n")
+    for i, l in enumerate(t):
+        if l.startswith("["):
+            break
+        if re.match(r"^description\s*=", l):
+            t[i] = "description = " + json.dumps(text, ensure_ascii=False)
+            break
+    t = "\n".join(t)
+    tomllib.loads(t)
+    open(toml, "w", encoding="utf-8").write(t)
+
+
 if __name__ == "__main__":
     cmd, a = sys.argv[1], sys.argv[2:]
-    {"get": get, "pictures": pictures, "credit": credit, "uncredit": uncredit, "wallpaper": wallpaper}[cmd](*a)
+    {"get": get, "pictures": pictures, "credit": credit, "uncredit": uncredit, "wallpaper": wallpaper, "describe": describe}[cmd](*a)
