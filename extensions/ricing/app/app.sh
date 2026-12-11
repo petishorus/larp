@@ -107,7 +107,7 @@ live_off() { local d p; d=$(own_dir "$1") || return 1
 # --- versions ---------------------------------------------------------------------------------------
 save_version() { # save_version <id> <label>
   local d v label; d=$(own_dir "$1") || return 1; d=$(edit_dir "$d")
-  label=$(printf '%s' "${2:-Saved}" | tr -d '/\n\t' | cut -c1-60)
+  label=$(printf '%s' "${2:-$(T Saved Gardée)}" | tr '/\n\t' '.  ' | cut -c1-60)
   v="$VERSIONS/$1"; mkdir -p "$v"
   local f; f="$v/$(date +%Y%m%d-%H%M%S).tar.gz"
   while [ -e "$f" ]; do sleep 1; f="$v/$(date +%Y%m%d-%H%M%S).tar.gz"; done   # one per second
