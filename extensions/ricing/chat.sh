@@ -290,6 +290,13 @@ new_chat() { # key n
        "$(T "Open a NEW chat (claude.ai: New chat, top left)." "Ouvre une NOUVELLE conversation (claude.ai : Nouvelle conversation, en haut à gauche).")"
 }
 
+looks_code() { # looks_code <file>: a copied code block (Lua, TOML, CSS, QML, JSON…) rather than prose
+  local n code
+  n=$(grep -c . "$1"); [ "$n" -ge 2 ] || return 1
+  code=$(grep -cE '^[[:space:]]*(--|//|#|\[|\{|\}|[A-Za-z_][A-Za-z0-9_.-]*[[:space:]]*[=:({]|hl\.|local |import |\$)' "$1")
+  [ $((code * 10)) -ge $((n * 6)) ] && ! grep -qE '^[^=#/{}-]{160,}$' "$1"
+}
+
 # --- start -----------------------------------------------------------------------------------------
 if [ -n "$APP" ]; then
   mkdir -p "$APP"; [ -p "$APP/cmd" ] || { rm -f "$APP/cmd"; mkfifo "$APP/cmd"; }
@@ -359,9 +366,9 @@ while true; do
     head -c 200 "$ANS.new" | grep -qE '^(You are helping me make a rice|Update for the rice|Here are the files you asked for|Report from LARP|I added images to the rice)' && continue
     if grep -qiE '(\\?=){2,}[[:space:]]*(FILE|EDIT|DELETE|NEED|GET)[[:space:]]*:' "$ANS.new"; then
       mv "$ANS.new" "$ANS"; handle_answer
-    elif [ "$(grep -c '^ *```' "$ANS.new")" -ge 2 ] && [ "$(wc -c < "$ANS.new")" -gt 300 ]; then
-      echo; bad "$(T "You copied code without === FILE / EDIT === lines: nothing written." "Tu as copié du code sans lignes === FILE / EDIT === : rien n'est écrit.")"
-      todo "$(T "Copy the WHOLE answer with the Copy button UNDER the message." "Copie TOUTE la réponse avec le bouton Copier SOUS le message.")" \
+    elif { [ "$(grep -c '^ *```' "$ANS.new")" -ge 2 ] && [ "$(wc -c < "$ANS.new")" -gt 300 ]; } || looks_code "$ANS.new"; then
+      echo; bad "$(T "You copied code without === FILE / EDIT === lines (the Copy button of a code block?): nothing written." "Tu as copié du code sans lignes === FILE / EDIT === (le bouton Copier d'un bloc de code ?) : rien n'est écrit.")"
+      todo "$(T "Copy the WHOLE answer with the Copy button UNDER the message, not the one on a code block." "Copie TOUTE la réponse avec le bouton Copier SOUS le message, pas celui d'un bloc de code.")" \
            "$(T "If the AI put the code in a side panel (an artifact), tell it:" "Si l'IA a mis le code dans un panneau à côté (un artefact), dis-lui :")" \
            "  \"no artifacts: put the files in the message, with the === lines\""
     elif [ "$(wc -c < "$ANS.new")" -gt 200 ]; then

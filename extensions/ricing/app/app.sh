@@ -35,7 +35,7 @@ export LARP_LOG="$LOG"
 
 say() { notify-send -a "Make a rice" "$1" "${2:-}" 2>/dev/null || true; }
 log() { printf '%s\n' "$*" >> "$LOG"; }
-nocolor() { sed -u 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r//g'; }
+nocolor() { sed -u 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r//g; /is up to date -- skipping$/d; /^there is nothing to do$/d'; }
 run_logged() { # run_logged <title> <command…>: its output in the activity log
   log ""; log "── $(date +%H:%M:%S)  $1"; shift
   "$@" 2>&1 | nocolor >> "$LOG"
@@ -89,7 +89,11 @@ new_rice() { # new_rice <id> [--like <rice>]: rice new, one line in the activity
 
 # --- live mode: rice dev in the background, its output in the activity log --------------------------
 dev_pids() { pgrep -f "extensions/ricing/dev.sh $1\$" 2>/dev/null; }
-kill_tree() { local c; for c in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$c"; done; kill "$1" 2>/dev/null; }
+kill_tree() { # parents first: a shell killed after its children prints their whole pipeline ("Terminated …")
+  local c kids; kids=$(pgrep -P "$1" 2>/dev/null)
+  kill -STOP "$1" 2>/dev/null; kill "$1" 2>/dev/null; kill -CONT "$1" 2>/dev/null
+  for c in $kids; do kill_tree "$c"; done
+}
 live_off_all() { # every rice dev (this app's, rice chat's, one in a terminal)
   local p; for p in $(pgrep -f "extensions/ricing/dev.sh " 2>/dev/null); do kill_tree "$p"; done
 }
@@ -98,7 +102,7 @@ live_on() { # live_on <id>
   [ -n "$(dev_pids "$d")" ] && return 0
   live_off_all
   log ""; log "── $(date +%H:%M:%S)  Live preview of $1: every saved change shows at once"
-  setsid bash -c "bash '$WSLD_ROOT/extensions/ricing/dev.sh' '$d' 2>&1 | sed -u 's/\x1b\[[0-9;?]*[A-Za-z]//g' >> '$LOG'" >/dev/null 2>&1 < /dev/null &
+  setsid bash -c "bash '$WSLD_ROOT/extensions/ricing/dev.sh' '$d' 2>&1 | sed -u 's/\x1b\[[0-9;?]*[A-Za-z]//g; /is up to date -- skipping\$/d' >> '$LOG'" >/dev/null 2>&1 < /dev/null &
 }
 live_off() { local d p; d=$(own_dir "$1") || return 1
   for p in $(dev_pids "$d"); do kill_tree "$p"; done
@@ -161,7 +165,7 @@ start() { # start <id> <ai> [idea]
       log ""; log "── $(date +%H:%M:%S)  $(T "$id with a chat in the browser: the steps show in Make a rice" "$id avec un chat dans le navigateur : les étapes s'affichent dans Make a rice")"
       mkdir -p "$CHAT"; rm -f "$CHAT/todo" "$CHAT/images"
       local args=("$d"); [ -n "$idea" ] && args+=("$idea"); args+=("--$(lang_cached)")
-      RICE_CHAT_APP="$CHAT" setsid bash -c 'bash "$0" "$@" 2>&1 | sed -u "s/\x1b\[[0-9;?]*[A-Za-z]//g" >> "$LARP_LOG"' \
+      RICE_CHAT_APP="$CHAT" setsid bash -c 'bash "$0" "$@" 2>&1 | sed -u "s/\x1b\[[0-9;?]*[A-Za-z]//g; /is up to date -- skipping\$/d" >> "$LARP_LOG"' \
         "$WSLD_ROOT/extensions/ricing/chat.sh" "${args[@]}" >/dev/null 2>&1 < /dev/null &
       # its first YOUR TURN box: the first message is in the clipboard, then the chat's page opens
       local _i; for _i in $(seq 1 80); do [ -s "$CHAT/todo" ] && break; sleep 0.25; done
@@ -216,7 +220,7 @@ win_home() { # the Windows user folder, as a Linux path (cached)
   h=$(cd /mnt/c && cmd.exe /c "echo %USERPROFILE%" 2>/dev/null | tr -d '\r'); [ -n "$h" ] || return 1
   wslpath -u "$h" | tee "$f"
 }
-asset_dest() { case "${1,,}" in *.ttf|*.otf) echo assets/fonts/ ;; *) echo assets/wallpapers/ ;; esac; }
+asset_dest() { case "${1,,}" in *.ttf|*.otf) echo assets/fonts/ ;; *.svg) echo assets/icons/ ;; *) echo assets/wallpapers/ ;; esac; }
 add_asset() { # add_asset <id> <file or https link> [dest]: prints the path in the rice
   local d out; d=$(own_dir "$1") || return 1; d=$(edit_dir "$d")
   out=$(python3 "$WSLD_ROOT/extensions/ricing/ricekit.py" get "$d" "$2" "${3:-$(asset_dest "$2")}" 2>&1)
@@ -224,6 +228,20 @@ add_asset() { # add_asset <id> <file or https link> [dest]: prints the path in t
     log "── $(date +%H:%M:%S)  $(head -1 <<< "$out")"
     sed -n 's/^Saved \([^ ]*\) .*/\1/p' <<< "$out" | head -1
   else log "── $(date +%H:%M:%S)  Could not add $2: $out"; return 1; fi
+}
+browse_assets() { # browse_assets <id>: the Windows file picker (Pictures first, several files), then add them
+  local list f ok=1
+  list=$(cd /mnt/c && powershell.exe -NoProfile -STA -Command "Add-Type -AssemblyName System.Windows.Forms
+    \$o = New-Object Windows.Forms.Form; \$o.TopMost = \$true; \$o.ShowInTaskbar = \$false; \$o.Opacity = 0; \$o.Show(); \$o.Activate()
+    \$d = New-Object Windows.Forms.OpenFileDialog; \$d.Multiselect = \$true; \$d.Title = '$(T "Pictures and fonts for your rice" "Images et polices pour ton rice")'
+    \$d.Filter = '$(T "Pictures and fonts" "Images et polices")|*.jpg;*.jpeg;*.png;*.webp;*.gif;*.svg;*.ttf;*.otf|$(T "All files" "Tous les fichiers")|*.*'
+    \$d.InitialDirectory = [Environment]::GetFolderPath('MyPictures')
+    if (\$d.ShowDialog(\$o) -eq 'OK') { \$d.FileNames }; \$o.Close()" 2>/dev/null | tr -d '\r')
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    add_asset "$1" "$(wslpath -u "$f")" && ok=0
+  done <<< "$list"
+  return $ok
 }
 paste_asset() { # paste_asset <id>: the image, or the image files, of the Windows clipboard
   local tmp list f ok=1
@@ -289,6 +307,7 @@ case "$act" in
   add) add_asset "${1:-}" "${2:-}" "${3:-}" ;;
   add-many) id="${1:-}"; shift; r=1; for f in "$@"; do add_asset "$id" "$f" && r=0; done; exit $r ;;
   paste) paste_asset "${1:-}" ;;
+  browse) browse_assets "${1:-}" ;;
   credit) d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d")
     python3 "$TOOL" credit "$d/rice.toml" "${2:-}" "${3:-}" "${4:-}" "${5:-}" && log "── $(date +%H:%M:%S)  $(T "Credits saved for" "Crédits enregistrés pour") ${2:-}" ;;
   wallpaper) d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d")
@@ -303,8 +322,11 @@ case "$act" in
     fi ;;
   tell) tell_ai "$@" ;;
   terminal) d=$(own_dir "${1:-}") || exit 1; term "${1:-} — terminal" "cd $(printf '%q' "$(edit_dir "$d")"); exec bash" ;;
-  asset-folder) d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d"); mkdir -p "$d/assets/wallpapers"
-    windows_open "$(wslpath -w "$d/assets/wallpapers")" ;;
+  asset-folder) # asset-folder <id> [assets/<sub>]: that folder in the Windows Explorer (files dropped there show in the app)
+    d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d"); sub="${2:-assets/wallpapers}"
+    case "$sub" in assets|assets/*) ;; *) exit 1 ;; esac; [[ "$sub" == *..* ]] && exit 1
+    mkdir -p "$d/$sub"; windows_open "$(wslpath -w "$d/$sub")"
+    log "── $(date +%H:%M:%S)  $(T "Folder open in Windows: drop your files in it, they show here in a few seconds" "Dossier ouvert dans Windows : dépose tes fichiers dedans, ils s'affichent ici en quelques secondes")" ;;
   shot) run_logged "Preview of ${1:-}" "$RICE" shot "${1:-}" ;;
   check) run_logged "Check ${1:-}" "$RICE" check "${1:-}" ;;
   undo) d=$(own_dir "${1:-}") || exit 1; run_logged "Undo the AI's last change on $1" "$RICE" take "$1" --undo ;;
