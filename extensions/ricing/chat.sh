@@ -215,6 +215,8 @@ cleanup() {
   [ -n "$APP" ] && rm -f "$APP/todo" "$APP/images" "$APP/pid"
   [ -n "$DEV_PID" ] && kill -- -"$DEV_PID" 2>/dev/null
   [ -n "${WATCH_PID:-}" ] && kill "$WATCH_PID" 2>/dev/null
+  # the Windows side of the watcher only notices at the next clipboard change: stop it now
+  [ -n "${WATCH_PID:-}" ] && (cd /mnt/c && powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { \$_.CommandLine -like '*LarpChat*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force }" >/dev/null 2>&1)
   [ $TTY = 1 ] && stty echo 2>/dev/null
 }
 trap cleanup EXIT

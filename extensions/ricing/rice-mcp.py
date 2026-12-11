@@ -174,6 +174,8 @@ def _live(rid, paths=()):
         return (f"\nNOT SHOWN YET: '{rid}' is not the rice on the desktop ('{cur}' is). Ask the user to press "
                 f"\"Put it on my desktop\" on {rid} in Make a rice (the rice bowl in the dock); after that every change shows at once.")
     os.makedirs(os.path.dirname(APP_LOG), exist_ok=True)
+    with open(APP_LOG, "a") as lg:
+        lg.write(f"\n── {__import__('time').strftime('%H:%M:%S')}  Live preview of {rid} (started by Claude)\n")
     subprocess.Popen(["bash", "-c", 'bash "$0" "$1" 2>&1 | sed -u "s/\x1b\\[[0-9;?]*[A-Za-z]//g" >> "$2"',
                       os.path.join(HERE, "dev.sh"), user, APP_LOG],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)

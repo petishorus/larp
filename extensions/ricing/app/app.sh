@@ -101,12 +101,12 @@ live_on() { # live_on <id>
   local d; d=$(own_dir "$1") || return 1
   [ -n "$(dev_pids "$d")" ] && return 0
   live_off_all
-  log ""; log "── $(date +%H:%M:%S)  Live preview of $1: every saved change shows at once"
+  log ""; log "── $(date +%H:%M:%S)  $(T "Live preview of $1: every saved change shows at once" "Aperçu en direct de $1 : chaque changement enregistré s'affiche tout de suite")"
   setsid bash -c "bash '$WSLD_ROOT/extensions/ricing/dev.sh' '$d' 2>&1 | sed -u 's/\x1b\[[0-9;?]*[A-Za-z]//g; /is up to date -- skipping\$/d' >> '$LOG'" >/dev/null 2>&1 < /dev/null &
 }
 live_off() { local d p; d=$(own_dir "$1") || return 1
   for p in $(dev_pids "$d"); do kill_tree "$p"; done
-  log "── $(date +%H:%M:%S)  Live preview of $1 stopped"; }
+  log "── $(date +%H:%M:%S)  $(T "Live preview of $1 stopped" "Aperçu en direct de $1 arrêté")"; }
 
 # --- versions ---------------------------------------------------------------------------------------
 save_version() { # save_version <id> <label>
@@ -203,7 +203,7 @@ chat_page() {
 esac; }
 stop_session() { # the chat process (and its live preview), the session file
   local p=""; [ -f "$CHAT/pid" ] && p=$(cut -d' ' -f1 "$CHAT/pid")
-  [ -n "$p" ] && kill_tree "$p"
+  [ -n "$p" ] && { kill_tree "$p"; (cd /mnt/c && powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { \$_.CommandLine -like '*LarpChat*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force }" >/dev/null 2>&1); }
   rm -f "$CHAT/todo" "$CHAT/images" "$CHAT/pid" "$SESSION"
 }
 chat_key() { # chat_key <key> [answers…]: one line into rice chat's FIFO
@@ -232,7 +232,10 @@ add_asset() { # add_asset <id> <file or https link> [dest]: prints the path in t
 browse_assets() { # browse_assets <id>: the Windows file picker (Pictures first, several files), then add them
   local list f ok=1
   list=$(cd /mnt/c && powershell.exe -NoProfile -STA -Command "Add-Type -AssemblyName System.Windows.Forms
-    \$o = New-Object Windows.Forms.Form; \$o.TopMost = \$true; \$o.ShowInTaskbar = \$false; \$o.Opacity = 0; \$o.Show(); \$o.Activate()
+    Add-Type -Namespace LarpPick -Name W -MemberDefinition \"[DllImport(\`\"user32.dll\`\")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport(\`\"user32.dll\`\")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);\"
+    \$o = New-Object Windows.Forms.Form; \$o.TopMost = \$true; \$o.ShowInTaskbar = \$false; \$o.Opacity = 0; \$o.Show()
+    [LarpPick.W]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [LarpPick.W]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+    [void][LarpPick.W]::SetForegroundWindow(\$o.Handle); \$o.Activate()
     \$d = New-Object Windows.Forms.OpenFileDialog; \$d.Multiselect = \$true; \$d.Title = '$(T "Pictures and fonts for your rice" "Images et polices pour ton rice")'
     \$d.Filter = '$(T "Pictures and fonts" "Images et polices")|*.jpg;*.jpeg;*.png;*.webp;*.gif;*.svg;*.ttf;*.otf|$(T "All files" "Tous les fichiers")|*.*'
     \$d.InitialDirectory = [Environment]::GetFolderPath('MyPictures')
@@ -311,7 +314,16 @@ case "$act" in
   credit) d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d")
     python3 "$TOOL" credit "$d/rice.toml" "${2:-}" "${3:-}" "${4:-}" "${5:-}" && log "── $(date +%H:%M:%S)  $(T "Credits saved for" "Crédits enregistrés pour") ${2:-}" ;;
   wallpaper) d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d")
-    python3 "$TOOL" wallpaper "$d/rice.toml" "${2:-}" && log "── $(date +%H:%M:%S)  $(T "Wallpaper of" "Fond d'écran de") $1 : ${2:-}" ;;
+    python3 "$TOOL" wallpaper "$d/rice.toml" "${2:-}" && log "── $(date +%H:%M:%S)  $(T "Wallpaper of" "Fond d'écran de") $1 : ${2:-}"
+    # chosen here on purpose: the one from Settings › Appearance no longer hides it
+    if [ -f "$HOME/.config/wsl-desktop/full/user-wallpaper.conf" ]; then rm -f "$HOME/.config/wsl-desktop/full/user-wallpaper.conf"
+      log "   $(T "Your wallpaper from Settings no longer replaces the rices' ones" "Ton fond d'écran des Paramètres ne remplace plus ceux des rices")"; fi
+    [ "$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null)" = "$1" ] && [ -n "$(dev_pids "$USER_RICES/$1")" ] || \
+      { [ "$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null)" = "$1" ] && run_logged "$(T "Apply" "Appliquer") $1" "$RICE" apply "$1"; } ;;
+  rice-wallpaper) # the rices' own wallpapers again (forget the one chosen in Settings › Appearance)
+    rm -f "$HOME/.config/wsl-desktop/full/user-wallpaper.conf"
+    bash "$WSLD_ROOT/box/desktop/session.sh" wallpaper >/dev/null 2>&1
+    log "── $(date +%H:%M:%S)  $(T "The desktop shows the rice's own wallpaper again" "Le bureau affiche à nouveau le fond d'écran du rice")" ;;
   remove-asset) d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d")
     case "${2:-}" in assets/*) ;; *) exit 1 ;; esac; [[ "$2" == *..* ]] && exit 1
     rm -f "${d:?}/$2"; python3 "$TOOL" uncredit "$d/rice.toml" "$2"; log "── $(date +%H:%M:%S)  $(T "Removed" "Retiré :") $2"

@@ -14,6 +14,11 @@
 - **"Where does it come from?"** replaces "Who made it?": I made it, a free pictures site (the
   license is found from the link: Unsplash, Pexels, Pixabay), a game/anime/film or fan art (kept
   *Just for you*), I don't remember. Tiles show *Where from?* or *Just for you*.
+- **Your wallpaper from Settings no longer hides the rice's silently.** A wallpaper chosen in
+  Settings › Appearance wins over every rice's own; Make a rice now says so on the rice's page with
+  *Show the rice's*, and *Use as wallpaper* lifts it.
+- Stopping a chat session also stops its clipboard watcher on Windows (it used to wait for the next
+  copy). The Windows file picker comes to the front.
 - The activity panel no longer shows raw script lines when the live preview stops, nor pacman's
   "up to date -- skipping" lines.
 
