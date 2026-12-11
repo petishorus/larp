@@ -15,6 +15,10 @@
 #      (and o folder, r report, a apply, f resync). Text typed or pasted in this window is ignored
 #      (it used to fire a key per letter).
 #  --full: the first message carries the whole documentation and every file (big chats only).
+#  RICE_CHAT_APP=<folder>: driven by the Make a rice app instead of a terminal: the YOUR TURN box
+#  goes to <folder>/todo, the images copied to <folder>/images, and the keys come from the FIFO
+#  <folder>/cmd, one per line, with what the terminal would ask after a tab (i<TAB>what<TAB>who,
+#  n<TAB>next idea); c copies the last message again.
 # =============================================================================
 set -uo pipefail
 D="$1"; shift                       # the rice folder in the instance
@@ -42,6 +46,9 @@ fi
 FR=0; [ "${LANG_OPT:0:2}" = fr ] && FR=1
 export RICE_LANG=$LANG_OPT           # ricekit: the AI talks to you in that language
 T() { if [ $FR = 1 ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }   # T <english> <french>
+APP="${RICE_CHAT_APP:-}"            # the Make a rice app drives this chat (no terminal)
+# K <key> <english button> <french button>: how to ask for that action, here or in the app
+K() { if [ -n "$APP" ]; then T "the $2 button" "le bouton $3"; else T "press $1 here" "appuie sur $1 ici"; fi; }
 
 c()    { printf '\033[1;36m[chat]\033[0m %s\n' "$*"; }
 ok()   { printf '\033[1;32m[chat]\033[0m %s\n' "$*"; }
@@ -49,6 +56,8 @@ bad()  { printf '\033[1;33m[chat]\033[0m %s\n' "$*"; }
 todo() { # todo <line>…: the one thing to do now, in a box that stands out
   echo; printf '\033[1;45;97m %s \033[0m\n' "$(T 'YOUR TURN' 'À TOI')"
   local l; for l in "$@"; do printf '\033[1m  %s\033[0m\n' "$l"; done; echo
+  [ -n "$APP" ] && { printf '%s\n' "$@" > "$APP/todo.new"; mv -f "$APP/todo.new" "$APP/todo"; }
+  return 0
 }
 PASTE=$(T "In the chat: click in the message box, Ctrl+V, then Enter." \
           "Dans le chat : clique dans la zone de message, Ctrl+V, puis Entrée.")
@@ -61,7 +70,9 @@ NOPASTE=$(T "Nothing to paste here: this window reads what you copy by itself." 
 TTY=0; [ -t 0 ] && TTY=1
 quiet() { [ $TTY = 1 ] && stty -echo 2>/dev/null; }
 drain() { local x; while read -r -s -n 1 -t 0.05 x; do :; done; }
-ask_line() { # ask_line <question>: a line typed here (empty: Enter alone)
+ARGS=()                              # app mode: what the app sent with the key, for ask_line
+ask_line() { # ask_line <question> [n]: a line typed here (empty: Enter alone); the app's n-th answer
+  if [ -n "$APP" ]; then printf '%s' "${ARGS[${2:-0}]:-}"; return; fi
   local r; drain; [ $TTY = 1 ] && stty echo 2>/dev/null
   printf '\033[1;36m[chat]\033[0m \033[1m%s\033[0m\n> ' "$1" >&2
   IFS= read -r r; quiet; printf '%s' "$r"
@@ -69,6 +80,11 @@ ask_line() { # ask_line <question>: a line typed here (empty: Enter alone)
 KEY=""
 read_key() { # sets KEY to a key pressed alone; returns 1 when nothing was pressed
   local k x extra=""; KEY=""
+  if [ -n "$APP" ]; then          # one line from the app: the key, then its answers after tabs
+    local line; IFS= read -r -t 0.2 -u 9 line || return 1
+    IFS=$'\t' read -r -a ARGS <<< "$line"; KEY=${ARGS[0]:-}; ARGS=("${ARGS[@]:1}")
+    [ -n "$KEY" ]; return
+  fi
   read -r -s -n 1 -t 0.2 k 2>/dev/null || return 1
   # what follows within 0.6 s: a key pressed alone is followed by nothing (or Enter);
   # a paste, or a sentence typed here by mistake, by many characters
@@ -109,7 +125,9 @@ shot_to_clip() { # a screenshot of the LARP desktop, as an image in the clipboar
 }
 
 # --- what goes to the chat ---------------------------------------------------------------------
+LAST_SENT=""
 send() { # send <what it is> <file> [first step]: to the clipboard, then the one thing to do
+  LAST_SENT=$2
   if to_clip "$2"; then
     ok "$1 $(T "copied" "copié") ($(wc -c < "$2") $(T characters caractères))."
     if [ -n "${3:-}" ]; then todo "1. $3" "2. $PASTE" "3. $COPY"; else todo "1. $PASTE" "2. $COPY"; fi
@@ -150,7 +168,7 @@ handle_answer() {
     [ -n "$xs" ] && printf '\nAlso, the tool said:\n%s\n' "$xs" >> "$CACHE/chat-$ID.files.txt"
     [ $shot = 1 ] && printf '\n(You also asked for a screenshot: I send it in my next message.)\n' >> "$CACHE/chat-$ID.files.txt"
     send "$(T "What the AI asked for" "Ce que l'IA a demandé") (${files[*]})" "$CACHE/chat-$ID.files.txt"
-    [ $shot = 1 ] && c "$(T "It also wants a screenshot: once this is sent, press s here." "Elle veut aussi une capture : une fois ceci envoyé, appuie sur s ici.")"
+    [ $shot = 1 ] && c "$(T "It also wants a screenshot: once this is sent, $(K s Screenshot Capture)." "Elle veut aussi une capture : une fois ceci envoyé, $(K s Screenshot Capture).")"
   elif [ $shot = 1 ]; then
     c "$(T "The AI wants to see your desktop." "L'IA veut voir ton bureau.")"
     shot_to_clip
@@ -159,25 +177,25 @@ handle_answer() {
     report "$xs"
   elif [ $rc = 0 ]; then
     if grep -q "^Next: run  rice apply" <<< "$out" && [ -z "$DEV_PID" ]; then
-      c "$(T "This change needs the rice applied: press a." "Ce changement demande d'appliquer le rice : appuie sur a.")"
+      c "$(T "This change needs the rice applied: $(K a Apply Appliquer)." "Ce changement demande d'appliquer le rice : $(K a Apply Appliquer).")"
     fi
     if grep -q "Done:" <<< "$out"; then ok "$(T "Done: look at LARP." "C'est fait : regarde LARP.")"
     else ok "$(T "Nothing changed: the files were already like that." "Rien n'a changé : les fichiers étaient déjà comme ça.")"; fi
     todo "$(T "Tell the AI in the chat what you see or what to change next, then Enter." \
               "Dis à l'IA, dans le chat, ce que tu vois ou ce qu'il faut changer, puis Entrée.")" \
-         "$(T "(or press s here: a screenshot to paste with your words)" "(ou appuie sur s ici : une capture à coller avec ton message)")" \
+         "$(T "(or $(K s Screenshot Capture): a screenshot to paste with your words)" "(ou $(K s Screenshot Capture) : une capture à coller avec ton message)")" \
          "$COPY"
   else
     bad "$(T "Nothing was written." "Rien n'a été écrit.")"
     todo "$(T "Copy the WHOLE answer with the Copy button UNDER the message (not the one on a code block)." \
               "Copie TOUTE la réponse avec le bouton Copier SOUS le message (pas celui d'un bloc de code).")" \
-         "$(T "Still nothing? Press r here: a report for the AI." "Toujours rien ? Appuie sur r ici : un rapport pour l'IA.")"
+         "$(T "Still nothing? $(K r Report Rapport): a report for the AI." "Toujours rien ? $(K r Report Rapport) : un rapport pour l'IA.")"
   fi
   # A long chat uses up a free plan's allowance fast (every message re-reads the whole chat) and
   # the model starts forgetting the rules: a new chat with the current files is cheaper
   if [ $ANSWERS -ge 12 ] || [ $SIZE -ge 150000 ]; then
-    c "$(T "This chat is getting long ($ANSWERS answers): when you can, press n to go on in a new chat (cheaper on a free plan)." \
-           "Cette conversation devient longue ($ANSWERS réponses) : quand tu peux, appuie sur n pour continuer dans une nouvelle (moins cher en gratuit).")"
+    c "$(T "This chat is getting long ($ANSWERS answers): when you can, $(K n 'New chat' 'Nouvelle conversation') to go on in a new one (cheaper on a free plan)." \
+           "Cette conversation devient longue ($ANSWERS réponses) : quand tu peux, $(K n 'New chat' 'Nouvelle conversation') pour continuer dans une nouvelle (moins cher en gratuit).")"
     ANSWERS=0; SIZE=0
   fi
 }
@@ -194,8 +212,9 @@ start_dev() {
 }
 WATCH_PID=""
 cleanup() {
+  [ -n "$APP" ] && rm -f "$APP/todo" "$APP/images" "$APP/pid"
   [ -n "$DEV_PID" ] && kill -- -"$DEV_PID" 2>/dev/null
-  [ -n "$WATCH_PID" ] && kill "$WATCH_PID" 2>/dev/null
+  [ -n "${WATCH_PID:-}" ] && kill "$WATCH_PID" 2>/dev/null
   [ $TTY = 1 ] && stty echo 2>/dev/null
 }
 trap cleanup EXIT
@@ -233,6 +252,7 @@ K
 
 # --- your images ---------------------------------------------------------------------------------
 IMGS=()
+app_images() { [ -n "$APP" ] && { printf '%s\n' "${IMGS[@]}" | sed '/^$/d' > "$APP/images"; }; return 0; }
 add_images() { # key i: the images copied last go into assets/wallpapers/, then two questions here
   [ ${#IMGS[@]} -gt 0 ] || { bad "$(T "No image copied. Copy one first: Ctrl+C on an image file in the Windows Explorer, or right-click › Copy image in a browser." \
                                        "Aucune image copiée. Copie-en une d'abord : Ctrl+C sur un fichier image dans l'Explorateur, ou clic droit › Copier l'image dans le navigateur.")"; return; }
@@ -244,12 +264,12 @@ add_images() { # key i: the images copied last go into assets/wallpapers/, then 
       saved+=("$(sed -n 's/^Saved \(.*\)\.$/\1/p' <<< "$out" | head -n 1)"); ok "$(head -n 1 <<< "$out")"
     else bad "$f: $out"; fi
   done
-  IMGS=()
+  IMGS=(); app_images
   [ ${#saved[@]} -gt 0 ] || return
   what=$(ask_line "$(T "What should the AI do with it? (Enter alone: make it the wallpaper and take the colors from it)" \
                        "Que doit faire l'IA avec ? (Entrée seule : en faire le fond d'écran et prendre ses couleurs)")")
   who=$(ask_line "$(T "Who made it, and where did you find it (a link)? (Enter alone: I do not know)" \
-                      "Qui l'a faite, et où l'as-tu trouvée (un lien) ? (Entrée seule : je ne sais pas)")")
+                      "Qui l'a faite, et où l'as-tu trouvée (un lien) ? (Entrée seule : je ne sais pas)")" 1)
   { echo "I added images to the rice $ID (you do not have to download them):"
     printf '  %s\n' "${saved[@]}"
     echo
@@ -271,6 +291,11 @@ new_chat() { # key n
 }
 
 # --- start -----------------------------------------------------------------------------------------
+if [ -n "$APP" ]; then
+  mkdir -p "$APP"; [ -p "$APP/cmd" ] || { rm -f "$APP/cmd"; mkfifo "$APP/cmd"; }
+  exec 9<> "$APP/cmd"               # read-write: no end of file when the app closes its side
+  echo "$$ $ID" > "$APP/pid"; : > "$APP/images"
+fi
 quiet
 echo
 ok "rice chat $ID — $(T "make your rice with an AI chat (claude.ai, ChatGPT, Gemini, Le Chat…)" "fais ton rice avec un chat IA (claude.ai, ChatGPT, Gemini, Le Chat…)")"
@@ -284,9 +309,9 @@ fi
 send "$(T "The first message for the AI" "Le premier message pour l'IA")" "$OUT" \
      "$(T "Open a NEW chat (claude.ai: New chat). The message is long: the chat shows it as an attachment, that is normal." \
           "Ouvre une NOUVELLE conversation (claude.ai : Nouvelle conversation). Le message est long : le chat en fait une pièce jointe, c'est normal.")"
-c "$NOPASTE"
+[ -z "$APP" ] && c "$NOPASTE"
 IDEA=()      # a new chat later (key n) says what to do next itself
-keys_short
+[ -z "$APP" ] && keys_short
 
 # The clipboard, watched by one PowerShell process: one line each time it changes, T (text),
 # F (files copied in the Explorer, | separated) or I (an image, saved as a PNG), then base64
@@ -322,12 +347,13 @@ while true; do
     printf '%s' "${line:1}" | base64 -d 2>/dev/null | tr -d '\r' > "$ANS.new"
     if [ "$kind" = I ]; then
       [ "$SECONDS" -lt "$SKIP_UNTIL" ] && continue      # our own screenshot
-      IMGS=("$(cat "$ANS.new")"); echo; c "$(T "Image copied: press i to add it to the rice." "Image copiée : appuie sur i pour l'ajouter au rice.")"; continue
+      IMGS=("$(cat "$ANS.new")"); app_images; echo; c "$(T "Image copied: $(K i 'Add to the rice' 'Ajouter au rice') to add it." "Image copiée : $(K i 'Add to the rice' 'Ajouter au rice') pour l'ajouter.")"; continue
     elif [ "$kind" = F ]; then
       IMGS=(); while IFS= read -r -d '|' f; do
         case "${f,,}" in *.jpg|*.jpeg|*.png|*.webp) IMGS+=("$f") ;; esac
       done < <(printf '%s|' "$(cat "$ANS.new")")
-      [ ${#IMGS[@]} -gt 0 ] && { echo; c "${#IMGS[@]} $(T "image(s) copied: press i to add them to the rice." "image(s) copiée(s) : appuie sur i pour les ajouter au rice.")"; }
+      app_images
+      [ ${#IMGS[@]} -gt 0 ] && { echo; c "${#IMGS[@]} $(T "image(s) copied: $(K i 'Add to the rice' 'Ajouter au rice') to add them." "image(s) copiée(s) : $(K i 'Add to the rice' 'Ajouter au rice') pour les ajouter.")"; }
       continue
     fi
     head -c 200 "$ANS.new" | grep -qE '^(You are helping me make a rice|Update for the rice|Here are the files you asked for|Report from LARP|I added images to the rice)' && continue
@@ -342,7 +368,7 @@ while true; do
       echo; c "$(T "Text copied, without files: nothing to write. If the AI asked you something, answer it in the chat." \
                    "Texte copié, sans fichiers : rien à écrire. Si l'IA t'a posé une question, réponds-lui dans le chat.")"
     fi
-  elif [ -n "$WATCH_PID" ] && ! kill -0 "$WATCH_PID" 2>/dev/null; then
+  elif [ -n "${WATCH_PID:-}" ] && ! kill -0 "$WATCH_PID" 2>/dev/null; then
     bad "$(T "The clipboard watcher stopped: use rice take $ID after copying an answer." "La surveillance du presse-papiers s'est arrêtée : utilise rice take $ID après chaque réponse copiée.")"; WATCH_PID=""
   fi
   if read_key; then
@@ -356,6 +382,8 @@ while true; do
            c "$(T "Tell the AI in the chat that you undid its last answer." "Dis à l'IA, dans le chat, que tu as annulé sa dernière réponse.")" ;;
       a|A) bash "$WSLD_ROOT/extensions/ricing/rice" apply "$ID" ;;
       f|F) first_message --update && send "$(T "The current state of the rice" "L'état actuel du rice")" "$OUT" ;;
+      c|C) if [ -n "$LAST_SENT" ] && to_clip "$LAST_SENT"; then ok "$(T "Copied again." "Copié à nouveau.")"
+           else bad "$(T "Nothing to copy again." "Rien à recopier.")"; fi ;;
       n|N) new_chat ;;
       h|H|'?') keys ;;
       q|Q) ok "$(T "Bye. rice shot $ID for its preview, rice check $ID before sharing." "À plus. rice shot $ID pour son aperçu, rice check $ID avant de le partager.")"; exit 0 ;;

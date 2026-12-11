@@ -43,15 +43,34 @@ Toutes les voies font le même travail et suivent les mêmes règles ; seule la 
 
 **Sans taper de commande :** dans LARP, clique sur **Make a rice** dans le dock à gauche (le bol de
 riz avec un pinceau ; aussi dans la grille des applis et le menu LARP). L'appli liste tes rices avec
-leurs aperçus. **New rice** : un nom, son point de départ (une copie de Jade & Tide est le plus
-simple), ton idée, ton IA, puis **Create and start** : LARP ouvre la page du chat et la fenêtre
-`rice chat`, ou met le premier message pour Claude Desktop dans le presse-papiers, ou ouvre le
-dossier pour ton agent. Sur un de tes rices : **Put it on my desktop**, **Live preview** (chaque
-changement enregistré s'affiche aussitôt), **Work on it with an AI**, **Undo the AI's last change**,
-des **versions** (une est gardée avant chaque séance avec l'IA ; restaure celle que tu veux), son nom
-et sa description, une capture d'aperçu, la vérification, l'export vers Documents, dupliquer,
-supprimer. **Back to Jade & Tide** est toujours à un clic. Les étapes ci-dessous font la même chose
-à la main.
+leurs aperçus, en français ou en anglais (le choix FR/EN en bas à gauche). **Nouveau rice** : un
+nom, son point de départ (une copie de Jade & Tide est le plus simple), ton idée, **ce que tu
+utilises** (Claude Desktop, claude.ai, ChatGPT, Gemini, Le Chat, un agent, un autre chat ; les
+comptes gratuits marchent), puis **Créer et commencer**. Ensuite, la page du rice montre **une
+seule étape suivante** dans un cadre doré :
+- avec un chat dans le navigateur, la page du chat s'ouvre dans Windows et l'appli affiche elle-même
+  le cadre **À TOI** (pas de terminal) : colle le premier message, copie chaque réponse entière,
+  LARP écrit les fichiers. Des boutons font le reste : *Recopier le message*, *Capture pour l'IA*,
+  *Appliquer*, *Annuler la dernière réponse*, *Quelque chose ne va pas*, *Nouvelle conversation*
+  (quand un chat gratuit devient long), *J'ai fini* ;
+- avec Claude Desktop : *Connecter* (une fois), le quitter et le rouvrir, une nouvelle conversation,
+  Ctrl+V (le premier message est dans le presse-papiers), puis regarde ton bureau changer ;
+- avec un agent : des boutons pour VS Code, un terminal ou le dossier, et sa première phrase dans le
+  presse-papiers.
+
+**Tes images et polices** sont sur la même page : *Depuis mes images* (les images les plus récentes
+de tes dossiers Images, Téléchargements et Bureau de Windows : clique, Ajouter), *Coller une image
+copiée* (Ctrl+C sur un fichier dans l'Explorateur, ou *Copier l'image* dans un navigateur), un lien,
+ou *Ouvrir le dossier*. Clique sur une image pour en faire le **fond d'écran**, **le dire à l'IA**
+(un mot dans le presse-papiers), la retirer, ou dire **qui l'a faite** (Moi, Unsplash, Pexels, CC0,
+CC BY 4.0, Je ne sais pas) : ses `[[credits]]` sont écrits pour toi. Une image copiée pendant un
+chat est proposée tout de suite (*Ajouter au rice*).
+
+Aussi : **Le mettre sur mon bureau**, **Aperçu en direct**, **Annuler le dernier changement de
+l'IA**, des **versions** (une est gardée avant chaque séance avec l'IA ; restaure celle que tu
+veux), **Le partager** (aperçu, vérification, export vers Documents), nom et description, dupliquer,
+supprimer. **Revenir à Jade & Tide** est toujours à un clic. Les étapes ci-dessous font la même
+chose à la main.
 
 1. Ouvre LARP (l'icône LARP sur ton Bureau), puis un terminal dedans : **Super+Entrée**.
 2. Crée ton rice (un identifiant : minuscules, chiffres et `-`) :
@@ -150,8 +169,9 @@ pour toi. Dans un terminal de LARP :
 rice chat mon-rice "soirée d'automne cosy, orange et brun, une fine barre en haut"
 ```
 
-Ou, sans rien taper : **Make a rice** (le dock) › ton rice › *Work on it with an AI* › *claude.ai*
-› ton idée › **Start**. La page du chat s'ouvre dans Windows, à côté de la fenêtre `rice chat`.
+Ou, sans rien taper : **Make a rice** (le dock) › ton rice › *Tu utilises quoi ?* › *claude.ai*
+› ton idée › **Commencer**. La page du chat s'ouvre dans Windows, et l'appli affiche le même cadre
+À TOI et des boutons pour les touches ci-dessous (pas de terminal).
 
 La fenêtre `rice chat` affiche toujours **une seule chose à faire**, dans un cadre **À TOI**. Elle
 parle français quand Windows (sa langue ou ses formats) ou LARP est en français (`--fr` / `--en` pour choisir) ; l'IA reçoit
