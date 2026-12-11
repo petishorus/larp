@@ -24,10 +24,12 @@ INSTRUCTIONS = """LARP (Linux Aesthetic Rice Playground): Hyprland 0.57 (Lua con
 shown as a Windows app. Its whole look is a "rice" folder (engine = "full").
 Start every session with the `guide` tool (rules + full documentation), then `list_rices`.
 Work in small steps: change files with write_file, run check after each change and fix every x line,
-then look with the `screenshot` tool (the LARP desktop now) and ask the user what they think. You
-cannot drive the desktop (no clicks, no keys): tell the user to run `rice apply <id>` once, keep `rice dev <id>` running (it shows every saved file at once:
-Hyprland, waybar, quickshell, eww, wallpaper, terminal), and `rice shot <id>` at the end — in a
-terminal of LARP (Super+Enter) or any terminal of the LARP instance."""
+then look with the `screenshot` tool (the LARP desktop now) and ask the user what they think.
+LIVE: when the rice is the one on the desktop, every change shows at once (write_file, delete_file
+and undo start LARP's live preview themselves; their answer ends with LIVE or NOT SHOWN YET). If
+it says NOT SHOWN YET, ask the user to open Make a rice (the rice bowl in the dock) and press
+"Put it on my desktop" (or Start) on that rice. Never ask the user to type commands: the Make a
+rice app has a button for each (put it on the desktop, undo, versions, preview, check, export)."""
 
 RULES = """HOW TO WORK
 - Tools act on the user's rices (~/.config/wsl-desktop/rices/<id>/, or the Windows folder the user
@@ -42,7 +44,7 @@ RULES = """HOW TO WORK
   the user's PC such as C:/Users/…, big ones are made smaller), each with [[credits]] (author, license,
   source: ask the user for their own images). `screenshot` after a visible change (if LARP's desktop
   is not open, ask the user to open it). `undo` reverts the last change.
-- Never run rice apply/dev/shot yourself.
+- Never run rice apply/shot yourself (the user presses the buttons of Make a rice).
 """
 
 
@@ -151,21 +153,62 @@ def _take(rid, text):
     return out_of(rk.take, d, text, os.path.join(BACKUPS, os.path.basename(d)))
 
 
+CURRENT = os.path.expanduser("~/.config/wsl-desktop/current")
+APP_LOG = os.path.expanduser("~/.cache/wsl-desktop/make-a-rice.log")
+
+
+def _live(rid, paths=()):
+    """Make the change show on the desktop: rice dev watching the rice (started when the rice is
+    the one on the desktop and nothing watches it), then the changed files written again so it
+    sees them. Returns the line that ends a tool's answer."""
+    rid = str(rid or "").strip()
+    user = os.path.join(USER_RICES, rid)
+    try:
+        cur = open(CURRENT).read().strip()
+    except OSError:
+        cur = "base"
+    watched = subprocess.run(["pgrep", "-f", f"extensions/ricing/dev.sh {user}$"], capture_output=True).returncode == 0
+    if watched:
+        return "\nLIVE: the change is on the desktop now (screenshot to see it)."
+    if cur != rid:
+        return (f"\nNOT SHOWN YET: '{rid}' is not the rice on the desktop ('{cur}' is). Ask the user to press "
+                f"\"Put it on my desktop\" on {rid} in Make a rice (the rice bowl in the dock); after that every change shows at once.")
+    os.makedirs(os.path.dirname(APP_LOG), exist_ok=True)
+    subprocess.Popen(["bash", "-c", 'bash "$0" "$1" 2>&1 | sed -u "s/\x1b\\[[0-9;?]*[A-Za-z]//g" >> "$2"',
+                      os.path.join(HERE, "dev.sh"), user, APP_LOG],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    import time
+    time.sleep(2.5)                                   # inotifywait is watching by then
+    d = rice_dir(rid)
+    for p in list(paths) or ["rice.toml"]:
+        f = os.path.join(d, p)
+        if os.path.isfile(f):
+            data = open(f, "rb").read()
+            with open(f, "wb") as w:                  # close_write: rice dev applies it
+                w.write(data)
+    return "\nLIVE: LARP's live preview started; the change is on the desktop now (screenshot to see it)."
+
+
 def t_write(a):
     content = a.get("content", "")
     if re.search(r"(?m)^=== END FILE ===\s*$", content):
         raise ValueError("the content contains a line '=== END FILE ===': remove it")
     text, ok = _take(a.get("rice"), f"=== FILE: {a.get('path', '')} ===\n{content}\n=== END FILE ===\n")
-    return text, ok and ("✓" in text or "unchanged" in text)
+    ok = ok and ("✓" in text or "unchanged" in text)
+    if ok:
+        text += _live(a.get("rice"), [a.get("path", "")])
+    return text, ok
 
 
 def t_delete(a):
-    return _take(a.get("rice"), f"=== DELETE: {a.get('path', '')} ===\n")
+    text, ok = _take(a.get("rice"), f"=== DELETE: {a.get('path', '')} ===\n")
+    return (text + _live(a.get("rice")), ok) if ok else (text, ok)
 
 
 def t_undo(a):
     d = rice_dir(a.get("rice"))
-    return out_of(rk.untake, d, os.path.join(BACKUPS, os.path.basename(d)))
+    text, ok = out_of(rk.untake, d, os.path.join(BACKUPS, os.path.basename(d)))
+    return (text + _live(a.get("rice")), ok) if ok else (text, ok)
 
 
 def t_check(a):

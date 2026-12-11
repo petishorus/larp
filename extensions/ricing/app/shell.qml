@@ -48,6 +48,50 @@ ShellRoot {
     readonly property var curA: (cur && cur.assets ? cur.assets.find(a => a.rel === curAsset) : null) || null
     readonly property string recommended: (desk === "connected" || desk === "not-connected") ? "desktop" : "claude"
 
+    property string originPick: ""          // own | site | fan | unknown, while answering "Where does it come from?"
+    onCurAssetChanged: originPick = ""
+    function selectAdded(out) { const l = (out || "").split("\n").filter(x => x.startsWith("assets/")); if (l.length) curAsset = l[0] }
+    // the assets of the rice, one section per folder
+    function assetFolders() {
+        const as = cur && cur.assets ? cur.assets : [], out = []
+        const names = { "assets/wallpapers": [tr("Wallpapers", "Fonds d'écran"), 0xf03e], "assets/fonts": [tr("Fonts", "Polices"), 0xf031],
+                        "assets/icons": [tr("Icons", "Icônes"), 0xf1fc] }
+        for (const a of as) {
+            const top = a.folder.split("/").slice(0, 2).join("/")
+            let s = out.find(x => x.folder === top)
+            if (!s) { s = { folder: top, label: (names[top] || [top.replace("assets/", "")])[0], icon: (names[top] || ["", 0xf07b])[1], items: [] }; out.push(s) }
+            s.items.push(a)
+        }
+        for (const f of ["assets/wallpapers", "assets/fonts"]) if (!out.some(x => x.folder === f)) out.push({ folder: f, label: names[f][0], icon: names[f][1], items: [] })
+        return out
+    }
+    // none: no credits · private: not to be shared · ok
+    function originOf(a) {
+        if (!a || !a.credited) return "none"
+        const l = (a.license || "").toLowerCase()
+        return l === "unknown" || l.indexOf("personal") >= 0 ? "private" : "ok"
+    }
+    function originText(a) {
+        if (!a) return ""
+        const o = originOf(a), l = a.license || "", who = a.author && a.author !== "unknown" ? a.author : ""
+        if (o === "none") return tr("Its origin is not filled in yet.", "Son origine n'est pas encore remplie.")
+        if (l === "own work") return tr("Made by you", "Faite par toi") + (who ? " (" + who + ")" : "") + " ✓"
+        if (o === "private") return tr("Just for you: not to be shared as it is", "Pour toi : à ne pas partager telle quelle") + (who ? " · " + who : "")
+        return tr("Free picture", "Image libre") + (who ? tr(" by ", " de ") + who : "") + " · " + l + " ✓"
+    }
+    function saveOrigin(link, author, then) {
+        const p = originPick
+        let lic = "unknown", who = author || "unknown"
+        if (p === "own") { lic = "own work"; who = author || "me" }
+        else if (p === "site") {
+            const u = link.toLowerCase()
+            lic = u.indexOf("unsplash.") >= 0 ? "Unsplash License" : u.indexOf("pexels.") >= 0 ? "Pexels License"
+                : u.indexOf("pixabay.") >= 0 ? "Pixabay Content License" : "see source"
+            const m = link.match(/unsplash\.com\/@([^/?#]+)/) || link.match(/pexels\.com\/@([^/?#]+)/)
+            if (!author && m) who = m[1]
+        } else if (p === "fan") lic = "personal use only (not to be shared)"
+        act("…", ["credit", r.id, curA.rel, who, lic, link], then)
+    }
     function curLookName() { const c = st.current || "base"; return c === "base" ? "Jade & Tide" : ((st.rices.find(x => x.id === c) || {}).name || c) }
     function isChat(id) { return ["claude", "chatgpt", "gemini", "lechat", "otherchat"].indexOf(id) >= 0 }
     function aiName(id) { const a = ais.find(x => x.id === id); return a ? a.name : id }
@@ -781,60 +825,82 @@ ShellRoot {
                                 DoneRow { Layout.margins: 16; Layout.topMargin: 4 }
                             }
 
-                            // ---- pictures and fonts ----
+                            // ---- pictures and fonts: one section per folder of assets/ ----
                             Group {
                                 visible: root.mine
                                 title: root.tr("Your pictures and fonts", "Tes images et polices")
-                                note: root.tr("Pictures go into the rice (assets/): the AI uses them without downloading anything. Say who made each one, then the rice can be shared.",
-                                              "Les images vont dans le rice (assets/) : l'IA s'en sert sans rien télécharger. Dis qui a fait chacune, et le rice pourra être partagé.")
                                 ColumnLayout {
                                     Layout.fillWidth: true; Layout.margins: 16; spacing: 12
+                                    Label { Layout.fillWidth: true; font.pixelSize: 12; color: Theme.dim
+                                            text: root.tr("Everything the rice uses is kept in it: wallpapers in assets/wallpapers, fonts in assets/fonts, icons in assets/icons. Add them here, LARP puts each one in the right place, and the AI uses them as they are.",
+                                                          "Tout ce que le rice utilise est rangé dedans : les fonds d'écran dans assets/wallpapers, les polices dans assets/fonts, les icônes dans assets/icons. Ajoute-les ici, LARP met chacun à la bonne place, et l'IA s'en sert tels quels.") }
                                     Flow {
                                         Layout.fillWidth: true; spacing: 8
-                                        Button { accent: !root.r.assets || root.r.assets.length <= 1; icon: 0xf03e; text: root.tr("From my pictures", "Depuis mes images")
+                                        Button { accent: true; icon: 0xf07c; text: root.tr("Choose files…", "Choisir des fichiers…")
+                                                 onClicked: root.act(root.tr("Pick your files in the Windows window…", "Choisis tes fichiers dans la fenêtre de Windows…"), ["browse", root.r.id], root.selectAdded) }
+                                        Button { icon: 0xf03e; text: root.tr("My recent pictures", "Mes images récentes")
                                                  onClicked: { root.picked = []; root.page = "pick"; root.picsLoading = true; picsProc.running = true } }
                                         Button { icon: 0xf0ea; text: root.tr("Paste a copied picture", "Coller une image copiée")
-                                                 onClicked: root.act(root.tr("Adding the copied picture…", "Ajout de l'image copiée…"), ["paste", root.r.id],
-                                                                     out => { const l = out.split("\n").filter(x => x.startsWith("assets/")); if (l.length) root.curAsset = l[0] }) }
-                                        Button { icon: 0xf07c; text: root.tr("Open the folder", "Ouvrir le dossier"); onClicked: root.quick(["asset-folder", root.r.id]) }
+                                                 onClicked: root.act(root.tr("Adding the copied picture…", "Ajout de l'image copiée…"), ["paste", root.r.id], root.selectAdded) }
                                     }
                                     RowLayout {
                                         Layout.fillWidth: true; spacing: 8
                                         Field { id: link; hint: root.tr("Or a link to a picture or a font (https://…)", "Ou un lien vers une image ou une police (https://…)"); onAccepted: linkBt.clicked() }
                                         Button { id: linkBt; text: root.tr("Add", "Ajouter"); enabled_: root.busy === "" && link.text.startsWith("https://")
-                                                 onClicked: root.act(root.tr("Downloading…", "Téléchargement…"), ["add", root.r.id, link.text.trim()],
-                                                                     out => { link.clear(); const l = out.split("\n").filter(x => x.startsWith("assets/")); if (l.length) root.curAsset = l[0] }) }
+                                                 onClicked: root.act(root.tr("Downloading…", "Téléchargement…"), ["add", root.r.id, link.text.trim()], out => { link.clear(); root.selectAdded(out) }) }
                                     }
-                                    Flow {
-                                        Layout.fillWidth: true; spacing: 10
-                                        Repeater {
-                                            model: root.cur && root.cur.assets ? root.cur.assets : []
-                                            delegate: Rectangle {
-                                                id: tile
-                                                required property var modelData
-                                                readonly property bool on: root.curAsset === modelData.rel
-                                                width: 140; height: 116; radius: 10
-                                                color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.16) : (tm.containsMouse ? Theme.surface2 : Theme.navy)
-                                                border.width: on ? 2 : 1; border.color: on ? Theme.gold : Theme.line
-                                                ClippingRectangle {
-                                                    x: 6; y: 6; width: parent.width - 12; height: 76; radius: 7; color: "#0a1029"
-                                                    Image { anchors.fill: parent; visible: tile.modelData.image
-                                                            source: tile.modelData.image ? root.fileUrl(tile.modelData.path) + "?" + tile.modelData.mtime : ""
-                                                            fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; sourceSize.width: 280 }
-                                                    Icon { anchors.centerIn: parent; visible: !tile.modelData.image; code: 0xf031; font.pixelSize: 28 }
-                                                    Row { anchors { left: parent.left; top: parent.top; margins: 5 } spacing: 4
-                                                        Badge { visible: tile.modelData.wallpaper; text: root.tr("Wallpaper", "Fond d'écran") }
-                                                        Badge { visible: !tile.modelData.credited; color: Theme.red; text: root.tr("Credits?", "Crédits ?") } }
+
+                                    Repeater {
+                                        model: root.assetFolders()
+                                        delegate: ColumnLayout {
+                                            id: sect
+                                            required property var modelData
+                                            Layout.fillWidth: true; spacing: 6; Layout.topMargin: 6
+                                            RowLayout {
+                                                Layout.fillWidth: true; spacing: 8
+                                                Icon { code: sect.modelData.icon; font.pixelSize: 13 }
+                                                Label { text: sect.modelData.label; color: Theme.bright; font.weight: Font.DemiBold; wrapMode: Text.NoWrap }
+                                                Label { text: sect.modelData.folder; font.pixelSize: 11; color: Theme.mute; wrapMode: Text.NoWrap }
+                                                Item { Layout.fillWidth: true }
+                                                Label { text: root.tr("Open this folder in Windows", "Ouvrir ce dossier dans Windows"); font.pixelSize: 12
+                                                        color: of.containsMouse ? Theme.sand : Theme.jade; wrapMode: Text.NoWrap
+                                                        MouseArea { id: of; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                                    onClicked: root.quick(["asset-folder", root.r.id, sect.modelData.folder]) } }
+                                            }
+                                            Flow {
+                                                Layout.fillWidth: true; spacing: 10
+                                                Repeater {
+                                                    model: sect.modelData.items
+                                                    delegate: Rectangle {
+                                                        id: tile
+                                                        required property var modelData
+                                                        readonly property bool on: root.curAsset === modelData.rel
+                                                        readonly property string origin: root.originOf(modelData)
+                                                        width: 140; height: 116; radius: 10
+                                                        color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.16) : (tm.containsMouse ? Theme.surface2 : Theme.navy)
+                                                        border.width: on ? 2 : 1; border.color: on ? Theme.gold : Theme.line
+                                                        ClippingRectangle {
+                                                            x: 6; y: 6; width: parent.width - 12; height: 76; radius: 7; color: "#0a1029"
+                                                            Image { anchors.fill: parent; visible: tile.modelData.image
+                                                                    source: tile.modelData.image ? root.fileUrl(tile.modelData.path) + "?" + tile.modelData.mtime : ""
+                                                                    fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; sourceSize.width: 280 }
+                                                            Icon { anchors.centerIn: parent; visible: !tile.modelData.image; code: 0xf031; font.pixelSize: 28 }
+                                                            Flow { anchors { left: parent.left; right: parent.right; top: parent.top; margins: 5 } spacing: 4
+                                                                Badge { visible: tile.modelData.wallpaper; text: root.tr("Wallpaper", "Fond d'écran") }
+                                                                Badge { visible: tile.origin === "none"; color: Theme.red; text: root.tr("Where from?", "D'où ?") }
+                                                                Badge { visible: tile.origin === "private"; color: Theme.sky; text: root.tr("Just for you", "Pour toi") } }
+                                                        }
+                                                        Label { x: 8; y: 88; width: parent.width - 16; text: tile.modelData.name; font.pixelSize: 11; color: Theme.text
+                                                                elide: Text.ElideMiddle; wrapMode: Text.NoWrap }
+                                                        MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                                    onClicked: root.curAsset = tile.on ? "" : tile.modelData.rel }
+                                                    }
                                                 }
-                                                Label { x: 8; y: 88; width: parent.width - 16; text: tile.modelData.name; font.pixelSize: 11; color: Theme.text
-                                                        elide: Text.ElideMiddle; wrapMode: Text.NoWrap }
-                                                MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                            onClicked: root.curAsset = tile.on ? "" : tile.modelData.rel }
                                             }
                                         }
                                     }
                                     Label { visible: root.cur && root.cur.assets && root.cur.assets.length === 0; Layout.fillWidth: true; color: Theme.dim; font.pixelSize: 12
-                                            text: root.tr("No picture yet.", "Pas encore d'image.") }
+                                            text: root.tr("No picture yet: Choose files… opens your Pictures folder.", "Pas encore d'image : Choisir des fichiers… ouvre ton dossier Images.") }
 
                                     // the selected one
                                     Rectangle {
@@ -854,47 +920,66 @@ ShellRoot {
                                             }
                                             ColumnLayout {
                                                 Layout.fillWidth: true; spacing: 8
-                                                Label { Layout.fillWidth: true; text: root.curA ? root.curA.rel : ""; color: Theme.bright; font.weight: Font.DemiBold; wrapMode: Text.WrapAnywhere }
+                                                Label { Layout.fillWidth: true; text: root.curA ? root.curA.name : ""; color: Theme.bright; font.weight: Font.DemiBold; wrapMode: Text.WrapAnywhere }
                                                 Image { id: fullSize; visible: false; asynchronous: true
                                                         source: root.curA && root.curA.image ? root.fileUrl(root.curA.path) + "?" + root.curA.mtime : "" }
-                                                Label { Layout.fillWidth: true; visible: fullSize.status === Image.Ready && fullSize.implicitWidth < 1600; font.pixelSize: 12; color: Theme.sand
-                                                        text: root.tr("Small picture (" + fullSize.implicitWidth + "×" + fullSize.implicitHeight + "): blurry as a wallpaper. Look for one at least 1920 wide.",
-                                                                      "Petite image (" + fullSize.implicitWidth + "×" + fullSize.implicitHeight + ") : floue en fond d'écran. Cherches-en une d'au moins 1920 de large.") }
                                                 Label { Layout.fillWidth: true; font.pixelSize: 12; color: Theme.dim
-                                                        text: root.curA ? root.curA.kb + " Ko" + (root.curA.credited ? " · " + root.curA.author + " · " + root.curA.license : "") : "" }
+                                                        text: root.curA ? root.curA.rel + " · " + root.curA.kb + " Ko" + (fullSize.status === Image.Ready ? " · " + fullSize.implicitWidth + "×" + fullSize.implicitHeight : "") : "" }
+                                                Label { Layout.fillWidth: true; visible: !!root.curA && root.curA.folder.indexOf("wallpaper") >= 0 && fullSize.status === Image.Ready && fullSize.implicitWidth < 1600
+                                                        font.pixelSize: 12; color: Theme.sand
+                                                        text: root.tr("Small for a wallpaper: it will look blurry. Look for one at least 1920 wide.", "Petite pour un fond d'écran : elle sera floue. Cherches-en une d'au moins 1920 de large.") }
                                                 Flow {
                                                     Layout.fillWidth: true; spacing: 8
                                                     Button { visible: !!root.curA && root.curA.image && !root.curA.wallpaper; accent: true; icon: 0xf03e
                                                              text: root.tr("Use as wallpaper", "En fond d'écran")
                                                              onClicked: root.act("…", ["wallpaper", root.r.id, root.curA.rel]) }
-                                                    Button { visible: !!root.sess && root.sess.id === root.r.id && root.isChat(root.sess.ai) || (!!root.sess && root.sess.id === root.r.id && root.sess.ai === "desktop")
+                                                    Button { visible: !!root.mySess
                                                              icon: 0xf27a; text: root.tr("Tell the AI", "Le dire à l'IA")
                                                              onClicked: root.act("…", ["tell", root.r.id, tellWhat.text, root.curA.rel], () => tellWhat.clear()) }
                                                     Button { danger: true; icon: 0xf1f8; text: root.tr("Remove", "Retirer")
                                                              onClicked: { const a = root.curA.rel; root.curAsset = ""; root.act("…", ["remove-asset", root.r.id, a]) } }
                                                 }
-                                                Field { id: tellWhat; visible: !!root.sess && root.sess.id === root.r.id
+                                                Field { id: tellWhat; visible: !!root.mySess
                                                         hint: root.tr("For the AI: what to do with it (empty: wallpaper + matching colors)", "Pour l'IA : quoi en faire (vide : fond d'écran + couleurs assorties)") }
-                                                Label { text: root.tr("Who made it?", "Qui l'a faite ?"); font.pixelSize: 12; font.weight: Font.DemiBold; color: Theme.gold; Layout.topMargin: 4 }
-                                                Choice {
-                                                    id: lic
-                                                    Layout.fillWidth: true
-                                                    value: ""
-                                                    options: [{ v: "own", label: root.tr("Me", "Moi") }, { v: "unsplash", label: "Unsplash" }, { v: "pexels", label: "Pexels" },
-                                                              { v: "CC0-1.0", label: "CC0" }, { v: "CC-BY-4.0", label: "CC BY 4.0" },
-                                                              { v: "unknown", label: root.tr("I don't know", "Je ne sais pas") }]
+
+                                                // where it comes from (its [[credits]])
+                                                Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; implicitHeight: 1; color: Theme.line }
+                                                Label { Layout.fillWidth: true; color: root.originOf(root.curA) === "none" ? Theme.sand : Theme.mint; font.pixelSize: 13
+                                                        text: root.originText(root.curA) }
+                                                Label { text: root.tr("Where does it come from?", "D'où vient-elle ?"); font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.gold }
+                                                Label { Layout.fillWidth: true; font.pixelSize: 12; color: Theme.dim
+                                                        text: root.tr("Nothing changes for you. It only matters if you share the rice: each picture says where it comes from.",
+                                                                      "Pour toi, ça ne change rien. Ça compte seulement si tu partages le rice : chaque image dit d'où elle vient.") }
+                                                Repeater {
+                                                    model: [{ v: "own", t: root.tr("I made it (my photo, my drawing)", "Je l'ai faite (ma photo, mon dessin)") },
+                                                            { v: "site", t: root.tr("From a free pictures site (Unsplash, Pexels, Pixabay, Wallhaven…)", "D'un site d'images libres (Unsplash, Pexels, Pixabay, Wallhaven…)") },
+                                                            { v: "fan", t: root.tr("From a game, an anime, a film, or a fan art", "D'un jeu, d'un anime, d'un film, ou un fan art") },
+                                                            { v: "unknown", t: root.tr("I don't remember", "Je ne sais plus") }]
+                                                    delegate: Rectangle {
+                                                        required property var modelData
+                                                        readonly property bool on: root.originPick === modelData.v
+                                                        Layout.fillWidth: true; implicitHeight: 36; radius: 9
+                                                        color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.16) : (om.containsMouse ? Theme.surface2 : "transparent")
+                                                        border.width: 1; border.color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.8) : Theme.line
+                                                        RowLayout { anchors { fill: parent; leftMargin: 12; rightMargin: 10 } spacing: 10
+                                                            Rectangle { width: 14; height: 14; radius: 7; color: "transparent"; border.width: 2; border.color: parent.parent.on ? Theme.gold : Theme.mute
+                                                                        Rectangle { anchors.centerIn: parent; width: 6; height: 6; radius: 3; color: Theme.gold; visible: parent.parent.parent.on } }
+                                                            Label { Layout.fillWidth: true; text: modelData.t; font.pixelSize: 13; elide: Text.ElideRight; wrapMode: Text.NoWrap } }
+                                                        MouseArea { id: om; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.originPick = modelData.v }
+                                                    }
                                                 }
-                                                Field { id: credAuthor; hint: lic.value === "own" ? root.tr("Your name or nickname", "Ton nom ou pseudo") : root.tr("Author (their name on the site)", "Auteur (son nom sur le site)") }
-                                                Field { id: credSrc; visible: lic.value !== "own"; hint: root.tr("Where you found it (a link)", "Où tu l'as trouvée (un lien)") }
-                                                Label { visible: lic.value === "unknown"; Layout.fillWidth: true; font.pixelSize: 12; color: Theme.sand
-                                                        text: root.tr("Fine for you. Before sharing the rice, replace it or find its author (a reverse image search helps).",
-                                                                      "Ça va pour toi. Avant de partager le rice, remplace-la ou trouve son auteur (une recherche d'image inversée aide).") }
-                                                Button { text: root.tr("Save the credits", "Enregistrer les crédits"); icon: 0xf00c; enabled_: root.busy === "" && lic.value !== ""
-                                                         onClicked: {
-                                                             const lm = { own: "own work", unsplash: "Unsplash License", pexels: "Pexels License" }
-                                                             root.act("…", ["credit", root.r.id, root.curA.rel, credAuthor.text || (lic.value === "own" ? "me" : "unknown"),
-                                                                            lm[lic.value] || lic.value, credSrc.text], () => { credAuthor.clear(); credSrc.clear(); lic.value = "" })
-                                                         } }
+                                                Field { id: credLink; visible: root.originPick === "site" || root.originPick === "fan"
+                                                        hint: root.originPick === "site" ? root.tr("The link of the picture's page (copy it from the browser)", "Le lien de la page de l'image (copie-le depuis le navigateur)")
+                                                                                         : root.tr("Where you found it: a link, or the name of the game or anime", "Où tu l'as trouvée : un lien, ou le nom du jeu ou de l'anime") }
+                                                Field { id: credAuthor; visible: root.originPick !== "" && root.originPick !== "unknown"
+                                                        hint: root.originPick === "own" ? root.tr("Your name or nickname (shown if you share it)", "Ton nom ou pseudo (affiché si tu le partages)")
+                                                                                        : root.tr("Its author, if you know it (the name on the page)", "Son auteur, si tu le connais (le nom sur la page)") }
+                                                Label { visible: root.originPick === "fan" || root.originPick === "unknown"; Layout.fillWidth: true; font.pixelSize: 12; color: Theme.sky
+                                                        text: root.tr("Fine on your desktop. It stays marked Just for you: before sharing the rice, swap it for a free picture (or ask its author).",
+                                                                      "Aucun souci sur ton bureau. Elle reste marquée Pour toi : avant de partager le rice, remplace-la par une image libre (ou demande à son auteur).") }
+                                                Button { visible: root.originPick !== ""; text: root.tr("Save", "Enregistrer"); icon: 0xf00c
+                                                         enabled_: root.busy === "" && (root.originPick !== "site" || credLink.text.trim() !== "")
+                                                         onClicked: root.saveOrigin(credLink.text.trim(), credAuthor.text.trim(), () => { credLink.clear(); credAuthor.clear(); root.originPick = "" }) }
                                             }
                                         }
                                     }
