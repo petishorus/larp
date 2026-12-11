@@ -41,14 +41,30 @@ All the ways do the same work and follow the same rules; only the copying differ
 
 **Without typing a command:** in LARP, click **Make a rice** in the dock on the left (the rice bowl
 with a brush; also in the apps grid and the LARP menu). The app lists your rices with their
-previews. **New rice**: a name, where it starts from (a copy of Jade & Tide is the easiest), your
-idea, your AI, then **Create and start**: LARP opens the chat's page and the `rice chat` window,
-or puts the first message for Claude Desktop in the clipboard, or opens the folder for your agent.
-On a rice of yours: **Put it on my desktop**, **Live preview** (each saved change shows at once),
-**Work on it with an AI**, **Undo the AI's last change**, **versions** (one is saved before each AI
-session; restore any of them), its name and description, a preview screenshot, check, export to
-Documents, duplicate, delete. **Back to Jade & Tide** is always one click away. The steps below
-are the same thing by hand.
+previews, in English or French (the EN/FR switch at the bottom left). **New rice**: a name, where
+it starts from (a copy of Jade & Tide is the easiest), your idea, **what you use** (Claude Desktop,
+claude.ai, ChatGPT, Gemini, Le Chat, an agent, another chat; free accounts work), then **Create and
+start**. From then on, the rice's page shows **one next step** in a gold card:
+- with a chat in the browser, the chat's page opens on Windows and the app shows the **YOUR TURN**
+  box itself (no terminal): paste the first message, copy each whole answer, LARP writes the files.
+  Buttons do the rest: *Copy the message again*, *Screenshot for the AI*, *Apply*, *Undo the last
+  answer*, *Something is wrong*, *New chat* (when a free chat gets long), *I'm done*;
+- with Claude Desktop: *Connect* (once), quit and reopen it, a new chat, Ctrl+V (the first message
+  is in the clipboard), then watch your desktop change;
+- with an agent: buttons for VS Code, a terminal or the folder, and its first sentence in the
+  clipboard.
+
+**Your pictures and fonts** are on the same page: *From my pictures* (the newest pictures of your
+Windows Pictures, Downloads and Desktop: click, Add), *Paste a copied picture* (Ctrl+C on a file in
+the Explorer, or *Copy image* in a browser), a link, or *Open the folder*. Click one to make it the
+**wallpaper**, **tell the AI** about it (a note in the clipboard), remove it, or say **who made it**
+(Me, Unsplash, Pexels, CC0, CC BY 4.0, I don't know): its `[[credits]]` are written for you. A
+picture copied while a chat runs is offered at once (*Add to the rice*).
+
+Also there: **Put it on my desktop**, **Live preview**, **Undo the AI's last change**, **versions**
+(one is saved before each AI session; restore any of them), **Share it** (preview, check, export to
+Documents), name and description, duplicate, delete. **Back to Jade & Tide** is always one click
+away. The steps below are the same thing by hand.
 
 1. Open LARP (the LARP icon on your Desktop), then a terminal in it: **Super+Enter**.
 2. Make your rice (an id: lowercase letters, digits and `-`):
@@ -139,9 +155,9 @@ LARP:
 rice chat my-rice "cosy autumn evening, orange and brown, a thin bar at the top"
 ```
 
-Or, without typing anything: **Make a rice** (the dock) › your rice › *Work on it with an AI* ›
-*claude.ai* › your idea › **Start**. The chat's page opens on Windows, next to the `rice chat`
-window.
+Or, without typing anything: **Make a rice** (the dock) › your rice › *What do you use?* ›
+*claude.ai* › your idea › **Start**. The chat's page opens on Windows, and the app shows the same
+YOUR TURN box and buttons for the keys below (no terminal).
 
 The `rice chat` window always shows **one thing to do**, in a **YOUR TURN** box. It speaks French
 when Windows (its language or its formats) or LARP is in French (`--fr` / `--en` to choose); the AI is then asked to talk to you

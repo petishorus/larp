@@ -4,8 +4,12 @@
 // only while the window is open. It reads the state with `app.sh get` and acts with
 // `app.sh <action> …`; what the actions print goes to an activity log shown at the bottom.
 //   qs ipc -p <this folder> call makerice open [rice]
-// Pages: a rice (preview, apply, live preview, work on it with an AI, undo and versions, files and
-// sharing), a new rice (name, starting point, idea, AI), help (the ways to work with an AI).
+// Guided: a rice's page always shows ONE "next step" card. Without a session, it asks what the user
+// works with (Claude Desktop, claude.ai or another chat in the browser, an agent); with a session
+// it shows that AI's steps. With a chat in the browser, rice chat runs without a terminal
+// (RICE_CHAT_APP): its YOUR TURN box shows here and the buttons send it keys. The rice's pictures
+// and fonts are managed here too (from Windows' pictures, pasted, a link; credits; wallpaper).
+// English and French (tr(en, fr)): the language of LARP or Windows, or the switch in the side bar.
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
@@ -18,17 +22,34 @@ ShellRoot {
     readonly property string logPath: Quickshell.env("HOME") + "/.cache/wsl-desktop/make-a-rice.log"
     readonly property string iconPath: Qt.resolvedUrl("larp-make-rice.svg")
 
-    property var st: ({ rices: [], current: "base", ai: "claude" })
-    property string page: "rice"            // rice | new | help
+    property var st: ({ rices: [], current: "base", ai: "", lang: "en", session: null })
+    property string page: "rice"            // rice | new | help | pick
     property string sel: Quickshell.env("LARP_MAKE_RICE") || ""
     property string desk: "unknown"         // Claude Desktop: connected | not-connected | absent | unknown
     property string busy: ""                // what is running (buttons wait)
-    property string ai: "claude"
+    property string ai: ""
     property bool loaded: false
+    property string curAsset: ""            // rel path of the picture or font selected
+    property var pics: []                   // Windows pictures (pick page)
+    property var picked: []
+    property bool picsLoading: false
+
+    readonly property bool fr: st.lang === "fr"
+    function tr(en, frText) { return fr ? frText : en }
 
     readonly property var yours: st.rices.filter(r => r.kind === "yours")
     readonly property var builtIn: st.rices.filter(r => r.kind !== "yours")
     readonly property var cur: st.rices.find(r => r.id === sel) || null
+    readonly property var r: cur || ({})
+    readonly property bool mine: r.kind === "yours"
+    readonly property var sess: st.session || null
+    readonly property var mySess: sess && cur && sess.id === cur.id ? sess : null
+    readonly property var curA: (cur && cur.assets ? cur.assets.find(a => a.rel === curAsset) : null) || null
+    readonly property string recommended: (desk === "connected" || desk === "not-connected") ? "desktop" : "claude"
+
+    function isChat(id) { return ["claude", "chatgpt", "gemini", "lechat", "otherchat"].indexOf(id) >= 0 }
+    function aiName(id) { const a = ais.find(x => x.id === id); return a ? a.name : id }
+    function fileUrl(p) { return "file://" + p.split("/").map(encodeURIComponent).join("/") }
 
     IpcHandler {
         target: "makerice"
@@ -48,7 +69,8 @@ ShellRoot {
                 try { root.st = JSON.parse(this.text) } catch (e) { return }
                 if (!root.loaded) {
                     root.loaded = true
-                    root.ai = root.st.ai || "claude"
+                    root.ai = root.st.ai || ""
+                    if (root.sess && root.yours.some(r => r.id === root.sess.id) && root.sel === "") root.sel = root.sess.id
                     if (root.sel === "" || !root.cur)
                         root.sel = root.yours.length ? (root.yours.find(r => r.active) || root.yours[0]).id : ""
                     if (root.sel === "") root.page = "new"
@@ -60,10 +82,22 @@ ShellRoot {
         id: deskProbe
         running: true
         command: [root.app, "desk"]
-        stdout: StdioCollector { onStreamFinished: root.desk = this.text.trim() || "unknown" }
+        stdout: StdioCollector { onStreamFinished: {
+            root.desk = this.text.trim() || "unknown"
+            if (root.ai === "") root.ai = root.recommended
+        } }
+    }
+    Process {
+        id: picsProc
+        command: [root.app, "pictures"]
+        stdout: StdioCollector { onStreamFinished: {
+            root.picsLoading = false
+            try { root.pics = JSON.parse(this.text) } catch (e) { root.pics = [] }
+        } }
     }
     Timer { id: later; interval: 700; onTriggered: probe.running = true }
-    Timer { interval: 4000; running: win.visible; repeat: true; onTriggered: if (!probe.running) probe.running = true }
+    Timer { interval: root.sess && root.sess.chat ? 1500 : 4000; running: win.visible; repeat: true
+            onTriggered: if (!probe.running) probe.running = true }
 
     // one action at a time; then(stdout) runs when it is done, and the state is read again
     property var then: null
@@ -84,6 +118,11 @@ ShellRoot {
         job.running = true
     }
     function quick(args) { Quickshell.execDetached([root.app].concat(args)); later.restart() }
+    function key(k, extra) { quick(["chat", k].concat(extra || [])) }
+
+    // a screenshot for the AI: the window hides while rice chat counts down
+    Timer { id: unhide; interval: 5500; onTriggered: win.visible = true }
+    function shotForAi() { win.visible = false; key("s"); unhide.restart() }
 
     // --- activity log ---------------------------------------------------------------------------
     property string logText: ""
@@ -101,34 +140,27 @@ ShellRoot {
 
     // the ways to work with an AI
     readonly property var ais: [
-        { id: "claude", name: "claude.ai", sub: "In your browser · a free account works", badge: "Free", icon: 0xf0ac },
-        { id: "chatgpt", name: "ChatGPT", sub: "In your browser · free or paid", icon: 0xf0ac },
-        { id: "gemini", name: "Gemini", sub: "In your browser · free or paid", icon: 0xf0ac },
-        { id: "lechat", name: "Le Chat", sub: "Mistral, in your browser", icon: 0xf0ac },
-        { id: "desktop", name: "Claude Desktop", sub: "", icon: 0xf108 },
-        { id: "agent", name: "An agent or an editor", sub: "Claude Code, VS Code + Copilot, Cursor, Codex…", icon: 0xf121 },
-        { id: "otherchat", name: "Another chat", sub: "DeepSeek, Copilot… you open it yourself", icon: 0xf086 },
-        { id: "copy", name: "By hand", sub: "Copy a message for any chat, paste the answers back", icon: 0xf0c5 }
+        { id: "desktop", name: "Claude Desktop", icon: 0xf108,
+          sub: tr("The Claude app on Windows · Free or Pro · the AI edits your rice itself",
+                  "L'appli Claude sur Windows · gratuit ou Pro · l'IA modifie ton rice elle-même") },
+        { id: "claude", name: "claude.ai", icon: 0xf0ac,
+          sub: tr("Claude in your browser · Free or Pro · copy and paste, step by step",
+                  "Claude dans ton navigateur · gratuit ou Pro · copier-coller, pas à pas") },
+        { id: "chatgpt", name: "ChatGPT", icon: 0xf0ac,
+          sub: tr("In your browser · free or paid", "Dans ton navigateur · gratuit ou payant") },
+        { id: "gemini", name: "Gemini", icon: 0xf0ac,
+          sub: tr("In your browser · free or paid", "Dans ton navigateur · gratuit ou payant") },
+        { id: "lechat", name: "Le Chat", icon: 0xf0ac,
+          sub: tr("Mistral, in your browser", "Mistral, dans ton navigateur") },
+        { id: "agent", name: tr("An agent or an editor", "Un agent ou un éditeur"), icon: 0xf121,
+          sub: "Claude Code, VS Code + Copilot, Cursor, Codex…" },
+        { id: "otherchat", name: tr("Another chat", "Un autre chat"), icon: 0xf086,
+          sub: tr("DeepSeek, Copilot… you open it yourself", "DeepSeek, Copilot… tu l'ouvres toi-même") }
     ]
-    function deskSub() {
-        if (desk === "connected") return "Connected: the AI edits and checks your rice itself"
-        if (desk === "not-connected") return "Found · Start connects it first (once)"
-        if (desk === "absent") return "Not found on this PC (claude.ai/download)"
-        return "Pro or Max, or try it with a free account"
-    }
-    function aiNote(id) {
-        switch (id) {
-        case "claude": case "chatgpt": case "gemini": case "lechat": case "otherchat":
-            return "Opens " + (id === "otherchat" ? "nothing in the browser: open your chat yourself" : "the chat on Windows") +
-                   " and the rice chat window. Its YOUR TURN box says the one thing to do: paste the first message (Ctrl+V) in a new chat, then copy each whole answer: LARP writes the files and shows them at once."
-        case "desktop":
-            return desk === "connected" ? "Puts your first message in the clipboard and turns the live preview on: in Claude Desktop, a new chat, Ctrl+V, send."
-                                        : "Opens a terminal that connects Claude Desktop to LARP (once). Then quit Claude Desktop completely, open it again and press Start again."
-        case "agent":
-            return "Opens the rice folder (VS Code if you have it) and a terminal there, and turns the live preview on. Tell your agent: Read AGENTS.md and RECIPES.md, then your idea."
-        case "copy":
-            return "Copies your rules and files for any chat. Paste them, send, then copy the answer and run rice take in a terminal (rice chat does all of this for you)."
-        }
+    function deskState() {
+        if (desk === "connected") return tr("Connected to LARP", "Connecté à LARP")
+        if (desk === "not-connected") return tr("Found · connected in one click", "Trouvé · se connecte en un clic")
+        if (desk === "absent") return tr("Not installed (claude.ai/download)", "Pas installé (claude.ai/download)")
         return ""
     }
 
@@ -137,20 +169,22 @@ ShellRoot {
     component Icon: Text { property int code: 0; text: Theme.ic(code); font.family: Theme.icons; font.pixelSize: 16; color: Theme.jade }
 
     component Group: ColumnLayout {
+        id: grp
         property string title: ""
         property string note: ""
+        property bool accent: false
         default property alias rows: box.data
         Layout.fillWidth: true
         spacing: 8
-        Label { visible: parent.title !== ""; text: parent.title; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.gold; leftPadding: 4 }
+        Label { visible: grp.title !== ""; text: grp.title; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.gold; leftPadding: 4 }
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: box.implicitHeight
-            radius: 14; color: Theme.surface
-            border.width: 1; border.color: Qt.rgba(0.23, 0.27, 0.47, 0.6)
+            radius: 14; color: grp.accent ? "#172150" : Theme.surface
+            border.width: 1; border.color: grp.accent ? Qt.rgba(0.84, 0.71, 0.42, 0.55) : Qt.rgba(0.23, 0.27, 0.47, 0.6)
             ColumnLayout { id: box; width: parent.width; spacing: 0 }
         }
-        Label { visible: parent.note !== ""; text: parent.note; Layout.fillWidth: true; font.pixelSize: 12; color: Theme.dim; leftPadding: 4 }
+        Label { visible: grp.note !== ""; text: grp.note; Layout.fillWidth: true; font.pixelSize: 12; color: Theme.dim; leftPadding: 4 }
     }
 
     component SRow: Item {
@@ -177,10 +211,40 @@ ShellRoot {
                 id: texts
                 Layout.fillWidth: true
                 spacing: 2
-                Label { Layout.fillWidth: true; text: row.title; color: Theme.bright }
+                Label { Layout.fillWidth: true; visible: row.title !== ""; text: row.title; color: Theme.bright }
                 Label { Layout.fillWidth: true; visible: row.sub !== ""; text: row.sub; font.pixelSize: 12; color: Theme.dim }
             }
             RowLayout { id: tail; spacing: 8 }
+        }
+    }
+
+    // a numbered step of a guide: number (or a check), text, buttons under it
+    component Step: Item {
+        id: sp
+        property string n: ""
+        property string title: ""
+        property string sub: ""
+        property bool done: false
+        property bool now: false
+        default property alias actions: acts.data
+        Layout.fillWidth: true
+        implicitHeight: col.implicitHeight + 20
+        Rectangle {
+            id: dot
+            x: 16; y: 12; width: 28; height: 28; radius: 14
+            color: sp.done ? Theme.jade : sp.now ? Theme.gold : Theme.surface2
+            border.width: sp.done || sp.now ? 0 : 1; border.color: Theme.line
+            Text { anchors.centerIn: parent; text: sp.done ? Theme.ic(0xf00c) : sp.n
+                   font.family: sp.done ? Theme.icons : Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold
+                   color: sp.done || sp.now ? Theme.navy : Theme.dim }
+        }
+        ColumnLayout {
+            id: col
+            anchors { left: dot.right; right: parent.right; top: parent.top; leftMargin: 14; rightMargin: 16; topMargin: 14 }
+            spacing: 4
+            Label { Layout.fillWidth: true; text: sp.title; color: sp.done ? Theme.dim : Theme.bright; font.weight: sp.now ? Font.DemiBold : Font.Normal }
+            Label { Layout.fillWidth: true; visible: sp.sub !== ""; text: sp.sub; font.pixelSize: 12; color: Theme.dim }
+            Flow { id: acts; Layout.fillWidth: true; Layout.topMargin: children.length ? 4 : 0; spacing: 8 }
         }
     }
 
@@ -216,11 +280,34 @@ ShellRoot {
             id: btRow; anchors.centerIn: parent; spacing: 8
             Icon { visible: bt.icon !== 0; code: bt.icon; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter
                    color: bt.accent ? Theme.navy : bt.danger ? Theme.red : Theme.jade }
-            Label { text: bt.text; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter
+            Label { text: bt.text; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.NoWrap
                     color: bt.accent ? Theme.navy : bt.danger ? Theme.red : Theme.text; font.weight: bt.accent ? Font.DemiBold : Font.Normal }
         }
         MouseArea { id: ba; anchors.fill: parent; hoverEnabled: true; enabled: bt.enabled_
                     cursorShape: Qt.PointingHandCursor; onClicked: bt.clicked() }
+    }
+
+    // a small choice: chips, one chosen
+    component Choice: Flow {
+        id: ch
+        property var options: []        // [{ v, label }]
+        property string value: ""
+        signal picked(string v)
+        spacing: 6
+        Repeater {
+            model: ch.options
+            delegate: Rectangle {
+                required property var modelData
+                readonly property bool on: ch.value === modelData.v
+                implicitWidth: cl.implicitWidth + 22; implicitHeight: 30; radius: 15
+                color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.2) : (cm.containsMouse ? Theme.surface2 : Theme.navy)
+                border.width: 1; border.color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.8) : Theme.line
+                Label { id: cl; anchors.centerIn: parent; text: modelData.label; font.pixelSize: 12; wrapMode: Text.NoWrap
+                        color: parent.on ? Theme.sand : Theme.text }
+                MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: { ch.value = modelData.v; ch.picked(modelData.v) } }
+            }
+        }
     }
 
     component Field: Rectangle {
@@ -253,12 +340,19 @@ ShellRoot {
             anchors { left: parent.left; right: parent.right; leftMargin: 14; rightMargin: 14 }
             y: fd.multiline ? 12 : (parent.height - height) / 2
             visible: input.text.length === 0
-            text: fd.hint; wrapMode: Text.WordWrap
+            text: fd.hint; wrapMode: Text.WordWrap; elide: Text.ElideRight; maximumLineCount: fd.multiline ? 4 : 1
             font.family: Theme.font; font.pixelSize: 14; color: Theme.mute
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; acceptedButtons: Qt.NoButton }
         function focusIt() { if (multiline) area.forceActiveFocus(); else input.forceActiveFocus() }
         function clear() { input.text = ""; area.text = "" }
+    }
+
+    component Badge: Rectangle {
+        property string text: ""
+        property color fg: Theme.navy
+        implicitWidth: bdl.implicitWidth + 14; implicitHeight: 20; radius: 10; color: Theme.gold
+        Label { id: bdl; anchors.centerIn: parent; text: parent.text; font.pixelSize: 11; font.weight: Font.DemiBold; color: parent.fg; wrapMode: Text.NoWrap }
     }
 
     // a thumbnail of a rice: its preview, else its wallpaper, else its colors
@@ -276,7 +370,7 @@ ShellRoot {
         Image {
             anchors.fill: parent
             readonly property string p: th.rice ? (th.rice.preview || th.rice.wallpaper || "") : ""
-            source: p !== "" ? "file://" + p + (th.rice.mtime ? "?" + th.rice.mtime : "") : ""
+            source: p !== "" ? root.fileUrl(p) + (th.rice.mtime ? "?" + th.rice.mtime : "") : ""
             fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false
             sourceSize.width: th.width > 300 ? 1200 : 320
         }
@@ -291,29 +385,33 @@ ShellRoot {
         Repeater {
             model: root.ais
             delegate: Rectangle {
+                id: card
                 required property var modelData
                 readonly property bool on: root.ai === modelData.id
                 Layout.fillWidth: true
-                implicitHeight: 62; radius: 12
+                implicitHeight: 66; radius: 12
                 color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.16) : (ma.containsMouse ? Theme.surface2 : Theme.navy)
                 border.width: 1; border.color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.8) : Theme.line
                 RowLayout {
                     anchors { fill: parent; leftMargin: 14; rightMargin: 12 }
                     spacing: 12
-                    Icon { code: modelData.icon; color: parent.parent.on ? Theme.gold : Theme.jade; Layout.preferredWidth: 20; horizontalAlignment: Text.AlignHCenter }
+                    Icon { code: card.modelData.icon; color: card.on ? Theme.gold : Theme.jade; Layout.preferredWidth: 20; horizontalAlignment: Text.AlignHCenter }
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 1
                         RowLayout {
                             spacing: 8
-                            Label { text: modelData.name; color: Theme.bright; font.weight: Font.DemiBold; wrapMode: Text.NoWrap }
-                            Rectangle { visible: !!modelData.badge; implicitWidth: bl.implicitWidth + 12; implicitHeight: 18; radius: 9; color: Qt.rgba(0.36, 0.73, 0.65, 0.22)
-                                        Label { id: bl; anchors.centerIn: parent; text: modelData.badge || ""; font.pixelSize: 11; color: Theme.mint } }
+                            Label { text: card.modelData.name; color: Theme.bright; font.weight: Font.DemiBold; wrapMode: Text.NoWrap }
+                            Rectangle { visible: card.modelData.id === root.recommended; implicitWidth: bl.implicitWidth + 12; implicitHeight: 18; radius: 9
+                                        color: Qt.rgba(0.36, 0.73, 0.65, 0.22)
+                                        Label { id: bl; anchors.centerIn: parent; text: root.tr("Easiest", "Le plus simple"); font.pixelSize: 11; color: Theme.mint; wrapMode: Text.NoWrap } }
+                            Label { visible: card.modelData.id === "desktop" && root.deskState() !== ""; text: root.deskState(); font.pixelSize: 11; wrapMode: Text.NoWrap
+                                    color: root.desk === "connected" ? Theme.mint : root.desk === "absent" ? Theme.mute : Theme.sky }
                         }
-                        Label { Layout.fillWidth: true; text: modelData.id === "desktop" ? root.deskSub() : modelData.sub
-                                font.pixelSize: 12; color: Theme.dim; elide: Text.ElideRight; wrapMode: Text.NoWrap }
+                        Label { Layout.fillWidth: true; text: card.modelData.sub
+                                font.pixelSize: 12; color: Theme.dim; maximumLineCount: 2; elide: Text.ElideRight }
                     }
                 }
-                MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.ai = modelData.id }
+                MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.ai = card.modelData.id }
             }
         }
     }
@@ -323,7 +421,7 @@ ShellRoot {
         id: win
         title: "Make a rice"
         implicitWidth: 1140
-        implicitHeight: 780
+        implicitHeight: 800
         color: "#0d1330"
         onClosed: Qt.quit()
 
@@ -345,10 +443,10 @@ ShellRoot {
                         ColumnLayout {
                             spacing: 0
                             Label { text: "Make a rice"; font.pixelSize: 19; font.weight: Font.DemiBold; color: Theme.bright }
-                            Label { text: "Your look for LARP, with an AI"; font.pixelSize: 11; color: Theme.dim }
+                            Label { text: root.tr("Your look for LARP, with an AI", "Ton look pour LARP, avec une IA"); font.pixelSize: 11; color: Theme.dim }
                         }
                     }
-                    Button { Layout.fillWidth: true; Layout.bottomMargin: 8; accent: true; icon: 0xf067; text: "New rice"; enabled_: true
+                    Button { Layout.fillWidth: true; Layout.bottomMargin: 8; accent: true; icon: 0xf067; text: root.tr("New rice", "Nouveau rice"); enabled_: true
                              onClicked: { root.page = "new"; newName.focusIt() } }
 
                     Flickable {
@@ -358,35 +456,41 @@ ShellRoot {
                             id: list
                             width: parent.width
                             spacing: 3
-                            Label { text: "YOUR RICES"; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1; color: Theme.mute; Layout.leftMargin: 8; Layout.topMargin: 4 }
+                            Label { text: root.tr("YOUR RICES", "TES RICES"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1; color: Theme.mute; Layout.leftMargin: 8; Layout.topMargin: 4 }
                             Label { visible: root.yours.length === 0 && root.loaded; Layout.fillWidth: true; Layout.leftMargin: 8
-                                    text: "None yet: press New rice."; font.pixelSize: 12; color: Theme.dim }
+                                    text: root.tr("None yet: press New rice.", "Aucun pour l'instant : appuie sur Nouveau rice."); font.pixelSize: 12; color: Theme.dim }
                             Repeater { model: root.yours; delegate: riceRow }
-                            Label { text: "BUILT IN"; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1; color: Theme.mute; Layout.leftMargin: 8; Layout.topMargin: 12 }
+                            Label { text: root.tr("BUILT IN", "FOURNIS AVEC LARP"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1; color: Theme.mute; Layout.leftMargin: 8; Layout.topMargin: 12 }
                             Repeater { model: root.builtIn; delegate: riceRow }
                         }
                     }
 
                     Rectangle {
                         Layout.fillWidth: true; implicitHeight: 40; radius: 12
-                        readonly property bool sel: root.page === "help"
-                        color: sel ? Qt.rgba(0.84, 0.71, 0.42, 0.18) : (hh.containsMouse ? Theme.surface : "transparent")
+                        readonly property bool on: root.page === "help"
+                        color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.18) : (hh.containsMouse ? Theme.surface : "transparent")
                         RowLayout { anchors { fill: parent; leftMargin: 14 } spacing: 12
-                            Icon { code: 0xf059; color: parent.parent.sel ? Theme.gold : Theme.jade; font.pixelSize: 15 }
-                            Label { text: "How it works"; color: Theme.text } }
+                            Icon { code: 0xf059; color: parent.parent.on ? Theme.gold : Theme.jade; font.pixelSize: 15 }
+                            Label { text: root.tr("How it works", "Comment ça marche"); color: Theme.text } }
                         MouseArea { id: hh; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.page = "help" }
                     }
-                    Label { text: "LARP " + (root.st.larp || ""); font.pixelSize: 11; color: Theme.mute; Layout.leftMargin: 8 }
+                    RowLayout {
+                        Layout.fillWidth: true; Layout.leftMargin: 8; spacing: 8
+                        Label { Layout.fillWidth: true; text: "LARP " + (root.st.larp || ""); font.pixelSize: 11; color: Theme.mute }
+                        Choice { options: [{ v: "en", label: "EN" }, { v: "fr", label: "FR" }]; value: root.st.lang || "en"
+                                 onPicked: v => { root.st = Object.assign({}, root.st, { lang: v }); root.quick(["lang", v]) } }
+                    }
                 }
             }
             Component {
                 id: riceRow
                 Rectangle {
                     required property var modelData
-                    readonly property bool sel: root.page === "rice" && root.sel === modelData.id
+                    readonly property bool on: root.page === "rice" && root.sel === modelData.id
+                    readonly property bool working: !!root.sess && root.sess.id === modelData.id
                     Layout.fillWidth: true; implicitHeight: 54; radius: 12
-                    color: sel ? Qt.rgba(0.84, 0.71, 0.42, 0.18) : (rr.containsMouse ? Theme.surface : "transparent")
-                    border.width: sel ? 1 : 0; border.color: Qt.rgba(0.84, 0.71, 0.42, 0.55)
+                    color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.18) : (rr.containsMouse ? Theme.surface : "transparent")
+                    border.width: on ? 1 : 0; border.color: Qt.rgba(0.84, 0.71, 0.42, 0.55)
                     RowLayout {
                         anchors { fill: parent; leftMargin: 8; rightMargin: 10 }
                         spacing: 10
@@ -395,12 +499,15 @@ ShellRoot {
                             Layout.fillWidth: true; spacing: 0
                             Label { Layout.fillWidth: true; text: modelData.name; color: Theme.bright; elide: Text.ElideRight; wrapMode: Text.NoWrap }
                             Label { Layout.fillWidth: true; font.pixelSize: 11; elide: Text.ElideRight; wrapMode: Text.NoWrap
-                                    color: modelData.live ? Theme.mint : modelData.active ? Theme.gold : Theme.dim
-                                    text: modelData.live ? "● Live preview" : modelData.active ? "● On your desktop" : (modelData.id !== modelData.name ? modelData.id : (modelData.description || "")) }
+                                    color: parent.parent.parent.working || modelData.live ? Theme.mint : modelData.active ? Theme.gold : Theme.dim
+                                    text: parent.parent.parent.working ? "● " + root.tr("With ", "Avec ") + root.aiName(root.sess.ai)
+                                          : modelData.live ? "● " + root.tr("Live preview", "Aperçu en direct")
+                                          : modelData.active ? "● " + root.tr("On your desktop", "Sur ton bureau")
+                                          : (modelData.id !== modelData.name ? modelData.id : (modelData.description || "")) }
                         }
                     }
                     MouseArea { id: rr; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: { root.sel = modelData.id; root.page = "rice"; root.confirmDelete = false } }
+                                onClicked: { root.sel = modelData.id; root.page = "rice" } }
                 }
             }
             Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: "#1a2350" }
@@ -419,7 +526,7 @@ ShellRoot {
                     ColumnLayout {
                         id: content
                         x: Math.max(28, (flick.width - width) / 2); y: 26
-                        width: Math.min(760, flick.width - 56)
+                        width: Math.min(780, flick.width - 56)
                         spacing: 22
 
                         // ===== a rice =====
@@ -427,143 +534,486 @@ ShellRoot {
                             visible: root.page === "rice" && root.cur !== null
                             Layout.fillWidth: true
                             spacing: 22
-                            readonly property var r: root.cur || ({})
-                            readonly property bool mine: r.kind === "yours"
 
                             // preview
                             Thumb {
                                 rice: root.cur
-                                Layout.fillWidth: true; Layout.preferredHeight: width * 9 / 16 > 380 ? 380 : width * 9 / 16
+                                Layout.fillWidth: true; Layout.preferredHeight: Math.min(root.mine ? 300 : 380, width * 9 / 16)
                                 radius: 16
                                 Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border.width: 1; border.color: Qt.rgba(0.23, 0.27, 0.47, 0.8) }
                                 Rectangle {
                                     visible: root.cur && !root.cur.preview
                                     anchors { left: parent.left; bottom: parent.bottom; margins: 12 }
                                     implicitWidth: np.implicitWidth + 20; implicitHeight: 28; radius: 14; color: Qt.rgba(0.04, 0.07, 0.19, 0.8)
-                                    Label { id: np; anchors.centerIn: parent; font.pixelSize: 12; color: Theme.text
-                                            text: parent.parent.parent.mine ? "No preview yet: apply it, then Take a preview" : "Wallpaper of this rice" }
+                                    Label { id: np; anchors.centerIn: parent; font.pixelSize: 12; color: Theme.text; wrapMode: Text.NoWrap
+                                            text: root.mine ? root.tr("Its wallpaper · a preview comes with Share it", "Son fond d'écran · l'aperçu se fait dans Le partager")
+                                                            : root.tr("Wallpaper of this rice", "Fond d'écran de ce rice") }
                                 }
                                 Row {
                                     anchors { right: parent.right; top: parent.top; margins: 12 }
                                     spacing: 6
-                                    Rectangle { visible: root.cur && root.cur.active; implicitWidth: ab.implicitWidth + 20; implicitHeight: 26; radius: 13; color: Theme.gold
-                                                Label { id: ab; anchors.centerIn: parent; text: "On your desktop"; font.pixelSize: 12; color: Theme.navy; font.weight: Font.DemiBold } }
-                                    Rectangle { visible: root.cur && root.cur.live; implicitWidth: lb.implicitWidth + 20; implicitHeight: 26; radius: 13; color: Theme.jade
-                                                Label { id: lb; anchors.centerIn: parent; text: "● Live"; font.pixelSize: 12; color: Theme.navy; font.weight: Font.DemiBold } }
+                                    Badge { visible: !!root.r.active; text: root.tr("On your desktop", "Sur ton bureau") }
+                                    Badge { visible: !!root.r.live; color: Theme.jade; text: "● " + root.tr("Live", "En direct") }
                                 }
                             }
 
                             // title and the main actions
-                            RowLayout {
-                                Layout.fillWidth: true; spacing: 14
-                                ColumnLayout {
-                                    Layout.fillWidth: true; spacing: 3
-                                    Label { Layout.fillWidth: true; text: parent.parent.parent.r.name || ""; font.pixelSize: 24; font.weight: Font.DemiBold; color: Theme.bright }
-                                    Label { Layout.fillWidth: true; font.pixelSize: 13; color: Theme.dim
-                                            readonly property var r: parent.parent.parent.r
-                                            text: (r.kind === "yours" ? "Yours" : r.kind === "base" ? "The default look of LARP" : "Comes with LARP") +
-                                                  (r.author ? " · by " + r.author : "") + (r.version ? " · " + r.version : "") + (r.source ? " · from " + r.source : "") }
-                                    Label { Layout.fillWidth: true; visible: !!parent.parent.parent.r.description; text: parent.parent.parent.r.description || ""; color: Theme.text }
-                                }
+                            ColumnLayout {
+                                Layout.fillWidth: true; spacing: 3
+                                Label { Layout.fillWidth: true; text: root.r.name || ""; font.pixelSize: 24; font.weight: Font.DemiBold; color: Theme.bright }
+                                Label { Layout.fillWidth: true; font.pixelSize: 13; color: Theme.dim
+                                        text: (root.r.kind === "yours" ? root.tr("Yours", "À toi") : root.r.kind === "base" ? root.tr("The default look of LARP", "Le look par défaut de LARP")
+                                                                       : root.tr("Comes with LARP", "Fourni avec LARP")) +
+                                              (root.r.author ? root.tr(" · by ", " · par ") + root.r.author : "") + (root.r.version ? " · " + root.r.version : "") +
+                                              (root.r.source ? root.tr(" · from ", " · depuis ") + root.r.source : "") }
+                                Label { Layout.fillWidth: true; visible: !!root.r.description; text: root.r.description || ""; color: Theme.text }
                             }
                             Flow {
                                 Layout.fillWidth: true; spacing: 8
-                                readonly property var r: parent.r
-                                Button { accent: !parent.r.active; icon: parent.r.active ? 0xf00c : 0xf04b
-                                         text: parent.r.active ? "On your desktop" : "Put it on my desktop"
-                                         enabled_: root.busy === "" && !parent.r.active
-                                         onClicked: root.act("Applying " + parent.r.id + "…", ["apply", parent.r.id]) }
-                                Button { visible: parent.r.kind === "yours"; icon: parent.r.live ? 0xf04c : 0xf06e
-                                         text: parent.r.live ? "Stop the live preview" : "Live preview"
-                                         onClicked: root.quick(["live", parent.r.id, parent.r.live ? "off" : "on"]) }
-                                Button { visible: parent.r.kind !== "yours"; icon: 0xf0c5; text: "Make my own copy"
-                                         onClicked: { root.page = "new"; newFrom.current = parent.r.kind === "base" ? "base" : parent.r.id; newName.focusIt() } }
-                                Button { visible: root.st.current !== "base" && parent.r.id !== "base"; icon: 0xf0e2; text: "Back to Jade & Tide"
-                                         onClicked: root.act("Back to the default look…", ["reset"]) }
+                                Button { accent: !root.r.active && !root.mine; icon: root.r.active ? 0xf00c : 0xf04b
+                                         text: root.r.active ? root.tr("On your desktop", "Sur ton bureau") : root.tr("Put it on my desktop", "Le mettre sur mon bureau")
+                                         enabled_: root.busy === "" && !root.r.active
+                                         onClicked: root.act(root.tr("Applying ", "Application de ") + root.r.id + "…", ["apply", root.r.id]) }
+                                Button { visible: root.mine && !(root.mySess && root.mySess.chat); icon: root.r.live ? 0xf04c : 0xf06e
+                                         text: root.r.live ? root.tr("Stop the live preview", "Arrêter l'aperçu en direct") : root.tr("Live preview", "Aperçu en direct")
+                                         onClicked: root.quick(["live", root.r.id, root.r.live ? "off" : "on"]) }
+                                Button { visible: !root.mine; accent: true; icon: 0xf0c5; text: root.tr("Make my own from it", "En faire le mien")
+                                         onClicked: { root.page = "new"; newFrom.current = root.r.kind === "base" ? "base" : root.r.id; newName.focusIt() } }
+                                Button { visible: root.st.current !== "base" && root.r.id !== "base"; icon: 0xf0e2; text: root.tr("Back to Jade & Tide", "Revenir à Jade & Tide")
+                                         onClicked: root.act(root.tr("Back to the default look…", "Retour au look par défaut…"), ["reset"]) }
                             }
 
-                            // with an AI
+                            // ---- the next step: what to use, or the steps of the session ----
                             Group {
-                                visible: parent.mine
-                                title: "Work on it with an AI"
-                                note: root.aiNote(root.ai)
+                                visible: root.mine && !root.mySess
+                                accent: true
+                                title: root.tr("Next step: work on it with an AI", "Étape suivante : le travailler avec une IA")
+                                note: root.sess && root.sess.id !== root.r.id
+                                      ? root.tr("You are working on " + root.sess.id + " right now: starting here ends that session.",
+                                                "Tu travailles sur " + root.sess.id + " en ce moment : démarrer ici termine cette session.")
+                                      : root.tr("A version is saved before each session: you can always go back.",
+                                                "Une version est gardée avant chaque session : tu peux toujours revenir en arrière.")
                                 ColumnLayout {
                                     Layout.fillWidth: true; Layout.margins: 16; spacing: 12
+                                    Label { text: root.tr("1. What should change?", "1. Qu'est-ce qui doit changer ?"); color: Theme.bright; font.weight: Font.DemiBold }
                                     Field { id: idea; multiline: true
-                                            hint: "What should change? e.g. warmer colors, a thin bar at the top, my picture as the wallpaper. Leave it empty to go on where you stopped." }
+                                            hint: root.tr("e.g. warmer colors, a thin bar at the top, my picture as the wallpaper. Empty: the AI asks you.",
+                                                          "ex. des couleurs plus chaudes, une barre fine en haut, ma photo en fond d'écran. Vide : l'IA te demande.") }
+                                    Label { text: root.tr("2. What do you use?", "2. Tu utilises quoi ?"); color: Theme.bright; font.weight: Font.DemiBold; Layout.topMargin: 4 }
                                     AiPicker {}
                                     RowLayout {
-                                        Layout.fillWidth: true
+                                        Layout.fillWidth: true; spacing: 10
                                         Label { Layout.fillWidth: true; font.pixelSize: 12; color: Theme.dim
-                                                text: "A version is saved before each session: you can always go back." }
-                                        Button { accent: true; icon: 0xf135; text: root.ai === "desktop" && root.desk !== "connected" ? "Connect Claude Desktop" : "Start"
-                                                 onClicked: root.act("Starting…", ["start", root.cur.id, root.ai, idea.text], () => { idea.clear(); deskProbe.running = true }) }
+                                                text: root.ai === "desktop" ? (root.desk === "connected"
+                                                          ? root.tr("Your first message goes into the clipboard: paste it in a new Claude chat.", "Ton premier message va dans le presse-papiers : colle-le dans une nouvelle conversation Claude.")
+                                                          : root.tr("LARP connects Claude Desktop first (once), then shows you the steps.", "LARP connecte d'abord Claude Desktop (une fois), puis te montre les étapes."))
+                                                      : root.ai === "agent" ? root.tr("Opens nothing: you get the first sentence for your agent and the buttons to open the folder.", "N'ouvre rien : tu as la première phrase pour ton agent et les boutons pour ouvrir le dossier.")
+                                                      : root.tr("Opens the chat on Windows. The steps show here: paste, copy the answer, done.", "Ouvre le chat sur Windows. Les étapes s'affichent ici : coller, copier la réponse, c'est tout.") }
+                                        Button { accent: true; icon: 0xf135; text: root.tr("Start", "Commencer"); enabled_: root.busy === "" && root.ai !== ""
+                                                 onClicked: root.act(root.tr("Starting…", "Démarrage…"), ["start", root.r.id, root.ai, idea.text],
+                                                                     () => { idea.clear(); deskProbe.running = true }) }
+                                    }
+                                }
+                            }
+
+                            // with a chat in the browser: rice chat's YOUR TURN box and its keys
+                            Group {
+                                visible: !!root.mySess && root.isChat(root.mySess.ai)
+                                accent: true
+                                title: root.tr("Working with ", "En cours avec ") + root.aiName(root.mySess ? root.mySess.ai : "")
+                                ColumnLayout {
+                                    Layout.fillWidth: true; Layout.margins: 16; spacing: 12
+                                    // the helper stopped (closed, crashed)
+                                    RowLayout {
+                                        visible: !!root.mySess && !root.mySess.chat
+                                        Layout.fillWidth: true; spacing: 10
+                                        Label { Layout.fillWidth: true; color: Theme.sand
+                                                text: root.tr("The chat helper stopped. Start again: you go on where you were (a new chat gets the current files).",
+                                                              "L'assistant du chat s'est arrêté. Recommence : tu reprends où tu en étais (une nouvelle conversation reçoit les fichiers actuels).") }
+                                        Button { accent: true; icon: 0xf01e; text: root.tr("Start again", "Recommencer")
+                                                 onClicked: root.act(root.tr("Starting…", "Démarrage…"), ["start", root.r.id, root.mySess.ai, ""]) }
+                                    }
+                                    // YOUR TURN
+                                    Rectangle {
+                                        visible: !!root.mySess && root.mySess.chat
+                                        Layout.fillWidth: true
+                                        implicitHeight: turn.implicitHeight + 28
+                                        radius: 12; color: Qt.rgba(0.84, 0.71, 0.42, 0.10)
+                                        border.width: 2; border.color: Theme.gold
+                                        ColumnLayout {
+                                            id: turn
+                                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                                            spacing: 6
+                                            RowLayout { spacing: 8
+                                                Icon { code: 0xf0a4; color: Theme.gold; font.pixelSize: 14 }
+                                                Label { text: root.tr("YOUR TURN", "À TOI"); font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 1.5; color: Theme.gold } }
+                                            Repeater {
+                                                model: root.mySess && root.mySess.todo.length ? root.mySess.todo
+                                                       : [root.tr("Getting ready…", "Préparation…")]
+                                                delegate: Label { required property var modelData; Layout.fillWidth: true; text: modelData; color: Theme.bright; font.pixelSize: 15 }
+                                            }
+                                        }
+                                    }
+                                    Flow {
+                                        visible: !!root.mySess && root.mySess.chat
+                                        Layout.fillWidth: true; spacing: 8
+                                        Button { visible: root.mySess && root.mySess.ai !== "otherchat"; icon: 0xf08e
+                                                 text: root.tr("Open ", "Ouvrir ") + root.aiName(root.mySess ? root.mySess.ai : "")
+                                                 onClicked: root.quick(["page", root.mySess.ai]) }
+                                        Button { icon: 0xf0c5; text: root.tr("Copy the message again", "Recopier le message"); onClicked: root.key("c") }
+                                    }
+                                    Label { visible: !!root.mySess && root.mySess.chat; Layout.fillWidth: true; font.pixelSize: 12; color: Theme.dim
+                                            text: root.tr("Copy each whole answer with the Copy button under it: LARP writes the files and your desktop changes at once. Never paste in LARP.",
+                                                          "Copie chaque réponse entière avec le bouton Copier en dessous : LARP écrit les fichiers et ton bureau change tout de suite. Ne colle jamais dans LARP.") }
+
+                                    // images copied on Windows, waiting
+                                    Rectangle {
+                                        visible: !!root.mySess && root.mySess.images.length > 0
+                                        Layout.fillWidth: true; implicitHeight: imgAsk.implicitHeight + 24; radius: 12
+                                        color: Qt.rgba(0.36, 0.73, 0.65, 0.12); border.width: 1; border.color: Theme.jade
+                                        ColumnLayout {
+                                            id: imgAsk
+                                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                                            spacing: 8
+                                            Label { Layout.fillWidth: true; color: Theme.bright
+                                                    text: root.tr("You copied a picture. Add it to the rice?", "Tu as copié une image. L'ajouter au rice ?") }
+                                            Field { id: imgWhat; hint: root.tr("What for? Empty: the wallpaper, colors taken from it", "Pour quoi ? Vide : le fond d'écran, les couleurs prises dessus") }
+                                            Field { id: imgWho; hint: root.tr("Who made it, where from (a link)? Empty: I don't know", "Qui l'a faite, d'où (un lien) ? Vide : je ne sais pas") }
+                                            Button { accent: true; icon: 0xf067; text: root.tr("Add to the rice", "Ajouter au rice")
+                                                     onClicked: { root.key("i", [imgWhat.text, imgWho.text]); imgWhat.clear(); imgWho.clear() } }
+                                        }
+                                    }
+
+                                    // the other keys
+                                    Label { visible: !!root.mySess && root.mySess.chat; text: root.tr("When you need it", "Quand tu en as besoin"); font.pixelSize: 12; font.weight: Font.DemiBold; color: Theme.gold; Layout.topMargin: 4 }
+                                    Flow {
+                                        visible: !!root.mySess && root.mySess.chat
+                                        Layout.fillWidth: true; spacing: 8
+                                        Button { icon: 0xf030; text: root.tr("Screenshot for the AI", "Capture pour l'IA"); onClicked: root.shotForAi() }
+                                        Button { icon: 0xf04b; text: root.tr("Apply to my desktop", "Appliquer à mon bureau"); onClicked: root.key("a") }
+                                        Button { icon: 0xf0e2; text: root.tr("Undo the last answer", "Annuler la dernière réponse"); onClicked: root.key("u") }
+                                        Button { icon: 0xf071; text: root.tr("Something is wrong", "Quelque chose ne va pas"); onClicked: root.key("r") }
+                                    }
+                                    RowLayout {
+                                        visible: !!root.mySess && root.mySess.chat
+                                        Layout.fillWidth: true; spacing: 8
+                                        Field { id: nextIdea; hint: root.tr("Chat long or slow? A new chat, with what to do next", "Chat long ou lent ? Une nouvelle conversation, avec la suite") }
+                                        Button { icon: 0xf27a; text: root.tr("New chat", "Nouvelle conversation"); onClicked: { root.key("n", [nextIdea.text]); nextIdea.clear() } }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true; Layout.topMargin: 4
+                                        Item { Layout.fillWidth: true }
+                                        Button { icon: 0xf00c; text: root.tr("I'm done", "J'ai fini")
+                                                 onClicked: root.act(root.tr("Ending the session…", "Fin de la session…"), ["stop"]) }
+                                    }
+                                }
+                            }
+
+                            // with Claude Desktop
+                            Group {
+                                visible: !!root.mySess && root.mySess.ai === "desktop"
+                                accent: true
+                                title: root.tr("Working with Claude Desktop", "En cours avec Claude Desktop")
+                                note: root.tr("Not working? Make sure larp is ticked in Claude's + menu › Connectors, or use claude.ai in the browser.",
+                                              "Ça ne marche pas ? Vérifie que larp est coché dans le menu + › Connecteurs de Claude, ou passe par claude.ai dans le navigateur.")
+                                Step { n: "1"; done: root.desk === "connected"; now: root.desk !== "connected"
+                                       title: root.desk === "connected" ? root.tr("Claude Desktop is connected to LARP", "Claude Desktop est connecté à LARP")
+                                                                        : root.tr("Connect Claude Desktop to LARP (once)", "Connecter Claude Desktop à LARP (une fois)")
+                                       sub: root.desk === "absent" ? root.tr("Claude Desktop is not installed: get it at claude.ai/download, or use claude.ai in the browser.",
+                                                                             "Claude Desktop n'est pas installé : claude.ai/download, ou passe par claude.ai dans le navigateur.") : ""
+                                       Button { visible: root.desk !== "connected"; accent: true; icon: 0xf0c1; text: root.tr("Connect", "Connecter")
+                                                onClicked: root.act(root.tr("Connecting Claude Desktop…", "Connexion de Claude Desktop…"), ["connect"], () => deskProbe.running = true) } }
+                                Step { n: "2"; now: root.desk === "connected"
+                                       title: root.tr("Quit Claude Desktop completely, then open it again", "Quitte complètement Claude Desktop, puis rouvre-le")
+                                       sub: root.tr("Right-click its icon near the clock › Quit. Only needed after connecting.",
+                                                    "Clic droit sur son icône près de l'horloge › Quitter. Seulement après la connexion.")
+                                       Button { icon: 0xf08e; text: root.tr("Open Claude Desktop", "Ouvrir Claude Desktop"); onClicked: root.quick(["claude-app"]) } }
+                                Step { n: "3"; now: root.desk === "connected"
+                                       title: root.tr("A new chat, Ctrl+V, send", "Une nouvelle conversation, Ctrl+V, envoyer")
+                                       sub: root.tr("Your first message is in the clipboard. Claude asks to use larp: allow it.",
+                                                    "Ton premier message est dans le presse-papiers. Claude demande à utiliser larp : autorise-le.")
+                                       Button { icon: 0xf0c5; text: root.tr("Copy it again", "Le recopier"); onClicked: root.quick(["copy-first"]) } }
+                                Step { n: "4"
+                                       title: root.tr("Watch your desktop and ask for more in the same chat", "Regarde ton bureau et demande la suite dans la même conversation")
+                                       sub: root.tr("Each change shows at once (live preview). Claude can take screenshots and undo by itself.",
+                                                    "Chaque changement s'affiche tout de suite (aperçu en direct). Claude peut faire des captures et annuler tout seul.")
+                                       Button { icon: 0xf0ac; text: root.tr("Use claude.ai instead", "Passer par claude.ai")
+                                                onClicked: root.act(root.tr("Starting…", "Démarrage…"), ["start", root.r.id, "claude", ""], () => { root.ai = "claude" }) }
+                                       Button { icon: 0xf00c; text: root.tr("I'm done", "J'ai fini"); onClicked: root.act(root.tr("Ending the session…", "Fin de la session…"), ["stop"]) } }
+                                Item { implicitHeight: 6 }
+                            }
+
+                            // with an agent
+                            Group {
+                                visible: !!root.mySess && root.mySess.ai === "agent"
+                                accent: true
+                                title: root.tr("Working with an agent", "En cours avec un agent")
+                                Step { n: "1"; now: true
+                                       title: root.tr("Open the rice folder in your agent or editor", "Ouvre le dossier du rice dans ton agent ou ton éditeur")
+                                       sub: root.r.edit || ""
+                                       Button { visible: !!root.st.code; icon: 0xf121; text: "VS Code"; onClicked: root.quick(["code", root.r.id]) }
+                                       Button { icon: 0xf120; text: root.tr("Terminal (claude, codex…)", "Terminal (claude, codex…)"); onClicked: root.quick(["terminal", root.r.id]) }
+                                       Button { icon: 0xf07c; text: root.tr("Files", "Fichiers"); onClicked: root.quick(["folder", root.r.edit || root.r.dir]) } }
+                                Step { n: "2"
+                                       title: root.tr("Paste its first sentence (it is in the clipboard)", "Colle-lui sa première phrase (elle est dans le presse-papiers)")
+                                       sub: root.tr("AGENTS.md tells it the rules; each saved change shows at once.", "AGENTS.md lui donne les règles ; chaque changement enregistré s'affiche tout de suite.")
+                                       Button { icon: 0xf0c5; text: root.tr("Copy it again", "La recopier"); onClicked: root.quick(["copy-first"]) }
+                                       Button { icon: 0xf00c; text: root.tr("I'm done", "J'ai fini"); onClicked: root.act(root.tr("Ending the session…", "Fin de la session…"), ["stop"]) } }
+                                Item { implicitHeight: 6 }
+                            }
+
+                            // ---- pictures and fonts ----
+                            Group {
+                                visible: root.mine
+                                title: root.tr("Your pictures and fonts", "Tes images et polices")
+                                note: root.tr("Pictures go into the rice (assets/): the AI uses them without downloading anything. Say who made each one, then the rice can be shared.",
+                                              "Les images vont dans le rice (assets/) : l'IA s'en sert sans rien télécharger. Dis qui a fait chacune, et le rice pourra être partagé.")
+                                ColumnLayout {
+                                    Layout.fillWidth: true; Layout.margins: 16; spacing: 12
+                                    Flow {
+                                        Layout.fillWidth: true; spacing: 8
+                                        Button { accent: !root.r.assets || root.r.assets.length <= 1; icon: 0xf03e; text: root.tr("From my pictures", "Depuis mes images")
+                                                 onClicked: { root.picked = []; root.page = "pick"; root.picsLoading = true; picsProc.running = true } }
+                                        Button { icon: 0xf0ea; text: root.tr("Paste a copied picture", "Coller une image copiée")
+                                                 onClicked: root.act(root.tr("Adding the copied picture…", "Ajout de l'image copiée…"), ["paste", root.r.id],
+                                                                     out => { const l = out.split("\n").filter(x => x.startsWith("assets/")); if (l.length) root.curAsset = l[0] }) }
+                                        Button { icon: 0xf07c; text: root.tr("Open the folder", "Ouvrir le dossier"); onClicked: root.quick(["asset-folder", root.r.id]) }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true; spacing: 8
+                                        Field { id: link; hint: root.tr("Or a link to a picture or a font (https://…)", "Ou un lien vers une image ou une police (https://…)"); onAccepted: linkBt.clicked() }
+                                        Button { id: linkBt; text: root.tr("Add", "Ajouter"); enabled_: root.busy === "" && link.text.startsWith("https://")
+                                                 onClicked: root.act(root.tr("Downloading…", "Téléchargement…"), ["add", root.r.id, link.text.trim()],
+                                                                     out => { link.clear(); const l = out.split("\n").filter(x => x.startsWith("assets/")); if (l.length) root.curAsset = l[0] }) }
+                                    }
+                                    Flow {
+                                        Layout.fillWidth: true; spacing: 10
+                                        Repeater {
+                                            model: root.cur && root.cur.assets ? root.cur.assets : []
+                                            delegate: Rectangle {
+                                                id: tile
+                                                required property var modelData
+                                                readonly property bool on: root.curAsset === modelData.rel
+                                                width: 140; height: 116; radius: 10
+                                                color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.16) : (tm.containsMouse ? Theme.surface2 : Theme.navy)
+                                                border.width: on ? 2 : 1; border.color: on ? Theme.gold : Theme.line
+                                                ClippingRectangle {
+                                                    x: 6; y: 6; width: parent.width - 12; height: 76; radius: 7; color: "#0a1029"
+                                                    Image { anchors.fill: parent; visible: tile.modelData.image
+                                                            source: tile.modelData.image ? root.fileUrl(tile.modelData.path) + "?" + tile.modelData.mtime : ""
+                                                            fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; sourceSize.width: 280 }
+                                                    Icon { anchors.centerIn: parent; visible: !tile.modelData.image; code: 0xf031; font.pixelSize: 28 }
+                                                    Row { anchors { left: parent.left; top: parent.top; margins: 5 } spacing: 4
+                                                        Badge { visible: tile.modelData.wallpaper; text: root.tr("Wallpaper", "Fond d'écran") }
+                                                        Badge { visible: !tile.modelData.credited; color: Theme.red; text: root.tr("Credits?", "Crédits ?") } }
+                                                }
+                                                Label { x: 8; y: 88; width: parent.width - 16; text: tile.modelData.name; font.pixelSize: 11; color: Theme.text
+                                                        elide: Text.ElideMiddle; wrapMode: Text.NoWrap }
+                                                MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                            onClicked: root.curAsset = tile.on ? "" : tile.modelData.rel }
+                                            }
+                                        }
+                                    }
+                                    Label { visible: root.cur && root.cur.assets && root.cur.assets.length === 0; Layout.fillWidth: true; color: Theme.dim; font.pixelSize: 12
+                                            text: root.tr("No picture yet.", "Pas encore d'image.") }
+
+                                    // the selected one
+                                    Rectangle {
+                                        visible: root.curA !== null
+                                        Layout.fillWidth: true; implicitHeight: selBox.implicitHeight + 28; radius: 12
+                                        color: Theme.navy; border.width: 1; border.color: Qt.rgba(0.84, 0.71, 0.42, 0.5)
+                                        RowLayout {
+                                            id: selBox
+                                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                                            spacing: 16
+                                            ClippingRectangle {
+                                                Layout.preferredWidth: 220; Layout.preferredHeight: 140; Layout.alignment: Qt.AlignTop; radius: 8; color: "#0a1029"
+                                                Image { anchors.fill: parent; visible: !!root.curA && root.curA.image
+                                                        source: root.curA && root.curA.image ? root.fileUrl(root.curA.path) + "?" + root.curA.mtime : ""
+                                                        fillMode: Image.PreserveAspectFit; asynchronous: true; cache: false; sourceSize.width: 600 }
+                                                Icon { anchors.centerIn: parent; visible: !!root.curA && !root.curA.image; code: 0xf031; font.pixelSize: 40 }
+                                            }
+                                            ColumnLayout {
+                                                Layout.fillWidth: true; spacing: 8
+                                                Label { Layout.fillWidth: true; text: root.curA ? root.curA.rel : ""; color: Theme.bright; font.weight: Font.DemiBold; wrapMode: Text.WrapAnywhere }
+                                                Label { Layout.fillWidth: true; font.pixelSize: 12; color: Theme.dim
+                                                        text: root.curA ? root.curA.kb + " Ko" + (root.curA.credited ? " · " + root.curA.author + " · " + root.curA.license : "") : "" }
+                                                Flow {
+                                                    Layout.fillWidth: true; spacing: 8
+                                                    Button { visible: !!root.curA && root.curA.image && !root.curA.wallpaper; accent: true; icon: 0xf03e
+                                                             text: root.tr("Use as wallpaper", "En fond d'écran")
+                                                             onClicked: root.act("…", ["wallpaper", root.r.id, root.curA.rel]) }
+                                                    Button { visible: !!root.sess && root.sess.id === root.r.id && root.isChat(root.sess.ai) || (!!root.sess && root.sess.id === root.r.id && root.sess.ai === "desktop")
+                                                             icon: 0xf27a; text: root.tr("Tell the AI", "Le dire à l'IA")
+                                                             onClicked: root.act("…", ["tell", root.r.id, tellWhat.text, root.curA.rel], () => tellWhat.clear()) }
+                                                    Button { danger: true; icon: 0xf1f8; text: root.tr("Remove", "Retirer")
+                                                             onClicked: { const a = root.curA.rel; root.curAsset = ""; root.act("…", ["remove-asset", root.r.id, a]) } }
+                                                }
+                                                Field { id: tellWhat; visible: !!root.sess && root.sess.id === root.r.id
+                                                        hint: root.tr("For the AI: what to do with it (empty: wallpaper + matching colors)", "Pour l'IA : quoi en faire (vide : fond d'écran + couleurs assorties)") }
+                                                Label { text: root.tr("Who made it?", "Qui l'a faite ?"); font.pixelSize: 12; font.weight: Font.DemiBold; color: Theme.gold; Layout.topMargin: 4 }
+                                                Choice {
+                                                    id: lic
+                                                    Layout.fillWidth: true
+                                                    value: ""
+                                                    options: [{ v: "own", label: root.tr("Me", "Moi") }, { v: "unsplash", label: "Unsplash" }, { v: "pexels", label: "Pexels" },
+                                                              { v: "CC0-1.0", label: "CC0" }, { v: "CC-BY-4.0", label: "CC BY 4.0" },
+                                                              { v: "unknown", label: root.tr("I don't know", "Je ne sais pas") }]
+                                                }
+                                                Field { id: credAuthor; hint: lic.value === "own" ? root.tr("Your name or nickname", "Ton nom ou pseudo") : root.tr("Author (their name on the site)", "Auteur (son nom sur le site)") }
+                                                Field { id: credSrc; visible: lic.value !== "own"; hint: root.tr("Where you found it (a link)", "Où tu l'as trouvée (un lien)") }
+                                                Label { visible: lic.value === "unknown"; Layout.fillWidth: true; font.pixelSize: 12; color: Theme.sand
+                                                        text: root.tr("Fine for you. Before sharing the rice, replace it or find its author (a reverse image search helps).",
+                                                                      "Ça va pour toi. Avant de partager le rice, remplace-la ou trouve son auteur (une recherche d'image inversée aide).") }
+                                                Button { text: root.tr("Save the credits", "Enregistrer les crédits"); icon: 0xf00c; enabled_: root.busy === "" && lic.value !== ""
+                                                         onClicked: {
+                                                             const lm = { own: "own work", unsplash: "Unsplash License", pexels: "Pexels License" }
+                                                             root.act("…", ["credit", root.r.id, root.curA.rel, credAuthor.text || (lic.value === "own" ? "me" : "unknown"),
+                                                                            lm[lic.value] || lic.value, credSrc.text], () => { credAuthor.clear(); credSrc.clear(); lic.value = "" })
+                                                         } }
+                                            }
+                                        }
                                     }
                                 }
                             }
 
                             // undo and versions
                             Group {
-                                visible: parent.mine
-                                title: "Undo and versions"
-                                note: "Versions are copies of the rice's files, kept outside it (the 30 newest). Restoring one saves the current state first."
-                                SRow { first: true; icon: 0xf0e2; title: "Undo the AI's last change"; sub: "The files the last answer wrote (rice chat, rice take)"
-                                       Button { text: "Undo"; onClicked: root.act("Undoing…", ["undo", root.cur.id]) } }
-                                SRow { icon: 0xf0c7; title: "Save a version now"
-                                       Field { id: verName; Layout.preferredWidth: 220; hint: "Name, e.g. nice bar"; onAccepted: saveBt.clicked() }
-                                       Button { id: saveBt; text: "Save"; onClicked: root.act("Saving…", ["save", root.cur.id, verName.text || "Saved"], () => verName.clear()) } }
+                                visible: root.mine
+                                title: root.tr("Undo and versions", "Annuler et versions")
+                                note: root.tr("Versions are copies of the rice's files, kept outside it (the 30 newest). Restoring one saves the current state first.",
+                                              "Les versions sont des copies des fichiers du rice, gardées à part (les 30 plus récentes). En restaurer une garde d'abord l'état actuel.")
+                                SRow { first: true; icon: 0xf0e2; title: root.tr("Undo the AI's last change", "Annuler le dernier changement de l'IA")
+                                       sub: root.tr("The files its last answer wrote (chat in the browser)", "Les fichiers écrits par sa dernière réponse (chat dans le navigateur)")
+                                       Button { text: root.tr("Undo", "Annuler"); onClicked: root.act(root.tr("Undoing…", "Annulation…"), ["undo", root.r.id]) } }
+                                SRow { icon: 0xf0c7; title: root.tr("Save a version now", "Garder une version maintenant")
+                                       Field { id: verName; Layout.preferredWidth: 220; hint: root.tr("Name, e.g. nice bar", "Nom, ex. jolie barre"); onAccepted: saveBt.clicked() }
+                                       Button { id: saveBt; text: root.tr("Save", "Garder"); onClicked: root.act("…", ["save", root.r.id, verName.text || root.tr("Saved", "Gardée")], () => verName.clear()) } }
                                 Repeater {
                                     model: root.cur && root.cur.versions ? root.cur.versions.slice(0, 8) : []
                                     delegate: SRow {
                                         required property var modelData
                                         icon: 0xf1da; title: modelData.label; sub: modelData.when
-                                        Button { text: "Restore"; onClicked: root.act("Restoring…", ["restore", root.cur.id, modelData.file]) }
+                                        Button { text: root.tr("Restore", "Restaurer"); onClicked: root.act(root.tr("Restoring…", "Restauration…"), ["restore", root.r.id, modelData.file]) }
                                         Text { text: Theme.ic(0xf00d); font.family: Theme.icons; font.pixelSize: 13; color: fx.containsMouse ? Theme.red : Theme.mute
                                                MouseArea { id: fx; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                           onClicked: root.quick(["forget", root.cur.id, modelData.file]) } }
+                                                           onClicked: root.quick(["forget", root.r.id, modelData.file]) } }
                                     }
                                 }
                             }
 
-                            // name, files, sharing
+                            // share it: three steps
                             Group {
-                                visible: parent.mine
-                                title: "Name, files and sharing"
-                                SRow { first: true; icon: 0xf044; title: "Name and description"
-                                       sub: "Shown in this list, in the Settings app and to people you share it with"
+                                visible: root.mine
+                                title: root.tr("Share it", "Le partager")
+                                Step { n: "1"; done: !!root.r.preview
+                                       title: root.tr("Take a preview", "Prendre un aperçu")
+                                       sub: root.r.active ? root.tr("The window hides, then a screenshot of your desktop in 3 seconds.", "La fenêtre se cache, puis une capture de ton bureau dans 3 secondes.")
+                                                          : root.tr("Put it on your desktop first (the button at the top).", "Mets-le d'abord sur ton bureau (le bouton en haut).")
+                                       Button { text: root.tr("Take", "Prendre"); icon: 0xf030; enabled_: root.busy === "" && !!root.r.active
+                                                onClicked: { win.visible = false; root.act(root.tr("Screenshot…", "Capture…"), ["shot", root.r.id], () => { win.visible = true }) } } }
+                                Step { n: "2"
+                                       title: root.tr("Check it", "Le vérifier")
+                                       sub: root.tr("Format, files, credits: the activity below says what to fix.", "Format, fichiers, crédits : l'activité en bas dit quoi corriger.")
+                                       Button { text: root.tr("Check", "Vérifier"); icon: 0xf00c; onClicked: root.act(root.tr("Checking…", "Vérification…"), ["check", root.r.id]) } }
+                                Step { n: "3"
+                                       title: root.tr("Export it to Windows", "L'exporter vers Windows")
+                                       sub: root.tr("A copy in Documents\\LARP rices: put it on GitHub or send it to a friend, who installs it from New rice.",
+                                                    "Une copie dans Documents\\LARP rices : mets-la sur GitHub ou envoie-la à un ami, qui l'installe depuis Nouveau rice.")
+                                       Button { text: root.tr("Export", "Exporter"); icon: 0xf1e0; onClicked: root.act(root.tr("Exporting…", "Export…"), ["export", root.r.id]) } }
+                                Item { implicitHeight: 6 }
+                            }
+
+                            // name, files, copy, delete
+                            Group {
+                                visible: root.mine
+                                title: root.tr("More", "Plus")
+                                SRow { first: true; icon: 0xf044; title: root.tr("Name and description", "Nom et description")
+                                       sub: root.tr("Shown in this list, in the Settings app and to people you share it with", "Affichés dans cette liste, dans Paramètres et aux gens avec qui tu le partages")
                                        clickable: true; onClicked: metaBox.visible = !metaBox.visible }
                                 ColumnLayout {
                                     id: metaBox; visible: false
                                     Layout.fillWidth: true; Layout.leftMargin: 52; Layout.rightMargin: 16; Layout.bottomMargin: 14; spacing: 8
-                                    Field { id: metaName; hint: "Name, e.g. Autumn night" }
-                                    Field { id: metaDesc; hint: "One line, e.g. Warm browns and orange, a thin bar at the top" }
-                                    Button { text: "Save"; onClicked: root.act("Saving…", ["rename-meta", root.cur.id, metaName.text, metaDesc.text],
+                                    Field { id: metaName; hint: root.tr("Name, e.g. Autumn night", "Nom, ex. Nuit d'automne") }
+                                    Field { id: metaDesc; hint: root.tr("One line, e.g. Warm browns and orange, a thin bar at the top", "Une ligne, ex. Bruns chauds et orange, une barre fine en haut") }
+                                    Button { text: root.tr("Save", "Enregistrer"); onClicked: root.act("…", ["rename-meta", root.r.id, metaName.text, metaDesc.text],
                                                                               () => { metaName.clear(); metaDesc.clear(); metaBox.visible = false }) }
                                 }
-                                SRow { icon: 0xf030; title: "Take a preview"; sub: "Put this rice on your desktop and arrange it: the window hides, then a screenshot in 3 seconds"
-                                       Button { text: "Take"; enabled_: root.busy === "" && root.cur && root.cur.active
-                                                onClicked: { win.visible = false; root.act("Screenshot…", ["shot", root.cur.id], () => { win.visible = true }) } } }
-                                SRow { icon: 0xf00c; title: "Check it"; sub: "Before sharing: format, files, credits"
-                                       Button { text: "Check"; onClicked: root.act("Checking…", ["check", root.cur.id]) } }
-                                SRow { icon: 0xf07c; title: "Open its folder"; sub: root.cur ? (root.cur.from || root.cur.dir) : ""
-                                       Button { text: "Files"; onClicked: root.quick(["folder", root.cur.from || root.cur.dir]) }
-                                       Button { visible: !!root.st.code; text: "VS Code"; onClicked: root.quick(["code", root.cur.id]) } }
-                                SRow { icon: 0xf1e0; title: "Export it to Windows"; sub: "A copy in Documents\\LARP rices, to put on GitHub or send to a friend"
-                                       Button { text: "Export"; onClicked: root.act("Exporting…", ["export", root.cur.id]) } }
-                                SRow { icon: 0xf24d; title: "Duplicate"
-                                       Field { id: dupName; Layout.preferredWidth: 220; hint: "Name of the copy" }
-                                       Button { text: "Copy"; onClicked: root.act("Copying…", ["duplicate", root.cur.id, dupName.text],
+                                SRow { icon: 0xf07c; title: root.tr("Its files", "Ses fichiers"); sub: root.r.from || root.r.dir || ""
+                                       Button { text: root.tr("Files", "Fichiers"); onClicked: root.quick(["folder", root.r.from || root.r.dir]) }
+                                       Button { visible: !!root.st.code; text: "VS Code"; onClicked: root.quick(["code", root.r.id]) }
+                                       Button { text: root.tr("Terminal", "Terminal"); onClicked: root.quick(["terminal", root.r.id]) } }
+                                SRow { icon: 0xf24d; title: root.tr("Duplicate", "Dupliquer")
+                                       Field { id: dupName; Layout.preferredWidth: 220; hint: root.tr("Name of the copy", "Nom de la copie") }
+                                       Button { text: root.tr("Copy", "Copier"); onClicked: root.act("…", ["duplicate", root.r.id, dupName.text],
                                                                                  (id) => { dupName.clear(); if (id) { root.sel = id.split("\n").pop() } }) } }
-                                SRow { icon: 0xf1f8; title: root.confirmDelete ? "Delete it for good?" : "Delete"
-                                       sub: root.confirmDelete ? "Its files go; a last version is kept, found again if you make a rice with the same name" : "Asks again first"
-                                       Button { visible: root.confirmDelete; text: "Keep it"; onClicked: root.confirmDelete = false }
-                                       Button { danger: true; text: root.confirmDelete ? "Delete" : "Delete…"
+                                SRow { icon: 0xf1f8; title: root.confirmDelete ? root.tr("Delete it for good?", "Le supprimer pour de bon ?") : root.tr("Delete", "Supprimer")
+                                       sub: root.confirmDelete ? root.tr("Its files go; a last version is kept, found again if you make a rice with the same name",
+                                                                         "Ses fichiers partent ; une dernière version est gardée, retrouvée si tu refais un rice du même nom")
+                                                               : root.tr("Asks again first", "Redemande d'abord")
+                                       Button { visible: root.confirmDelete; text: root.tr("Keep it", "Le garder"); onClicked: root.confirmDelete = false }
+                                       Button { danger: true; text: root.confirmDelete ? root.tr("Delete", "Supprimer") : root.tr("Delete…", "Supprimer…")
                                                 onClicked: { if (!root.confirmDelete) { root.confirmDelete = true; return }
                                                              root.confirmDelete = false
-                                                             const gone = root.cur.id
-                                                             root.act("Deleting…", ["delete", gone], () => {
+                                                             const gone = root.r.id
+                                                             root.act("…", ["delete", gone], () => {
                                                                  const next = root.yours.find(r => r.id !== gone)
                                                                  root.sel = next ? next.id : ""; root.page = next ? "rice" : "new" }) } } }
+                            }
+                        }
+
+                        // ===== pick pictures from Windows =====
+                        ColumnLayout {
+                            visible: root.page === "pick"
+                            Layout.fillWidth: true
+                            spacing: 18
+                            ColumnLayout {
+                                spacing: 4
+                                Label { text: root.tr("Your pictures", "Tes images"); font.pixelSize: 24; font.weight: Font.DemiBold; color: Theme.bright }
+                                Label { Layout.fillWidth: true; color: Theme.dim
+                                        text: root.tr("The newest pictures of your Windows Pictures, Downloads and Desktop. Click the ones you want, then Add. Somewhere else? Copy it in the Explorer (Ctrl+C) and use Paste a copied picture.",
+                                                      "Les images les plus récentes de tes dossiers Images, Téléchargements et Bureau de Windows. Clique celles que tu veux, puis Ajouter. Ailleurs ? Copie-la dans l'Explorateur (Ctrl+C) et utilise Coller une image copiée.") }
+                            }
+                            Label { visible: root.picsLoading; text: root.tr("Looking…", "Recherche…"); color: Theme.dim }
+                            Label { visible: !root.picsLoading && root.pics.length === 0; Layout.fillWidth: true; color: Theme.sand
+                                    text: root.tr("No picture found. Save one in your Pictures folder, or copy it and use Paste a copied picture.",
+                                                  "Aucune image trouvée. Enregistre-en une dans ton dossier Images, ou copie-la et utilise Coller une image copiée.") }
+                            Flow {
+                                Layout.fillWidth: true; spacing: 10
+                                Repeater {
+                                    model: root.pics
+                                    delegate: Rectangle {
+                                        id: pt
+                                        required property var modelData
+                                        readonly property bool on: root.picked.indexOf(modelData.path) >= 0
+                                        width: 178; height: 136; radius: 10
+                                        color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.18) : (pm.containsMouse ? Theme.surface2 : Theme.navy)
+                                        border.width: on ? 2 : 1; border.color: on ? Theme.gold : Theme.line
+                                        ClippingRectangle {
+                                            x: 6; y: 6; width: parent.width - 12; height: 98; radius: 7; color: "#0a1029"
+                                            Image { anchors.fill: parent; source: root.fileUrl(pt.modelData.path); fillMode: Image.PreserveAspectCrop
+                                                    asynchronous: true; sourceSize.width: 340 }
+                                            Rectangle { visible: pt.on; anchors { right: parent.right; top: parent.top; margins: 6 } width: 24; height: 24; radius: 12; color: Theme.gold
+                                                        Icon { anchors.centerIn: parent; code: 0xf00c; color: Theme.navy; font.pixelSize: 12 } }
+                                        }
+                                        Label { x: 8; y: 108; width: parent.width - 16; text: pt.modelData.name; font.pixelSize: 11; elide: Text.ElideMiddle; wrapMode: Text.NoWrap }
+                                        Label { x: 8; y: 122; width: parent.width - 16; text: pt.modelData.where; font.pixelSize: 10; color: Theme.mute; elide: Text.ElideMiddle; wrapMode: Text.NoWrap }
+                                        MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                    onClicked: root.picked = pt.on ? root.picked.filter(p => p !== pt.modelData.path) : root.picked.concat([pt.modelData.path]) }
+                                    }
+                                }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 10
+                                Button { text: root.tr("Back", "Retour"); icon: 0xf060; enabled_: true; onClicked: root.page = "rice" }
+                                Item { Layout.fillWidth: true }
+                                Label { text: root.picked.length ? root.tr(root.picked.length + " selected", root.picked.length + " choisie(s)") : ""; color: Theme.dim }
+                                Button { accent: true; icon: 0xf067; enabled_: root.busy === "" && root.picked.length > 0
+                                         text: root.tr("Add to ", "Ajouter à ") + (root.r.name || "")
+                                         onClicked: root.act(root.tr("Adding pictures…", "Ajout des images…"), ["add-many", root.r.id].concat(root.picked), out => {
+                                             const l = out.split("\n").filter(x => x.startsWith("assets/"))
+                                             if (l.length) root.curAsset = l[0]
+                                             root.picked = []; root.page = "rice" }) }
                             }
                         }
 
@@ -574,27 +1024,29 @@ ShellRoot {
                             spacing: 22
                             ColumnLayout {
                                 spacing: 4
-                                Label { text: "Make a new rice"; font.pixelSize: 24; font.weight: Font.DemiBold; color: Theme.bright }
+                                Label { text: root.tr("Make a new rice", "Faire un nouveau rice"); font.pixelSize: 24; font.weight: Font.DemiBold; color: Theme.bright }
                                 Label { Layout.fillWidth: true; color: Theme.dim
-                                        text: "A rice is a look for LARP: colors, bar, dock, wallpaper, windows. Give it a name, pick where it starts from, and your AI does the rest. Your desktop changes only when you say so, and Jade & Tide is always one click away." }
+                                        text: root.tr("A rice is a look for LARP: colors, bar, dock, wallpaper, windows. Four answers and your AI does the rest. Your desktop changes only when you say so, and Jade & Tide is always one click away.",
+                                                      "Un rice, c'est un look pour LARP : couleurs, barre, dock, fond d'écran, fenêtres. Quatre réponses et ton IA fait le reste. Ton bureau ne change que quand tu le dis, et Jade & Tide est toujours à un clic.") }
                             }
                             Group {
-                                title: "1. Its name"
-                                note: root.newId() === "" ? "Letters, digits and spaces." :
-                                      root.st.rices.some(r => r.id === root.newId()) ? "You already have a rice called " + root.newId() + "." : "Its folder: " + root.newId()
-                                Field { id: newName; Layout.margins: 12; hint: "e.g. Autumn night" }
+                                title: root.tr("1. Its name", "1. Son nom")
+                                note: root.newId() === "" ? root.tr("Letters, digits and spaces.", "Lettres, chiffres et espaces.") :
+                                      root.st.rices.some(r => r.id === root.newId()) ? root.tr("You already have a rice called ", "Tu as déjà un rice appelé ") + root.newId() + "."
+                                                                                      : root.tr("Its folder: ", "Son dossier : ") + root.newId()
+                                Field { id: newName; Layout.margins: 12; hint: root.tr("e.g. Autumn night", "ex. Nuit d'automne") }
                             }
                             Group {
-                                title: "2. Start from"
+                                title: root.tr("2. Start from", "2. Partir de")
                                 GridLayout {
                                     id: newFrom
                                     property string current: "base"
                                     Layout.fillWidth: true; Layout.margins: 12
                                     columns: width > 560 ? 3 : 1; columnSpacing: 8; rowSpacing: 8
                                     Repeater {
-                                        model: [{ id: "base", name: "Jade & Tide", sub: "A copy of the default look: dock, top bar, control center. The easiest start." },
-                                                { id: "template", name: "A blank template", sub: "A bar (waybar) and a blue night look: more to build yourself." }]
-                                               .concat(root.st.rices.filter(r => r.kind !== "base").map(r => ({ id: r.id, name: r.name, sub: "A copy of this rice", rice: r })))
+                                        model: [{ id: "base", name: "Jade & Tide", sub: root.tr("A copy of the default look: dock, top bar, control center. The easiest start.", "Une copie du look par défaut : dock, barre du haut, centre de contrôle. Le plus simple.") },
+                                                { id: "template", name: root.tr("A blank template", "Un modèle vierge"), sub: root.tr("A bar (waybar) and a blue night look: more to build yourself.", "Une barre (waybar) et un look bleu nuit : plus à construire toi-même.") }]
+                                               .concat(root.st.rices.filter(r => r.kind !== "base").map(r => ({ id: r.id, name: r.name, sub: root.tr("A copy of this rice", "Une copie de ce rice") })))
                                         delegate: Rectangle {
                                             required property var modelData
                                             readonly property bool on: newFrom.current === modelData.id
@@ -612,31 +1064,36 @@ ShellRoot {
                                 }
                             }
                             Group {
-                                title: "3. Your idea (you can also tell the AI later)"
+                                title: root.tr("3. Your idea (you can also tell the AI later)", "3. Ton idée (tu peux aussi la dire à l'IA plus tard)")
+                                note: root.tr("Your own pictures: add them on the rice's page once it is made (From my pictures).",
+                                              "Tes propres images : ajoute-les sur la page du rice une fois créé (Depuis mes images).")
                                 Field { id: newIdea; multiline: true; Layout.margins: 12
-                                        hint: "A feeling and colors, e.g. cosy autumn evening, orange and brown, rounded windows, a thin bar at the top" }
+                                        hint: root.tr("A feeling and colors, e.g. cosy autumn evening, orange and brown, rounded windows, a thin bar at the top",
+                                                      "Une ambiance et des couleurs, ex. soirée d'automne cosy, orange et brun, fenêtres arrondies, une barre fine en haut") }
                             }
                             Group {
-                                title: "4. Your AI"
-                                note: root.aiNote(root.ai)
+                                title: root.tr("4. What do you use?", "4. Tu utilises quoi ?")
+                                note: root.tr("Claude Desktop installed? It is the easiest, with a free account too. Otherwise claude.ai in the browser.",
+                                              "Claude Desktop installé ? C'est le plus simple, même avec un compte gratuit. Sinon claude.ai dans le navigateur.")
                                 AiPicker { Layout.margins: 12 }
                             }
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 10
                                 Item { Layout.fillWidth: true }
-                                Button { text: "Create only"; icon: 0xf067
+                                Button { text: root.tr("Create only", "Créer seulement"); icon: 0xf067
                                          enabled_: root.busy === "" && root.newId() !== ""
                                          onClicked: root.create(false) }
-                                Button { accent: true; icon: 0xf135; text: "Create and start with " + (root.ais.find(a => a.id === root.ai) || {}).name
-                                         enabled_: root.busy === "" && root.newId() !== ""
+                                Button { accent: true; icon: 0xf135; text: root.tr("Create and start with ", "Créer et commencer avec ") + root.aiName(root.ai)
+                                         enabled_: root.busy === "" && root.newId() !== "" && root.ai !== ""
                                          onClicked: root.create(true) }
                             }
                             Group {
-                                title: "Or install a rice someone shared"
-                                note: "Its GitHub page (owner/repo or a link) or a folder. Check what it installs on its page first."
+                                title: root.tr("Or install a rice someone shared", "Ou installer un rice partagé")
+                                note: root.tr("Its GitHub page (owner/repo or a link) or a folder. Check what it installs on its page first.",
+                                              "Sa page GitHub (owner/repo ou un lien) ou un dossier. Regarde d'abord ce qu'il installe sur sa page.")
                                 SRow { first: true; icon: 0xf0ed; title: ""
-                                       Field { id: src; Layout.preferredWidth: 420; hint: "owner/repo, https://github.com/… or C:\\…" ; onAccepted: instBt.clicked() }
-                                       Button { id: instBt; text: "Install"; onClicked: root.act("Installing…", ["install", src.text], () => src.clear()) } }
+                                       Field { id: src; Layout.preferredWidth: 420; hint: root.tr("owner/repo, https://github.com/… or C:\\…", "owner/repo, https://github.com/… ou C:\\…"); onAccepted: instBt.clicked() }
+                                       Button { id: instBt; text: root.tr("Install", "Installer"); onClicked: root.act(root.tr("Installing…", "Installation…"), ["install", src.text], () => src.clear()) } }
                             }
                         }
 
@@ -647,28 +1104,33 @@ ShellRoot {
                             spacing: 22
                             ColumnLayout {
                                 spacing: 4
-                                Label { text: "How it works"; font.pixelSize: 24; font.weight: Font.DemiBold; color: Theme.bright }
+                                Label { text: root.tr("How it works", "Comment ça marche"); font.pixelSize: 24; font.weight: Font.DemiBold; color: Theme.bright }
                                 Label { Layout.fillWidth: true; color: Theme.dim
-                                        text: "You describe the look, an AI writes the rice's files, LARP shows each change at once. Nothing is lost: undo the last change, or go back to any version." }
+                                        text: root.tr("You describe the look, an AI writes the rice's files, LARP shows each change at once. Nothing is lost: undo the last change, or go back to any version.",
+                                                      "Tu décris le look, une IA écrit les fichiers du rice, LARP montre chaque changement tout de suite. Rien n'est perdu : annule le dernier changement, ou reviens à n'importe quelle version.") }
                             }
                             Group {
-                                title: "The steps"
-                                SRow { first: true; icon: 0xf067; title: "1. New rice"; sub: "A name and a starting point (a copy of Jade & Tide is the easiest)" }
-                                SRow { icon: 0xf135; title: "2. Start with your AI"; sub: "With a free claude.ai account, ChatGPT or Gemini, the rice chat window guides you one step at a time" }
-                                SRow { icon: 0xf06e; title: "3. Watch it change"; sub: "The live preview shows each saved change on your desktop. Tell the AI what you see, or send it a screenshot" }
-                                SRow { icon: 0xf0e2; title: "4. Undo, keep versions"; sub: "Undo the last answer, save a version you like, restore any of them" }
-                                SRow { icon: 0xf030; title: "5. Share it"; sub: "Take a preview, check it, export it, put it on GitHub: a friend installs it from here" }
+                                title: root.tr("The steps", "Les étapes")
+                                SRow { first: true; icon: 0xf067; title: root.tr("1. New rice", "1. Nouveau rice"); sub: root.tr("A name and a starting point (a copy of Jade & Tide is the easiest)", "Un nom et un point de départ (une copie de Jade & Tide est le plus simple)") }
+                                SRow { icon: 0xf135; title: root.tr("2. Start with your AI", "2. Commencer avec ton IA"); sub: root.tr("The rice's page then shows one step at a time, in a gold YOUR TURN box", "La page du rice montre ensuite une étape à la fois, dans un cadre doré À TOI") }
+                                SRow { icon: 0xf03e; title: root.tr("3. Bring your pictures", "3. Ajouter tes images"); sub: root.tr("From my pictures, a copied picture or a link: the AI uses them as they are", "Depuis mes images, une image copiée ou un lien : l'IA s'en sert telles quelles") }
+                                SRow { icon: 0xf0e2; title: root.tr("4. Undo, keep versions", "4. Annuler, garder des versions"); sub: root.tr("Undo the last answer, save a version you like, restore any of them", "Annule la dernière réponse, garde une version qui te plaît, restaure n'importe laquelle") }
+                                SRow { icon: 0xf1e0; title: root.tr("5. Share it", "5. Le partager"); sub: root.tr("Take a preview, check it, export it: a friend installs it from New rice", "Prends un aperçu, vérifie, exporte : un ami l'installe depuis Nouveau rice") }
                             }
                             Group {
-                                title: "Which AI?"
-                                SRow { first: true; icon: 0xf0ac; title: "A chat in the browser (claude.ai, ChatGPT, Gemini, Le Chat)"
-                                       sub: "Free accounts work. Copy and paste only: the rice chat window says what to do. Never paste in that window itself." }
-                                SRow { icon: 0xf108; title: "Claude Desktop"; sub: "The AI reads, writes and checks the rice itself. Connected once from here; try it with a free account too" }
-                                SRow { icon: 0xf121; title: "An agent (Claude Code, VS Code + Copilot, Cursor, Codex)"; sub: "Works in the rice folder; AGENTS.md tells it the rules" }
+                                title: root.tr("Which AI?", "Quelle IA ?")
+                                SRow { first: true; icon: 0xf108; title: root.tr("Claude Desktop (Free or Pro)", "Claude Desktop (gratuit ou Pro)")
+                                       sub: root.tr("The easiest: connected once from here, the AI reads, writes and checks the rice itself, and takes screenshots.",
+                                                    "Le plus simple : connecté une fois d'ici, l'IA lit, écrit et vérifie le rice elle-même, et fait des captures.") }
+                                SRow { icon: 0xf0ac; title: root.tr("claude.ai in the browser (Free or Pro), ChatGPT, Gemini, Le Chat", "claude.ai dans le navigateur (gratuit ou Pro), ChatGPT, Gemini, Le Chat")
+                                       sub: root.tr("Copy and paste only, step by step. With a free account, start a new chat when it gets long (the New chat button).",
+                                                    "Que du copier-coller, pas à pas. Avec un compte gratuit, ouvre une nouvelle conversation quand elle devient longue (le bouton Nouvelle conversation).") }
+                                SRow { icon: 0xf121; title: root.tr("An agent (Claude Code with Pro, VS Code + Copilot, Cursor, Codex)", "Un agent (Claude Code avec Pro, VS Code + Copilot, Cursor, Codex)")
+                                       sub: root.tr("Works in the rice folder; AGENTS.md tells it the rules", "Travaille dans le dossier du rice ; AGENTS.md lui donne les règles") }
                             }
                             Group {
-                                title: "The full guide"
-                                SRow { first: true; icon: 0xf02d; title: "Make a rice with your AI"; sub: "Every way, step by step, with tips for free accounts"
+                                title: root.tr("The full guide", "Le guide complet")
+                                SRow { first: true; icon: 0xf02d; title: root.tr("Make a rice with your AI", "Faire un rice avec ton IA"); sub: root.tr("Every way, step by step, with tips for free accounts", "Toutes les façons, pas à pas, avec des astuces pour les comptes gratuits")
                                        Button { text: "English"; onClicked: root.quick(["guide", "en"]) }
                                        Button { text: "Français"; onClicked: root.quick(["guide", "fr"]) } }
                             }
@@ -694,11 +1156,11 @@ ShellRoot {
                             Icon { code: root.busy !== "" ? 0xf110 : 0xf120; font.pixelSize: 13; color: root.busy !== "" ? Theme.gold : Theme.jade
                                    RotationAnimation on rotation { running: root.busy !== ""; from: 0; to: 360; duration: 1100; loops: Animation.Infinite }
                                    onTextChanged: rotation = 0 }
-                            Label { text: root.busy !== "" ? root.busy : "Activity"; font.pixelSize: 12; font.weight: Font.DemiBold; color: root.busy !== "" ? Theme.sand : Theme.dim }
+                            Label { text: root.busy !== "" ? root.busy : root.tr("Activity", "Activité"); font.pixelSize: 12; font.weight: Font.DemiBold; color: root.busy !== "" ? Theme.sand : Theme.dim }
                             Item { Layout.fillWidth: true }
-                            Label { text: "Clear"; font.pixelSize: 12; color: lc.containsMouse ? Theme.text : Theme.mute; visible: logPane.logOpen
+                            Label { text: root.tr("Clear", "Effacer"); font.pixelSize: 12; color: lc.containsMouse ? Theme.text : Theme.mute; visible: logPane.logOpen
                                     MouseArea { id: lc; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.quick(["log-clear"]) } }
-                            Label { text: logPane.logOpen ? "Hide" : "Show"; font.pixelSize: 12; color: lh.containsMouse ? Theme.text : Theme.mute
+                            Label { text: logPane.logOpen ? root.tr("Hide", "Masquer") : root.tr("Show", "Afficher"); font.pixelSize: 12; color: lh.containsMouse ? Theme.text : Theme.mute
                                     MouseArea { id: lh; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: logPane.logOpen = !logPane.logOpen } }
                         }
                         Flickable {
@@ -710,7 +1172,7 @@ ShellRoot {
                             Text {
                                 id: logBody
                                 width: logFlick.width
-                                text: root.logText || "What the buttons do shows here."
+                                text: root.logText || root.tr("What the buttons do shows here.", "Ce que font les boutons s'affiche ici.")
                                 font.family: "JetBrains Mono"; font.pixelSize: 12; color: root.logText ? Theme.text : Theme.mute
                                 wrapMode: Text.Wrap; textFormat: Text.PlainText
                             }
@@ -722,7 +1184,7 @@ ShellRoot {
     }
 
     property bool confirmDelete: false
-    onSelChanged: confirmDelete = false
+    onSelChanged: { confirmDelete = false; curAsset = "" }
 
     function newId() {
         return newName.text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -730,7 +1192,7 @@ ShellRoot {
     }
     function create(andStart) {
         const ideaText = newIdea.text
-        act("Making " + root.newId() + "…", ["new", newName.text, newFrom.current], (out) => {
+        act(tr("Making ", "Création de ") + root.newId() + "…", ["new", newName.text, newFrom.current], (out) => {
             const id = out.split("\n").pop().trim()
             if (!/^[a-z0-9][a-z0-9-]+$/.test(id)) return
             newName.clear(); newIdea.clear()
@@ -738,5 +1200,5 @@ ShellRoot {
             if (andStart) startTimer.args = ["start", id, ai, ideaText], startTimer.restart()
         })
     }
-    Timer { id: startTimer; property var args: []; interval: 300; onTriggered: root.act("Starting…", args, () => { deskProbe.running = true }) }
+    Timer { id: startTimer; property var args: []; interval: 300; onTriggered: root.act(root.tr("Starting…", "Démarrage…"), args, () => { deskProbe.running = true }) }
 }
