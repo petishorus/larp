@@ -10,6 +10,8 @@
 //   @@need restart / @@fail <reason>           why it stopped (virtualization, wsl-old, update…)
 //   @@done                                     LARP is ready
 // Every other line goes to the log (%LOCALAPPDATA%\LARP\install.log) and to "Details".
+// Each "==> …" line among them is a detailed step (class Steps): shown under its main step with
+// its time, a milestone for the percentage, and listed with its time at the end of install.log.
 //
 // Two ways to get it, both built by build-setup.ps1 with the C# compiler of the .NET Framework
 // (C# 5, nothing to install):
@@ -127,11 +129,21 @@ namespace LarpSetup
         {
             if (data == null) return;
             // wsl.exe writes UTF-16: its letters come with a NUL each
-            string l = data.Replace("\0", "").TrimEnd();
+            string l = Clean(data);
             if (l.Length == 0) return;
             if (err) l = "!! " + l;
             Log.Write(l);
             if (Line != null) Line(l);
+        }
+        // The scripts inside the instance color their lines (say: "\e[1;36m==> …\e[0m") and some tools
+        // redraw a line with \r: keep the text alone, as it reads in the end
+        static readonly Regex Ansi = new Regex(@"\x1B(\[[0-9;?]*[ -/]*[@-~]|\][^\x07\x1B]*(\x07|\x1B\\)|[()][0-9A-B]|[=>])");
+        public static string Clean(string data)
+        {
+            string l = Ansi.Replace(data.Replace("\0", ""), "");
+            int cr = l.TrimEnd('\r').LastIndexOf('\r');
+            if (cr >= 0) l = l.Substring(cr + 1);
+            return l.TrimEnd();
         }
         public bool Running { get { try { return p != null && !p.HasExited; } catch { return false; } } }
         public void Kill()
@@ -145,6 +157,102 @@ namespace LarpSetup
                 Log.Write("stopped by the user");
             }
             catch { }
+        }
+    }
+
+    // ---- The detailed steps: one for each "==> …" line the scripts print -----------------------------
+    class Sub
+    {
+        public int Main;                       // index in stepIds
+        public string Raw, Label;              // the script's words, the words shown
+        public float At = -1;                  // where it starts in its main step, 0 → 1 (-1: not a milestone)
+        public DateTime Start, End = DateTime.MinValue;
+        public int Count, Total;               // pacman's "(12/345) installing …"
+        public bool Warn;                      // a "! …" or "[!] …" line came during it
+        public bool Bad;                       // the run stopped during it
+        public bool Running { get { return End == DateTime.MinValue; } }
+        public TimeSpan Took { get { return (Running ? DateTime.Now : End) - Start; } }
+    }
+
+    static class Steps
+    {
+        // The scripts' "==> " lines, by their start, with what the window shows (French, English) and
+        // where they sit in the long step (the instance: 0 → 1) when LARP is installed, then updated.
+        // Rough guesses (the packages and the aquamarine build are the long ones): tune them with the
+        // step times install.log ends with.
+        // -1: not a milestone in that kind of run.
+        static readonly object[][] Known = {
+            new object[] { "Windows and WSL", "Windows et WSL", "Windows and WSL", -1f, -1f },
+            new object[] { "Copying LARP", "Copie des fichiers de LARP", "Copying LARP's files", -1f, -1f },
+            new object[] { "LARP runs from", "LARP tourne depuis ce dossier", "LARP runs from this folder", -1f, -1f },
+            new object[] { "Instances of the Box", "Instances de la Box", "The Box's instances", 0f, 0f },
+            new object[] { "WSL's swap file", "Fichier d'échange de WSL", "WSL's swap file", 0f, -1f },
+            new object[] { "Installing ", "Installation de l'instance", "Installing the instance", 0f, -1f },
+            new object[] { "Creating the WSL instance", "Création de l'instance (téléchargement d'Arch)", "Creating the instance (Arch download)", 0.01f, -1f },
+            new object[] { "System and user", "Système et utilisateur", "System and user", 0.07f, -1f },
+            new object[] { "pacman keyring", "Clés de pacman", "pacman keys", 0.08f, -1f },
+            new object[] { "packages pinned", "Mise à jour d'Arch (paquets épinglés)", "Updating Arch (pinned packages)", 0.09f, -1f },
+            new object[] { "user ", "Ton utilisateur Linux", "Your Linux user", 0.19f, -1f },
+            new object[] { "Desktop (setup-wsl.sh", "Bureau (setup-wsl.sh)", "Desktop (setup-wsl.sh)", 0.20f, -1f },
+            new object[] { "Backup of", "Sauvegarde avant la mise à jour", "Backup before the update", -1f, 0.04f },
+            new object[] { "Update of", "Mise à jour (setup-wsl.sh)", "Update (setup-wsl.sh)", -1f, 0.35f },
+            new object[] { "Guest:", "Contrôle de l'instance", "Checking the instance", 0.21f, 0.36f },
+            new object[] { "Moving the packages", "Paquets avancés à la date testée", "Moving the packages to the tested date", 0.22f, 0.37f },
+            new object[] { "Packages", "Paquets du bureau", "Desktop packages", 0.22f, 0.40f },
+            new object[] { "Patched aquamarine", "aquamarine patché (compilation)", "Patched aquamarine (build)", 0.60f, 0.55f },
+            new object[] { "larp-stream", "larp-stream et dxg-dmabuf-shim (compilation)", "larp-stream and dxg-dmabuf-shim (build)", 0.70f, 0.62f },
+            new object[] { "LARP tools and rices", "Outils LARP et rices", "LARP tools and rices", 0.76f, 0.68f },
+            new object[] { "Extensions", "Extensions (Ricing)", "Extensions (Ricing)", 0.84f, 0.78f },
+            new object[] { "The look", "Apparence « Jade & Tide »", "The \"Jade & Tide\" look", 0.90f, 0.85f },
+            new object[] { "Graphics", "Graphisme (GPU)", "Graphics (GPU)", 0.93f, 0.88f },
+            new object[] { "Done", "Bureau prêt", "Desktop ready", 0.95f, 0.90f },
+            new object[] { "Health of", "Vérification de l'instance", "Checking the instance", 0.95f, 0.01f },
+            new object[] { "Window", "Fenêtre LARP et raccourcis", "LARP window and shortcuts", 0.99f, -1f },
+            new object[] { "The larp command", "Commande larp", "The larp command", -1f, -1f },
+        };
+
+        public static Sub Make(string raw, int main, bool update)
+        {
+            var sub = new Sub { Main = main, Raw = raw, Label = raw, Start = DateTime.Now };
+            foreach (var k in Known)
+            {
+                if (!raw.StartsWith((string)k[0], StringComparison.Ordinal)) continue;
+                sub.Label = T.S((string)k[1], (string)k[2]);
+                sub.At = (float)k[update ? 4 : 3];
+                if (raw.StartsWith("Health of") && raw.EndsWith("after the update"))
+                { sub.Label = T.S("Vérification après la mise à jour", "Checking after the update"); sub.At = 0.92f; }
+                else if (raw.StartsWith("Health of") && raw.EndsWith("before the backup")) sub.At = 0.02f;
+                break;
+            }
+            return sub;
+        }
+
+        // The milestone after this one in that kind of run (1: the end of the step)
+        public static float Next(float at, bool update)
+        {
+            float n = 1f;
+            foreach (var k in Known)
+            {
+                float v = (float)k[update ? 4 : 3];
+                if (v > at && v < n) n = v;
+            }
+            return n;
+        }
+
+        // pacman, without a terminal: "(12/345) installing foo" / upgrading / reinstalling
+        static readonly Regex Counter = new Regex(@"^\s*\(\s*(\d+)/(\d+)\)\s+(installing|upgrading|reinstalling|downgrading)\s");
+        public static bool Count(string line, Sub sub)
+        {
+            var m = Counter.Match(line);
+            if (!m.Success || sub == null) return false;
+            sub.Count = int.Parse(m.Groups[1].Value); sub.Total = int.Parse(m.Groups[2].Value);
+            return true;
+        }
+
+        public static string Took(TimeSpan t)
+        {
+            return t.TotalSeconds < 60 ? string.Format("{0} s", (int)t.TotalSeconds)
+                                       : string.Format("{0} min {1:00}", (int)t.TotalMinutes, t.Seconds);
         }
     }
 
@@ -190,6 +298,9 @@ namespace LarpSetup
         DateTime started, stepStarted;
         string status = "", lastError = "", failReason = "", needs = "";
         readonly List<string> lines = new List<string>();
+        readonly List<Sub> subs = new List<Sub>();   // the detailed steps, in order
+        float shown;                           // the progress shown: it never goes back
+        DateTime copied = DateTime.MinValue;   // "Copy the log" was clicked
         // the log, painted in the window (always on while it runs): its lines, their colors, the scroll
         readonly List<KeyValuePair<string, Color>> logLines = new List<KeyValuePair<string, Color>>();
         int logScroll;                         // lines up from the end
@@ -239,7 +350,11 @@ namespace LarpSetup
             Controls.Add(userBox);
 
             tick.Interval = 50;
-            tick.Tick += delegate { frame++; if (page == Page.Checking || page == Page.Running) Invalidate(); };
+            tick.Tick += delegate
+            {
+                frame++;
+                if (page == Page.Checking || page == Page.Running || (DateTime.Now - copied).TotalSeconds < 4) Invalidate();
+            };
             tick.Start();
 
             MouseMove += delegate(object o, MouseEventArgs e) { mouse = e.Location; Cursor = HotAt(mouse) != null ? Cursors.Hand : Cursors.Default; Invalidate(); };
@@ -404,6 +519,7 @@ namespace LarpSetup
             step = -1; status = ""; lastError = ""; failReason = ""; needs = ""; cancelled = false;
             lock (lines) lines.Clear();
             logLines.Clear(); logScroll = 0;
+            subs.Clear(); shown = 0;
             started = stepStarted = DateTime.Now;
             runner = new Runner();
             runner.Line += OnLine;
@@ -420,15 +536,23 @@ namespace LarpSetup
                 if (l.StartsWith("@@step "))
                 {
                     int i = Array.IndexOf(stepIds, l.Substring(7).Trim());
-                    if (i > step) { step = i; stepStarted = DateTime.Now; }
+                    if (i > step) { EndSub(); step = i; stepStarted = DateTime.Now; }
                 }
                 else if (l.StartsWith("@@need ")) needs = l.Substring(7).Trim();
                 else if (l.StartsWith("@@fail ")) failReason = l.Substring(7).Trim();
-                else if (l.StartsWith("@@done")) step = stepIds.Length;
+                else if (l.StartsWith("@@done")) { EndSub(); step = stepIds.Length; }
                 else if (l.StartsWith("@@")) { }
                 else
                 {
-                    if (l.StartsWith("==> ")) status = l.Substring(4);
+                    Sub cur = subs.Count > 0 && subs[subs.Count - 1].Running ? subs[subs.Count - 1] : null;
+                    if (l.StartsWith("==> "))
+                    {
+                        status = l.Substring(4);
+                        EndSub();
+                        subs.Add(Steps.Make(status, Math.Max(0, step), update));
+                    }
+                    else if (!Steps.Count(l, cur) && cur != null && (l.TrimStart().StartsWith("! ") || l.StartsWith("[!] ")))
+                        cur.Warn = true;
                     if (l.StartsWith("!! ") && lastError == "")
                     {
                         // PowerShell's error: its first line is the message, after "<script> : "
@@ -443,10 +567,26 @@ namespace LarpSetup
             });
         }
 
+        void EndSub()
+        {
+            if (subs.Count > 0 && subs[subs.Count - 1].Running) subs[subs.Count - 1].End = DateTime.Now;
+        }
+
+        // The steps and their times, at the end of install.log: where it stopped, what was slow
+        void WriteSteps()
+        {
+            if (subs.Count == 0) return;
+            Log.Write("steps (main step / step / time):");
+            foreach (var u in subs)
+                Log.Write(string.Format("  {0,-8} {1,-52} {2,9}{3}{4}", stepIds[Math.Min(u.Main, stepIds.Length - 1)], u.Raw.Length > 52 ? u.Raw.Substring(0, 52) : u.Raw,
+                                        Steps.Took(u.Took), u.Warn ? "  warnings" : "", u.Bad ? "  <- stopped here" : ""));
+            Log.Write("total " + Steps.Took(DateTime.Now - started));
+        }
+
         void AddDetail(string l)
         {
             if (logLines.Count > 6000) logLines.RemoveRange(0, 1000);
-            Color c = l.StartsWith("==> ") ? Hydro : l.StartsWith("!! ") ? Rose : l.TrimStart().StartsWith("! ") ? Gold
+            Color c = l.StartsWith("==> ") ? Hydro : l.StartsWith("!! ") ? Rose : l.TrimStart().StartsWith("! ") || l.StartsWith("[!] ") ? Gold
                     : l.StartsWith("LARP ") ? Pearl : Color.FromArgb(0xa8, 0xb2, 0xc9);
             if (l.StartsWith("==> ") && logLines.Count > 0) logLines.Add(new KeyValuePair<string, Color>("", c));
             logLines.Add(new KeyValuePair<string, Color>(l, c));
@@ -458,6 +598,12 @@ namespace LarpSetup
         void EndRun(int code)
         {
             Log.Write("finished: code " + code + ", step " + step + ", need '" + needs + "', fail '" + failReason + "'");
+            if (subs.Count > 0 && subs[subs.Count - 1].Running)
+            {
+                EndSub();
+                subs[subs.Count - 1].Bad = code != 0 && needs == "";   // where it stopped
+            }
+            WriteSteps();
             if (cancelled) { Fail("cancelled", ""); return; }
             if (failReason == "" && (needs == "restart" || code == 3010)) { page = Page.Restart; Invalidate(); return; }
             if (code == 0)
@@ -575,6 +721,11 @@ namespace LarpSetup
                 }
                 using (var f = F(12, true)) using (var b = new SolidBrush(Mist))
                     g.DrawString(T.S("JOURNAL", "LOG"), f, b, frame_.X + Px(2), frame_.Y - Px(20));
+                if (page != Page.Running)                // there, the links are under the steps
+                {
+                    string c = (DateTime.Now - copied).TotalSeconds < 3 ? T.S("Journal copié ✓", "Log copied ✓") : T.S("Copier le journal", "Copy the log");
+                    using (var f = F(14)) Link(g, c, frame_.Right - g.MeasureString(c, f).Width, frame_.Y - Px(26), CopyLog);
+                }
                 DrawLog(g, r);
             }
             else logRect = RectangleF.Empty;
@@ -768,7 +919,7 @@ namespace LarpSetup
             return right;
         }
 
-        void Link(Graphics g, string text, float x, float y, Action a)
+        float Link(Graphics g, string text, float x, float y, Action a)
         {
             using (var f = F(14))
             {
@@ -778,7 +929,31 @@ namespace LarpSetup
                 using (var b = new SolidBrush(hover ? Hydro : Color.FromArgb(0x34, 0x79, 0xd0))) g.DrawString(text, f, b, x, y);
                 if (hover) using (var p = new Pen(Hydro, Math.Max(1, s))) g.DrawLine(p, x + Px(3), y + sz.Height - Px(3), x + sz.Width - Px(3), y + sz.Height - Px(3));
                 hots.Add(new Hot { R = r, Do = a });
+                return x + sz.Width;
             }
+        }
+
+        // "Open the log" and "Copy the log", side by side from x
+        void LogLinks(Graphics g, float x, float y)
+        {
+            x = Link(g, T.S("Ouvrir le journal", "Open the log"), x, y, delegate { Open("notepad.exe", "\"" + Log.File_ + "\""); });
+            bool done = (DateTime.Now - copied).TotalSeconds < 3;
+            Link(g, done ? T.S("Journal copié ✓", "Log copied ✓") : T.S("Copier le journal", "Copy the log"), x + Px(16), y, CopyLog);
+        }
+
+        // The whole install.log to the clipboard: to paste it to whoever helps (or to an AI)
+        void CopyLog()
+        {
+            try
+            {
+                string text;
+                using (var fs = new FileStream(Log.File_, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (var rd = new StreamReader(fs, Encoding.UTF8)) text = rd.ReadToEnd();
+                Clipboard.SetText(text.Length > 0 ? text : " ");
+                copied = DateTime.Now;
+            }
+            catch (Exception ex) { Log.Write("copy failed: " + ex.Message); }
+            Invalidate();
         }
 
         static GraphicsPath Round(RectangleF r, float rad)
@@ -1003,6 +1178,27 @@ namespace LarpSetup
         void PaintRunning(Graphics g, float x, float y, float w, float H)
         {
             y = Title(g, update ? T.S("Mise à jour de LARP…", "Updating LARP…") : T.S("Installation de LARP…", "Installing LARP…"), x, y);
+            float cw = Px(330);                              // the left column; the log is on the right
+            float bottom = H - Px(84) - Px(66);              // the progress, at the foot of the column
+            float ly = y + Px(4);
+            MainSteps(g, x, ly, cw, bottom - Px(10));
+            // the progress: percent, time, bar
+            float frac = Progress();
+            using (var f = F(22, true)) using (var b = new SolidBrush(Pearl))
+                g.DrawString(step < 0 ? "…" : string.Format("{0:0} %", Math.Min(99, frac * 100)), f, b, x, bottom);
+            var el = DateTime.Now - started;
+            using (var f = F(13)) using (var b = new SolidBrush(Mist))
+                g.DrawString(Steps.Took(el) + (update ? "" : T.S("  ·  environ 10 min", "  ·  about 10 min")), f, b,
+                             new RectangleF(x, bottom + Px(7), cw, Px(20)), new StringFormat { Alignment = StringAlignment.Far });
+            Bar(g, x, bottom + Px(38), cw, step < 0 ? -1 : frac);
+            LogLinks(g, x, H - Px(58));
+            Buttons(g, H, T.S("Arrêter", "Stop"), (Action)Close, false);
+        }
+
+        // The five steps of install.ps1; under the one that runs, its detailed steps with
+        // their times, as many of the last ones as fit above maxY. Returns the y below them.
+        float MainSteps(Graphics g, float x, float y, float cw, float maxY)
+        {
             string[] names = {
                 T.S("Windows et WSL", "Windows and WSL"),
                 T.S("Copie de LARP sur ton PC", "Copying LARP to your PC"),
@@ -1010,39 +1206,84 @@ namespace LarpSetup
                 T.S("Fenêtre LARP et raccourcis", "LARP window and shortcuts"),
                 T.S("Commande larp, applis Windows", "larp command, Windows' apps")
             };
-            float ly = y + Px(10);
+            float rowH = Px(28), subH = Px(20);
+            var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+            var right = new StringFormat { Alignment = StringAlignment.Far, FormatFlags = StringFormatFlags.NoWrap };
+            int open = Math.Min(step, names.Length - 1);    // the step whose details show
+            var mine = subs.FindAll(u => u.Main == open);
+            int fit = Math.Max(1, (int)((maxY - y - names.Length * rowH) / subH));
             for (int i = 0; i < names.Length; i++)
             {
                 string k = i < step ? "ok" : i == step ? "now" : "todo";
-                Mark(g, k, x + Px(9), ly + Px(11), Px(8));
+                Mark(g, k, x + Px(9), y + Px(11), Px(8));
                 using (var f = F(15, i == step)) using (var b = new SolidBrush(i == step ? Pearl : i < step ? Silver : Mist))
-                    g.DrawString(names[i], f, b, new RectangleF(x + Px(28), ly, Px(300), Px(24)), new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap });
-                ly += Px(34);
+                    g.DrawString(names[i], f, b, new RectangleF(x + Px(28), y, cw - Px(28), Px(24)), nowrap);
+                if (i == step && step >= 0)
+                    using (var f = F(12)) using (var b = new SolidBrush(Mist))
+                        g.DrawString(Steps.Took(DateTime.Now - stepStarted), f, b,
+                                     new RectangleF(x, y + Px(3), cw, Px(20)), right);
+                y += rowH;
+                if (i != open || mine.Count == 0) continue;
+                // its details: a thin rail on the left, the last ones that fit
+                int from = Math.Max(0, mine.Count - fit);
+                if (from > 0) from++;                       // one row says how many are hidden
+                float top = y;
+                using (var f = F(13))
+                {
+                    if (from > 0)
+                    {
+                        using (var b = new SolidBrush(Mist))
+                            g.DrawString(T.S(string.Format("+ {0} étapes plus tôt", from), string.Format("+ {0} earlier steps", from)), f, b, x + Px(40), y);
+                        y += subH;
+                    }
+                    for (int j = from; j < mine.Count; j++)
+                    {
+                        var u = mine[j];
+                        string mk = u.Running ? "now" : u.Warn ? "warn" : "ok";
+                        Mark(g, mk, x + Px(32), y + Px(10), Px(5));
+                        string t = Steps.Took(u.Took);
+                        if (u.Running && u.Total > 0) t = u.Count + "/" + u.Total + "  ·  " + t;
+                        float tw = g.MeasureString(t, f).Width;
+                        using (var b = new SolidBrush(u.Running ? Pearl : Silver))
+                            g.DrawString(u.Label, f, b, new RectangleF(x + Px(42), y, cw - Px(42) - tw - Px(6), subH), nowrap);
+                        using (var b = new SolidBrush(u.Running ? Hydro : Mist))
+                            g.DrawString(t, f, b, new RectangleF(x, y, cw, subH), right);
+                        y += subH;
+                    }
+                }
+                using (var p = new Pen(Color.FromArgb(70, Mist), Math.Max(1, s))) g.DrawLine(p, x + Px(9), top - Px(4), x + Px(9), y - Px(2));
+                y += Px(4);
             }
-            // a fraction that moves on its own inside each step (weights: the instance is the long one)
+            return y;
+        }
+
+        // 0 → 1: the five steps by weight (the instance is the long one); inside the instance, the
+        // milestones of Steps.Known and pacman's counter; between them, time. It never goes back.
+        float Progress()
+        {
+            if (step < 0) return -1;
+            if (step >= stepIds.Length) return shown = 1;
             float[] start = { 0f, 0.03f, 0.08f, 0.90f, 0.96f, 1f };
             float[] tau = { 20, 20, 360, 30, 20 };
-            float frac = 0;
-            if (step >= 0 && step < 5)
+            double t = (DateTime.Now - stepStarted).TotalSeconds;
+            float within = (float)(1 - Math.Exp(-t / tau[step]));
+            if (step == 2)
             {
-                double t = (DateTime.Now - stepStarted).TotalSeconds;
-                frac = start[step] + (start[step + 1] - start[step]) * (float)(1 - Math.Exp(-t / tau[step]));
+                var m = subs.FindLast(u => u.Main == 2 && u.At >= 0);
+                if (m != null)
+                {
+                    var cur = subs[subs.Count - 1];
+                    float next = Steps.Next(m.At, update);
+                    double since = (DateTime.Now - m.Start).TotalSeconds;
+                    // about 9 minutes for the whole step: the time a milestone takes is its share of it
+                    float local = 0.85f * (float)(1 - Math.Exp(-since / Math.Max(10, (next - m.At) * 540)));
+                    if (cur.Total > 0) local = Math.Max(local, 0.5f + 0.45f * cur.Count / cur.Total);
+                    within = m.At + (next - m.At) * local;
+                }
             }
-            ly += Px(8);
-            using (var f = F(28, true)) using (var b = new SolidBrush(Pearl))
-                g.DrawString(step < 0 ? "…" : string.Format("{0:0} %", Math.Min(99, frac * 100)), f, b, x, ly);
-            ly += Px(44);
-            Bar(g, x, ly, Px(320), step < 0 ? -1 : frac);
-            ly += Px(18);
-            var el = DateTime.Now - started;
-            using (var f = F(13)) using (var b = new SolidBrush(Mist))
-                g.DrawString(string.Format("{0} min {1:00} s", (int)el.TotalMinutes, el.Seconds)
-                             + (update ? "" : T.S("  ·  environ 10 min", "  ·  about 10 min")), f, b, x, ly);
-            if (status != "")
-                using (var f = F(13)) using (var b = new SolidBrush(Hydro))
-                    g.DrawString(status, f, b, new RectangleF(x, ly + Px(22), Px(330), Px(40)), new StringFormat { Trimming = StringTrimming.EllipsisWord });
-            Link(g, T.S("Ouvrir le journal", "Open the log"), x, H - Px(58), delegate { Open("notepad.exe", "\"" + Log.File_ + "\""); });
-            Buttons(g, H, T.S("Arrêter", "Stop"), (Action)Close, false);
+            float frac = start[step] + (start[step + 1] - start[step]) * Math.Min(1, within);
+            if (frac > shown) shown = frac;
+            return shown;
         }
 
         float Hero(Graphics g, string kind, string title, float x, float y)
@@ -1095,9 +1336,9 @@ namespace LarpSetup
             escape = Close;
         }
 
-        void DetailsLink(Graphics g, float x, float H)
+        float DetailsLink(Graphics g, float x, float H)
         {
-            Link(g, showDetails ? T.S("Masquer les détails", "Hide the details") : T.S("Afficher les détails", "Show the details"), x, H - Px(58),
+            return Link(g, showDetails ? T.S("Masquer les détails", "Hide the details") : T.S("Afficher les détails", "Show the details"), x, H - Px(58),
                  delegate { showDetails = !showDetails; Invalidate(); });
         }
 
@@ -1141,15 +1382,19 @@ namespace LarpSetup
             if (!showDetails)
             {
                 y = Para(g, text, x, y, w, Silver) + Px(10);
+                var at = subs.FindLast(u => u.Bad);
+                if (at != null && failReason != "cancelled")
+                    y = Para(g, T.S("Arrêté pendant : ", "Stopped during: ") + at.Label + "  (" + Steps.Took(at.Took) + ")", x, y, w, Rose, 14) + Px(2);
+                y = Para(g, T.S("Le journal dit tout, avec le temps de chaque étape à la fin : copie-le pour qui t'aide (ou ton IA).",
+                                "The log says it all, with each step's time at the end: copy it for whoever helps you (or your AI)."), x, y, w, Mist, 13) + Px(4);
+                LogLinks(g, x, y);
+                y += Px(30);
                 if (reportState == "running") Para(g, T.S("Rapport en cours (une minute environ)…", "Making the report (about a minute)…"), x, y, w, Hydro, 14);
                 else if (reportState == "done") Para(g, T.S("LARP-report.txt est sur ton Bureau : envoie-le. Il contient ton nom d'utilisateur Windows et des chemins de dossiers, rien d'autre de privé.",
                                                             "LARP-report.txt is on your Desktop: send it. It holds your Windows user name and folder paths, nothing else private."), x, y, w, Jade, 14);
                 else if (reportState == "failed") Para(g, T.S("Le rapport n'a pas pu être créé : envoie plutôt le journal.", "The report could not be made: send the log instead."), x, y, w, Rose, 14);
             }
             DetailsLink(g, x, H);
-            using (var f = F(14))
-                Link(g, T.S("Ouvrir le journal", "Open the log"), x + g.MeasureString(showDetails ? T.S("Masquer les détails", "Hide the details") : T.S("Afficher les détails", "Show the details"), f).Width + Px(24), H - Px(58),
-                     delegate { Open("notepad.exe", "\"" + Log.File_ + "\""); });
             if (failReason == "cancelled" || failReason == "")
                 Buttons(g, H, T.S("Réessayer", "Try again"), (Action)Retry, true,
                               T.S("Créer un rapport", "Make a report"), reportState == "running" ? null : (Action)Report, false,

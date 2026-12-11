@@ -194,7 +194,7 @@ case "${1:-help}" in
       # only its wallpaper line goes: the copy's own [wallpaper] says which picture. The picture
       # itself, not its folder: the dock's Activities view shows that file
       sed -i '/^set_wallpaper /d' "$dst/apply.sh" 2>/dev/null
-      printf '\n[wallpaper]\npath = "assets/wallpapers/larp-jade-tide.jpg"\n\n[[credits]]\nwhat    = "Wallpaper larp-jade-tide.jpg"\nauthor  = "LARP"\nlicense = "MIT"\n' >> "$dst/rice.toml"
+      printf '\n[wallpaper]\npath = "assets/wallpapers/larp-jade-tide.jpg"\n\n[[credits]]\nwhat    = "assets/wallpapers/larp-jade-tide.jpg"\nauthor  = "LARP"\nlicense = "MIT"\n' >> "$dst/rice.toml"
     fi
     # only the top-level keys (before the first [section]): [[credits]] keep their own author
     awk -v id="$2" -v au="$author" '
