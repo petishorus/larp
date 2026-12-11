@@ -18,7 +18,7 @@ import QtQuick.Layouts
 
 ShellRoot {
     id: root
-    readonly property string app: Quickshell.env("HOME") + "/.local/share/wsl-desktop/extensions/ricing/app/app.sh"
+    readonly property string app: decodeURIComponent(Qt.resolvedUrl("app.sh").toString().replace(/^file:\/\//, ""))   // beside this file
     readonly property string logPath: Quickshell.env("HOME") + "/.cache/wsl-desktop/make-a-rice.log"
     readonly property string iconPath: Qt.resolvedUrl("larp-make-rice.svg")
 
@@ -62,7 +62,7 @@ ShellRoot {
             if (!s) { s = { folder: top, label: (names[top] || [top.replace("assets/", "")])[0], icon: (names[top] || ["", 0xf07b])[1], items: [] }; out.push(s) }
             s.items.push(a)
         }
-        for (const f of ["assets/wallpapers", "assets/fonts"]) if (!out.some(x => x.folder === f)) out.push({ folder: f, label: names[f][0], icon: names[f][1], items: [] })
+        for (const f of ["assets/wallpapers", "assets/fonts", "assets/icons"]) if (!out.some(x => x.folder === f)) out.push({ folder: f, label: names[f][0], icon: names[f][1], items: [] })
         return out
     }
     // none: no credits · private: not to be shared · ok
@@ -612,7 +612,7 @@ ShellRoot {
                                     anchors { left: parent.left; bottom: parent.bottom; margins: 12 }
                                     implicitWidth: np.implicitWidth + 20; implicitHeight: 28; radius: 14; color: Qt.rgba(0.04, 0.07, 0.19, 0.8)
                                     Label { id: np; anchors.centerIn: parent; font.pixelSize: 12; color: Theme.text; wrapMode: Text.NoWrap
-                                            text: root.mine ? root.tr("Its wallpaper · a preview comes with Share it", "Son fond d'écran · l'aperçu se fait dans Le partager")
+                                            text: root.mine ? root.tr("Its wallpaper (no screenshot yet: Share it › Take a preview)", "Son fond d'écran (pas encore de capture : Le partager › Prendre un aperçu)")
                                                             : root.tr("Wallpaper of this rice", "Fond d'écran de ce rice") }
                                 }
                                 Row {
@@ -831,13 +831,23 @@ ShellRoot {
                                 title: root.tr("Your pictures and fonts", "Tes images et polices")
                                 ColumnLayout {
                                     Layout.fillWidth: true; Layout.margins: 16; spacing: 12
+                                    Rectangle {
+                                        visible: !!root.st.userWallpaper
+                                        Layout.fillWidth: true; implicitHeight: uw.implicitHeight + 22; radius: 10
+                                        color: Qt.rgba(0.55, 0.77, 1, 0.10); border.width: 1; border.color: Theme.sky
+                                        RowLayout { id: uw; anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 12 } spacing: 10
+                                            Label { Layout.fillWidth: true; color: Theme.bright; font.pixelSize: 13
+                                                    text: root.tr("The wallpaper you chose in Settings › Appearance replaces the rices' own: this rice's wallpaper does not show.",
+                                                                  "Le fond d'écran choisi dans Paramètres › Apparence remplace celui des rices : celui de ce rice ne s'affiche pas.") }
+                                            Button { accent: true; text: root.tr("Show the rice's", "Afficher celui du rice"); onClicked: root.act("…", ["rice-wallpaper"]) } }
+                                    }
                                     Label { Layout.fillWidth: true; font.pixelSize: 12; color: Theme.dim
                                             text: root.tr("Everything the rice uses is kept in it: wallpapers in assets/wallpapers, fonts in assets/fonts, icons in assets/icons. Add them here, LARP puts each one in the right place, and the AI uses them as they are.",
                                                           "Tout ce que le rice utilise est rangé dedans : les fonds d'écran dans assets/wallpapers, les polices dans assets/fonts, les icônes dans assets/icons. Ajoute-les ici, LARP met chacun à la bonne place, et l'IA s'en sert tels quels.") }
                                     Flow {
                                         Layout.fillWidth: true; spacing: 8
                                         Button { accent: true; icon: 0xf07c; text: root.tr("Choose files…", "Choisir des fichiers…")
-                                                 onClicked: root.act(root.tr("Pick your files in the Windows window…", "Choisis tes fichiers dans la fenêtre de Windows…"), ["browse", root.r.id], root.selectAdded) }
+                                                 onClicked: root.act(root.tr("Pick your files in the Windows window (not in front? look at the Windows taskbar)…", "Choisis tes fichiers dans la fenêtre de Windows (pas devant ? regarde la barre des tâches de Windows)…"), ["browse", root.r.id], root.selectAdded) }
                                         Button { icon: 0xf03e; text: root.tr("My recent pictures", "Mes images récentes")
                                                  onClicked: { root.picked = []; root.page = "pick"; root.picsLoading = true; picsProc.running = true } }
                                         Button { icon: 0xf0ea; text: root.tr("Paste a copied picture", "Coller une image copiée")
@@ -867,6 +877,10 @@ ShellRoot {
                                                         MouseArea { id: of; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                                     onClicked: root.quick(["asset-folder", root.r.id, sect.modelData.folder]) } }
                                             }
+                                            Label { visible: sect.modelData.items.length === 0; Layout.fillWidth: true; font.pixelSize: 12; color: Theme.mute
+                                                    text: root.tr("Empty. ", "Vide. ") + (sect.modelData.folder === "assets/fonts" ? root.tr("Fonts (.ttf, .otf) added above land here.", "Les polices (.ttf, .otf) ajoutées plus haut arrivent ici.")
+                                                          : sect.modelData.folder === "assets/icons" ? root.tr("Icons (.svg) added above land here.", "Les icônes (.svg) ajoutées plus haut arrivent ici.")
+                                                          : root.tr("Pictures added above land here.", "Les images ajoutées plus haut arrivent ici.")) }
                                             Flow {
                                                 Layout.fillWidth: true; spacing: 10
                                                 Repeater {

@@ -127,7 +127,9 @@ def get(root, user, versions, current, live, ai, larp, lang, session, chat, chat
         "session": {"id": sid, "ai": sai.strip(), "chat": chat == "1",
                     "todo": lines("todo") if chat == "1" else [], "images": lines("images") if chat == "1" else [],
                     "prev": prev.strip()} if sid else None,
-        "code": has("code"), "claude": has("claude")}))
+        "code": has("code"), "claude": has("claude"),
+        # a wallpaper chosen in Settings › Appearance: it wins over every rice's own
+        "userWallpaper": os.path.isfile(os.path.expanduser("~/.config/wsl-desktop/full/user-wallpaper.conf"))}))
 
 
 def pictures(home):
