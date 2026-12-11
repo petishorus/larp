@@ -61,6 +61,6 @@ opacity    = 0.9
 
 # One block per image, font or theme you did not make yourself (required for images in assets/)
 [[credits]]
-what    = "Wallpaper larp-tide.jpg (replace it with yours)"
+what    = "assets/wallpapers/larp-tide.jpg"     # your own picture: its path, who made it, its license
 author  = "LARP"
 license = "MIT"
