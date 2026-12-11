@@ -11,6 +11,9 @@
 # =============================================================================
 set -u
 BIN="$HOME/.local/bin"
+# French or English, as Settings › Region & Language (LANG): t "English" "Français"
+case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in fr*) FR=1 ;; *) FR="" ;; esac
+t() { if [ -n "$FR" ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
 # The calendar (a click on the clock): a second click closes it
 if [ "${1:-}" = calendar ]; then
   pkill -f 'yad --calendar --title=LARP Calendar' && exit 0
@@ -59,6 +62,35 @@ in_terminal() { # a command in a terminal that stays open (to read what it did)
 }
 
 keys() {
+  if [ -n "$FR" ]; then
+    printf '%s\n' \
+      "Super+Entrée         terminal" \
+      "Super / Super+A      Activités / toutes les applis · Alt+F2, Super+R : lanceur" \
+      "Super+S              réglages rapides (sa roue dentée : Paramètres)" \
+      "Super+Échap          ce menu" \
+      "Barre de titre       glisser : déplacer · double-clic : agrandir · boutons : masquer, agrandir, fermer" \
+      "Bords des fenêtres   les tirer pour redimensionner" \
+      "Super+Gauche/Droite  fenêtre sur la moitié gauche / droite de l'écran" \
+      "Super+Haut           agrandir (encore : retour)" \
+      "Super+Bas            revenir à sa taille, sinon la masquer" \
+      "Super+G              ranger les fenêtres côte à côte / en grille" \
+      "Super+D              afficher le bureau (encore : les fenêtres reviennent)" \
+      "Super+Q              fermer la fenêtre" \
+      "Super+H              masquer la fenêtre · Super+Maj+H : en ramener une" \
+      "Super+T              fenêtres libres (flottantes) ou en mosaïque" \
+      "Super+V              cette fenêtre libre ou en mosaïque" \
+      "Super+Tab, Alt+Tab   fenêtre suivante (Alt+Maj+Tab : précédente)" \
+      "Super+C              historique du presse-papiers" \
+      "Impr. écran          capture d'une zone (Maj : l'écran, Alt : la fenêtre) dans Pictures/Screenshots" \
+      "Super+F11            LARP en plein écran ou non" \
+      "Super+1…9            bureau 1…9 · Super+Maj+1…9 : y envoyer la fenêtre" \
+      "Super+souris         gauche : déplacer une fenêtre · droite : la redimensionner" \
+      "Ctrl+C / Ctrl+V      copier / coller dans le terminal (partagé avec Windows)" \
+      "Super+M              revoir la dernière notification" \
+      "Super+Maj+M          quitter Hyprland (il redémarre)" \
+      "(Alt marche à la place de Super pour Entrée, Échap et F11 ; Alt+D : lanceur)" | list "Raccourcis clavier" 820 >/dev/null
+    return
+  fi
   printf '%s\n' \
     "Super+Enter          terminal" \
     "Super / Super+A      Activities / all the apps · Alt+F2, Super+R: launcher" \
@@ -90,33 +122,35 @@ keys() {
 rices() {
   local choice id
   if [ ! -x "$BIN/rice" ]; then   # rices come with the Ricing extension (decision 0017)
-    notify-send -a LARP "Jade & Tide" "Other looks (rices) come with the Ricing extension." 2>/dev/null
+    notify-send -a LARP "Jade & Tide" "$(t "Other looks (rices) come with the Ricing extension." "Les autres looks (rices) viennent avec l'extension Ricing.")" 2>/dev/null
     return
   fi
-  choice=$( { bash "$BIN/rice" list 2>/dev/null | sed 's/^\* /● /'; echo "  Make a rice with an AI…"; } |
-            list "Look of the desktop (● = current)" 640)
+  choice=$( { bash "$BIN/rice" list 2>/dev/null | sed 's/^\* /● /'; echo "  $(t "Make a rice with an AI…" "Faire un rice avec une IA…")"; } |
+            list "$(t "Look of the desktop (● = current)" "Look du bureau (● = actuel)")" 640)
   [ -n "$choice" ] || return
   case "$choice" in
-    *"Make a rice"*) exec bash "$BIN/rice" make ;;
+    *"Make a rice"*|*"Faire un rice"*) exec bash "$BIN/rice" make ;;
     *) id=$(printf '%s' "$choice" | sed 's/^[● ] *//' | awk '{print $1}')
        [ -n "$id" ] && in_terminal "rice apply $id" ;;
   esac
 }
 
 power() { # Ubuntu's power menu, for a desktop in a window: Windows keeps sleep, lock and its own shutdown
-  case "$(grid "LARP" 3 1 "Close the window|window-close" "Restart the desktop|view-refresh" \
-               "Shut down LARP|system-shutdown")" in
+  local close restart down
+  close=$(t "Close the window" "Fermer la fenêtre"); restart=$(t "Restart the desktop" "Redémarrer le bureau")
+  down=$(t "Shut down LARP" "Éteindre LARP")
+  case "$(grid "LARP" 3 1 "$close|window-close" "$restart|view-refresh" "$down|system-shutdown")" in
     # the desktop keeps running in WSL: opening LARP again shows it as it was, at once
-    "Close the window") "$BIN/larp-bridge" notify quit >/dev/null 2>&1 ;;
-    "Restart the desktop") hyprctl dispatch 'hl.dsp.exit()' >/dev/null ;;
+    "$close") "$BIN/larp-bridge" notify quit >/dev/null 2>&1 ;;
+    "$restart") hyprctl dispatch 'hl.dsp.exit()' >/dev/null ;;
     # the apps close, then the window; WSL stops the instance a little later
-    "Shut down LARP") "$BIN/larp-bridge" notify quit >/dev/null 2>&1; sleep 0.5; hyprctl dispatch 'hl.dsp.exit()' >/dev/null ;;
+    "$down") "$BIN/larp-bridge" notify quit >/dev/null 2>&1; sleep 0.5; hyprctl dispatch 'hl.dsp.exit()' >/dev/null ;;
   esac
 }
 
 clipboard() {
   local choice
-  choice=$(cliphist list 2>/dev/null | list "Clipboard history" 720)
+  choice=$(cliphist list 2>/dev/null | list "$(t "Clipboard history" "Historique du presse-papiers")" 720)
   [ -n "$choice" ] && printf '%s' "$choice" | cliphist decode | wl-copy
 }
 
@@ -128,35 +162,42 @@ case "${1:-}" in
 esac
 
 MAKE=""; [ -x "$BIN/rice" ] && MAKE=1    # rices come with the Ricing extension
+# The entries: their words in the language of LARP, matched back below
+A_APPS=$(t Apps Applications); A_TERM=Terminal; A_FILES=$(t Files Fichiers); A_WEB=$(t "Web browser" "Navigateur web")
+A_EDIT=$(t "Text editor" "Éditeur de texte"); A_ARR=$(t "Arrange windows" "Ranger les fenêtres"); A_HID=$(t "Hidden windows" "Fenêtres masquées")
+A_DESK=$(t "Show desktop" "Afficher le bureau"); A_CLOSE=$(t "Close all windows" "Fermer toutes les fenêtres"); A_MODE=$(t "Free or tiled" "Libres ou en mosaïque")
+A_CLIP=$(t Clipboard Presse-papiers); A_SHOT=$(t Screenshot "Capture d'écran"); A_PICK=$(t "Pick a color" "Pipette")
+A_LOOK=$(t "Change the look" "Changer de look"); A_THEME=$(t "App theme" "Thème des applis"); A_SET=$(t Settings Paramètres)
+A_KEYS=$(t Shortcuts Raccourcis); A_FULL=$(t "Full screen" "Plein écran"); A_POWER=$(t Power Alimentation); A_MAKE="Make a rice"
 case "$(grid "LARP" 4 5 \
-    "Apps|$(icon appgrid xfce4-appfinder)" "Terminal|$(icon utilities-terminal)" \
-    "Files|$(icon system-file-manager org.xfce.thunar)" "Web browser|$(icon firefox web-browser)" \
-    "Text editor|$(icon org.gnome.TextEditor accessories-text-editor)" "Arrange windows|$(icon x-tile mosaic preferences-system-windows)" \
-    "Hidden windows|$(icon multitasking-view deepin-multitasking-view window_list)" "Show desktop|$(icon user-desktop preferences-desktop-wallpaper desktop)" \
-    "Close all windows|$(icon xfce4-session window-close application-exit system-log-out)" "Free or tiled|$(icon preferences-system-windows kwin)" \
-    "Clipboard|$(icon clipit xfce4-clipman-plugin gpaste)" "Screenshot|$(icon applets-screenshooter org.xfce.screenshooter)" \
-    "Pick a color|$(icon gcolor3 kcolorchooser colorpicker)" "Change the look|$(icon preferences-desktop-theme-global preferences-desktop-theme)" \
-    "App theme|$(icon preferences-desktop-theme-applications gtk-theme-config)" "Settings|$(icon preferences-system org.gnome.Settings gnome-control-center)" \
-    "Shortcuts|$(icon khotkeys key_bindings preferences-desktop-keyboard-shortcuts)" "Full screen|$(icon preferences-desktop-display display)" \
-    "Power|$(icon system-shutdown)" ${MAKE:+"Make a rice|$(icon applications-graphics preferences-desktop-color gimp)"})" in
-  "Apps") exec "$BIN/larp-run" launcher ;;
-  "Terminal") exec "$BIN/larp-run" terminal ;;
-  "Files") exec "$BIN/larp-run" files ;;
-  "Web browser") exec "$BIN/larp-run" browser ;;
-  "Text editor") exec "$BIN/larp-run" editor ;;
-  "Arrange windows") exec "$BIN/larp-windows" arrange ;;
-  "Hidden windows") exec "$BIN/larp-windows" restore ;;
-  "Free or tiled") exec "$BIN/larp-windows" mode toggle ;;
-  "Show desktop") exec "$BIN/larp-windows" desktop ;;
-  "Close all windows") exec "$BIN/larp-windows" close-all ;;
-  "Clipboard") clipboard ;;
-  "Screenshot") sleep 0.3; exec hyprshot -m region -o "$HOME/Pictures/Screenshots" ;;
-  "Pick a color") sleep 0.3; c=$(hyprpicker -a 2>/dev/null) && notify-send -a LARP "Color copied" "$c" ;;
-  "Change the look") rices ;;
-  "App theme") exec nwg-look ;;
-  "Settings") exec "$BIN/larp-settings" ;;
-  "Shortcuts") keys ;;
-  "Full screen") "$BIN/larp-bridge" notify fullscreen >/dev/null ;;
-  "Power") power ;;
-  "Make a rice") exec bash "$BIN/rice" make ;;
+    "$A_APPS|$(icon appgrid xfce4-appfinder)" "$A_TERM|$(icon utilities-terminal)" \
+    "$A_FILES|$(icon system-file-manager org.xfce.thunar)" "$A_WEB|$(icon firefox web-browser)" \
+    "$A_EDIT|$(icon org.gnome.TextEditor accessories-text-editor)" "$A_ARR|$(icon x-tile mosaic preferences-system-windows)" \
+    "$A_HID|$(icon multitasking-view deepin-multitasking-view window_list)" "$A_DESK|$(icon user-desktop preferences-desktop-wallpaper desktop)" \
+    "$A_CLOSE|$(icon xfce4-session window-close application-exit system-log-out)" "$A_MODE|$(icon preferences-system-windows kwin)" \
+    "$A_CLIP|$(icon clipit xfce4-clipman-plugin gpaste)" "$A_SHOT|$(icon applets-screenshooter org.xfce.screenshooter)" \
+    "$A_PICK|$(icon gcolor3 kcolorchooser colorpicker)" "$A_LOOK|$(icon preferences-desktop-theme-global preferences-desktop-theme)" \
+    "$A_THEME|$(icon preferences-desktop-theme-applications gtk-theme-config)" "$A_SET|$(icon preferences-system org.gnome.Settings gnome-control-center)" \
+    "$A_KEYS|$(icon khotkeys key_bindings preferences-desktop-keyboard-shortcuts)" "$A_FULL|$(icon preferences-desktop-display display)" \
+    "$A_POWER|$(icon system-shutdown)" ${MAKE:+"$A_MAKE|$(icon applications-graphics preferences-desktop-color gimp)"})" in
+  "$A_APPS") exec "$BIN/larp-run" launcher ;;
+  "$A_TERM") exec "$BIN/larp-run" terminal ;;
+  "$A_FILES") exec "$BIN/larp-run" files ;;
+  "$A_WEB") exec "$BIN/larp-run" browser ;;
+  "$A_EDIT") exec "$BIN/larp-run" editor ;;
+  "$A_ARR") exec "$BIN/larp-windows" arrange ;;
+  "$A_HID") exec "$BIN/larp-windows" restore ;;
+  "$A_MODE") exec "$BIN/larp-windows" mode toggle ;;
+  "$A_DESK") exec "$BIN/larp-windows" desktop ;;
+  "$A_CLOSE") exec "$BIN/larp-windows" close-all ;;
+  "$A_CLIP") clipboard ;;
+  "$A_SHOT") sleep 0.3; exec hyprshot -m region -o "$HOME/Pictures/Screenshots" ;;
+  "$A_PICK") sleep 0.3; c=$(hyprpicker -a 2>/dev/null) && notify-send -a LARP "$(t "Color copied" "Couleur copiée")" "$c" ;;
+  "$A_LOOK") rices ;;
+  "$A_THEME") exec nwg-look ;;
+  "$A_SET") exec "$BIN/larp-settings" ;;
+  "$A_KEYS") keys ;;
+  "$A_FULL") "$BIN/larp-bridge" notify fullscreen >/dev/null ;;
+  "$A_POWER") power ;;
+  "$A_MAKE") exec bash "$BIN/rice" make ;;
 esac

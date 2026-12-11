@@ -37,18 +37,18 @@ Item {
 
     // --- pages of Settings (larp-settings PAGE), with the words people look for ----------------
     readonly property var pages: [
-        { id: "network", label: "Network", icon: 0xf0ac, words: "network wifi wi-fi ethernet internet vpn proxy ip" },
-        { id: "displays", label: "Displays", icon: 0xf108, words: "displays screen monitor resolution scale refresh night light" },
-        { id: "sound", label: "Sound", icon: 0xf028, words: "sound volume audio speaker microphone mic output input" },
-        { id: "notifications", label: "Notifications", icon: 0xf0f3, words: "notifications do not disturb dnd" },
-        { id: "appearance", label: "Appearance", icon: 0xf1fc, words: "appearance background wallpaper theme look rice style dark" },
-        { id: "desktop", label: "Desktop & Dock", icon: 0xf009, words: "desktop dock windows tiling tiled animations workspaces" },
-        { id: "apps", label: "Default Apps", icon: 0xf00a, words: "default apps applications terminal browser" },
-        { id: "keyboard", label: "Keyboard", icon: 0xf11c, words: "keyboard layout input shortcuts keys" },
-        { id: "mouse", label: "Mouse & Touchpad", icon: 0xf245, words: "mouse touchpad pointer scroll speed natural" },
-        { id: "power", label: "Power", icon: 0xf011, words: "power battery shut down restart log out lock" },
-        { id: "datetime", label: "Date & Time", icon: 0xf017, words: "date time clock timezone time zone" },
-        { id: "about", label: "System", icon: 0xf05a, words: "system about info version disk memory cpu gpu" }
+        { id: "network", label: Theme.t("Network", "Réseau"), icon: 0xf0ac, words: "network wifi wi-fi ethernet internet vpn proxy ip réseau wifi internet" },
+        { id: "displays", label: Theme.t("Displays", "Écrans"), icon: 0xf108, words: "displays screen monitor resolution scale refresh night light écran écrans affichage résolution échelle éclairage nocturne" },
+        { id: "sound", label: Theme.t("Sound", "Son"), icon: 0xf028, words: "sound volume audio speaker microphone mic output input son volume audio haut-parleur micro sortie entrée" },
+        { id: "notifications", label: Theme.t("Notifications", "Notifications"), icon: 0xf0f3, words: "notifications do not disturb dnd notifications ne pas déranger" },
+        { id: "appearance", label: Theme.t("Appearance", "Apparence"), icon: 0xf1fc, words: "appearance background wallpaper theme look rice style dark apparence fond écran thème look rice style sombre" },
+        { id: "desktop", label: Theme.t("Desktop & Dock", "Bureau et dock"), icon: 0xf009, words: "desktop dock windows tiling tiled animations workspaces bureau dock fenêtres mosaïque animations" },
+        { id: "apps", label: Theme.t("Default Apps", "Applications par défaut"), icon: 0xf00a, words: "default apps applications terminal browser applications défaut navigateur terminal" },
+        { id: "keyboard", label: Theme.t("Keyboard", "Clavier"), icon: 0xf11c, words: "keyboard layout input shortcuts keys clavier disposition raccourcis touches azerty" },
+        { id: "mouse", label: Theme.t("Mouse & Touchpad", "Souris et pavé tactile"), icon: 0xf245, words: "mouse touchpad pointer scroll speed natural souris pavé tactile pointeur défilement vitesse" },
+        { id: "power", label: Theme.t("Power", "Alimentation"), icon: 0xf011, words: "power battery shut down restart log out lock alimentation batterie éteindre redémarrer" },
+        { id: "datetime", label: Theme.t("Date & Time", "Date et heure"), icon: 0xf017, words: "date time clock timezone time zone date heure horloge fuseau" },
+        { id: "about", label: Theme.t("System", "Système"), icon: 0xf05a, words: "system about info version disk memory cpu gpu système à propos version disque mémoire processeur" }
     ]
     readonly property var settings: q.length < 2 ? [] : pages.filter(p => p.label.toLowerCase().includes(q) || p.words.split(" ").some(w => w.startsWith(q)))
 
@@ -100,7 +100,7 @@ Item {
             Text {
                 visible: res.flat.length === 0 && !wait.running && !finder.running
                 Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 40
-                text: "No results"; font.family: Theme.font; font.pixelSize: 15; color: Theme.dim
+                text: Theme.t("No results", "Aucun résultat"); font.family: Theme.font; font.pixelSize: 15; color: Theme.dim
             }
 
             // apps: one row of icons
@@ -143,9 +143,9 @@ Item {
             // the sum
             Group {
                 visible: res.sum !== ""
-                title: "Calculator"; icon: Quickshell.iconPath("org.gnome.Calculator", "accessories-calculator")
+                title: Theme.t("Calculator", "Calculatrice"); icon: Quickshell.iconPath("org.gnome.Calculator", "accessories-calculator")
                 Line {
-                    label: res.query.trim() + " = " + res.sum; sub: "Return: copy the result"
+                    label: res.query.trim() + " = " + res.sum; sub: Theme.t("Return: copy the result", "Entrée : copier le résultat")
                     glyph: 0xf1ec; cur: res.isCurrent("sum", res.sum)
                     onClicked: res.activate({ kind: "sum", v: res.sum })
                 }
@@ -154,12 +154,12 @@ Item {
             // settings
             Group {
                 visible: res.settings.length > 0
-                title: "Settings"; icon: Quickshell.iconPath("preferences-system", "applications-system")
+                title: Theme.t("Settings", "Paramètres"); icon: Quickshell.iconPath("preferences-system", "applications-system")
                 Repeater {
                     model: res.settings
                     delegate: Line {
                         required property var modelData
-                        label: modelData.label; sub: "Settings"; glyph: modelData.icon
+                        label: modelData.label; sub: Theme.t("Settings", "Paramètres"); glyph: modelData.icon
                         cur: res.isCurrent("setting", modelData)
                         onClicked: res.activate({ kind: "setting", v: modelData })
                     }
@@ -169,7 +169,7 @@ Item {
             // files
             Group {
                 visible: res.files.length > 0
-                title: "Files"; icon: Quickshell.iconPath("system-file-manager", "folder")
+                title: Theme.t("Files", "Fichiers"); icon: Quickshell.iconPath("system-file-manager", "folder")
                 Repeater {
                     model: res.files
                     delegate: Line {

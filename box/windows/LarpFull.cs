@@ -32,6 +32,25 @@ using Microsoft.Win32;
 
 namespace Larp
 {
+    // LARP's words in French or English: the language chosen in LARP Setup (%LOCALAPPDATA%\LARP\language,
+    // "fr" or "en"), else Windows' display language or formats (as LARP Setup does)
+    static class Words
+    {
+        public static readonly bool Fr = Pick();
+        static bool Pick()
+        {
+            try
+            {
+                string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"LARP\language");
+                if (File.Exists(f)) return File.ReadAllText(f).Trim().StartsWith("fr");
+            }
+            catch { }
+            return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr"
+                || System.Globalization.CultureInfo.CurrentCulture.TwoLetterISOLanguageName == "fr";
+        }
+        public static string S(string en, string fr) { return Fr ? fr : en; }
+    }
+
     // The taskbar's own list of buttons: a Workstation window that shows for a moment loses its button.
     [ComImport, Guid("56FDF342-FD6D-11d0-958A-006097C9A090"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface ITaskbarList { void HrInit(); void AddTab(IntPtr h); void DeleteTab(IntPtr h); void ActivateTab(IntPtr h); void SetActiveAlt(IntPtr h); }
@@ -279,7 +298,7 @@ namespace Larp
                 b.Visible = false;
                 Controls.Add(b);
             }
-            Retry.Text = "Retry"; Close.Text = "Close";
+            Retry.Text = Words.S("Retry", "Réessayer"); Close.Text = Words.S("Close", "Fermer");
             anim.Interval = 16;
             anim.Tick += delegate { Invalidate(BarRect()); };
             anim.Start();

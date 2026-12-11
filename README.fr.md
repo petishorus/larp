@@ -81,7 +81,7 @@
 virtualisation activée (elle l'est sur la plupart des PC ; WSL te prévient sinon) · **WSL 3.0.5** ou
 plus récent (l'installeur propose de l'installer ou de le mettre à jour) · une carte graphique
 avec un pilote Windows récent · environ **10 minutes** et **16 Go** libres (LARP prend environ
-10 Go, chaque sauvegarde environ 6 Go), sur le disque de Windows ou un autre : l'installeur
+10 Go, chaque sauvegarde environ 3 Go), sur le disque de Windows ou un autre : l'installeur
 demande lequel quand tu en as plusieurs.
 
 > **Le dépôt est privé pour l'instant.** Il te faut une invitation : accepte-la depuis l'e-mail
