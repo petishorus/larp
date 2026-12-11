@@ -143,7 +143,15 @@ window runs `install.ps1 -Probe` (prints `@@probe <key> <value>` and `@@disk
 virtualization|wsl-old|update|space`, `@@done`; exit code 3010 = restart (or virtualization, with
 its `@@fail`). Every line goes to `%LOCALAPPDATA%\LARP\install.log` (the run before:
 `install.prev.log`; `larp report` includes both), and to the window's log pane (painted, not a
-RichTextBox: the same in mono, scroll with the wheel). Pages: Welcome, Options (disk, `-User`,
+RichTextBox: the same in mono, scroll with the wheel), cleaned of the colors and `\r` redraws of
+the scripts inside the instance. Each `==> ` line (`Say` in PowerShell, `say` in the bash
+scripts) is a **detailed step**: Running shows those of the current main step under it, with
+their times and pacman's `(n/m) installing` counter; `Steps.Known` in Setup.cs gives each known
+one its French/English label and its milestone in the long step (the percentage between
+milestones moves with time; it never goes back). A new `say` in setup-wsl.sh shows as it is: add
+it to `Steps.Known` for a translated label and a milestone. At the end, install.log lists every
+detailed step with its time (`<- stopped here` on a failure); Failed names that step, and *Copy
+the log* puts the whole log on the clipboard. Pages: Welcome, Options (disk, `-User`,
 `-Extensions none`, open at the end), Running, Done/Failed/Restart. The window closes an open LARP window before an
 update. Look at it without Windows: `mcs -langversion:5` (package mono-devel) and a small harness
 that sets the page and probe fields by reflection, under `xvfb-run mono` (fonts differ). The CI's

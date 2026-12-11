@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **The installer shows every step as it goes.** Under the step that runs, `LARP-Setup.exe` now
+  lists its detailed steps one by one (Arch download, pacman keys, packages with their `n/m`
+  counter, the aquamarine build, extensions, the look…), each with its time, in French or English.
+  The percentage follows these steps instead of the clock alone, and never goes back. The log
+  beside them is clean (no more color codes from the scripts inside Arch) and **Copy the log**
+  puts all of it on the clipboard, to paste to whoever helps you or to your AI. When something
+  fails, the window says during which step, and `install.log` ends with every step and its time
+  (`<- stopped here` on the one that failed).
+
 ## 2.2.0 — 2026-12-09
 
 - **A real installer: `LARP-Setup.exe`.** One file in each release, LARP inside: double-click it,
