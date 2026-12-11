@@ -86,10 +86,10 @@ Item {
         property var entry: null
         readonly property var items: {
             if (!entry) return []
-            const l = [{ label: Pins.has(entry.id) ? "Unpin from the dock" : "Pin to the dock", icon: 0xf08d, act: () => Pins.toggle(entry.id) }]
+            const l = [{ label: Pins.has(entry.id) ? Theme.t("Unpin from the dock", "Détacher du dock") : Theme.t("Pin to the dock", "Épingler au dock"), icon: 0xf08d, act: () => Pins.toggle(entry.id) }]
             if (Pins.dgpu) {
                 const on = Pins.prefersDgpu(entry)
-                l.push({ label: on ? "Launch using Integrated Graphics Card" : "Launch using Discrete Graphics Card", icon: 0xf2db,
+                l.push({ label: on ? Theme.t("Launch using Integrated Graphics Card", "Lancer avec la carte graphique intégrée") : Theme.t("Launch using Discrete Graphics Card", "Lancer avec la carte graphique dédiée"), icon: 0xf2db,
                          act: () => { Pins.run(entry, !on); grid.launched() } })
             }
             return l
@@ -129,6 +129,6 @@ Item {
     Text {
         visible: grid.shown.length === 0
         anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 40 }
-        text: "No app found"; font.family: Theme.font; font.pixelSize: 14; color: Theme.dim
+        text: Theme.t("No app found", "Aucune application trouvée"); font.family: Theme.font; font.pixelSize: 14; color: Theme.dim
     }
 }
