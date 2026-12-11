@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.3.0 — 2026-12-11
 
 - **Make a rice guides you step by step**, in English or French (it follows LARP or Windows, with
   an EN/FR switch). A rice's page shows one **next step**: *What do you use?* (Claude Desktop,
