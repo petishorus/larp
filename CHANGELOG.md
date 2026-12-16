@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.1 — 2026-12-16
+
+- **Red "Invalid keyboard layout passed" bar fixed.** Updating LARP with a language chosen in LARP
+  Setup (2.4.0) could write hyprctl's "HYPRLAND_INSTANCE_SIGNATURE not set!" as the keyboard
+  layout in `settings.lua`, and Hyprland showed a red error bar at the top of the desktop. Settings
+  no longer takes an error message for a Hyprland value (the layout falls back to the saved one,
+  then "fr"), and `larp update` rewrites Settings' block, which repairs an instance already hit.
+
 ## 2.4.0 — 2026-12-11
 
 - **Claude Desktop changes show live.** When Claude writes, deletes or undoes a file of the rice
