@@ -30,7 +30,15 @@ hypr_env() { # the running Hyprland, also from a shell opened by wsl.exe (WSLg's
   [ -n "$sock" ] && export WAYLAND_DISPLAY="$sock"
 }
 
-opt() { hyprctl getoption "$1" 2>/dev/null | awk 'NR == 1 { sub(/^[a-z]+: /, ""); print; exit }'; }
+# A Hyprland option's value, or nothing. Without a running Hyprland (larp update runs this script
+# from setup-wsl.sh), hyprctl prints its error on stdout with status 0: never take that as a value.
+opt() {
+  local out
+  out=$(hyprctl getoption "$1" 2>/dev/null) || return 0
+  out=$(printf '%s\n' "$out" | awk 'NR == 1 { sub(/^[a-z]+: /, ""); print; exit }')
+  case "$out" in ""|*" "*) return 0 ;; esac   # an error message, not a value
+  printf '%s' "$out"
+}
 val() { # val KEY DEFAULT: a saved choice, else the default
   local v
   v=$(grep -m1 "^$1=" "$ENV" 2>/dev/null | cut -d= -f2-)
@@ -53,7 +61,10 @@ night() { # night on|off
 
 write_lua() { # the block of settings.lua that belongs to this app, then a reload
   local layout variant sens nat tpnat follow anim lang
+  # the layout: the one chosen in Settings, else Hyprland's, else "fr" (setup-wsl.sh's first one)
   layout=$(val kb_layout "$(opt input:kb_layout)"); variant=$(val kb_variant "")
+  case "$layout" in ""|*[!a-z0-9,_-]*) layout=fr ;; esac
+  case "$variant" in *[!a-zA-Z0-9,_-]*) variant="" ;; esac
   sens=$(val sensitivity 0); nat=$(lua_bool "$(val natural_scroll 0)"); tpnat=$(lua_bool "$(val touchpad_natural_scroll 1)")
   follow=$(val follow_mouse 2); anim=$(lua_bool "$(val animations 1)"); lang=$(val language "")
   [ -f "$LUA" ] || echo "-- Your settings for LARP (kept when rices change). Hyprland reloads on save." > "$LUA"
@@ -81,7 +92,9 @@ get() {
   # notifications, windows, keyboard, mouse, night light
   echo "dnd=$(makoctl mode 2>/dev/null | grep -cx do-not-disturb)"
   echo "tiled=$(grep -cx tiled "$FULL/windows" 2>/dev/null)"
-  echo "kb_layout=$(val kb_layout "$(opt input:kb_layout)")"
+  local kb; kb=$(val kb_layout "$(opt input:kb_layout)")
+  case "$kb" in *[!a-z0-9,_-]*) kb="" ;; esac
+  echo "kb_layout=$kb"
   echo "sensitivity=$(val sensitivity 0)"
   echo "natural_scroll=$(val natural_scroll 0)"
   echo "touchpad_natural_scroll=$(val touchpad_natural_scroll 1)"
@@ -178,6 +191,7 @@ case "${1:-open}" in
   get) get ;;
   set) shift; set_ "$@" ;;
   night) night "$( [ "$(val night_light 0)" = 1 ] && echo on || echo off)" ;;   # larp-session, at start
+  refresh) [ -f "$LUA" ] && grep -q '^-- larp-settings: begin' "$LUA" && write_lua ;;   # setup-wsl.sh: the block again (repairs 2.4.0's)
   open|*)
     page="${1:-}"; [ "$page" = open ] && page="${2:-}"
     # one window: a second call brings it to the front (and opens the page asked for)
