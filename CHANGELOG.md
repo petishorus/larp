@@ -11,6 +11,10 @@
   anywhere in its arguments, never takes an option for a window, and the hide and close buttons pass
   the window under the pointer by address instead of relying on the focus. A dispatch Hyprland
   refuses is now written to `~/.cache/wsl-desktop/windows.log` (in `larp report`).
+- **No more stuck clicks after hiding a window from its title bar.** The title bars (hyprbars from
+  the v0.57.0 tag) kept the release of the hide button armed: back on screen, the window's next
+  click stayed "held down" (a selection or a drag that would not end). LARP builds them with the
+  two input fixes of hyprbars' newer source; `larp update` rebuilds them once.
 - The shortcuts list says that Super+Down also hides a window: Windows may keep Super+H for voice
   typing.
 

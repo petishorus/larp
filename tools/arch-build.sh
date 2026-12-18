@@ -97,6 +97,8 @@ for t in "v$hv" "v${hv%.*}.0" main; do
   rm -rf "$work/hp"
   git clone -q --depth 1 -b "$t" https://github.com/hyprwm/hyprland-plugins "$work/hp" >/dev/null 2>&1 && { src=$t; break; }
 done
+# LARP's fixes to the source, exactly as larp-plugins applies them
+[ -n "$src" ] && SRC="$work/hp" bash -c 'eval "$(sed -n "/^patch_src()/,/^}/p" "$1")"; patch_src' _ "$REPO/box/desktop/plugins.sh"
 if [ -z "$src" ]; then result fail "hyprbars" "hyprland-plugins could not be downloaded"
 elif (cd "$work/hp/hyprbars" && make all) >"$work/hb.log" 2>&1; then
   if [ "$src" != main ]; then result ok "hyprbars builds" "source $src"
