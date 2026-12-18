@@ -66,6 +66,11 @@ foreach ($log in Get-ChildItem $Home_ -Filter "wslview*.log" -ErrorAction Silent
     Head "$($log.Name) (last 250 lines, $($log.LastWriteTime))"
     Add ((Get-Content $log.FullName -Tail 250) -join "`r`n")
 }
+foreach ($log in Get-ChildItem $Home_ -Filter "install*.log" -ErrorAction SilentlyContinue) {
+    # LARP Setup's log (install.log, the run before it: install.prev.log)
+    Head "$($log.Name) (last 300 lines, $($log.LastWriteTime))"
+    Add ((Get-Content $log.FullName -Tail 300 -Encoding UTF8) -join "`r`n")
+}
 if (Test-Path $app) {
     Head "Installed LARP"; Add "$app, version $(Get-Content (Join-Path $app 'VERSION') -ErrorAction SilentlyContinue)"
 }

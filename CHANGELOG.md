@@ -1,5 +1,106 @@
 # Changelog
 
+## Unreleased
+
+- **The keyboard follows Windows' layout (AZERTY, QWERTY…).** LARP's virtual keyboard was fixed to
+  French AZERTY, so a QWERTY keyboard typed the wrong letters and Settings › Keyboard changed
+  nothing. LARP now uses the layout Windows uses, follows it when you switch it in Windows, and
+  Settings › Keyboard offers *Automatic* or a fixed layout (French, AFNOR, BÉPO, Belgian, Swiss,
+  Canadian, US, US international, UK, German, Spanish, Italian, Portuguese, Brazilian…).
+
+## 2.4.1 — 2026-12-16
+
+- **Red "Invalid keyboard layout passed" bar fixed.** Updating LARP with a language chosen in LARP
+  Setup (2.4.0) could write hyprctl's "HYPRLAND_INSTANCE_SIGNATURE not set!" as the keyboard
+  layout in `settings.lua`, and Hyprland showed a red error bar at the top of the desktop. Settings
+  no longer takes an error message for a Hyprland value (the layout falls back to the saved one,
+  then "fr"), and `larp update` rewrites Settings' block, which repairs an instance already hit.
+
+## 2.4.0 — 2026-12-11
+
+- **Claude Desktop changes show live.** When Claude writes, deletes or undoes a file of the rice
+  that is on your desktop, LARP's live preview starts by itself if it was not running, and Claude's
+  tool answer says LIVE (or NOT SHOWN YET, with the button to press). Claude no longer asks you to
+  type `rice dev` in a terminal.
+- **claude.ai and other chats:** copying a code block alone (its own Copy button) now says so and
+  shows how to copy the whole answer, instead of doing nothing.
+- **Pictures and fonts, per rice, made clear.** *Choose files…* opens the Windows file picker on
+  your Pictures; each folder of the rice has its section (Wallpapers, Fonts, Icons) with *Open this
+  folder in Windows*: files dropped there show in the app in a few seconds. SVG files go to icons.
+- **"Where does it come from?"** replaces "Who made it?": I made it, a free pictures site (the
+  license is found from the link: Unsplash, Pexels, Pixabay), a game/anime/film or fan art (kept
+  *Just for you*), I don't remember. Tiles show *Where from?* or *Just for you*.
+- **Your wallpaper from Settings no longer hides the rice's silently.** A wallpaper chosen in
+  Settings › Appearance wins over every rice's own; Make a rice now says so on the rice's page with
+  *Show the rice's*, and *Use as wallpaper* lifts it.
+- Stopping a chat session also stops its clipboard watcher on Windows (it used to wait for the next
+  copy). The Windows file picker comes to the front.
+- The activity panel no longer shows raw script lines when the live preview stops, nor pacman's
+  "up to date -- skipping" lines.
+- **LARP in French or in English.** Settings, the quick settings, the dock's menus, search,
+  Activities, the LARP menu and its shortcuts list, LARP's notifications and the LARP window's
+  start screen now speak French when Settings › Region & Language is French (English otherwise).
+  The installer has **EN / FR** buttons at the top right: a new LARP gets that language, and an
+  update can switch an installed LARP to it (*LARP in French* in Options).
+- **Lighter backups, and optional.** The backup made before an update no longer holds the
+  downloaded packages and is compressed: about 3 GB instead of 6. The installer's Options have
+  *Backup before the update (advised)*, which can be turned off (`larp update -NoBackup`).
+- The installer says "LARP" instead of the WSL instance's internal name (`LARP-Full-WSL` on PCs
+  that had LARP before the Box, `LARP-Arch` otherwise).
+
+## 2.3.0 — 2026-12-11
+
+- **Make a rice guides you step by step**, in English or French (it follows LARP or Windows, with
+  an EN/FR switch). A rice's page shows one **next step**: *What do you use?* (Claude Desktop,
+  claude.ai, ChatGPT, Gemini, Le Chat, an agent, another chat; free accounts work, the easiest is
+  marked), then that AI's steps. With a chat in the browser, the **YOUR TURN** box of `rice chat`
+  now shows in the app itself, with buttons instead of keys (copy again, screenshot for the AI,
+  apply, undo, something is wrong, new chat, I'm done): no terminal any more. Claude Desktop gets
+  a 4-step guide (connect, reopen, Ctrl+V, watch) and an agent its buttons (VS Code, terminal,
+  folder). Before you start, it says your desktop shows the rice during the session; at the end
+  *Done, keep this look* or *Done, back to <the look from before>*.
+- **Your pictures and fonts, in the app.** *From my pictures* shows the newest pictures of your
+  Windows Pictures, Downloads and Desktop to pick from; *Paste a copied picture* takes a copied file
+  or image; a link works too. Each picture can become the wallpaper, be sent to the AI (a note in
+  the clipboard), be removed, and get its credits in two clicks (Me, Unsplash, Pexels, CC0,
+  CC BY 4.0, I don't know). A picture copied during a chat is offered at once.
+- **Share it** in three steps (preview, check, export).
+- `rice new --like base` and the template now credit the wallpaper by its path, so its credit
+  is found again.
+- **The installer shows every step as it goes.** Under the step that runs, `LARP-Setup.exe` now
+  lists its detailed steps one by one (Arch download, pacman keys, packages with their `n/m`
+  counter, the aquamarine build, extensions, the look…), each with its time, in French or English.
+  The percentage follows these steps instead of the clock alone, and never goes back. The log
+  beside them is clean (no more color codes from the scripts inside Arch) and **Copy the log**
+  puts all of it on the clipboard, to paste to whoever helps you or to your AI. When something
+  fails, the window says during which step, and `install.log` ends with every step and its time
+  (`<- stopped here` on the one that failed).
+
+## 2.2.0 — 2026-12-09
+
+- **A real installer: `LARP-Setup.exe`.** One file in each release, LARP inside: double-click it,
+  no zip to extract, no console. Its window, in the "Jade & Tide" look and in French when Windows
+  is in French, goes Welcome › Options › Installation › Done: it checks your PC (Windows, WSL,
+  virtualization, space, an open LARP window), lets you choose the disk (cards with free space,
+  SSD or HDD), your Linux name and whether to add Ricing, then shows each step, a percentage and
+  the log live beside them. It ends with *Open LARP*, *Restart now* when Windows must
+  restart, or what went wrong in plain words with *Make a report* and *Open the log*
+  (`%LOCALAPPDATA%\LARP\install.log`, now also in `larp report`). The same file updates an
+  installed LARP, a backup first. Not signed yet: Windows warns the first time (*More info › Run
+  anyway*). `Install LARP.cmd` (clone or source zip) opens the same window; with options it runs in
+  the console as before. Decision 0020.
+- **Make a rice is now a real app**, pinned to the dock on the left with its own icon (a rice bowl
+  and a brush, in Jade & Tide). It lists your rices with their previews and makes a new one in four
+  steps: a name, where it starts from (a copy of Jade & Tide, the blank template or any rice),
+  your idea, your AI. Then, on one of your rices: put it on your desktop, **live preview** (each
+  saved change shows at once), work on it with claude.ai (a free account works), ChatGPT, Gemini,
+  Le Chat, Claude Desktop (connected from the app), an agent or by hand, **undo the AI's last
+  change**, **versions** (one saved before each AI session, restore any of them), name and
+  description, a preview screenshot, check, export to Documents, duplicate, delete. **Back to Jade
+  & Tide** is always one click away, an activity panel shows what each button did, and
+  *How it works* explains the ways. Shared rices install from the same window. `rice make --menu`
+  keeps the old dialogs.
+
 ## 2.1.7 — 2026-12-09
 
 - **`rice chat` is simpler to follow** (Make a rice › a chat in the browser, the way for free

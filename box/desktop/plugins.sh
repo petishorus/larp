@@ -10,6 +10,9 @@
 #  rebuilds it first when Hyprland was updated. Settings: the protected base (hyprland.lua).
 # =============================================================================
 set -u
+# French or English, as Settings › Region & Language (LANG): t "English" "Français"
+case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in fr*) FR=1 ;; *) FR="" ;; esac
+t() { if [ -n "$FR" ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
 LIB="$HOME/.local/lib/larp"
 SRC="${XDG_CACHE_HOME:-$HOME/.cache}/wsl-desktop/hyprland-plugins"
 LOG="${XDG_CACHE_HOME:-$HOME/.cache}/wsl-desktop/plugins.log"
@@ -54,8 +57,8 @@ load() {
   hypr || { echo "larp-plugins: Hyprland is not running" >&2; return 1; }
   if [ ! -f "$LIB/hyprbars.so" ] || [ "$(built_for)" != "$(installed)" ]; then
     # Hyprland was updated (or the plugin never built): an old build could crash it
-    notify-send -a LARP "Title bars" "Hyprland was updated: preparing the title bars (about 20 s)…" 2>/dev/null
-    build >/dev/null || { notify-send -a LARP "Title bars" "They could not be built: larp-plugins build" 2>/dev/null; return 1; }
+    notify-send -a LARP "$(t "Title bars" "Barres de titre")" "$(t "Hyprland was updated: preparing the title bars (about 20 s)…" "Hyprland a été mis à jour : préparation des barres de titre (environ 20 s)…")" 2>/dev/null
+    build >/dev/null || { notify-send -a LARP "$(t "Title bars" "Barres de titre")" "$(t "They could not be built: larp-plugins build" "Elles n'ont pas pu être construites : larp-plugins build")" 2>/dev/null; return 1; }
   fi
   hyprctl plugin list 2>/dev/null | grep -qi hyprbars && return 0
   hyprctl plugin load "$LIB/hyprbars.so" >/dev/null 2>&1

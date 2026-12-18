@@ -84,7 +84,9 @@ get() {
   # the layout: the choice ("auto", "fr", "us:intl"…), and the one in use ("fr - windows")
   local kl kv; kl=$(val kb_layout auto); kv=$(val kb_variant "")
   echo "kb_layout=$kl${kv:+:$kv}"
-  echo "kb_active=$(awk '{ s = $3 == "windows" ? "same as Windows" : $3 == "settings" ? "chosen here" : "LARP default"
+  local w1="same as Windows" w2="chosen here" w3="LARP default"
+  case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in fr*) w1="comme Windows" w2="choisie ici" w3="par défaut de LARP" ;; esac
+  echo "kb_active=$(awk -v w1="$w1" -v w2="$w2" -v w3="$w3" '{ s = $3 == "windows" ? w1 : $3 == "settings" ? w2 : w3
                            printf "%s%s (%s)", $1, ($2 == "-" ? "" : " " $2), s; exit }' "$XDG_RUNTIME_DIR/larp-keyboard" 2>/dev/null)"
   echo "sensitivity=$(val sensitivity 0)"
   echo "natural_scroll=$(val natural_scroll 0)"
@@ -165,6 +167,11 @@ set_() {
       # started by Hyprland so they get the new LANG (the clock's date)
       locale -a 2>/dev/null | grep -qix "${value%%.*}.utf8" || { echo "language not generated: $value" >&2; return 1; }
       save language "$value"; printf 'LANG=%s\n' "$value" > "$HOME/.config/locale.conf"; write_lua
+      # LARP's windows on Windows (LARP.exe, LARP Setup) follow it: %LOCALAPPDATA%\LARP\language
+      local wl; wl=$(cd /mnt/c 2>/dev/null && timeout 5 cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')
+      if [ -n "$wl" ] && wl=$(wslpath -u "$wl" 2>/dev/null) && [ -d "$wl/LARP" ]; then
+        case "$value" in fr*) echo fr ;; *) echo en ;; esac > "$wl/LARP/language" 2>/dev/null
+      fi
       hyprctl dispatch "hl.dsp.exec_cmd(\"$BIN/larp-session restart\")" >/dev/null 2>&1 ;;
     night_light|night_level)
       save "$key" "$value"; if [ "$(val night_light 0)" = 1 ]; then night on; else night off; fi ;;
@@ -184,6 +191,7 @@ case "${1:-open}" in
   get) get ;;
   set) shift; set_ "$@" ;;
   night) night "$( [ "$(val night_light 0)" = 1 ] && echo on || echo off)" ;;   # larp-session, at start
+  refresh) [ -f "$LUA" ] && grep -q '^-- larp-settings: begin' "$LUA" && write_lua ;;   # setup-wsl.sh: the block again (repairs 2.4.0's)
   open|*)
     page="${1:-}"; [ "$page" = open ] && page="${2:-}"
     # one window: a second call brings it to the front (and opens the page asked for)

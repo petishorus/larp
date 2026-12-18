@@ -18,6 +18,9 @@
 #  Hidden windows live in the special workspace "hidden" with the tag "hidden" (hyprland.lua).
 # =============================================================================
 set -u
+# French or English, as Settings › Region & Language (LANG): t "English" "Français"
+case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in fr*) FR=1 ;; *) FR="" ;; esac
+t() { if [ -n "$FR" ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
 FULL="$HOME/.config/wsl-desktop/full"
 
 hidden() { # address<TAB>app name<TAB>title<TAB>icon of each hidden window
@@ -225,12 +228,12 @@ print("\n".join(c["address"] for c in json.load(sys.stdin) if (c.get("workspace"
     fi ;;
   restore)
     mapfile -t rows < <(hidden)
-    [ ${#rows[@]} -gt 0 ] || { notify-send -a LARP "No hidden window" 2>/dev/null; exit 0; }
+    [ ${#rows[@]} -gt 0 ] || { notify-send -a LARP "$(t "No hidden window" "Aucune fenêtre masquée")" 2>/dev/null; exit 0; }
     if [ ${#rows[@]} -eq 1 ]; then bring_back "${rows[0]%%$'\t'*}"; exit 0; fi
     n=$(for r in "${rows[@]}"; do IFS=$'\t' read -r a c t i <<< "$r"
           if [ -n "$t" ] && [ "$t" != "$c" ]; then printf '%s   —   %s\0icon\x1f%s\n' "$c" "$t" "$i"
           else printf '%s\0icon\x1f%s\n' "$c" "$i"; fi; done |
-        pick "Hidden windows")
+        pick "$(t "Hidden windows" "Fenêtres masquées")")
     a=""; [ -n "$n" ] && a="${rows[$n]%%$'\t'*}"
     [ -n "$a" ] && bring_back "$a" ;;
   bring) [ -n "${2:-}" ] && bring_back "$2" ;;
@@ -272,6 +275,7 @@ print(json.dumps({"text": text, "class": state, "tooltip": tip}))' ;;
     esac
     mkdir -p "$FULL"; echo "$new" > "$FULL/windows"
     hyprctl reload >/dev/null
-    notify-send -a LARP "Windows: $new" "$([ "$new" = free ] && echo 'New windows open floating and centered.' || echo 'New windows are tiled side by side.')" 2>/dev/null ;;
+    if [ "$new" = free ]; then notify-send -a LARP "$(t "Windows: free" "Fenêtres : libres")" "$(t "New windows open floating and centered." "Les nouvelles fenêtres s'ouvrent flottantes et centrées.")" 2>/dev/null
+    else notify-send -a LARP "$(t "Windows: tiled" "Fenêtres : en mosaïque")" "$(t "New windows are tiled side by side." "Les nouvelles fenêtres se rangent côte à côte.")" 2>/dev/null; fi ;;
   *) sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

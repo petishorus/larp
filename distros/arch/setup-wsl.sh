@@ -220,6 +220,15 @@ if [ "$cur" = base ] || [ ! -x ~/.local/bin/rice ] || ! ~/.local/bin/rice apply 
 fi
 ~/.local/bin/larp-plugins load >/dev/null 2>&1 && echo "title bars: loaded"
 
+# Settings' block of settings.lua written again from settings.env: 2.4.0 could write hyprctl's
+# "HYPRLAND_INSTANCE_SIGNATURE not set!" there as the keyboard layout (Hyprland's red error bar)
+~/.local/bin/larp-settings refresh >/dev/null 2>&1 || true
+# LARP's language, chosen in LARP Setup (larp install|update -Language): as Settings › Region & Language
+if [ -n "${LARP_LANGUAGE:-}" ]; then
+  ~/.local/bin/larp-settings set language "$LARP_LANGUAGE" >/dev/null 2>&1 \
+    && echo "language: $LARP_LANGUAGE" || warn "the language $LARP_LANGUAGE could not be set (Settings › Region & Language)"
+fi
+
 say "Graphics"
 GALLIUM_DRIVER=d3d12 eglinfo -B -p surfaceless 2>/dev/null | grep -m1 'OpenGL ES profile renderer' || warn "eglinfo: no d3d12 renderer"
 Hyprland --version | head -1
