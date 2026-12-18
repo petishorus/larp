@@ -11,7 +11,7 @@
 #    larp-windows desktop          hide the windows of the workspace; again: bring them back
 #    larp-windows ws N | ws-go N | ws-send N   desktop N for the bar (JSON) / go there / send the
 #                                  active window there (the bar's desktop dots)
-#    … --cursor                    (last) first focus the window under the pointer: title bar buttons
+#    … --cursor                    (anywhere) act on the window under the pointer: title bar buttons
 #    larp-windows snap left|right|top|bottom|max|restore   place the active window like on Windows:
 #                                  a half of the screen, maximized, or back to its size (Super+arrows)
 #    larp-windows arrange          all the windows of the workspace side by side / in a grid (Super+G)
@@ -58,10 +58,25 @@ pick() { # pick <prompt>: the number (from 0) of the chosen line of stdin, as a 
     element-icon { size: 28px; } element-text { horizontal-align: 0; }' 2>/dev/null
 }
 
-d() { hyprctl dispatch "$1" >/dev/null; }
+LOG="$HOME/.cache/wsl-desktop/windows.log"   # the dispatches Hyprland refused (larp report shows it)
+d() { # d <dispatch>: one Hyprland dispatch; a refusal is logged, never shown
+  local out
+  out=$(hyprctl dispatch "$1" 2>&1)
+  case "$out" in
+    ok|"") return 0 ;;
+    *) mkdir -p "${LOG%/*}"
+       printf '%s larp-windows %s: %s -> %s\n' "$(date '+%F %T')" "$ARGS" "$1" "$(echo "$out" | head -3 | tr '\n' ' ')" >> "$LOG"
+       [ "$(wc -l < "$LOG")" -gt 400 ] && { tail -200 "$LOG" > "$LOG.new"; mv "$LOG.new" "$LOG"; }
+       return 1 ;;
+  esac
+}
+ARGS="$*"
+
+is_address() { [[ "${1:-}" =~ ^(0x)?[0-9a-fA-F]+$ ]]; }
 
 hide() { # hide [address]
   local a="${1:-}"
+  is_address "$a" || a=""   # an option ("--cursor"…) is never a window
   [ -n "$a" ] || a=$(hyprctl activewindow -j | python3 -c 'import json, sys; print(json.load(sys.stdin).get("address", ""))' 2>/dev/null)
   [ -n "$a" ] || return 0
   d "hl.dsp.window.tag({ tag = \"+hidden\", window = \"address:$a\" })"
@@ -199,15 +214,21 @@ bring_back() { # bring_back <address>
   hyprctl dispatch "hl.dsp.focus({ window = \"address:$1\" })" >/dev/null
 }
 
-# --cursor (last argument): act on the window under the pointer (title bar buttons)
-if [ "${*: -1}" = "--cursor" ]; then
-  set -- "${@:1:$#-1}"
-  a=$(under_cursor)
-  [ -n "$a" ] && d "hl.dsp.focus({ window = \"address:$a\" })"
+# --cursor (anywhere): act on the window under the pointer (title bar buttons). hyprbars focuses
+# the window of the pressed bar itself; the pointer is a second guard (a button of an inactive
+# window, a script). The window is also passed by address, not only through the focus.
+CURSOR=""
+args=()
+for x in "$@"; do [ "$x" = --cursor ] && CURSOR=1 || args+=("$x"); done
+set -- "${args[@]+"${args[@]}"}"
+UNDER=""
+if [ -n "$CURSOR" ]; then
+  UNDER=$(under_cursor)
+  [ -n "$UNDER" ] && d "hl.dsp.focus({ window = \"address:$UNDER\" })"
 fi
 
 case "${1:-}" in
-  close) d "hl.dsp.window.close()" ;;
+  close) if [ -n "$UNDER" ]; then d "hl.dsp.window.close({ window = \"address:$UNDER\" })"; else d "hl.dsp.window.close()"; fi ;;
   close-all)
     hyprctl clients -j | python3 -c 'import json, sys
 for c in json.load(sys.stdin):
@@ -263,7 +284,7 @@ print(json.dumps({"text": text, "class": state, "tooltip": tip}))' ;;
     else
       printf '{"text": "", "tooltip": "", "class": "none"}\n'
     fi ;;
-  hide) hide "${2:-}" ;;
+  hide) a="${2:-}"; is_address "$a" || a="$UNDER"; hide "$a" ;;
   snap) case "${2:-}" in left|right|top|bottom|max|maxon|restore) snap "$2" ;; *) echo "Usage: larp-windows snap left|right|top|bottom|max|restore"; exit 1 ;; esac ;;
   arrange) arrange ;;
   mode)

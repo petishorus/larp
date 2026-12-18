@@ -76,7 +76,7 @@ keys() {
       "Super+G              ranger les fenêtres côte à côte / en grille" \
       "Super+D              afficher le bureau (encore : les fenêtres reviennent)" \
       "Super+Q              fermer la fenêtre" \
-      "Super+H              masquer la fenêtre · Super+Maj+H : en ramener une" \
+      "Super+H, Super+Bas   masquer la fenêtre (Windows peut garder Super+H pour la dictée) · Super+Maj+H : en ramener une" \
       "Super+T              fenêtres libres (flottantes) ou en mosaïque" \
       "Super+V              cette fenêtre libre ou en mosaïque" \
       "Super+Tab, Alt+Tab   fenêtre suivante (Alt+Maj+Tab : précédente)" \
@@ -104,7 +104,7 @@ keys() {
     "Super+G              arrange the windows side by side / in a grid" \
     "Super+D              show the desktop (again: the windows come back)" \
     "Super+Q              close the window" \
-    "Super+H              hide the window · Super+Shift+H: bring one back" \
+    "Super+H, Super+Down  hide the window (Windows may keep Super+H for dictation) · Super+Shift+H: bring one back" \
     "Super+T              free (floating) or tiled windows" \
     "Super+V              this window free or tiled" \
     "Super+Tab, Alt+Tab   next window (Alt+Shift+Tab: previous)" \
