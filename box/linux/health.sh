@@ -52,6 +52,8 @@ else
   ok "terminal: Ghostty drawn by the CPU or 4.3 forced on the GPU (the GPU offers OpenGL ${glv:-none}; larp-terminal --report)"
 fi
 check "larp-terminal" command -v larp-terminal
+[ -s "$HOME/.cache/wsl-desktop/terminal-fallback" ] && \
+  ok "terminal: $(cut -d' ' -f1 "$HOME/.cache/wsl-desktop/terminal-mode" 2>/dev/null) for now, Ghostty failed once (tried again after 30 min or at the next LARP start)"
 # Each installed extension's own checks (extension contract v0: larp-ext runs its check.sh)
 if command -v larp-ext >/dev/null; then
   larp-ext check || bad=1
