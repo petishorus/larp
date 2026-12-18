@@ -7,6 +7,23 @@
   nothing. LARP now uses the layout Windows uses, follows it when you switch it in Windows, and
   Settings › Keyboard offers *Automatic* or a fixed layout (French, AFNOR, BÉPO, Belgian, Swiss,
   Canadian, US, US international, UK, German, Spanish, Italian, Portuguese, Brazilian…).
+## 2.4.2 — 2026-12-18
+
+- **The terminal opens again after a failed Ghostty start.** When Ghostty once quit at once (for
+  example while a rice was being applied), LARP switched to foot for good, and foot started with an
+  empty command: no terminal opened at all (Super+Enter, Ctrl+Alt+T, the dock, the LARP menu).
+  foot now opens a shell, and a mode taken after a failed start is no longer kept forever: Ghostty
+  is tried again after 30 minutes or at the next LARP start. `larp check` says when it happens.
+- **Title bar buttons act on their own window, by address.** `larp-windows` reads `--cursor`
+  anywhere in its arguments, never takes an option for a window, and the hide and close buttons pass
+  the window under the pointer by address instead of relying on the focus. A dispatch Hyprland
+  refuses is now written to `~/.cache/wsl-desktop/windows.log` (in `larp report`).
+- **No more stuck clicks after hiding a window from its title bar.** The title bars (hyprbars from
+  the v0.57.0 tag) kept the release of the hide button armed: back on screen, the window's next
+  click stayed "held down" (a selection or a drag that would not end). LARP builds them with the
+  two input fixes of hyprbars' newer source; `larp update` rebuilds them once.
+- The shortcuts list says that Super+Down also hides a window: Windows may keep Super+H for voice
+  typing.
 
 ## 2.4.1 — 2026-12-16
 

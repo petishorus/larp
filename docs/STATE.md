@@ -4,6 +4,30 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-18 — a tester's bug report (2.4.1)
+
+**Done** (PR 51 → `next`, branch `claude/fix-tester-bugs`):
+- `larp-terminal`: in foot mode with no argument, `foot_args` printed one empty argument, so
+  `exec foot ''` quit at once and no terminal opened anywhere. Fixed; a mode taken after a failed
+  Ghostty start (software, foot) is marked in `~/.cache/wsl-desktop/terminal-fallback` and Ghostty
+  is tried again after 30 min or in a new Hyprland session. `larp check` mentions it.
+- `larp-windows`: `--cursor` anywhere, no option ever taken for a window address, hide and close by
+  the address of the window under the pointer, refused dispatches in
+  `~/.cache/wsl-desktop/windows.log`. the tester's minimize button doing nothing is **not
+  explained**: the code already read `--cursor` last. Ask for a real click on the owner's PC, then
+  the tester's `larp report` after `larp update` if it still fails.
+- hyprbars (v0.57.0 tag): `larp-plugins` applies two input fixes of hyprland-plugins' `main`
+  (stuck clicks after a window hid itself from its own button); `PATCH=1` rebuilds once.
+- LARP menu shortcuts: Super+Down also hides (Windows keeps Win+H for voice typing).
+- PR 43 (keyboard follows Windows' layout) brought up to date with `next` (merge, Settings strings
+  in French), ready for the owner's hand test.
+
+**Since the last notes** (9-16 Dec): releases 2.2.0 (LARP Setup window, Make a rice app), 2.3.0
+(guided Make a rice, installer steps), 2.4.0 (French/English, optional backups, Claude Desktop
+live), 2.4.1 (red keyboard layout bar after an update). See `CHANGELOG.md`.
+
+**Published:** PR 51 merged, released as 2.4.2 (owner's choice, 2026-12-18, without a hand test). **Next:** the owner's hand test of PR 43 (keyboard), the tester's `larp update` and, if the minimize button still fails, his `larp report`.
+
 ## 2026-12-09 (night, later) — graphical installer (2.2.0, not published)
 
 **Done** (PR → `next`): decision 0020. `LARP-Setup.exe` (box/windows/Setup.cs, built by
