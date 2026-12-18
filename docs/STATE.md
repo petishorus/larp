@@ -26,7 +26,7 @@ plan is `ROADMAP.md`.
 (guided Make a rice, installer steps), 2.4.0 (French/English, optional backups, Claude Desktop
 live), 2.4.1 (red keyboard layout bar after an update). See `CHANGELOG.md`.
 
-**Next:** the owner's hand tests of PR 51 and PR 43, then merge and a 2.4.2 release.
+**Published:** PR 51 merged, released as 2.4.2 (owner's choice, 2026-12-18, without a hand test). **Next:** the owner's hand test of PR 43 (keyboard), the tester's `larp update` and, if the minimize button still fails, his `larp report`.
 
 ## 2026-12-09 (night, later) — graphical installer (2.2.0, not published)
 
