@@ -79,6 +79,10 @@ The owner's order (2026-12-06): rices with any AI first, then the README, then t
 - [x] **LARP Full unattended install** — `legacy/vm/install-full.ps1`: ISO to Hyprland in
       about 3 minutes (tested on a fresh VM, 2026-11-29).
 
+- [ ] **Testers' reports** — a tester (2026-12-18, 2.4.1): terminal in foot mode,
+      minimize button, stuck clicks → PR 51; keyboard layouts → PR 43. Left: the owner's hand
+      tests, the tester's `larp report` if the minimize button still does nothing.
+
 ## Next
 
 - [ ] **README** on GitHub: complete, clean, appealing (screenshots, gallery, the AI ways).

@@ -225,6 +225,9 @@ not.
 - hyprbars: `hyprpm` fails here, `larp-plugins` builds it; `hl.plugin.load` from `hyprctl eval`
   does nothing, `hyprctl plugin load` works; its button actions act on the focused window, so
   LARP's actions use `--cursor`; its clicks never reach binds.
+  The v0.57.0 tag lacks two input fixes of hyprland-plugins' main (a window hidden from its own
+  button left its bar armed: stuck clicks): `larp-plugins` applies them (`patch_src`, `PATCH=` in
+  the version marker rebuilds), and `tools/arch-build.sh` builds the patched source in CI.
 - The end of a drag is invisible to the config: `larp-edges` reads `/dev/input` (user in `input`).
   In the VM window the pointer stops ~20–30 px before the screen edges: edge zones are 32 px.
   On WSL `/dev/input` has no mouse (the clicks come from the window through larp-stream's virtual

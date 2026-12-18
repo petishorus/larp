@@ -30,6 +30,8 @@ CACHE="$HOME/.cache/wsl-desktop"
 LOG="$CACHE/terminal.log"
 MODE_FILE="$CACHE/terminal-mode"
 FORCED_FILE="$CACHE/terminal-mode-forced"
+FALLBACK_FILE="$CACHE/terminal-fallback"   # "<time> <desktop session>": the mode came from a failed start
+RETRY_AFTER=1800   # a mode taken after a failed start is tried again after 30 min or a new desktop session
 MODES="gpu gpu-compat software foot"
 mkdir -p "$CACHE"; touch "$LOG"
 
@@ -104,7 +106,7 @@ report() {
     ge43 "$d3d" || echo "  OpenGL 4.3 extensions d3d12 lacks: $(missing43)   → 4.3 can be forced for Ghostty: $(compat_ok "$d3d" && echo yes || echo no)"
     echo "CPU drawing (llvmpipe): OpenGL core ${soft:-none}"
     echo "GPU chosen in LARP: $(cat "$HOME/.config/wsl-desktop/full/gpu" 2>/dev/null || echo "Windows' choice")"
-    echo "mode: $(cut -d' ' -f1 "$MODE_FILE" 2>/dev/null || echo 'not found yet')   ($(cut -d' ' -f2- "$MODE_FILE" 2>/dev/null))$([ -s "$FORCED_FILE" ] && echo "   forced: $(cat "$FORCED_FILE")")"
+    echo "mode: $(cut -d' ' -f1 "$MODE_FILE" 2>/dev/null || echo 'not found yet')   ($(cut -d' ' -f2- "$MODE_FILE" 2>/dev/null))$([ -s "$FORCED_FILE" ] && echo "   forced: $(cat "$FORCED_FILE")")$([ -s "$FALLBACK_FILE" ] && echo "   after a failed start, at $(date -d "@$(cut -d' ' -f1 "$FALLBACK_FILE")" '+%F %T' 2>/dev/null)")"
     echo "shell: $(getent passwd "$(id -un)" | cut -d: -f7)   groups: $(id -nG)"
     echo "/dev/dri: $(ls -l /dev/dri 2>/dev/null | awk 'NR > 1 { printf "%s %s %s:%s; ", $NF, $1, $3, $4 }')"
     echo "Hyprland running: $(hyprctl instances -j 2>/dev/null | grep -c '"instance"')   locale: $(cat /etc/locale.conf 2>/dev/null)"
@@ -126,7 +128,7 @@ report() {
 
 case "${1:-}" in
   --report) report; exit 0 ;;
-  --reset) rm -f "$MODE_FILE" "$FORCED_FILE"; echo "larp-terminal: the mode will be found again at the next start"; exit 0 ;;
+  --reset) rm -f "$MODE_FILE" "$FORCED_FILE" "$FALLBACK_FILE"; echo "larp-terminal: the mode will be found again at the next start"; exit 0 ;;
   --use)
     case " $MODES " in
       *" ${2:-?} "*) echo "$2" > "$FORCED_FILE"; echo "larp-terminal: $2 from now on (larp-terminal --reset to choose again)"; exit 0 ;;
@@ -145,7 +147,10 @@ foot_args() {
       *) ;;   # Ghostty's own options: foot has no such thing
     esac
   done
-  printf '%s\0' "${out[@]+"${out[@]}"}"
+  # nothing at all for no argument: printf would still print its format once, an empty argument,
+  # and foot would try to run the command "" and quit before showing a window
+  [ ${#out[@]} -gt 0 ] && printf '%s\0' "${out[@]}"
+  return 0
 }
 run_foot() {
   local args=()
@@ -225,6 +230,17 @@ case " $MODES " in *" $mode "*) ;; *) mode="" ;; esac
 if [ -n "$mode" ]; then :
 elif [ -f "$MODE_FILE" ] && [ "$(cut -d' ' -f2- "$MODE_FILE")" = "$k" ]; then
   mode=$(cut -d' ' -f1 "$MODE_FILE")
+  # A mode taken because Ghostty failed once (an update, a rice being applied, a busy GPU…) is not
+  # kept forever: the normal mode is tried again after a while or in a new desktop session.
+  if [ -s "$FALLBACK_FILE" ]; then
+    read -r when sess < "$FALLBACK_FILE"
+    if [ $(( $(date +%s) - ${when:-0} )) -ge "$RETRY_AFTER" ] || [ "${sess:-}" != "${HYPRLAND_INSTANCE_SIGNATURE:-none}" ]; then
+      log "mode $mode came from a failed start: trying the normal mode again"
+      mode=""
+    else
+      STILL_FALLBACK=1   # keep the mark: a start in that mode must not make it the normal one
+    fi
+  fi
 fi
 if [ -z "$mode" ]; then
   # First start on this PC (or after an update): does d3d12 give Ghostty its OpenGL 4.3?
@@ -237,22 +253,32 @@ if [ -z "$mode" ]; then
          "Le pilote graphique de ce PC offre OpenGL ${v:-none} à Linux, Ghostty a besoin de 4.3 : il est dessiné par le processeur. Mettre à jour le pilote graphique dans Windows peut aider.")
 $(t Details Détails) : larp-terminal --report"
 fi
-remember() { echo "$1 $k" > "$MODE_FILE"; }
+# remember <mode> [fallback]: the mode for the next starts; "fallback" when the normal one failed.
+# A start in a mode that is itself a fallback (STILL_FALLBACK) keeps its first time and session.
+remember() {
+  echo "$1 $k" > "$MODE_FILE"
+  if [ -n "${2:-}" ]; then
+    [ -n "${STILL_FALLBACK:-}" ] && [ -s "$FALLBACK_FILE" ] && return 0
+    echo "$(date +%s) ${HYPRLAND_INSTANCE_SIGNATURE:-none}" > "$FALLBACK_FILE"
+  elif [ -z "${STILL_FALLBACK:-}" ]; then
+    rm -f "$FALLBACK_FILE"
+  fi
+}
 
 case "$mode" in
   foot) run_foot "$@" ;;
   gpu|gpu-compat)
     if start "$mode" "$@"; then remember "$mode"; exit 0; fi
     if start software "$@"; then
-      remember software
+      remember software fallback
       notify "$(t "Terminal drawn by the CPU" "Terminal dessiné par le processeur")" "$(t "Ghostty quit at once on the GPU, so it is drawn by the CPU on this PC." "Ghostty s'est fermé tout de suite sur la carte graphique : il est dessiné par le processeur sur ce PC.")
 $(t Details Détails) : larp-terminal --report"
       exit 0
     fi ;;
   software)
-    if start software "$@"; then remember software; exit 0; fi ;;
+    if start software "$@"; then remember software; exit 0; fi ;;   # keeps a fallback mark (STILL_FALLBACK)
 esac
-remember foot
+remember foot fallback
 notify "$(t "Terminal: foot instead of Ghostty" "Terminal : foot au lieu de Ghostty")" "$(t "Ghostty quit at once on this PC, foot opens instead." "Ghostty s'est fermé tout de suite sur ce PC : foot s'ouvre à sa place.")
-$(t Details Détails) : larp-terminal --report ($(t "larp-terminal --reset tries Ghostty again" "larp-terminal --reset réessaie Ghostty"))"
+$(t Details Détails) : larp-terminal --report ($(t "Ghostty is tried again in 30 min or at the next LARP start" "Ghostty sera réessayé dans 30 min ou au prochain démarrage de LARP"))"
 run_foot "$@"
