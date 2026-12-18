@@ -31,7 +31,7 @@
   <img src="docs/screenshots/desktop.jpg" alt="Le bureau LARP, look « Jade & Tide » : Ghostty avec la bannière LARP et un rice.toml dans l'Éditeur de texte" width="100%">
 </p>
 
-> **En une phrase :** double-clique sur `Install LARP.cmd`, attends une dizaine de minutes, et un
+> **En une phrase :** double-clique sur `LARP-Setup.exe`, attends une dizaine de minutes, et un
 > bureau Linux fini s'ouvre depuis une icône **LARP** sur ton Bureau Windows. Un *rice*, c'est
 > tout un look (barre, menus, couleurs, polices, terminal, fond d'écran, animations) dans un
 > dossier ; LARP te permet d'en faire un avec n'importe quelle IA et de le partager en une commande.
@@ -81,19 +81,22 @@
 virtualisation activée (elle l'est sur la plupart des PC ; WSL te prévient sinon) · **WSL 3.0.5** ou
 plus récent (l'installeur propose de l'installer ou de le mettre à jour) · une carte graphique
 avec un pilote Windows récent · environ **10 minutes** et **16 Go** libres (LARP prend environ
-10 Go, chaque sauvegarde environ 6 Go), sur le disque de Windows ou un autre : l'installeur
+10 Go, chaque sauvegarde environ 3 Go), sur le disque de Windows ou un autre : l'installeur
 demande lequel quand tu en as plusieurs.
 
 > **Le dépôt est privé pour l'instant.** Il te faut une invitation : accepte-la depuis l'e-mail
 > de GitHub, ou sur <https://github.com/petishorus/larp/invitations>.
 
 1. **Récupère LARP.** Connecté à GitHub, ouvre la
-   [dernière version](https://github.com/petishorus/larp/releases/latest), télécharge
-   **Source code (zip)**, puis clic droit dessus › **Extraire tout…**
-   (Ou `git clone https://github.com/petishorus/larp.git`. Prends la 2.0 ou plus : les 1.x sont
-   l'ancien LARP Lite.)
-2. **Double-clique sur `Install LARP.cmd`** en haut du dossier. Si SmartScreen te prévient :
-   **Informations complémentaires › Exécuter quand même**.
+   [dernière version](https://github.com/petishorus/larp/releases/latest) et télécharge
+   **`LARP-Setup.exe`** (un seul fichier, LARP est dedans).
+2. **Double-clique sur `LARP-Setup.exe`.** Windows affiche « Windows a protégé votre ordinateur »
+   la première fois (l'installeur n'est pas encore signé) : **Informations complémentaires ›
+   Exécuter quand même**. La fenêtre de l'installeur vérifie ton PC, te laisse choisir le disque,
+   puis montre chaque étape ; elle dit simplement quoi faire s'il manque quelque chose (un
+   redémarrage, la virtualisation, WSL).
+   (Depuis un clone ou le **Source code (zip)** : double-clique sur **`Install LARP.cmd`** en haut
+   du dossier, il ouvre la même fenêtre. Prends la 2.0 ou plus : les 1.x sont l'ancien LARP Lite.)
 3. **Ouvre LARP** depuis la nouvelle icône **LARP** sur ton Bureau ou dans le menu Démarrer.
    Quelques secondes, et tu es sur le bureau. **Ctrl+Alt+Tab** te ramène à Windows.
 
@@ -110,7 +113,11 @@ demande lequel quand tu en as plusieurs.
 
 Tu peux le relancer sans crainte : un LARP existant est sauvegardé, mis à jour, puis vérifié.
 
-Depuis PowerShell : `powershell -ExecutionPolicy Bypass -File box\windows\install.ps1 [options]`
+Tout est noté dans `%LOCALAPPDATA%\LARP\install.log` ; **Créer un rapport** dans la fenêtre (ou
+`larp report`) met `LARP-report.txt` sur ton Bureau, à envoyer à qui t'aide.
+
+Sans la fenêtre, depuis PowerShell dans un clone : `powershell -ExecutionPolicy Bypass -File
+box\windows\install.ps1 [options]` (ou `Install LARP.cmd` avec des options)
 
 | Option | Ce qu'elle fait |
 |---|---|
@@ -124,7 +131,8 @@ Depuis PowerShell : `powershell -ExecutionPolicy Bypass -File box\windows\instal
 
 </details>
 
-**Mettre à jour :** récupère la nouvelle version (ou `git pull`) et relance `Install LARP.cmd`.
+**Mettre à jour :** télécharge le nouveau `LARP-Setup.exe` (ou `git pull` et `Install LARP.cmd`)
+et lance-le : il voit ton LARP et le met à jour, avec une sauvegarde avant.
 **Désinstaller :** `larp uninstall`, ou *Applications installées* de Windows. Tes sauvegardes
 sont gardées.
 
@@ -159,8 +167,9 @@ La liste complète : menu LARP › **Shortcuts**.
   <img src="docs/screenshots/make-a-rice.jpg" alt="La fenêtre « Make a rice »" width="80%">
 </p>
 
-**Sans commande :** menu LARP (Super+Échap) › **Make a rice** (aussi dans la grille d'applis).
-Pars d'un de tes rices ou de « Jade & Tide », choisis ton IA, donne ton idée. Ensuite tu dis ce
+**Sans commande :** clique sur **Make a rice** dans le dock (aussi dans la grille d'applis et le
+menu LARP). Pars d'un de tes rices ou de « Jade & Tide », choisis ton IA, donne ton idée ; l'appli
+garde un aperçu en direct, annule le dernier changement de l'IA et garde des versions où revenir. Ensuite tu dis ce
 que tu vois, l'IA change les fichiers, et LARP montre chaque changement aussitôt. Toutes les IA
 marchent ; seule la quantité de copier-coller change :
 

@@ -74,7 +74,7 @@ PanelWindow {
         Text {
             visible: sw.wins.length === 0
             anchors.centerIn: parent
-            text: "No window"; font.family: Theme.font; font.pixelSize: 14; color: Theme.dim
+            text: Theme.t("No window", "Aucune fenêtre"); font.family: Theme.font; font.pixelSize: 14; color: Theme.dim
         }
 
         Row {

@@ -25,6 +25,7 @@ Rectangle {
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(implicitWidth, tile.width - 10); elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
             text: tile.label; font.family: Theme.font; font.pixelSize: 11
             color: tile.on ? Theme.bright : Theme.dim
         }

@@ -412,7 +412,7 @@ namespace LarpView
             start.Retry.Click += delegate { Application.Restart(); };
             Controls.Add(start);
             start.BringToFront();
-            start.SetStatus("Starting Linux");
+            start.SetStatus(Larp.Words.S("Starting Linux", "Démarrage de Linux"));
         }
 
         void SaveWindow()
@@ -534,8 +534,8 @@ namespace LarpView
                         string l = LinuxLines[i];
                         sb.Append(l.Length > 200 ? l.Substring(0, 200) + "..." : l).Append('\n');
                     }
-                Fail("Linux stopped before the desktop appeared.\n\n" + sb +
-                     "\nIn a terminal, larp check and larp report tell more.");
+                Fail(Larp.Words.S("Linux stopped before the desktop appeared.", "Linux s'est arrêté avant l'apparition du bureau.") + "\n\n" + sb +
+                     Larp.Words.S("\nIn a terminal, larp check and larp report tell more.", "\nDans un terminal, larp check et larp report en disent plus."));
             }) { IsBackground = true, Name = "wsl-exit" }.Start();
         }
 
@@ -618,7 +618,7 @@ namespace LarpView
             sentW = w; sentH = h; sentMhz = refreshMhz; sentDpi = dpi;
             sentLayout = null;
             BeginInvoke((Action)(() => { SendLocks(); SendLayout(); ClipToLinux(true); }));   // UI thread: keyboard state, layout, clipboard
-            Status("Starting the desktop");
+            Status(Larp.Words.S("Starting the desktop", "Démarrage du bureau"));
             int g = gen;
             var t = new Thread(() => ReadControl(g)) { IsBackground = true, Name = "control" };
             t.Start();
@@ -685,7 +685,7 @@ namespace LarpView
                 BeginInvoke((Action)(() =>
                 {
                     Array.Clear(keysDown, 0, keysDown.Length);
-                    if (start != null) { start.Visible = true; start.BringToFront(); start.SetStatus("Reconnecting to Linux"); }
+                    if (start != null) { start.Visible = true; start.BringToFront(); start.SetStatus(Larp.Words.S("Reconnecting to Linux", "Reconnexion à Linux")); }
                 }));
             }
             catch { }
@@ -714,7 +714,7 @@ namespace LarpView
                 if (firstFrame || gen != myGen) return;
                 Thread.Sleep(100);
             }
-            if (!closing && !firstFrame) Fail("could not reconnect to Linux");
+            if (!closing && !firstFrame) Fail(Larp.Words.S("could not reconnect to Linux", "impossible de se reconnecter à Linux"));
         }
 
         public void Fail(string msg)
@@ -726,7 +726,7 @@ namespace LarpView
             {
                 BeginInvoke((Action)(() =>
                 {
-                    if (BenchOut == null) MessageBox.Show(this, msg + "\n\nLog: " + LogPath(), "LARP viewer", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    if (BenchOut == null) MessageBox.Show(this, msg + Larp.Words.S("\n\nLog: ", "\n\nJournal : ") + LogPath(), "LARP", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     Close();
                 }));
             }

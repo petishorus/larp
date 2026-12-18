@@ -1,9 +1,11 @@
 ﻿# LARP Box manager v0 (decision 0017, step 5): the WSL instances the Box owns, their backups.
 #   larp list                         the Box's instances, their state and backups
 #   larp check   [name] [-Start]      health of an instance (box/linux/health.sh)
-#   larp backup  [name]               stop the instance, export it (.tar) and record its sha256
-#   larp update  [name]               backup, then apply the repository (setup-wsl.sh), then check;
-#                                     the backup is kept as the way back
+#   larp backup  [name]               stop the instance, export it (.tar.gz, package caches emptied
+#                                     first: about 2-3 GB) and record its sha256
+#   larp update  [name] [-NoBackup]   backup, then apply the repository (setup-wsl.sh), then check;
+#                                     the backup is kept as the way back (-NoBackup: none, at your risk)
+#                [-Language fr|en]    also set LARP's language (Settings > Region & Language)
 #   larp restore [name] [-From file]  put the last good backup back (asks first; the current state
 #                [-As newname]        is saved before); -As imports it as a new instance instead
 #   larp install [name]               create an Arch instance (default LARP-Arch), own it, give it
@@ -33,7 +35,7 @@ param(
     [Parameter(Position = 3)][string]$Arg3 = "",
     [string]$From = "", [string]$As = "", [switch]$Start, [switch]$Yes,
     [string]$User = "", [string]$ArchiveDate = "", [string]$Extensions = "",
-    [string]$Location = "", [string]$To = ""
+    [string]$Location = "", [string]$To = "", [string]$Language = "", [switch]$NoBackup
 )
 $ErrorActionPreference = "Stop"
 $Home_ = Join-Path $env:LOCALAPPDATA "LARP"
@@ -43,6 +45,7 @@ $wslRepo = "/mnt/" + $repo.Substring(0, 1).ToLower() + $repo.Substring(2).Replac
 $Known = @("LARP-Full-WSL", "LARP-Arch")   # instances the Box adopts as they are (record 0010)
 
 function Say([string]$m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
+function Mark([string]$m) { if ($env:LARP_SETUP_GUI) { Write-Host "@@$m" } }   # read by LARP-Setup.exe (Setup.cs)
 function Warn([string]$m) { Write-Host "  ! $m" -ForegroundColor Yellow }
 function Now { (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss") }
 
@@ -103,6 +106,16 @@ function Get-WindowName([string]$n) {
     return "LARP"
 }
 
+function Get-Locale([string]$lang) {
+    # -Language fr|en (or a locale) -> the locale of Settings > Region & Language
+    switch -Regex ($lang) { '^fr' { return "fr_FR.UTF-8" } '^en' { return "en_US.UTF-8" } '\.UTF-8$' { return $lang } }
+    throw "Unknown -Language '$lang': fr or en."
+}
+function Set-LarpLanguage([string]$lang) {
+    # LARP's windows on Windows (LARP.exe, LARP Setup) read it: %LOCALAPPDATA%\LARP\language
+    New-Item -ItemType Directory -Force $Home_ | Out-Null
+    Set-Content -Encoding ASCII (Join-Path $Home_ "language") $(if ($lang -match '^fr') { "fr" } else { "en" })
+}
 function Stop-Instance([string]$n) {
     # The LARP window reconnects (and so restarts the instance): close it first (this instance's only)
     $names = @(Get-WindowName $n); if ($names[0] -eq "LARP") { $names += "LARP Full WSL" }
@@ -144,12 +157,22 @@ function New-Backup($box, $inst, [string]$reason) {
     $dir = Get-BackupDir $box $inst
     New-Item -ItemType Directory -Force $dir | Out-Null
     Assert-FreeSpace $dir (1.2 * (Get-InstanceDiskBytes $n)) "the backup"
-    $file = Join-Path $dir ((Get-Date).ToString("yyyyMMdd-HHmmss") + ".tar")
+    $stamp = (Get-Date).ToString("yyyyMMdd-HHmmss")
+    $file = Join-Path $dir "$stamp.tar.gz"
     Say "Backup of $n ($reason) -> $file"
+    # Lighter: what can be downloaded again does not go in it (pacman's packages, aquamarine's sources)
+    & wsl.exe -d $n -u root -- sh -c 'rm -rf /var/cache/pacman/pkg/* /home/*/.cache/larp-aquamarine; journalctl --vacuum-size=64M >/dev/null 2>&1; true' *> $null
     Stop-Instance $n
     # A tar, not a .vhdx: the WSL VM keeps a stopped instance's disk attached, so --format vhd fails
     # (ERROR_SHARING_VIOLATION) until wsl --shutdown, which would stop the owner's other distros too.
-    & wsl.exe --export $n $file | Out-Host
+    # Compressed (WSL 2.4 and later; wsl --import reads it as it is); a plain .tar if that fails.
+    & wsl.exe --export $n $file --format tar.gz | Out-Host
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $file)) {
+        Remove-Item -Force $file -ErrorAction SilentlyContinue
+        $file = Join-Path $dir "$stamp.tar"
+        Write-Host "  (compressed export refused: a plain .tar)"
+        & wsl.exe --export $n $file | Out-Host
+    }
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $file)) { throw "wsl --export failed: no backup made." }
     Write-Host "  sha256…"
     $hash = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLower()
@@ -215,6 +238,7 @@ function Assert-FreeSpace([string]$path, [double]$need, [string]$what) {
     $free = Get-FreeBytes $path
     if ($free -ge 0 -and $free -lt $need) {
         $d = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($path))
+        Mark "fail space"
         throw ("Not enough space on {0} for {1}: {2:N1} GB free, about {3:N1} GB needed." -f $d, $what, ($free / 1GB), ($need / 1GB))
     }
 }
@@ -337,24 +361,34 @@ switch ($Command) {
 
     "update" {
         $inst = Get-Instance $box $Name
-        $b = New-Backup $box $inst "before update"
-        if (-not $b.good) { Confirm-Step "$($inst.name) was not healthy before the update. Update anyway?" }
+        $b = $null
+        if ($NoBackup) { Warn "no backup before this update (-NoBackup): larp restore can only put back an older one" }
+        else {
+            $b = New-Backup $box $inst "before update"
+            if (-not $b.good) { Confirm-Step "$($inst.name) was not healthy before the update. Update anyway?" }
+        }
         Say "Update of $($inst.name): setup-wsl.sh"
-        & wsl.exe -d $inst.name -- bash "$wslRepo/distros/arch/setup-wsl.sh"
+        $setup = @("-d", $inst.name, "--")
+        if ($Language) { $setup += @("env", "LARP_LANGUAGE=$(Get-Locale $Language)"); Set-LarpLanguage $Language }
+        & wsl.exe @setup bash "$wslRepo/distros/arch/setup-wsl.sh"
         $ok = ($LASTEXITCODE -eq 0)
         if ($ok) {
             Say "Health of $($inst.name) after the update"
             $ok = Test-Health $inst.name -StartHyprland
         }
         if (-not $ok) {
-            Write-Host "`nThe update failed. Your LARP from before it is saved in $($b.file)." -ForegroundColor Red
-            Write-Host "Put it back with:  larp restore $($inst.name)"
+            if ($b) {
+                Write-Host "`nThe update failed. Your LARP from before it is saved in $($b.file)." -ForegroundColor Red
+                Write-Host "Put it back with:  larp restore $($inst.name)"
+            } else { Write-Host "`nThe update failed (no backup was made before it). Try again: larp update $($inst.name)" -ForegroundColor Red }
+            Mark "fail update"
             exit 1
         }
         $inst.lastUpdate = (Now)
-        Remove-OldBackups $box $inst
+        if ($b) { Remove-OldBackups $box $inst }
         Save-Box $box
-        Write-Host "`nUpdate done. The backup from before it stays as the way back (larp restore)."
+        if ($b) { Write-Host ("`nUpdate done. The backup from before it ({0:N1} GB, {1}) stays as the way back (larp restore)." -f ($b.bytes / 1GB), $b.file) }
+        else { Write-Host "`nUpdate done." }
     }
 
     "restore" {
@@ -448,6 +482,7 @@ switch ($Command) {
                 # 3010 = ERROR_SUCCESS_REBOOT_REQUIRED; the text is in the language of Windows.
                 if ($code -eq 3010 -or (($said -join " ") -match 'restart|reboot|red.{1,3}marr|neustart|riavvi|reinici')) {
                     Write-Host "`nWindows must restart to finish turning on WSL. Restart Windows, then run Install LARP again: it goes on from here." -ForegroundColor Yellow
+                    Mark "need restart"
                     exit 3010
                 }
                 if (($said -join " ") -match 'HYPERV_NOT_INSTALLED|enablevirtualization|VIRTUALIZATION') {
@@ -457,6 +492,7 @@ switch ($Command) {
                     Write-Host "     turn it on in the BIOS/UEFI (restart, then F2/Del/F10): 'SVM Mode' on AMD, 'Intel VT-x' or"
                     Write-Host "     'Virtualization Technology' on Intel. Help: https://aka.ms/enablevirtualization"
                     Write-Host "  3. Run Install LARP again: it goes on from here."
+                    Mark "fail virtualization"
                     exit 3010
                 }
                 throw "Could not create $n (see WSL's message above; if it does not know --name or --location, run wsl --update)."
@@ -477,6 +513,7 @@ switch ($Command) {
         Say "Desktop (setup-wsl.sh, about 10 minutes the first time)"
         $setup = @("-d", $n, "--")
         if ($PSBoundParameters.ContainsKey("Extensions")) { $setup += @("env", "LARP_EXTENSIONS=$Extensions") }
+        if ($Language) { $setup += @("env", "LARP_LANGUAGE=$(Get-Locale $Language)"); Set-LarpLanguage $Language }
         $setup += @("bash", "$wslRepo/distros/arch/setup-wsl.sh")
         & wsl.exe @setup
         if ($LASTEXITCODE -ne 0) { throw "setup-wsl.sh failed (see above). Try again: larp install $n" }
