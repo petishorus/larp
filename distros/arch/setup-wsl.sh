@@ -182,7 +182,7 @@ for app in foot foot-server footclient qv4l2 qvidcap xgps xgpsspeed cmake-gui ro
     printf '[Desktop Entry]\nType=Application\nName=%s\nHidden=true\n# hidden from the launcher by LARP\n' "$app" \
         > ~/.local/share/applications/"$app.desktop"
 done
-if [ "$(cat ~/.local/lib/larp/hyprbars.version 2>/dev/null)" = "$(pacman -Q hyprland | awk '{ sub(/-[0-9]+$/, "", $2); print $2 }')" ]; then
+if ~/.local/bin/larp-plugins current; then
     echo "title bars: already built for this Hyprland"
 else
     ~/.local/bin/larp-plugins build || warn "the title bars could not be built: larp-plugins build"
