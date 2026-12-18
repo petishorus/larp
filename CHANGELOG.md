@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.4.2 — 2026-12-18
 
 - **The terminal opens again after a failed Ghostty start.** When Ghostty once quit at once (for
   example while a rice was being applied), LARP switched to foot for good, and foot started with an
