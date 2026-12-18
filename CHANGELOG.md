@@ -7,6 +7,7 @@
   nothing. LARP now uses the layout Windows uses, follows it when you switch it in Windows, and
   Settings › Keyboard offers *Automatic* or a fixed layout (French, AFNOR, BÉPO, Belgian, Swiss,
   Canadian, US, US international, UK, German, Spanish, Italian, Portuguese, Brazilian…).
+
 ## 2.4.2 — 2026-12-18
 
 - **The terminal opens again after a failed Ghostty start.** When Ghostty once quit at once (for
