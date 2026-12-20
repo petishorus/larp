@@ -4,6 +4,23 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-20 — docs brought up to date with 2.4.2
+
+**Done** (PR → `next`, branch `claude/docs-refresh`, docs only): `README.md` and `README.fr.md`
+(still mirrors) describe 2.2–2.4.2: the guided Make a rice app (Connect / Start buttons, pictures,
+versions), LARP Setup's EN/FR and optional backup, `-Language` / `-NoBackup`, `larp move` and
+`larp report` in *Manage LARP*, two new FAQ entries (French; what to send when something is
+wrong), known limits (a few PCs tested; keyboard read as AZERTY until PR 43). `CLAUDE.md`: the Box
+is done, instance names (`LARP-Arch`, `LARP-Full-WSL` on the owner's PC), installer / languages /
+Make a rice rows, how the owner works now (project threads, Remote Control). `ROADMAP.md`
+reorganised: Now = testers' reports and the AI ways' leftovers, Next = Box guarantees,
+maintenance, LARP on WSL leftovers; finished items in *Done lately*. `docs/HISTORY.md` continued
+from the VM to 2.4 (steps 8–12). Small fixes in `docs/DEVELOPING.md`, `docs/MAINTENANCE.md`
+(releases carry `LARP-Setup.exe`), `box/README.md`.
+
+**Left:** `docs/screenshots/make-a-rice.jpg` still shows the old rofi dialogs: a capture of the
+app is needed from the owner's PC (no personal names in it), then the alt text.
+
 ## 2026-12-18 — a tester's bug report (2.4.1)
 
 **Done** (PR 51 → `next`, branch `claude/fix-tester-bugs`):

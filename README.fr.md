@@ -50,11 +50,12 @@
   d'Ubuntu : un dock qui sert aussi de barre des tâches, Activités, une grille d'applis, des
   réglages rapides, une appli Paramètres, des barres de titre, les raccourcis d'Ubuntu, un
   terminal habillé (Ghostty), Firefox et des applis GTK et Qt au thème. Tu peux y travailler tous
-  les jours, et le rice quand l'envie te prend.
+  les jours, et le rice quand l'envie te prend. En français ou en anglais : un seul réglage
+  (Paramètres › Région et langue), choisi pour toi par l'installeur.
 - 🤖 **Le ricing pour tout le monde, avec n'importe quelle IA.** Pas besoin d'apprendre Hyprland,
-  Lua ou CSS. Choisis **Make a rice** dans le menu LARP, choisis ton IA (Claude, ChatGPT, Gemini,
-  Le Chat, un agent, un modèle local ; offres gratuites comprises) et décris ton idée. LARP
-  vérifie chaque changement et l'affiche aussitôt.
+  Lua ou CSS. Ouvre **Make a rice** depuis le dock, choisis ton IA (Claude, ChatGPT, Gemini,
+  Le Chat, un agent, un modèle local ; offres gratuites comprises) et décris ton idée. L'appli te
+  guide pas à pas, LARP vérifie chaque changement et l'affiche aussitôt.
 - 🧘 **Une distro rolling, aussi calme qu'une LTS.** Chaque paquet est figé à un jour de l'Arch
   Linux Archive. Une mise à jour, c'est *sauvegarde, mise à jour, vérification*, et
   `larp restore` remet le dernier bon état. Rien ne bouge tant que LARP ne l'a pas testé
@@ -92,9 +93,10 @@ demande lequel quand tu en as plusieurs.
    **`LARP-Setup.exe`** (un seul fichier, LARP est dedans).
 2. **Double-clique sur `LARP-Setup.exe`.** Windows affiche « Windows a protégé votre ordinateur »
    la première fois (l'installeur n'est pas encore signé) : **Informations complémentaires ›
-   Exécuter quand même**. La fenêtre de l'installeur vérifie ton PC, te laisse choisir le disque,
-   puis montre chaque étape ; elle dit simplement quoi faire s'il manque quelque chose (un
-   redémarrage, la virtualisation, WSL).
+   Exécuter quand même**. La fenêtre de l'installeur (en français ou en anglais : **EN / FR** en
+   haut à droite) vérifie ton PC, te laisse choisir le disque et ton nom Linux, puis montre chaque
+   étape avec son temps et le journal ; elle dit simplement quoi faire s'il manque quelque chose
+   (un redémarrage, la virtualisation, WSL).
    (Depuis un clone ou le **Source code (zip)** : double-clique sur **`Install LARP.cmd`** en haut
    du dossier, il ouvre la même fenêtre. Prends la 2.0 ou plus : les 1.x sont l'ancien LARP Lite.)
 3. **Ouvre LARP** depuis la nouvelle icône **LARP** sur ton Bureau ou dans le menu Démarrer.
@@ -111,7 +113,8 @@ demande lequel quand tu en as plusieurs.
 4. met un raccourci **LARP** avec son logo sur le Bureau et dans le menu Démarrer ;
 5. ajoute la commande `larp`, et LARP aux applications installées de Windows.
 
-Tu peux le relancer sans crainte : un LARP existant est sauvegardé, mis à jour, puis vérifié.
+Tu peux le relancer sans crainte : un LARP existant est sauvegardé (environ 3 Go, *Sauvegarde
+avant la mise à jour* dans les Options, cochée par défaut), mis à jour, puis vérifié.
 
 Tout est noté dans `%LOCALAPPDATA%\LARP\install.log` ; **Créer un rapport** dans la fenêtre (ou
 `larp report`) met `LARP-report.txt` sur ton Bureau, à envoyer à qui t'aide.
@@ -126,6 +129,8 @@ box\windows\install.ps1 [options]` (ou `Install LARP.cmd` avec des options)
 | `-Extensions ""` | la Box seule, sans Ricing (nouvelle instance seulement) |
 | `-ArchiveDate AAAA/MM/JJ` | un autre jour de l'Arch Linux Archive |
 | `-Location D:\LARP` | où vont la nouvelle instance et ses sauvegardes (par défaut : demandé si tu as plusieurs disques) |
+| `-Language fr` ou `en` | la langue de LARP (par défaut : celle de l'installeur, qui suit Windows) |
+| `-NoBackup` | une mise à jour sans la sauvegarde avant |
 | `-Yes` | aucune question |
 | `-Dev` | tout lancer depuis ce dossier (pour développer LARP) |
 
@@ -159,7 +164,8 @@ touches aillent à LARP et pas à Windows :
 | **Impr. écran** | capture d'une zone (**Maj** : l'écran, **Alt** : la fenêtre) |
 | **F11** · **Ctrl+Alt+Tab** | LARP en plein écran · retour à Windows |
 
-La liste complète : menu LARP › **Shortcuts**.
+La liste complète : menu LARP › **Raccourcis**. Ton clavier est lu en AZERTY français pour
+l'instant (voir [Limites connues](#limites-connues)).
 
 ## Faire un rice
 
@@ -167,18 +173,22 @@ La liste complète : menu LARP › **Shortcuts**.
   <img src="docs/screenshots/make-a-rice.jpg" alt="La fenêtre « Make a rice »" width="80%">
 </p>
 
-**Sans commande :** clique sur **Make a rice** dans le dock (aussi dans la grille d'applis et le
-menu LARP). Pars d'un de tes rices ou de « Jade & Tide », choisis ton IA, donne ton idée ; l'appli
-garde un aperçu en direct, annule le dernier changement de l'IA et garde des versions où revenir. Ensuite tu dis ce
-que tu vois, l'IA change les fichiers, et LARP montre chaque changement aussitôt. Toutes les IA
-marchent ; seule la quantité de copier-coller change :
+**Sans commande :** clique sur **Make a rice** dans le dock (le bol de riz avec un pinceau ; aussi
+dans la grille d'applis et le menu LARP). Crée un rice en quatre étapes (un nom, d'où il part : une
+copie de « Jade & Tide », le modèle ou un de tes rices, ton idée, ton IA), puis suis la carte
+**étape suivante** sur sa page : *Tu utilises quoi ?*, puis les étapes de cette IA, avec des
+boutons au lieu de commandes. Tu dis ce que tu vois, l'IA change les fichiers, et LARP montre
+chaque changement aussitôt. L'appli garde aussi un aperçu en direct, annule le dernier changement
+de l'IA, garde des versions où revenir, prend tes images et polices (depuis tes Images Windows,
+une image copiée ou un lien, créditées en deux clics) et exporte le rice pour le partager. Toutes
+les IA marchent ; seule la quantité de copier-coller change :
 
 | Ce que tu as | Comment | Ce que tu fais à la main |
 |---|---|---|
-| **Claude Desktop** | `rice connect` une fois, puis parle à Claude | rien : Claude lit, écrit et vérifie ton rice, et regarde le bureau lui-même |
+| **Claude Desktop** | *Connecter* dans l'appli (ou `rice connect`) une fois, puis parle à Claude | rien : Claude lit, écrit et vérifie ton rice, regarde le bureau lui-même, et chaque changement s'affiche en direct |
 | **Un agent** : Claude Code, Copilot dans VS Code, Cursor, Codex… | `rice edit mon-rice`, puis demande à l'agent | rien |
 | **Une appli MCP** : LM Studio, Jan… (modèle local) | `rice connect --print`, colle l'entrée dans l'appli | rien |
-| **N'importe quel chat dans le navigateur** : claude.ai, ChatGPT, Gemini, Le Chat, DeepSeek… (gratuits aussi) | `rice chat mon-rice "ton idée"` | copier chaque réponse : `rice chat` écrit les fichiers, les vérifie et met dans le presse-papiers ce dont le chat a besoin ensuite |
+| **N'importe quel chat dans le navigateur** : claude.ai, ChatGPT, Gemini, Le Chat, DeepSeek… (gratuits aussi) | *Commencer* dans l'appli (ou `rice chat mon-rice "ton idée"` dans un terminal) | copier chaque réponse : LARP écrit les fichiers, les vérifie et met dans le presse-papiers ce dont le chat a besoin ensuite ; la case **À TOI** de l'appli dit quoi faire |
 
 Le guide complet, avec les astuces pour les comptes gratuits :
 **[docs/AI-RICING.fr.md](docs/AI-RICING.fr.md)**.
@@ -207,9 +217,11 @@ faite (`[[credits]]`, sans jamais deviner une licence).
 ```powershell
 larp list            # les instances WSL de LARP et leurs sauvegardes
 larp check           # LARP va bien ?
-larp backup          # une sauvegarde à la main (un .tar et sa somme de contrôle)
-larp update          # sauvegarde, applique le LARP installé, vérifie que le bureau démarre
+larp backup          # une sauvegarde à la main (un .tar.gz d'environ 3 Go et sa somme de contrôle)
+larp update          # sauvegarde, applique le LARP installé, vérifie que le bureau démarre (-NoBackup : sans sauvegarde)
 larp restore         # remet la dernière bonne sauvegarde si quelque chose a cassé
+larp move -To D:\LARP # déplace LARP et ses sauvegardes sur un autre disque (ferme d'abord la fenêtre LARP)
+larp report          # LARP-report.txt sur ton Bureau, à envoyer à qui t'aide
 larp ext list        # les extensions ; larp ext install|remove ricing
 larp uninstall       # retire LARP de Windows (les sauvegardes restent)
 ```
@@ -258,11 +270,20 @@ listées plus haut.
 </details>
 
 <details>
+<summary><b>LARP parle-t-il français ?</b></summary>
+
+Oui. LARP Setup a des boutons **EN / FR** en haut à droite : un nouveau LARP prend cette langue, et
+une mise à jour peut la changer (*LARP en français* dans les Options). Dans LARP, Paramètres ›
+Région et langue change la langue du bureau (Paramètres, réglages rapides, menus du dock,
+recherche, Activités, menu LARP, notifications) et *Make a rice* la suit.
+</details>
+
+<details>
 <summary><b>Ça marche avec un compte IA gratuit ?</b></summary>
 
-Oui dans un chat du navigateur (claude.ai, ChatGPT, Gemini, Le Chat…) avec `rice chat` : tu
-copies les réponses, LARP fait le reste. Claude Desktop en offre gratuite devrait marcher aussi,
-mais personne ne l'a encore essayé. Le détail : [docs/AI-RICING.fr.md](docs/AI-RICING.fr.md).
+Oui dans un chat du navigateur (claude.ai, ChatGPT, Gemini, Le Chat…), depuis *Make a rice* ou
+avec `rice chat` : tu copies les réponses, LARP fait le reste. Claude Desktop en offre gratuite
+devrait marcher aussi, mais personne ne l'a encore essayé. Le détail : [docs/AI-RICING.fr.md](docs/AI-RICING.fr.md).
 </details>
 
 <details>
@@ -284,6 +305,15 @@ Un LARP déjà installé se déplace sans réinstaller : ferme la fenêtre LARP,
 </details>
 
 <details>
+<summary><b>LARP ne démarre pas, ou quelque chose cloche. Qu'est-ce que j'envoie ?</b></summary>
+
+Dans un terminal : `larp check` dit ce qui ne va pas en clair, et `larp report` écrit
+`LARP-report.txt` sur ton Bureau (Windows, GPU, WSL, journaux de LARP ; il ne fait que lire).
+Envoie ce fichier avec ton *issue*. Si l'installeur a échoué, sa fenêtre a *Créer un rapport* et
+*Copier le journal*.
+</details>
+
+<details>
 <summary><b>Où sont mes fichiers Windows ?</b></summary>
 
 Dans `/mnt/c` dans LARP, comme dans toute distro WSL. Les fichiers de LARP sont dans
@@ -294,18 +324,21 @@ Dans `/mnt/c` dans LARP, comme dans toute distro WSL. Les fichiers de LARP sont 
 
 LARP est jeune. Ce qu'on sait, sans détour :
 
-- **Testé sur un seul PC pour l'instant** (AMD Radeon 890M + NVIDIA RTX 5060, Windows 11). Les GPU
-  Intel et les autres machines devraient marcher tant que WSL les gère, mais ne sont pas essayés :
-  dis-nous comment ça se passe.
+- **Testé sur quelques PC pour l'instant :** celui du propriétaire (AMD Radeon 890M + NVIDIA
+  RTX 5060, Windows 11) et ceux d'amis, dont un Windows 10 et une APU AMD plus ancienne. Les GPU
+  Intel devraient marcher tant que WSL les gère, mais ne sont pas essayés : dis-nous comment ça
+  se passe.
 - **Ce n'est pas une frontière de sécurité.** Toutes les instances WSL partagent un même noyau
   Linux et peuvent lire tes fichiers Windows avec tes droits ; l'utilisateur Linux a `sudo` sans
   mot de passe. Ne lance pas dans LARP du code dont tu n'es pas sûr
   ([VISION.md §5](docs/VISION.md#5-what-larp-is-not)).
 - **Quelques morceaux du bureau sont plus lents sous WSL :** les vignettes des fenêtres dans
   Activités mettent 1 à 3 s à apparaître ; l'éclairage nocturne n'a pas d'effet visible.
-- **Clavier :** une touche que Windows attrape d'abord (Super seule, certaines combinaisons avec
-  Alt) peut ne pas arriver à LARP ; le test complet à la main (AltGr, touches mortes, gestes du
-  pavé tactile, veille et reprise) est encore en cours.
+- **Clavier :** LARP lit tes touches comme un clavier AZERTY français pour l'instant, quel que
+  soit celui de Windows ; suivre la disposition de Windows (QWERTY et autres) est prêt et en test.
+  Une touche que Windows attrape d'abord (Super seule, certaines combinaisons avec Alt) peut ne
+  pas arriver à LARP ; le test complet à la main (AltGr, touches mortes, gestes du pavé tactile,
+  veille et reprise) est encore en cours.
 - **Seulement Arch pour l'instant.** Ubuntu et Debian comme autres distros de la Box sont mis de
   côté.
 
