@@ -61,8 +61,9 @@ Restart Hyprland: `bash box/linux/session.sh --restart --hyprland-only`.
 
 ## LARP on WSL
 
-Install (from Windows, no admin; about 10 minutes the first time): double-click `Install LARP.cmd`
-at the top of the repository, or, to run everything from this checkout (development):
+Install (from Windows, no admin; about 10 minutes the first time): `LARP-Setup.exe` from a release,
+or double-click `Install LARP.cmd` at the top of the repository (same window, decision 0020), or,
+to run everything from this checkout (development):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File box\windows\install.ps1 -Dev

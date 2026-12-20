@@ -49,11 +49,12 @@
 - 🌊 **Finished on first start.** The base look **"Jade & Tide"** borrows Ubuntu's ergonomics: a
   dock that is also the taskbar, Activities, an apps grid, quick settings, a Settings app, title
   bars, Ubuntu's shortcuts, a dressed terminal (Ghostty), Firefox and themed GTK and Qt apps. You
-  can work in it every day, and rice it when you feel like it.
-- 🤖 **Ricing for everyone, with any AI.** No need to learn Hyprland, Lua or CSS. Pick
-  **Make a rice** in the LARP menu, choose your AI (Claude, ChatGPT, Gemini, Le Chat, an agent, a
-  local model; free plans included) and describe your idea. LARP checks every change and shows it
-  at once.
+  can work in it every day, and rice it when you feel like it. In English or in French: one
+  setting (Settings › Region & Language), chosen for you by the installer.
+- 🤖 **Ricing for everyone, with any AI.** No need to learn Hyprland, Lua or CSS. Open
+  **Make a rice** from the dock, choose your AI (Claude, ChatGPT, Gemini, Le Chat, an agent, a
+  local model; free plans included) and describe your idea. The app guides you step by step,
+  LARP checks every change and shows it at once.
 - 🧘 **A rolling distro, as calm as an LTS.** Every package is pinned to one day of the Arch Linux
   Archive. An update is *backup, update, check*, and `larp restore` puts the last good state back.
   Nothing moves until LARP has tested it ([maintenance](docs/MAINTENANCE.md)).
@@ -88,9 +89,10 @@ one: the installer asks which when you have several.
    [latest release](https://github.com/petishorus/larp/releases/latest) and download
    **`LARP-Setup.exe`** (one file, LARP is inside).
 2. **Double-click `LARP-Setup.exe`.** Windows shows "Windows protected your PC" the first time
-   (the installer is not signed yet): **More info › Run anyway**. The installer's window checks
-   your PC, lets you pick the disk, then shows each step; it says in plain words what to do if
-   something is missing (a restart, virtualization, WSL).
+   (the installer is not signed yet): **More info › Run anyway**. The installer's window (in
+   English or French: **EN / FR** at the top right) checks your PC, lets you pick the disk and your
+   Linux name, then shows each step with its time and the log; it says in plain words what to do
+   if something is missing (a restart, virtualization, WSL).
    (From a clone or the **Source code (zip)**: double-click **`Install LARP.cmd`** at the top of
    the folder, it opens the same window. Take 2.0 or later: 1.x is the old LARP Lite.)
 3. **Open LARP** from the new **LARP** icon on your Desktop or in the Start menu. A few seconds,
@@ -107,7 +109,8 @@ one: the installer asks which when you have several.
 4. puts a **LARP** shortcut with its logo on your Desktop and in the Start menu;
 5. adds the `larp` command, and LARP to Windows' installed apps.
 
-It is safe to run again: an existing LARP is backed up, then updated, then checked.
+It is safe to run again: an existing LARP is backed up (about 3 GB, *Backup before the update*
+in Options, on by default), then updated, then checked.
 
 Everything goes to `%LOCALAPPDATA%\LARP\install.log`; **Make a report** in the window (or
 `larp report`) puts `LARP-report.txt` on your Desktop to send to whoever helps you.
@@ -122,6 +125,8 @@ box\windows\install.ps1 [options]` (or `Install LARP.cmd` with options)
 | `-Extensions ""` | the Box alone, without Ricing (new instance only) |
 | `-ArchiveDate YYYY/MM/DD` | another day of the Arch Linux Archive |
 | `-Location D:\LARP` | where the new instance and its backups go (default: asked when you have several disks) |
+| `-Language fr` or `en` | LARP's language (default: the installer's, which follows Windows) |
+| `-NoBackup` | an update without the backup before it |
 | `-Yes` | no questions |
 | `-Dev` | run everything from this folder (to develop LARP) |
 
@@ -154,7 +159,8 @@ not to Windows:
 | **Print** | screenshot of a region (**Shift**: the screen, **Alt**: the window) |
 | **F11** · **Ctrl+Alt+Tab** | LARP full screen · back to Windows |
 
-The whole list is in the LARP menu › **Shortcuts**.
+The whole list is in the LARP menu › **Shortcuts**. Your keyboard is read as French AZERTY for
+now (see [Known limits](#known-limits)).
 
 ## Make your own rice
 
@@ -162,18 +168,21 @@ The whole list is in the LARP menu › **Shortcuts**.
   <img src="docs/screenshots/make-a-rice.jpg" alt="The Make a rice dialog" width="80%">
 </p>
 
-**Without a command:** click **Make a rice** in the dock (also in the apps grid and the LARP menu).
-Start from one of your rices or from "Jade & Tide", pick your AI, say your idea; the app keeps a
-live preview, undoes the AI's last change and saves versions you can go back to. Then you say what you
-see, the AI changes the files, and LARP shows each change at once. Every AI works; only the
-amount of copying changes:
+**Without a command:** click **Make a rice** in the dock (the rice bowl with a brush; also in the
+apps grid and the LARP menu). Make a new rice in four steps (a name, where it starts from: a copy
+of "Jade & Tide", the template or one of your rices, your idea, your AI), then follow the **next
+step** card on its page: *What do you use?*, then that AI's steps, with buttons instead of
+commands. You say what you see, the AI changes the files, and LARP shows each change at once. The
+app also keeps a live preview, undoes the AI's last change, saves versions you can go back to,
+takes your pictures and fonts (from your Windows Pictures, a copied image or a link, credited in
+two clicks) and exports the rice to share it. Every AI works; only the amount of copying changes:
 
 | What you have | How | What you do by hand |
 |---|---|---|
-| **Claude Desktop** | `rice connect` once, then talk to Claude | nothing: Claude reads, writes and checks your rice, and looks at the desktop itself |
+| **Claude Desktop** | *Connect* in the app (or `rice connect`) once, then talk to Claude | nothing: Claude reads, writes and checks your rice, looks at the desktop itself, and each change shows live |
 | **An agent**: Claude Code, Copilot in VS Code, Cursor, Codex… | `rice edit my-rice`, then ask the agent | nothing |
 | **An app that speaks MCP**: LM Studio, Jan… (a local model) | `rice connect --print`, paste the entry in the app | nothing |
-| **Any chat in a browser**: claude.ai, ChatGPT, Gemini, Le Chat, DeepSeek… (free plans too) | `rice chat my-rice "your idea"` | copy each answer: `rice chat` writes the files, checks them and puts in the clipboard what the chat needs next |
+| **Any chat in a browser**: claude.ai, ChatGPT, Gemini, Le Chat, DeepSeek… (free plans too) | *Start* in the app (or `rice chat my-rice "your idea"` in a terminal) | copy each answer: LARP writes the files, checks them and puts in the clipboard what the chat needs next; the app's **YOUR TURN** box says what to do |
 
 The full guide, with tips for free accounts: **[docs/AI-RICING.md](docs/AI-RICING.md)**
 (en français : [docs/AI-RICING.fr.md](docs/AI-RICING.fr.md)).
@@ -208,9 +217,11 @@ _None yet: the base look "Jade & Tide" is built in._
 ```powershell
 larp list            # LARP's WSL instances and their backups
 larp check           # is LARP healthy?
-larp backup          # a backup by hand (a .tar and its checksum)
-larp update          # back up, apply the installed LARP, check that the desktop starts
+larp backup          # a backup by hand (a .tar.gz of about 3 GB and its checksum)
+larp update          # back up, apply the installed LARP, check that the desktop starts (-NoBackup: no backup)
 larp restore         # put the last good backup back if something went wrong
+larp move -To D:\LARP # move LARP and its backups to another disk (close the LARP window first)
+larp report          # LARP-report.txt on your Desktop, to send to whoever helps you
 larp ext list        # the extensions; larp ext install|remove ricing
 larp uninstall       # remove LARP from Windows (backups are kept)
 ```
@@ -256,11 +267,20 @@ an AI. Knowing a terminal helps for the `rice` and `larp` commands, which are li
 </details>
 
 <details>
+<summary><b>Can LARP speak French?</b></summary>
+
+Yes. LARP Setup has **EN / FR** buttons at the top right: a new LARP gets that language, and an
+update can switch an installed LARP to it (*LARP in English* in Options). Inside LARP, Settings ›
+Region & Language switches the desktop (Settings, quick settings, the dock's menus, search,
+Activities, the LARP menu, notifications) and *Make a rice* follows it.
+</details>
+
+<details>
 <summary><b>Does it work with a free AI account?</b></summary>
 
-Yes in a browser chat (claude.ai, ChatGPT, Gemini, Le Chat…) with `rice chat`: you copy the
-answers, LARP does the rest. Claude Desktop on a free plan should work too, but nobody has tried
-it yet. Details: [docs/AI-RICING.md](docs/AI-RICING.md).
+Yes in a browser chat (claude.ai, ChatGPT, Gemini, Le Chat…), from *Make a rice* or with
+`rice chat`: you copy the answers, LARP does the rest. Claude Desktop on a free plan should work
+too, but nobody has tried it yet. Details: [docs/AI-RICING.md](docs/AI-RICING.md).
 </details>
 
 <details>
@@ -281,6 +301,14 @@ installed LARP moves without reinstalling: close the LARP window, then in a term
 </details>
 
 <details>
+<summary><b>LARP does not start, or something is wrong. What do I send?</b></summary>
+
+In a terminal: `larp check` says what is wrong in plain words, and `larp report` writes
+`LARP-report.txt` on your Desktop (Windows, GPU, WSL, LARP's logs; it only reads). Send that file
+with your issue. If the installer failed, its window has *Make a report* and *Copy the log*.
+</details>
+
+<details>
 <summary><b>Where are my Windows files?</b></summary>
 
 Under `/mnt/c` in LARP, as in any WSL distro. LARP's own files are in `\\wsl$\LARP-Arch` from
@@ -291,16 +319,18 @@ Windows' File Explorer.
 
 LARP is young. What we know, plainly:
 
-- **Tested on one PC so far** (AMD Radeon 890M + NVIDIA RTX 5060, Windows 11). Intel GPUs and
-  other machines should work as WSL supports them, but are not tried: please tell us how it goes.
+- **Tested on a few PCs so far:** the owner's (AMD Radeon 890M + NVIDIA RTX 5060, Windows 11)
+  and friends' PCs, Windows 10 and an older AMD APU among them. Intel GPUs should work as WSL
+  supports them, but are not tried: please tell us how it goes.
 - **Not a security boundary.** All WSL instances share one Linux kernel and can reach your
   Windows files with your rights; the Linux user has `sudo` without a password. Do not run code
   you do not trust in LARP ([VISION.md §5](docs/VISION.md#5-what-larp-is-not)).
 - **Some desktop pieces are slower under WSL:** the window pictures of Activities take 1–3 s to
   appear; the night light has no visible effect.
-- **Keyboard:** a key the Windows side catches first (Super alone, some Alt combinations) may not
-  reach LARP; the full hand test (AltGr, dead keys, touchpad gestures, sleep and resume) is still
-  in progress.
+- **Keyboard:** LARP reads your keys as a French AZERTY keyboard for now, whatever Windows uses;
+  following Windows' layout (QWERTY and others) is ready and being tested. A key the Windows side
+  catches first (Super alone, some Alt combinations) may not reach LARP; the full hand test
+  (AltGr, dead keys, touchpad gestures, sleep and resume) is still in progress.
 - **Only Arch for now.** Ubuntu and Debian as other distros of the Box are set aside.
 
 Found a bug, or a rice you love? Open an issue.
