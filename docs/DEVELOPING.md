@@ -54,7 +54,8 @@ guest connects out to the host (AF_HYPERV on the VM's id, no admin); Hyprland ne
 `tools/check.sh` inside WSL.
 
 **LARP on WSL** (the main engine, decisions 0014 and 0015; `docs/wsl-gpu/full-on-wsl.md`):
-the same `box/desktop/` desktop and rices in the Arch instance `LARP-Full-WSL`, set up by
+the same `box/desktop/` desktop and rices in an Arch instance of the Box (`LARP-Arch` for new
+installs, `LARP-Full-WSL` on the owner's PC, adopted as it is), set up by
 `larp install` (bootstrap-root.sh, then setup-wsl.sh, the WSL counterpart of
 `setup-arch.sh`: keep their "LARP tools and rices" sections in step), shown by `LARP.exe`
 (`build-viewer.ps1 -Full`, which compiles `LarpFull.cs` in for the window and puts the "LARP"
@@ -306,5 +307,11 @@ not.
 ## Working from a claude.ai chat (no access to the PC)
 
 A chat can read the repository on GitHub (`petishorus/larp`) but cannot drive the desktop. Use chats for
-decisions, reviews and plans; ask Claude Code on the PC to do and test the work. Start a chat
-with: "Read CLAUDE.md, ROADMAP.md and docs/STATE.md of petishorus/larp, then …".
+decisions, reviews and plans. Start a chat with: "Read CLAUDE.md, ROADMAP.md and docs/STATE.md of
+petishorus/larp, then …".
+
+The owner's Claude project works this way since 2026-12-04: its chat is for thinking, deciding and
+reviewing; each piece of work gets a thread, a cloud session with this repository that makes a
+branch and a PR to `next` itself (merges and releases only with the owner's written OK). What
+needs his PC (a build on Windows, a look at the desktop, a hand test) goes through a Remote
+Control session on it, or Claude Code there.
