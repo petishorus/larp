@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **README** (English and French) up to date with 2.4: the guided *Make a rice* app, LARP Setup in
+  English or French with an optional backup, `larp move` and `larp report`, what to send when
+  something goes wrong, and the known limits as they are today (the keyboard is read as French
+  AZERTY until LARP follows Windows' layout).
+
 ## 2.4.2 — 2026-12-18
 
 - **The terminal opens again after a failed Ghostty start.** When Ghostty once quit at once (for

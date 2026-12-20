@@ -1,10 +1,13 @@
 # LARP — notes for AI assistants (Claude Code, Claude chats, Copilot, Cursor…)
 
 **LARP — Linux Aesthetic Rice Playground**: a Linux desktop one click away from Windows, made to be
-riced. **LARP** is Arch + Hyprland 0.57 (Lua config) in the WSL instance `LARP-Full-WSL`, on the GPU,
-shown by `LARP.exe` (decision 0015). It is being restructured as a **Box** (a stable base on WSL
-that owns its instances) with **extensions**, Ricing first (decision 0017). The look is changed
-with **rices**. LARP Lite (XFCE) and LARP Full on a VMware VM are **set aside** in `legacy/`: do
+riced. **LARP** is Arch + Hyprland 0.57 (Lua config) in a WSL instance, on the GPU, shown by
+`LARP.exe` (decision 0015). It is a **Box** (a stable base on WSL that owns its instances: new
+installs are named `LARP-Arch`, the owner's PC still runs `LARP-Full-WSL`, adopted as it is) with
+**extensions**, Ricing first (decision 0017). It is installed and updated by `LARP-Setup.exe`
+(decision 0020), speaks English and French (decision 0021), and its look is changed with
+**rices**, mostly through the **Make a rice** app. Released versions: `VERSION` and
+`CHANGELOG.md`. LARP Lite (XFCE) and LARP Full on a VMware VM are **set aside** in `legacy/`: do
 not change them unless the owner asks.
 
 Start every session here, then read only what the task needs:
@@ -15,6 +18,9 @@ Start every session here, then read only what the task needs:
 | Code map, dev loop, testing on WSL, pitfalls | `docs/DEVELOPING.md` |
 | A rice / the base look "Jade & Tide" | `docs/RICES.md`, `box/desktop/base/`, template `rices/_template-full/` |
 | The Box, its migration steps | `docs/decisions/0017-box-and-extensions.md` |
+| The installer (`LARP-Setup.exe`, `install.ps1`) and the `larp` command | `docs/DEVELOPING.md` (LARP on WSL), `docs/decisions/0020-graphical-installer.md` |
+| English / French strings (`Theme.t`, `t`, LARP Setup's `T.S`) | `docs/decisions/0021-french-and-english.md`, `docs/DEVELOPING.md` |
+| Make a rice, the AI ways (`rice chat`, MCP, agents) | `docs/AI-RICING.md`, `docs/DEVELOPING.md` (`extensions/ricing/app/`) |
 | Which ricing tools exist for LARP on WSL (installed, available, not on WSL) | `docs/TOOLS.md` |
 | Keeping LARP working over time: the pin, the `upstream` watch, moving the pin, releases | `docs/MAINTENANCE.md` |
 | Why a design choice | `docs/decisions/` (index in its README), `docs/HISTORY.md` |
@@ -37,7 +43,10 @@ Start every session here, then read only what the task needs:
 
 ## Working with the owner (keep him efficient)
 
-He is new to Claude Code. Remind him, briefly and only when it applies:
+Most work now happens in the threads of his Claude project: cloud sessions with this repository,
+a branch and a PR to `next` per task, merges and releases only with his written OK; tests that
+need his PC go through a Remote Control session there. In Claude Code on his PC, he is still new
+to it. Remind him, briefly and only when it applies:
 - a large or vague task → suggest plan mode (Shift+Tab) before coding;
 - a task finished → suggest `/session-end`, then a new session (or `/clear`) for the next one;
 - a long session or a change of subject → suggest `/compact` or a new session;
@@ -47,8 +56,11 @@ He is new to Claude Code. Remind him, briefly and only when it applies:
 
 ## Driving the desktop
 
-- **LARP** (Arch WSL instance `LARP-Full-WSL`): apply the repository with
-  `wsl -d LARP-Full-WSL -- bash /mnt/c/.../distros/arch/setup-wsl.sh`; look at the desktop with
-  `grim -o LARP-1` inside the instance (details and pitfalls: `docs/DEVELOPING.md`).
+- **LARP** (the owner's instance is `LARP-Full-WSL`; `larp list` shows the Box's instances):
+  apply the repository with `wsl -d LARP-Full-WSL -- bash /mnt/c/.../distros/arch/setup-wsl.sh`
+  (or `larp update`, which backs up first); look at the desktop with `grim -o LARP-1` inside the
+  instance (details and pitfalls: `docs/DEVELOPING.md`). Never overwrite his installed LARP with
+  unpublished code without his explicit OK: test in a copy (`larp restore -As <name>`) or with
+  `WSLD_ROOT` pointing at a scratch folder.
 - Ask the owner only for what needs a human: judging the look, a mouse gesture, a choice.
 - `legacy/vm/vm` still drives the old VM and `legacy/lite/` holds LARP Lite: set aside, not tested.
