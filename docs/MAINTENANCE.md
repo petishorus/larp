@@ -143,8 +143,9 @@ Steps, on `next` once its CI is green and the owner said yes:
 3. Nothing else: the [`release`](../.github/workflows/release.yml) workflow sees the new `VERSION`
    on `main`, tags `vX.Y.Z` and makes the GitHub release with the CHANGELOG entry as notes
    (*Actions › release › Run workflow* does it again if it failed; an existing tag is left alone).
-4. Users update: new folder (ZIP of the release, or `git pull`), then `Install LARP.cmd`
-   (it runs `larp update`: backup, the new pin, health check).
+   The release gets `LARP-Setup.exe` attached (built by CI with LARP inside).
+4. Users update: the new `LARP-Setup.exe` of the release (or `git pull`, then `Install LARP.cmd`);
+   it runs `larp update`: backup (unless turned off), the new pin, health check.
 
 ## Rhythm in short
 
