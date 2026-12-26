@@ -64,7 +64,7 @@ bureaux. Pour aller plus loin (en anglais) : [à qui ça s'adresse](docs/VISION.
 ## Comment ça marche
 
 ```mermaid
-flowchart LR
+flowchart TB
   you(["Toi"]) -- "double-clic" --> win
   you -- "décris un look" --> ai["Ton IA<br>Claude, ChatGPT, Gemini…"]
   subgraph windows["Ton PC Windows"]
