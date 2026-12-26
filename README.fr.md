@@ -10,48 +10,100 @@
   <img alt="Licence MIT" src="https://img.shields.io/badge/License-MIT-D7B46A">
 </p>
 
-<h3 align="center">Un vrai bureau Linux, à un clic de Windows, fait pour être <i>riced</i>.</h3>
+<h3 align="center">Un bureau Linux complet dans une fenêtre de ton PC Windows,<br>et une IA pour lui donner le look que tu veux.</h3>
 
 <p align="center">
-  Arch Linux et Hyprland, dessinés par ta carte graphique, dans une fenêtre Windows.<br>
-  Prêt à l'emploi dès le premier lancement. Change tout son look en parlant à une IA.<br>
-  <sub>Pas de dual boot · pas de machine virtuelle · tes autres distros WSL intactes</sub>
+  <sub>Un seul installeur · pas de redémarrage, pas de machine virtuelle à configurer · gratuit et open source</sub>
 </p>
 
 <p align="center">
   <a href="#installer"><b>Installer</b></a> ·
-  <a href="#ce-que-tu-as">Ce que tu as</a> ·
-  <a href="#faire-un-rice">Faire un rice</a> ·
   <a href="#pourquoi-larp-">Pourquoi LARP</a> ·
+  <a href="#comment-ça-marche">Comment ça marche</a> ·
+  <a href="#faire-un-rice">Faire un rice</a> ·
   <a href="#questions-fréquentes">FAQ</a> ·
   <a href="README.md">🇬🇧 English</a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/live-rice.webp" alt="Un rice qui change en direct dans LARP : chaque fichier enregistré (fond d'écran, fenêtres, terminal, barre, dock) s'affiche aussitôt, de Jade &amp; Tide à un soir d'automne" width="100%">
+  <img src="docs/screenshots/fr/demo.webp" alt="Démo : LARP s'ouvre depuis Windows sur un bureau Linux, une idée est écrite dans Make a rice (une soirée d'automne cosy), puis le fond d'écran, les fenêtres, le terminal, la barre et le dock changent l'un après l'autre" width="100%">
 </p>
-<p align="center"><sub>Enregistré à vitesse réelle : un fichier du rice est enregistré, le bureau suit, tes fenêtres restent ouvertes.<br>Les changements étaient préparés pour la vidéo ; dans LARP, c'est toi ou ton IA qui les faites.</sub></p>
+<p align="center"><sub>La fenêtre LARP est un vrai enregistrement ; le bureau Windows autour est dessiné.<br>Les changements de l'IA ont été préparés à l'avance, et les temps d'attente sont coupés.</sub></p>
 
-> Un *rice*, c'est tout un look (barre, menus, couleurs, polices, terminal, fond d'écran,
-> animations) dans un dossier. LARP te permet d'en faire un avec n'importe quelle IA, et de le
-> partager en une commande.
+## C'est quoi, LARP ?
+
+LARP met **un deuxième bureau, sous Linux, dans une fenêtre de ton PC Windows**. Tu l'ouvres avec une
+icône comme n'importe quelle appli, tu t'en sers à la souris, tu y navigues, écris et codes, et tu le
+fermes quand tu as fini. Windows reste comme il est.
+
+Sa particularité : **tout ce que tu vois peut changer**, la barre, les menus, les couleurs, les
+fenêtres, les animations. Tu décris à une IA le look que tu veux, et le bureau change devant toi. Un
+look comme ça s'appelle un **rice**. C'est un simple dossier : tu peux en garder plusieurs, revenir en
+arrière, ou partager le tien.
+
+## Pourquoi LARP ?
+
+Linux a les bureaux les plus beaux et les plus personnels, mais en avoir un depuis Windows est
+difficile : il faut installer un deuxième système ou une machine virtuelle, puis apprendre à écrire ses
+fichiers de configuration. LARP fait les deux à ta place.
+
+| Sur un PC Windows | Dual boot | Machine virtuelle | WSL seul | **LARP** |
+|---|:-:|:-:|:-:|:-:|
+| Linux et Windows en même temps | ✗ redémarrer | ✓ | ✓ | ✓ |
+| Un bureau Linux complet | ✓ | ✓ | ✗ des applis seules | ✓ |
+| Mise en place | disque et chargeur de démarrage | un OS à installer | puis tout à la main | **un double-clic** |
+| Dessiné par ta carte graphique | ✓ | GPU virtuel | ✓ | ✓ |
+| Un look fini, refait avec n'importe quelle IA | ✗ | ✗ | ✗ | ✓ |
+| Un retour en arrière après une mise à jour ratée | à la main | instantanés | à la main | ✓ sauvegarde automatique |
+| Un mur entre Linux et Windows | ✓ | ✓ | ✗ | ✗ comme WSL ([limites](#limites-connues)) |
+
+C'est pour toi si tu es curieux de Linux, si tu codes sous Windows, ou si tu aimes simplement les beaux
+bureaux. Pour aller plus loin (en anglais) : [à qui ça s'adresse](docs/VISION.md) et
+[les choix derrière](docs/WHY.md).
+
+## Comment ça marche
+
+```mermaid
+flowchart TB
+  you(["Toi"]) -- "décris un look" --> ai["Ton IA : Claude, ChatGPT, Gemini…"]
+  ai -- "écrit le rice" --> pc
+  subgraph pc["Ton PC Windows"]
+    direction LR
+    rice[("Rice<br>fichiers texte")] -- "donne son look au" --> desk["Bureau Linux<br>dans WSL"]
+    desk -- "affiché dans" --> win["Fenêtre LARP"]
+  end
+```
+
+1. **Windows fait tourner Linux.** C'est le rôle de WSL, fait par Microsoft ; LARP y installe son propre
+   Linux et ne touche pas aux autres.
+2. **LARP ajoute le bureau** et l'affiche dans une fenêtre, dessiné par ta carte graphique, avec le son
+   et le copier-coller partagés avec Windows.
+3. **Un rice donne son look au bureau.** L'IA écrit ses fichiers, LARP les vérifie et montre chaque
+   changement aussitôt.
+4. **Tu peux toujours revenir en arrière.** `rice reset` ramène le premier look, et chaque mise à jour
+   commence par une sauvegarde.
+
+| Mot | Ce qu'il veut dire ici |
+|---|---|
+| **WSL** | la partie de Windows qui fait tourner Linux |
+| **Arch Linux** | le système Linux que LARP installe, dans des versions que LARP a testées ensemble |
+| **Hyprland** | le programme qui dessine le bureau : fenêtres, effets, animations |
+| **Rice** | un look complet pour le bureau, dans un dossier. « Ricer », c'est en faire un |
+
+LARP lui-même a deux parties : **la Box** (le Linux qu'il installe, sa fenêtre, le bureau, les
+sauvegardes) et des **extensions** qu'on ajoute ou retire. Le ricing est la première
+([décision 0017](docs/decisions/0017-box-and-extensions.md)).
 
 ## Ce que tu as
 
-- 🖥️ **Un vrai bureau, sur ta carte graphique.** Arch Linux et Hyprland via WSL, dans une fenêtre
-  que tu redimensionnes ou passes en plein écran, avec le son et le presse-papiers partagé avec Windows.
-- ⚡ **Fluide comme en natif, et c'est mesuré :** environ 33 ms entre la touche et l'écran dans le
-  terminal ([mesures](docs/wsl-gpu/smoothness.md)).
-- 🌊 **Fini dès le premier lancement.** Le look de base **« Jade & Tide »** a un dock, une grille
-  d'applis, des réglages rapides, une appli Paramètres et les raccourcis d'Ubuntu. En français ou en
-  anglais.
-- 🤖 **Le ricing avec n'importe quelle IA.** Décris ton idée à Claude, ChatGPT, Gemini, Le Chat, un
-  agent ou un modèle local, offres gratuites comprises. Ni Hyprland, ni Lua, ni CSS à apprendre.
-- 🧘 **Des mises à jour calmes.** Les paquets sont figés à un jour testé d'Arch ; chaque mise à jour
-  fait d'abord une sauvegarde, et `larp restore` la remet ([maintenance](docs/MAINTENANCE.md)).
-- 🛟 **Sans risque.** Tes autres distros WSL ne sont jamais touchées, et `rice reset` ramène toujours
-  le look de base.
-- 🔓 **Ouvert, en texte.** Licence MIT ; un rice est un dossier qu'on lit, versionne et partage.
+- 🖥️ **Un bureau prêt à l'emploi :** dock, applis, réglages rapides, Firefox, fichiers, terminal, et un
+  look fini nommé **« Jade & Tide »**. En français ou en anglais.
+- 🤖 **Make a rice**, une appli qui te guide avec l'IA que tu as déjà, offres gratuites comprises.
+- ⚡ **Une fenêtre fluide :** environ 33 ms entre la touche et l'écran dans le terminal
+  ([mesures](docs/wsl-gpu/smoothness.md)).
+- 🧘 **Des mises à jour calmes :** d'abord une sauvegarde, puis des versions que LARP a testées
+  ([maintenance](docs/MAINTENANCE.md)).
+- 🔓 **Open source (MIT)**, en texte que tu peux lire et modifier.
 
 <table>
   <tr>
@@ -218,27 +270,6 @@ larp uninstall       # retire LARP de Windows (les sauvegardes restent)
 LARP ne travaille que dans les instances qu'il a créées (`larp list` les montre), sauvegarde
 avant chaque mise à jour et garde la dernière bonne sauvegarde pour revenir en arrière.
 
-## Pourquoi LARP ?
-
-Les plus beaux bureaux, et les plus efficaces, se font sous Linux, et il s'en partage des
-milliers. Sur un PC Windows, en avoir un voulait toujours dire un compromis : redémarrer sur un
-autre système, entretenir une machine virtuelle, ou rester dans un terminal WSL nu. **LARP
-supprime le compromis.**
-
-| Sur un PC Windows | Dual boot | Machine virtuelle | WSL seul | Conteneurs | **LARP** |
-|---|:-:|:-:|:-:|:-:|:-:|
-| Linux et Windows en même temps | ✗ redémarrer | ✓ | ✓ | ✓ | ✓ |
-| Un bureau Linux complet | ✓ | ✓ | ✗ des applis seules | ✗ faits pour des services | ✓ |
-| Mise en place | disque et chargeur de démarrage | un OS à installer | puis tout à la main | affichage et GPU à brancher | **un double-clic** |
-| Dessiné par ta carte graphique | ✓ | GPU virtuel | ✓ | NVIDIA (CUDA) seulement | ✓ |
-| Un look prêt, refait avec n'importe quelle IA | ✗ | ✗ | ✗ | ✗ | ✓ |
-| Un retour en arrière après une mise à jour ratée | à la main | instantanés | à la main | reconstruire l'image | ✓ sauvegarde automatique |
-| Un mur entre Linux et Windows | ✓ | ✓ | ✗ | en partie | ✗ comme WSL ([limites](#limites-connues)) |
-
-Pourquoi WSL plutôt que des conteneurs, Hyprland plutôt que GNOME, Arch avant Ubuntu :
-[docs/WHY.md](docs/WHY.md) (en anglais). À qui s'adresse LARP et comment il se compare aux autres outils :
-[docs/VISION.md](docs/VISION.md).
-
 ## Questions fréquentes
 
 <details>
@@ -335,16 +366,9 @@ LARP est jeune. Ce qu'on sait, sans détour :
 Un bug, une idée, un rice dont tu es fier ? [Ouvre une *issue*](https://github.com/petishorus/larp/issues/new/choose).
 Un problème de sécurité : [SECURITY.md](SECURITY.md).
 
-## Comment c'est construit
+## Pour aller plus loin
 
-- **La Box** est le socle stable sur WSL : les instances Linux qu'elle crée et possède (Arch
-  aujourd'hui), la fenêtre `LARP.exe`, le chemin GPU, le bureau de base « Jade & Tide », les
-  sauvegardes et le retour en arrière ([décision 0017](docs/decisions/0017-box-and-extensions.md)).
-- **Les extensions** s'ajoutent à une instance et se retirent proprement. **Ricing** est la
-  première, installée par défaut : la commande `rice`, le format des rices, le serveur MCP pour
-  les assistants IA et *Make a rice*. Sans elle, LARP est le même bureau, sans rien à rice.
-
-Pour aller plus loin (en anglais) : où en est le projet et la suite dans [ROADMAP.md](ROADMAP.md)
+En anglais : où en est le projet et la suite dans [ROADMAP.md](ROADMAP.md)
 et [CHANGELOG.md](CHANGELOG.md) · pourquoi il est construit ainsi dans
 [docs/decisions/](docs/decisions/README.md) et [docs/HISTORY.md](docs/HISTORY.md) · développer et
 tester avec [docs/DEVELOPING.md](docs/DEVELOPING.md) et [CONTRIBUTING.md](CONTRIBUTING.md) ·
