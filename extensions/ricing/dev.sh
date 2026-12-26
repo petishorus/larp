@@ -6,6 +6,7 @@
 #    assets/hypr/*.lua    Hyprland reloads by itself
 #    assets/waybar        waybar reloads       assets/quickshell   quickshell reloads by itself
 #    assets/eww           eww reloads          assets/mako|swaync|dunst   notifications reload
+#    assets/fonts         installed, the rice's programs restart
 #    assets/wallpapers    wallpaper            apply.sh            not live: rice apply <name>
 #  Ctrl+C to stop. WSLD_DEV_FROM=<folder>: the rice is edited there (a Windows folder, under
 #  /mnt/c) and copied into the rice folder every second.
@@ -84,6 +85,8 @@ on_change() {
     assets/swaync/*) swaync-client -R -rs >/dev/null 2>&1 && c "swaync reloaded" ;;
     assets/dunst/*) restart_one dunst ;;
     assets/wallpapers/*) bash "$WSLD_ROOT/box/desktop/session.sh" wallpaper; c "wallpaper" ;;
+    assets/fonts/*) rice_fonts "$D/assets/fonts" "$STATE/rice-data/$ID/assets/fonts"
+      restart_one "fonts installed, the rice's programs" ;;
     apply.sh) c "apply.sh changed: not live — rice apply $ID when you are done" ;;
     *) ;;
   esac

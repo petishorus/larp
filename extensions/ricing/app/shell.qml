@@ -48,6 +48,41 @@ ShellRoot {
     readonly property var curA: (cur && cur.assets ? cur.assets.find(a => a.rel === curAsset) : null) || null
     readonly property string recommended: (desk === "connected" || desk === "not-connected") ? "desktop" : "claude"
 
+    // a shared rice, looked at and not installed yet (app.sh stage): null, { error }, { choices } or what it holds
+    property var staged: null
+    readonly property bool stagedOk: !!staged && !!staged.id
+    function look(source, pick) {
+        if (source.trim() === "" || busy !== "") return
+        staged = null
+        act(tr("Looking at that rice…", "Lecture de ce rice…"), ["stage", source.trim()].concat(pick ? [pick] : []), out => {
+            try { root.staged = JSON.parse(out) } catch (e) { root.staged = { error: root.tr("It could not be read (see Activity).", "Il n'a pas pu être lu (voir Activité).") } }
+        })
+    }
+    onStagedChanged: if (staged) toStaged.restart()
+    Timer { id: toStaged; interval: 80      // what to read is under the button: bring it into view once laid out
+            onTriggered: { const end = Math.max(0, flick.contentHeight - flick.height)
+                           flick.contentY = root.stagedOk ? Math.min(end, stagedBox.mapToItem(content, 0, 0).y + 14) : end } }
+    function installStaged() {
+        act(tr("Installing…", "Installation…"), ["install"], id => {
+            if (id === "") { root.staged = { error: root.tr("It could not be installed (see Activity).", "Il n'a pas pu être installé (voir Activité).") }; return }
+            root.staged = null; root.sel = id; root.asked = id; root.page = "rice"; flick.contentY = 0
+        })
+    }
+    function codeKind(k) {
+        return k === "apply.sh" ? tr("A script, each time it is applied", "Un script, à chaque application")
+             : k === "hyprland" ? tr("Lua code inside Hyprland", "Du code Lua dans Hyprland")
+             : k === "quickshell" ? tr("Desktop panels (Quickshell)", "Des panneaux du bureau (Quickshell)")
+             : k === "scripts" ? tr("Other scripts", "D'autres scripts")
+             : tr("Settings that start commands", "Des réglages qui lancent des commandes")
+    }
+    function why(w) {
+        if (!fr) return w
+        const m = { "network": "réseau", "administrator rights": "droits administrateur", "Hyprland's Lua runs a command": "lance une commande",
+                    "deletes files": "supprime des fichiers", "code made while it runs": "code fabriqué à l'exécution",
+                    "personal or startup files": "fichiers personnels ou de démarrage", "Windows": "Windows", "hidden characters": "caractères cachés" }
+        return w.split(", ").map(x => m[x] || x).join(", ")
+    }
+
     property string originPick: ""          // own | site | fan | unknown, while answering "Where does it come from?"
     onCurAssetChanged: originPick = ""
     function selectAdded(out) { const l = (out || "").split("\n").filter(x => x.startsWith("assets/")); if (l.length) curAsset = l[0] }
@@ -257,8 +292,8 @@ ShellRoot {
                 id: texts
                 Layout.fillWidth: true
                 spacing: 2
-                Label { Layout.fillWidth: true; visible: row.title !== ""; text: row.title; color: Theme.bright }
-                Label { Layout.fillWidth: true; visible: row.sub !== ""; text: row.sub; font.pixelSize: 12; color: Theme.dim }
+                Label { Layout.fillWidth: true; visible: row.title !== ""; text: row.title; textFormat: Text.PlainText; color: Theme.bright }
+                Label { Layout.fillWidth: true; visible: row.sub !== ""; text: row.sub; textFormat: Text.PlainText; font.pixelSize: 12; color: Theme.dim }
             }
             RowLayout { id: tail; spacing: 8 }
         }
@@ -1231,11 +1266,50 @@ ShellRoot {
                             }
                             Group {
                                 title: root.tr("Or install a rice someone shared", "Ou installer un rice partagé")
-                                note: root.tr("Its GitHub page (owner/repo or a link) or a folder. Check what it installs on its page first.",
-                                              "Sa page GitHub (owner/repo ou un lien) ou un dossier. Regarde d'abord ce qu'il installe sur sa page.")
+                                note: root.tr("Its GitHub page (owner/repo or a link) or a folder. LARP first shows what it installs and runs.",
+                                              "Sa page GitHub (owner/repo ou un lien) ou un dossier. LARP montre d'abord ce qu'il installe et lance.")
                                 SRow { first: true; icon: 0xf0ed; title: ""
                                        Field { id: src; Layout.preferredWidth: 420; hint: root.tr("owner/repo, https://github.com/… or C:\\…", "owner/repo, https://github.com/… ou C:\\…"); onAccepted: instBt.clicked() }
-                                       Button { id: instBt; text: root.tr("Install", "Installer"); onClicked: root.act(root.tr("Installing…", "Installation…"), ["install", src.text], () => src.clear()) } }
+                                       Button { id: instBt; text: root.tr("Look at it", "Regarder"); onClicked: root.look(src.text) } }
+                                Label { visible: !!root.staged && !!root.staged.error; Layout.fillWidth: true; Layout.margins: 16; Layout.topMargin: 0
+                                        text: root.staged && root.staged.error || ""; textFormat: Text.PlainText; color: Theme.red; font.pixelSize: 13 }
+                                Repeater {
+                                    model: root.staged && root.staged.choices ? root.staged.choices : []
+                                    delegate: SRow { required property var modelData
+                                        title: modelData.name || modelData.id; sub: modelData.id; clickable: true
+                                        onClicked: root.look(src.text, modelData.id) }
+                                }
+                            }
+                            // what a shared rice holds, before it is installed
+                            Group {
+                                id: stagedBox
+                                readonly property var s: root.stagedOk ? root.staged : ({})
+                                visible: root.stagedOk
+                                accent: true
+                                title: root.tr("Install this rice?", "Installer ce rice ?")
+                                note: root.tr("This list helps, it does not prove the rest is safe: only install rices from people you trust.",
+                                              "Cette liste aide, elle ne prouve pas que le reste est sûr : n'installe que des rices de personnes de confiance.")
+                                SRow { first: true; icon: 0xf1fc; title: stagedBox.s.name || ""
+                                       sub: root.tr("by ", "par ") + (stagedBox.s.author || "?") + " · " + (stagedBox.s.version || "") + " · " + (stagedBox.s.license || "") + "\n" + (stagedBox.s.description || "") }
+                                SRow { visible: !!stagedBox.s.id && (stagedBox.s.replaces || stagedBox.s.as !== stagedBox.s.id); icon: 0xf0c5
+                                       title: stagedBox.s.replaces ? root.tr("An update of ", "Une mise à jour de ") + stagedBox.s.as
+                                                                   : root.tr("You already have a rice called ", "Tu as déjà un rice appelé ") + stagedBox.s.id
+                                       sub: stagedBox.s.replaces ? root.tr("The one you have is kept in its versions", "Celui que tu as est gardé dans ses versions")
+                                                                 : root.tr("Yours stays as it is, this one is installed as ", "Le tien ne change pas, celui-ci s'installe sous le nom ") + stagedBox.s.as }
+                                SRow { icon: 0xf0ed; title: root.tr("It installs", "Il installe")
+                                       sub: [(stagedBox.s.requires || []).concat(stagedBox.s.packages || []).join(", ")].concat(stagedBox.s.downloads || []).filter(x => x !== "").join("\n") || root.tr("Nothing", "Rien") }
+                                SRow { icon: 0xf121; title: root.tr("It runs code, with your rights", "Il lance du code, avec tes droits")
+                                       sub: (stagedBox.s.code || []).map(c => "• " + root.codeKind(c.kind) + " : " + c.files.slice(0, 4).join(", ") + (c.files.length > 4 ? "… (" + c.files.length + ")" : "")).join("\n") || root.tr("None", "Aucun") }
+                                SRow { visible: (stagedBox.s.flags || []).length > 0; icon: 0xf071
+                                       title: root.tr("Lines to read first (", "Lignes à lire d'abord (") + (stagedBox.s.flags || []).length + ")"
+                                       sub: (stagedBox.s.flags || []).slice(0, 12).map(f => f.file + ":" + f.line + "  [" + root.why(f.why) + "]\n    " + f.text).join("\n")
+                                            + ((stagedBox.s.flags || []).length > 12 ? "\n…" : "") }
+                                RowLayout { Layout.margins: 12; spacing: 10
+                                    Button { icon: 0xf07c; text: root.tr("See its files", "Voir ses fichiers"); onClicked: root.quick(["stage-folder"]) }
+                                    Item { Layout.fillWidth: true }
+                                    Button { text: root.tr("Cancel", "Annuler"); onClicked: { root.staged = null; root.quick(["unstage"]) } }
+                                    Button { accent: true; icon: 0xf0ed; text: root.tr("Install", "Installer"); onClicked: { src.clear(); root.installStaged() } }
+                                }
                             }
                         }
 

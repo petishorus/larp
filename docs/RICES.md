@@ -308,6 +308,12 @@ rice dev my-rice --from 'C:\Users\you\rices\my-rice'
 Every save on Windows is copied into the instance within a second and shown. `rice shot` copies the
 preview back to that folder.
 
+## Fonts
+
+Put `.ttf` / `.otf` files in `assets/fonts/` (or a `[[download]]` with `dest = "assets/fonts/"`): they are
+installed for every program while the rice is on, and removed with it. Use their family name in
+`rice.toml` (`rice get` prints it, `fc-scan <file>` too). Each needs its `[[credits]]`.
+
 ## Sharing your rice
 
 `rice export <id> <folder>` copies the rice to a folder of its own (with a README); push it to a
@@ -316,3 +322,8 @@ GitHub repository, and others install it in LARP with `rice install <owner>/<rep
 refused), the preview, file types and sizes, `[[credits]]` for every image or font; `[hyprland]` values in range; `assets/hypr/rice.lua` must be valid Lua
 (when `luac` is installed) and must not set `hl.monitor` or start LARP's helpers; a component's
 configuration must exist (`assets/waybar/config.jsonc`, `assets/quickshell/shell.qml`).
+
+**Installing one** (`rice install`, or *New rice* in Make a rice) first says what it installs and runs, with
+the lines worth reading. That list is a help, not a proof: a rice runs with your rights, so only install
+rices from people you trust. A rice of yours is never replaced: with the same id, the new one becomes
+`<id>-2`. Installing again from the same place is an update; the copy it replaces is kept in its versions.
