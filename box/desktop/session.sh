@@ -75,17 +75,61 @@ wallpaper_cmd() {
   . "$conf"
   [ -e "$WP" ] || return 1
   if [ -d "$WP" ]; then
-    # A folder: a random image, another one every CYCLE minutes
-    printf 'while :; do f=$(find %q -maxdepth 1 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \\) | shuf -n 1); [ -n "$f" ] || exit 1; swaybg -m fill -i "$f" & p=$!; if [ %d -gt 0 ]; then sleep %d; kill $p; else wait $p; exit; fi; done' \
+    # A folder: a random image, another one every CYCLE minutes (the next one shows before the
+    # last one goes, or the screen darkens in between)
+    printf 'old=""; while :; do f=$(find %q -maxdepth 1 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \\) | shuf -n 1); [ -n "$f" ] || exit 1; swaybg -m fill -i "$f" & p=$!; if [ %d -gt 0 ]; then [ -n "$old" ] && { sleep 2; kill $old; }; old=$p; sleep %d; else wait $p; exit; fi; done' \
       "$WP" "$CYCLE" "$((CYCLE * 60))"
   else
     printf 'exec swaybg -m fill -i %q' "$WP"
   fi
 }
 
+wallpaper_key() { # what is shown: the command, and the date and size of the image(s)
+  local conf="$FULL/wallpaper.conf" WP="" CYCLE=0
+  [ -f "$FULL/user-wallpaper.conf" ] && conf="$FULL/user-wallpaper.conf"
+  # shellcheck disable=SC1090,SC1091
+  [ -f "$conf" ] && . "$conf"
+  printf '%s\n' "$1"
+  find -L "$WP" -maxdepth 1 -type f -printf '%p %s %T@\n' 2>/dev/null | sort
+}
+
+wallpaper_pids() { # the wallpapers on the screen, one pid per line
+  hyprctl layers -j 2>/dev/null | jq -r '.[].levels[][] | select(.namespace == "wallpaper") | .pid' 2>/dev/null | sort -u
+}
+
+# The wallpaper again (rice dev, Settings): nothing when it is already the one shown; otherwise the
+# old one goes only once the new one covers it, or the empty background shows in between.
+wallpaper() {
+  local cmd="" key="" pid name shown old=()
+  if [ -f "$RUN/pids" ]; then
+    while read -r pid name; do [ "$name" = wallpaper ] && old+=("$pid"); done < "$RUN/pids"
+  fi
+  if cmd=$(wallpaper_cmd); then
+    key=$(wallpaper_key "$cmd")
+    if [ ${#old[@]} -gt 0 ] && kill -0 -- "-${old[0]}" 2>/dev/null &&
+       [ "$key" = "$(cat "$RUN/wallpaper.key" 2>/dev/null)" ]; then return 0; fi
+  fi
+  shown=$(wallpaper_pids)
+  if [ -f "$RUN/pids" ]; then
+    grep -v ' wallpaper$' "$RUN/pids" > "$RUN/pids.new"; mv "$RUN/pids.new" "$RUN/pids"
+  fi
+  if [ -n "$cmd" ]; then launch wallpaper "$cmd"; printf '%s\n' "$key" > "$RUN/wallpaper.key"; fi
+  [ ${#old[@]} -gt 0 ] || return 0
+  (
+    if [ -n "$cmd" ]; then
+      for _ in $(seq 30); do   # 3 s at most: a big image takes a while to decode
+        [ -n "$(comm -13 <(printf '%s\n' "$shown") <(wallpaper_pids))" ] && break
+        sleep 0.1
+      done
+      sleep 0.3   # drawn (no fade: the layer rule larp-wallpaper in hyprland.lua)
+    fi
+    for pid in "${old[@]}"; do kill -TERM -- "-$pid" 2>/dev/null; done
+  ) >/dev/null 2>&1 &
+}
+
 start() {
   local cmd name
-  if cmd=$(wallpaper_cmd); then launch wallpaper "$cmd"; fi
+  if cmd=$(wallpaper_cmd); then launch wallpaper "$cmd"; wallpaper_key "$cmd" > "$RUN/wallpaper.key"; fi
   [ -s "$FULL/cursor" ] && hyprctl setcursor "$(cat "$FULL/cursor")" 24 >/dev/null 2>&1
   [ -x "$HOME/.local/bin/larp-settings" ] && "$HOME/.local/bin/larp-settings" night   # the night light, if on
   [ -f "$FULL/session.list" ] || return 0
@@ -108,11 +152,6 @@ case "${1:-start}" in
   start) stop; start; welcome ;;
   stop) stop ;;
   restart) stop; start ;;
-  wallpaper)   # only the wallpaper again (rice dev)
-    if [ -f "$RUN/pids" ]; then
-      while read -r pid name; do [ "$name" = wallpaper ] && kill -TERM -- "-$pid" 2>/dev/null; done < "$RUN/pids"
-      grep -v ' wallpaper$' "$RUN/pids" > "$RUN/pids.new"; mv "$RUN/pids.new" "$RUN/pids"
-    fi
-    if cmd=$(wallpaper_cmd); then launch wallpaper "$cmd"; fi ;;
+  wallpaper) wallpaper ;;   # only the wallpaper again (rice dev, Settings)
   *) echo "Usage: larp-session start | stop | restart | wallpaper"; exit 1 ;;
 esac

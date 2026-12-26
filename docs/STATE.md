@@ -4,6 +4,16 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-26 — 2.5.1: the defects the demos showed
+
+**Done** (PR 3, branch `claude/project-thread-5oc2kg`), measured in a throwaway instance, without the LARP window:
+- The wallpaper no longer goes dark when `rice.toml` is saved or the image changes (`larp-session wallpaper`, layer
+  rule `larp-wallpaper`); a reloaded waybar keeps its place (layer rule `larp-bar-first`).
+- Make a rice: a click anywhere in a text box places the cursor; the state of Claude Desktop has its own line.
+
+**To test clicks without the window:** a small client of `zwlr_virtual_pointer_v1` (the protocol files are in
+`~/.cache/larp-stream`), with `box/linux/vkey.c` for the keys.
+
 ## 2026-12-26 — README: what LARP is and how it works first, a demo that tells it
 
 **Done** (PR to `next`, branch `claude/project-thread-vrrpj0`):
@@ -20,8 +30,7 @@ picture with `PrintWindow` and put together with Pillow. Do not change the langu
 writes the Windows side's `%LOCALAPPDATA%\LARP\language`; use `/etc/locale.conf`. Start `rice apply` with
 `LARP_OUTSIDE=1` from `wsl.exe`, or the dock loses its icons. Hide Quickshell's pop-up with `QS_NO_RELOAD_POPUP=1`.
 
-**Seen while recording, not changed:** in Make a rice, a click in the lower part of the *Your idea* box does not put the
-cursor in it (its first line does); at some window sizes "Found · connected in one click" runs over the next card.
+**Seen while recording:** fixed in 2.5.1 (above).
 
 ## 2026-12-26 — ready for a public repository, keyboard layouts
 
