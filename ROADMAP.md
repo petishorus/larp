@@ -4,12 +4,12 @@ What comes next, in order. Each item links to the decision that explains it.
 
 ## Now
 
-Version 2.4.2 (2026-12-18) is on `main`. The owner's order (2026-12-06): rices with any AI first
+Version 2.5.0 (2026-12-26) is on `main`. The owner's order (2026-12-06): rices with any AI first
 (done), then the README (done), then the Box's guarantees. In between, testers' reports come first.
 
 - [ ] **Testers' reports and hand tests** — testers install LARP on their own PCs.
-      - [ ] keyboard layouts: LARP follows Windows' layout (tested by script in French, US and
-            German); the owner's hand test
+      - [x] keyboard layouts (2.5.0): LARP follows Windows' layout (tested by script in French, US and
+            German, then by the owner)
       - [ ] a tester (2.4.1 → 2.4.2): minimize button doing nothing, not explained; their
             `larp report` after `larp update` if it still fails
       - [ ] hand tests of 2.2–2.4: a full new install with `LARP-Setup.exe` (Windows 10 and 11),
