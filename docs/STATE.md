@@ -4,6 +4,19 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-27 — the public page, more professional
+
+**Done** (PR to `next`, branch `claude/project-thread-vrrpj0`):
+- README (EN / FR): the headline says "no dual boot" (Windows may ask for a restart during the installation), plainer
+  badges and lists, *Learn more* as a table, a line on how young the project is; `CODE_OF_CONDUCT.md`.
+- New demos (about 36 s, 2.4 and 2.6 MB), filmed with 2.5.1: a drawn Windows desktop with a real wallpaper and
+  taskbar, a shorter form, and the finished autumn look for the last 14 seconds. No crossfade in them: animated WebP
+  leaves blocks behind. The autumn look is the base with every color recolored, made for the pictures only.
+- `docs/screenshots/looks.jpg` (one desktop, two rices), Make a rice taken again, `docs/social-preview.jpg`.
+
+**Left to the owner:** upload `docs/social-preview.jpg` in the repository's Settings, *Social preview* (GitHub has no
+command for it).
+
 ## 2026-12-26 — 2.5.1: the defects the demos showed
 
 **Done** (PR 3, branch `claude/project-thread-5oc2kg`), measured in a throwaway instance, without the LARP window:
