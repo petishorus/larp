@@ -275,9 +275,14 @@ not.
   (under cairo a fading highlight trailed behind the pointer). Tab and window titles: the folder
   at the prompt, the command while it runs (a DEBUG trap in the base's bashrc; starship uses PS0
   on bash 5). Shaders take absolute paths.
-- `pkill -USR2 waybar` reloads its style but puts the bar back after the dock's exclusive zone
-  (the bar starts right of the dock): restart them together (`larp-session restart`, through
-  Hyprland).
+- `pkill -USR2 waybar` recreates the bar, so it comes back after the dock: the layer rule
+  `larp-bar-first` (`order = 1`, `box/desktop/hyprland.lua`) makes it reserve its edge first;
+  without it the bar starts right of the dock.
+- `larp-session wallpaper` does nothing when the same image is already shown (command, date and
+  size of the file in `~/.cache/wsl-desktop/full/wallpaper.key`), and otherwise stops the old
+  swaybg only once the new one is on the screen: stopping it first shows Hyprland's empty
+  background, faded, for half a second. The layer rule `larp-wallpaper` (`no_anim`) keeps Hyprland
+  from fading the old one out over the new one.
   On WSL, GTK 4 draws with cairo (`GSK_RENDERER`, set in `hyprland.lua`) and a moving shader
   must not be added: Ghostty's animation loop costs more than a core there (native-audit.md).
 - foot: `box/desktop/foot.ini` (installed as `~/.config/foot/foot.ini`) includes the rice's
