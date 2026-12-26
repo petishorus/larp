@@ -1,11 +1,14 @@
 # Changelog
 
-## Unreleased
+## 2.5.1 — 2026-12-26
 
 - **Live mode (`rice dev`, Make a rice) no longer flickers.** Saving `rice.toml` leaves the wallpaper
   alone when it did not change, and a new one replaces the old one without the screen going dark in
   between (also when a folder of wallpapers rotates, and from Settings). When the bar reloads, it
   keeps the whole width of the screen instead of starting beside the dock.
+- **Make a rice**: a click anywhere in *Your idea* puts the cursor there (only its first line did),
+  and "Found · connected in one click" no longer runs over the next card.
+- **README** (English and French): what LARP is, why and how it works come first, with a new demo.
 
 ## 2.5.0 — 2026-12-26
 
