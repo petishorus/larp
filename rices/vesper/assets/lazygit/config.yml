@@ -1,0 +1,19 @@
+# Vesper — lazygit (linked to ~/.config/lazygit/config.yml by the base rice)
+gui:
+  nerdFontsVersion: "3"
+  border: rounded
+  theme:
+    activeBorderColor: ["#ffb26b", bold]
+    inactiveBorderColor: ["#5d4669"]
+    searchingActiveBorderColor: ["#a5d59a", bold]
+    optionsTextColor: ["#86d3cf"]
+    selectedLineBgColor: ["#4c3056"]
+    inactiveViewSelectedLineBgColor: ["#2d1e3b"]
+    cherryPickedCommitFgColor: ["#c0a8ff"]
+    cherryPickedCommitBgColor: ["#2d1e3b"]
+    markedBaseCommitFgColor: ["#ffb26b"]
+    unstagedChangesColor: ["#ff6474"]
+    defaultFgColor: ["#f1e5e8"]
+git:
+  paging:
+    colorArg: always

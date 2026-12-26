@@ -259,6 +259,14 @@ rice reset                      # retour à « Jade & Tide », quoi qu'il arrive
 Partage des rices que tu as faits toi-même, et crédite chaque image ou police que tu n'as pas faite
 (`[[credits]]`, sans jamais deviner une licence).
 
+**Rices officiels :**
+
+| Aperçu | Rice |
+|---|---|
+| <img src="rices/basalt/preview.jpg" width="360" alt="Basalt"> | **Basalt**<br>Pierre noire, angles droits, une seule braise : une barre des tâches unique, à chasse fixe et rapide, sans flou<br><sub>par LARP · MIT</sub><br><code>rice apply basalt</code> |
+| <img src="rices/porcelain/preview.jpg" width="360" alt="Porcelain"> | **Porcelain**<br>Un bureau clair : émail blanc, encre cobalt et une veine d'or, des îlots flottants et un dock<br><sub>par LARP · MIT</sub><br><code>rice apply porcelain</code> |
+| <img src="rices/vesper/preview.jpg" width="360" alt="Vesper"> | **Vesper**<br>Des dunes au crépuscule : verre prune, lumière ambre et rose, une barre latérale flottante et l'heure dans le ciel<br><sub>par LARP · MIT</sub><br><code>rice apply vesper</code> |
+
 ## Gérer LARP
 
 `larp` est la commande Windows qui s'occupe de LARP (ouvre un nouveau terminal après l'installation) :

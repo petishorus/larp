@@ -1,0 +1,19 @@
+# Porcelain — lazygit (linked to ~/.config/lazygit/config.yml by the base rice)
+gui:
+  nerdFontsVersion: "3"
+  border: rounded
+  theme:
+    activeBorderColor: ["#a06c14", bold]
+    inactiveBorderColor: ["#b9c5ce"]
+    searchingActiveBorderColor: ["#2c8069", bold]
+    optionsTextColor: ["#1f8198"]
+    selectedLineBgColor: ["#cfdcee"]
+    inactiveViewSelectedLineBgColor: ["#e9edee"]
+    cherryPickedCommitFgColor: ["#6c5bb5"]
+    cherryPickedCommitBgColor: ["#e9edee"]
+    markedBaseCommitFgColor: ["#a06c14"]
+    unstagedChangesColor: ["#c2413f"]
+    defaultFgColor: ["#22303f"]
+git:
+  paging:
+    colorArg: always

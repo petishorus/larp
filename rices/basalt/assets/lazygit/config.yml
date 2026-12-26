@@ -1,0 +1,19 @@
+# Basalt — lazygit (linked to ~/.config/lazygit/config.yml by the base rice)
+gui:
+  nerdFontsVersion: "3"
+  border: rounded
+  theme:
+    activeBorderColor: ["#ff8a5f", bold]
+    inactiveBorderColor: ["#383b41"]
+    searchingActiveBorderColor: ["#9dbb8a", bold]
+    optionsTextColor: ["#8fbdb9"]
+    selectedLineBgColor: ["#33302e"]
+    inactiveViewSelectedLineBgColor: ["#1a1c1f"]
+    cherryPickedCommitFgColor: ["#b9a0cc"]
+    cherryPickedCommitBgColor: ["#1a1c1f"]
+    markedBaseCommitFgColor: ["#ff8a5f"]
+    unstagedChangesColor: ["#f2555a"]
+    defaultFgColor: ["#d6d8dc"]
+git:
+  paging:
+    colorArg: always

@@ -1,0 +1,37 @@
+# Vesper — Zathura (PDF reader). Linked to ~/.config/zathura by the base rice.
+set font                    "Inter 11"
+set default-bg              "#20152b"
+set default-fg              "#f1e5e8"
+set statusbar-bg            "#1c1226"
+set statusbar-fg            "#b7a3bc"
+set statusbar-h-padding     12
+set statusbar-v-padding     6
+set inputbar-bg             "#1c1226"
+set inputbar-fg             "#fff7f1"
+set notification-bg         "#2d1e3b"
+set notification-fg         "#f1e5e8"
+set notification-error-bg   "#2d1e3b"
+set notification-error-fg   "#ff6474"
+set notification-warning-bg "#2d1e3b"
+set notification-warning-fg "#ffd9a8"
+set highlight-color         "rgba(255, 178, 107, 0.35)"
+set highlight-active-color  "rgba(165, 213, 154, 0.45)"
+set completion-bg           "#2d1e3b"
+set completion-fg           "#f1e5e8"
+set completion-group-bg     "#1c1226"
+set completion-group-fg     "#ffb26b"
+set completion-highlight-bg "#6b3a5a"
+set completion-highlight-fg "#fff7f1"
+set index-bg                "#20152b"
+set index-fg                "#f1e5e8"
+set index-active-bg         "#6b3a5a"
+set index-active-fg         "#fff7f1"
+# pages: dark like the rest (Ctrl+R switches to the original colors)
+set recolor                 true
+set recolor-keephue         true
+set recolor-lightcolor      "#20152b"
+set recolor-darkcolor       "#f1e5e8"
+set page-padding            8
+set adjust-open             "width"
+set selection-clipboard     clipboard
+set guioptions              "s"
