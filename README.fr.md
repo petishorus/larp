@@ -3,17 +3,18 @@
 </p>
 
 <p align="center">
-  <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-0078D4?logo=windows&logoColor=white">
-  <img alt="WSL 3.0.5+" src="https://img.shields.io/badge/WSL-3.0.5%2B-4E9A06?logo=linux&logoColor=white">
-  <img alt="Arch Linux" src="https://img.shields.io/badge/Arch%20Linux-pinned-1793D1?logo=archlinux&logoColor=white">
-  <img alt="Hyprland 0.57" src="https://img.shields.io/badge/Hyprland-0.57-58E1FF?logo=wayland&logoColor=white">
-  <img alt="Licence MIT" src="https://img.shields.io/badge/License-MIT-D7B46A">
+  <a href="https://github.com/petishorus/larp/releases/latest"><img alt="Dernière version" src="https://img.shields.io/github/v/release/petishorus/larp?label=version&color=5DBBA6"></a>
+  <a href="https://github.com/petishorus/larp/actions/workflows/checks.yml"><img alt="Contrôles automatiques" src="https://img.shields.io/github/actions/workflow/status/petishorus/larp/checks.yml?branch=main&label=contr%C3%B4les"></a>
+  <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-0078D4">
+  <img alt="Arch Linux" src="https://img.shields.io/badge/Arch%20Linux-1793D1?logo=archlinux&logoColor=white">
+  <img alt="Hyprland 0.57" src="https://img.shields.io/badge/Hyprland-0.57-58E1FF?logo=hyprland&logoColor=white">
+  <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-D7B46A"></a>
 </p>
 
 <h3 align="center">Un bureau Linux complet dans une fenêtre de ton PC Windows,<br>et une IA pour lui donner le look que tu veux.</h3>
 
 <p align="center">
-  <sub>Un seul installeur · pas de redémarrage, pas de machine virtuelle à configurer · gratuit et open source</sub>
+  <sub>Un seul installeur · Windows et Linux côte à côte, sans dual boot ni machine virtuelle à configurer · gratuit et open source</sub>
 </p>
 
 <p align="center">
@@ -26,9 +27,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/fr/demo.webp" alt="Démo : LARP s'ouvre depuis Windows sur un bureau Linux, une idée est écrite dans Make a rice (une soirée d'automne cosy), puis le fond d'écran, les fenêtres, le terminal, la barre et le dock changent l'un après l'autre" width="100%">
+  <img src="docs/screenshots/fr/demo.webp" alt="Démo : LARP s'ouvre depuis Windows sur un bureau Linux, une idée est écrite dans Make a rice (une soirée d'automne cosy), puis le fond d'écran, les fenêtres, le terminal, la barre et le dock changent l'un après l'autre, et le bureau d'automne terminé est utilisé" width="100%">
 </p>
-<p align="center"><sub>La fenêtre LARP est un vrai enregistrement ; le bureau Windows autour est dessiné.<br>Les changements de l'IA ont été préparés à l'avance, et les temps d'attente sont coupés.</sub></p>
+<p align="center"><sub>La fenêtre LARP est un vrai enregistrement ; le bureau Windows autour est dessiné.<br>Le look d'automne a été préparé à l'avance, les attentes sont coupées et la frappe est accélérée.</sub></p>
 
 ## C'est quoi, LARP ?
 
@@ -43,7 +44,7 @@ arrière, ou partager le tien.
 
 ## Pourquoi LARP ?
 
-Linux a les bureaux les plus beaux et les plus personnels, mais en avoir un depuis Windows est
+Un bureau Linux peut ressembler à tout ce qu'on imagine, mais en avoir un depuis Windows est
 difficile : il faut installer un deuxième système ou une machine virtuelle, puis apprendre à écrire ses
 fichiers de configuration. LARP fait les deux à ta place.
 
@@ -51,7 +52,7 @@ fichiers de configuration. LARP fait les deux à ta place.
 |---|:-:|:-:|:-:|:-:|
 | Linux et Windows en même temps | ✗ redémarrer | ✓ | ✓ | ✓ |
 | Un bureau Linux complet | ✓ | ✓ | ✗ des applis seules | ✓ |
-| Mise en place | disque et chargeur de démarrage | un OS à installer | puis tout à la main | **un double-clic** |
+| Mise en place | disque et chargeur de démarrage | un OS à installer | une commande, puis tout à la main | **un double-clic** |
 | Dessiné par ta carte graphique | ✓ | GPU virtuel | ✓ | ✓ |
 | Un look fini, refait avec n'importe quelle IA | ✗ | ✗ | ✗ | ✓ |
 | Un retour en arrière après une mise à jour ratée | à la main | instantanés | à la main | ✓ sauvegarde automatique |
@@ -96,14 +97,19 @@ sauvegardes) et des **extensions** qu'on ajoute ou retire. Le ricing est la prem
 
 ## Ce que tu as
 
-- 🖥️ **Un bureau prêt à l'emploi :** dock, applis, réglages rapides, Firefox, fichiers, terminal, et un
+<p align="center">
+  <img src="docs/screenshots/fr/looks.jpg" alt="Le même bureau LARP avec deux looks : Jade &amp; Tide, celui d'origine, en bleu et vert, et un soir d'automne aux oranges chauds" width="100%">
+</p>
+<p align="center"><sub>Un bureau, deux rices : <b>Jade &amp; Tide</b>, le look d'origine, et le soir d'automne de la démo.</sub></p>
+
+- **Un bureau prêt à l'emploi :** dock, applis, réglages rapides, Firefox, fichiers, terminal, et un
   look fini nommé **« Jade & Tide »**. En français ou en anglais.
-- 🤖 **Make a rice**, une appli qui te guide avec l'IA que tu as déjà, offres gratuites comprises.
-- ⚡ **Une fenêtre fluide :** environ 33 ms entre la touche et l'écran dans le terminal
+- **Make a rice**, une appli qui te guide avec l'IA que tu as déjà, offres gratuites comprises.
+- **Une fenêtre fluide :** environ 33 ms entre la touche et l'écran dans le terminal
   ([mesures](docs/wsl-gpu/smoothness.md)).
-- 🧘 **Des mises à jour calmes :** d'abord une sauvegarde, puis des versions que LARP a testées
+- **Des mises à jour prudentes :** d'abord une sauvegarde, puis des versions que LARP a testées
   ([maintenance](docs/MAINTENANCE.md)).
-- 🔓 **Open source (MIT)**, en texte que tu peux lire et modifier.
+- **Open source (MIT)**, en texte que tu peux lire et modifier.
 
 <table>
   <tr>
@@ -129,6 +135,8 @@ environ **10 minutes**.
 
 Pour **mettre à jour**, lance le nouveau `LARP-Setup.exe` : il fait d'abord une sauvegarde. Pour
 **désinstaller**, passe par *Applications installées* de Windows ; tes sauvegardes sont gardées.
+
+LARP est jeune et testé sur quelques PC pour l'instant : vois les [limites connues](#limites-connues).
 
 <details>
 <summary><b>Ce qu'il faut, en détail</b></summary>
@@ -208,7 +216,7 @@ autre.
 ## Faire un rice
 
 <p align="center">
-  <img src="docs/screenshots/fr/make-a-rice.jpg" alt="L'appli Make a rice : un rice nommé Autumn evening, son fond d'écran, et l'étape suivante avec une IA" width="80%">
+  <img src="docs/screenshots/fr/make-a-rice.jpg" alt="L'appli Make a rice : un rice nommé Soir d'automne sur le bureau, son image, et l'étape suivante avec une IA" width="80%">
 </p>
 
 1. **Ouvre Make a rice** dans le dock (le bol de riz avec un pinceau).
@@ -376,12 +384,16 @@ Un problème de sécurité : [SECURITY.md](SECURITY.md).
 
 ## Pour aller plus loin
 
-En anglais : où en est le projet et la suite dans [ROADMAP.md](ROADMAP.md)
-et [CHANGELOG.md](CHANGELOG.md) · pourquoi il est construit ainsi dans
-[docs/decisions/](docs/decisions/README.md) et [docs/HISTORY.md](docs/HISTORY.md) · développer et
-tester avec [docs/DEVELOPING.md](docs/DEVELOPING.md) et [CONTRIBUTING.md](CONTRIBUTING.md) ·
-LARP Lite (XFCE dans WSL) et l'ancienne version VMware sont gardés pour mémoire dans
-[legacy/](legacy/).
+La plupart de ces pages sont en anglais.
+
+| | |
+|---|---|
+| [ROADMAP.md](ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md) | où en est LARP, la suite, ce que chaque version a changé |
+| [docs/AI-RICING.fr.md](docs/AI-RICING.fr.md) (en français) · [docs/RICES.md](docs/RICES.md) | faire un rice avec une IA, et le format d'un rice |
+| [docs/VISION.md](docs/VISION.md) · [docs/WHY.md](docs/WHY.md) | à qui LARP s'adresse, et pourquoi il est construit ainsi |
+| [docs/decisions/](docs/decisions/README.md) · [docs/HISTORY.md](docs/HISTORY.md) | chaque choix de conception, avec ses raisons |
+| [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/DEVELOPING.md](docs/DEVELOPING.md) | partager un rice, signaler un problème, modifier et tester LARP |
+| [legacy/](legacy/) | LARP Lite et l'ancienne version VMware, gardés pour mémoire |
 
 ## Licence
 
