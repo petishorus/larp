@@ -10,46 +10,104 @@
   <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-D7B46A">
 </p>
 
-<h3 align="center">A real Linux desktop, one click away from Windows, made to be <i>riced</i>.</h3>
+<h3 align="center">A complete Linux desktop in a window on your Windows PC,<br>and an AI to give it any look you want.</h3>
 
 <p align="center">
-  Arch Linux and Hyprland, drawn by your GPU, in a Windows window.<br>
-  Ready to use on first start. Change its whole look by talking to an AI.<br>
-  <sub>No dual boot · no virtual machine · your other WSL distros untouched</sub>
+  <sub>One installer · no reboot, no virtual machine to set up · free and open source</sub>
 </p>
 
 <p align="center">
   <a href="#quick-start"><b>Install</b></a> ·
-  <a href="#what-you-get">What you get</a> ·
-  <a href="#make-your-own-rice">Make a rice</a> ·
   <a href="#why-larp">Why LARP</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#make-your-own-rice">Make a rice</a> ·
   <a href="#faq">FAQ</a> ·
   <a href="README.fr.md">🇫🇷 En français</a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/live-rice.webp" alt="A rice changing live in LARP: each saved file (wallpaper, windows, terminal, bar, dock) shows at once, from Jade &amp; Tide to an autumn evening" width="100%">
+  <img src="docs/screenshots/demo.webp" alt="Demo: LARP opens from Windows on a Linux desktop, an idea is typed in Make a rice (a cosy autumn evening), then the wallpaper, windows, terminal, bar and dock change one after the other" width="100%">
 </p>
-<p align="center"><sub>Recorded at real speed: a file of the rice is saved, the desktop follows, your windows stay open.<br>The changes were prepared for the recording; in LARP, you or your AI make them.</sub></p>
+<p align="center"><sub>The LARP window is a real recording; the Windows desktop around it is drawn.<br>The AI's changes were prepared in advance, and waiting times are cut.</sub></p>
 
-> A *rice* is a whole look (bar, menus, colors, fonts, terminal, wallpaper, animations) in one
-> folder. LARP lets you make one with any AI, and share it with one command.
+## What is LARP?
+
+LARP puts **a second desktop, a Linux one, inside a window of your Windows PC**. You open it from an
+icon like any app, use it with the mouse, browse, write and code in it, and close it when you are done.
+Windows stays as it is.
+
+What makes it special is that **everything you see can be changed**: the bar, the menus, the colors,
+the windows, the animations. You describe the look you want to an AI, and the desktop changes in
+front of you. Such a look is called a **rice**. It is a simple folder, so you can keep several, go back,
+or share yours.
+
+## Why LARP?
+
+Linux has the most beautiful and most personal desktops, but getting one from Windows is hard: install
+a second system or a virtual machine, then learn to write its configuration files. LARP does both
+parts for you.
+
+| On a Windows PC | Dual boot | Virtual machine | WSL alone | **LARP** |
+|---|:-:|:-:|:-:|:-:|
+| Linux and Windows at the same time | ✗ reboot | ✓ | ✓ | ✓ |
+| A complete Linux desktop | ✓ | ✓ | ✗ single apps | ✓ |
+| Set up | disk and boot loader | an OS to install | then all by hand | **one double-click** |
+| Drawn on your graphics card | ✓ | virtual GPU | ✓ | ✓ |
+| A finished look, re-done with any AI | ✗ | ✗ | ✗ | ✓ |
+| A way back after a bad update | by hand | snapshots | by hand | ✓ automatic backup |
+| A wall between Linux and Windows | ✓ | ✓ | ✗ | ✗ like WSL ([limits](#known-limits)) |
+
+It is for you if you are curious about Linux, if you code on Windows, or if you simply love beautiful
+desktops. More: [who it is for](docs/VISION.md) and [the choices behind it](docs/WHY.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+  you(["You"]) -- "double-click" --> win
+  you -- "describe a look" --> ai["Your AI<br>Claude, ChatGPT, Gemini…"]
+  subgraph windows["Your Windows PC"]
+    win["LARP window"]
+    subgraph wsl["WSL: Linux inside Windows"]
+      desk["Linux desktop<br>Arch Linux + Hyprland"]
+      rice[("Rice<br>a folder of text files")]
+    end
+  end
+  ai -- "writes" --> rice
+  rice -- "gives its look to" --> desk
+  desk -- "shown in" --> win
+```
+
+1. **Windows runs Linux.** WSL, made by Microsoft, does that part; LARP installs its own Linux in it and
+   leaves any other alone.
+2. **LARP adds the desktop** and shows it in a window, drawn by your graphics card, with sound and
+   copy-paste shared with Windows.
+3. **A rice gives the desktop its look.** The AI writes its files, LARP checks them and shows each change
+   at once.
+4. **You can always go back.** `rice reset` brings the first look back, and every update starts with a
+   backup.
+
+| Word | What it means here |
+|---|---|
+| **WSL** | the part of Windows that runs Linux |
+| **Arch Linux** | the Linux system LARP installs, with versions LARP has tested together |
+| **Hyprland** | the program that draws the desktop: windows, effects, animations |
+| **Rice** | a complete look for the desktop, in one folder. "Ricing" is making one |
+
+LARP itself has two parts: **the Box** (the Linux it installs, its window, the desktop, the backups) and
+**extensions** you can add or remove. Ricing is the first one
+([decision 0017](docs/decisions/0017-box-and-extensions.md)).
 
 ## What you get
 
-- 🖥️ **A real desktop, on your GPU.** Arch Linux and Hyprland through WSL, in a window you can resize
-  or put full screen, with sound and the clipboard shared with Windows.
-- ⚡ **It feels native, and it is measured:** about 33 ms from key to screen in the terminal
+- 🖥️ **A desktop ready to use:** dock, apps, quick settings, Firefox, files, a terminal, and a finished
+  look named **"Jade & Tide"**. In English or in French.
+- 🤖 **Make a rice**, an app that guides you with the AI you already have, free plans included.
+- ⚡ **A fluid window:** about 33 ms from key to screen in the terminal
   ([measures](docs/wsl-gpu/smoothness.md)).
-- 🌊 **Finished on first start.** The base look **"Jade & Tide"** has a dock, an apps grid, quick
-  settings, a Settings app and Ubuntu's shortcuts. In English or in French.
-- 🤖 **Ricing with any AI.** Describe your idea to Claude, ChatGPT, Gemini, Le Chat, an agent or a
-  local model, free plans included. No Hyprland, Lua or CSS to learn.
-- 🧘 **Calm updates.** Packages are pinned to one tested day of Arch; each update makes a backup
-  first, and `larp restore` brings it back ([maintenance](docs/MAINTENANCE.md)).
-- 🛟 **Safe to play with.** Your other WSL distros are never touched, and `rice reset` always brings
-  the base look back.
-- 🔓 **Open, in plain text.** MIT; a rice is a folder you can read, version and share.
+- 🧘 **Calm updates:** a backup first, then versions LARP has tested
+  ([maintenance](docs/MAINTENANCE.md)).
+- 🔓 **Open source (MIT)**, in plain text you can read and change.
 
 <table>
   <tr>
@@ -218,26 +276,6 @@ larp uninstall       # remove LARP from Windows (backups are kept)
 LARP works only in the instances it created (`larp list` shows them), backs up before every
 update and keeps the last good backup as a way back.
 
-## Why LARP?
-
-The most beautiful and most efficient desktops are made on Linux, and shared by the thousand. On
-a Windows PC, getting one has always meant a trade-off: reboot into another system, look after a
-whole virtual machine, or stay in a bare WSL terminal. **LARP removes the trade-off.**
-
-| On a Windows PC | Dual boot | Virtual machine | WSL alone | Containers | **LARP** |
-|---|:-:|:-:|:-:|:-:|:-:|
-| Linux and Windows at the same time | ✗ reboot | ✓ | ✓ | ✓ | ✓ |
-| A complete Linux desktop | ✓ | ✓ | ✗ single apps | ✗ made for services | ✓ |
-| Set up | disk and boot loader | an OS to install | then all by hand | display and GPU to wire | **one double-click** |
-| Drawn on your GPU | ✓ | virtual GPU | ✓ | NVIDIA (CUDA) only | ✓ |
-| Ready-made look, re-done with any AI | ✗ | ✗ | ✗ | ✗ | ✓ |
-| A way back after a bad update | by hand | snapshots | by hand | rebuild the image | ✓ automatic backup |
-| A wall between Linux and Windows | ✓ | ✓ | ✗ | partial | ✗ like WSL ([limits](#known-limits)) |
-
-Why WSL rather than containers, Hyprland rather than GNOME, Arch before Ubuntu:
-[docs/WHY.md](docs/WHY.md). Who LARP is for and how it compares with other tools:
-[docs/VISION.md](docs/VISION.md).
-
 ## FAQ
 
 <details>
@@ -326,16 +364,9 @@ LARP is young. What we know, plainly:
 Found a bug, have an idea, or made a rice you love? [Open an issue](https://github.com/petishorus/larp/issues/new/choose).
 A security problem: [SECURITY.md](SECURITY.md).
 
-## How it is built
+## Learn more
 
-- **The Box** is the stable base on WSL: the Linux instances it creates and owns (Arch today), the
-  `LARP.exe` window, the GPU path, the base desktop "Jade & Tide", backups and the way back
-  ([decision 0017](docs/decisions/0017-box-and-extensions.md)).
-- **Extensions** add to an instance and can be taken away cleanly. **Ricing** is the first one,
-  installed by default: the `rice` command, the rice format, the MCP server for AI assistants and
-  *Make a rice*. Without it, LARP is the same desktop with nothing to rice.
-
-More: where it stands and what comes next in [ROADMAP.md](ROADMAP.md) and
+Where it stands and what comes next: [ROADMAP.md](ROADMAP.md) and
 [CHANGELOG.md](CHANGELOG.md) · why it is built this way in [docs/decisions/](docs/decisions/README.md)
 and [docs/HISTORY.md](docs/HISTORY.md) · develop and test with [docs/DEVELOPING.md](docs/DEVELOPING.md)
 and [CONTRIBUTING.md](CONTRIBUTING.md) · LARP Lite (XFCE in WSL) and the old VMware version are
