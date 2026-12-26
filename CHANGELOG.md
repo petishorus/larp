@@ -1,11 +1,20 @@
 # Changelog
 
-## Unreleased
+## 2.5.0 — 2026-12-26
 
+- **The keyboard follows Windows' layout (AZERTY, QWERTY…).** LARP's virtual keyboard was fixed to
+  French AZERTY, so a QWERTY keyboard typed the wrong letters and Settings › Keyboard changed
+  nothing. LARP now uses the layout Windows uses, follows it when you switch it in Windows, and
+  Settings › Keyboard offers *Automatic* or a fixed layout (French, AFNOR, BÉPO, Belgian, Swiss,
+  Canadian, US, US international, UK, German, Spanish, Italian, Portuguese, Brazilian…).
+- **LARP is public**: the README and the contributing guide are written for anyone, with a direct
+  download of `LARP-Setup.exe`, a security policy ([SECURITY.md](SECURITY.md)) and new screenshots,
+  in English and in French. `larp report` and LARP Setup say what a report holds (Windows user name,
+  PC name, folder paths) before you post it.
+- **French**: the date in quick settings, the LARP menu's search hint and the name of the Settings app.
 - **README** (English and French) up to date with 2.4: the guided *Make a rice* app, LARP Setup in
   English or French with an optional backup, `larp move` and `larp report`, what to send when
-  something goes wrong, and the known limits as they are today (the keyboard is read as French
-  AZERTY until LARP follows Windows' layout).
+  something goes wrong, and the known limits as they are today.
 
 ## 2.4.2 — 2026-12-18
 

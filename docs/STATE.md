@@ -4,6 +4,27 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-26 — ready for a public repository, keyboard layouts
+
+**Done** (PR to `next`, branch `claude/project-thread-tvs0hv`; it contains PR 43):
+- Audit before opening the repository: no secret in the files, the history or the sampled CI logs;
+  every picture looked at.
+- README (EN / FR) for anyone: direct download of `LARP-Setup.exe`, no invitation, rights on
+  third-party pieces, `SECURITY.md`; French screenshots in `docs/screenshots/fr/`.
+- Screenshots taken in a throwaway `LARP-Install-Test` (user and host `larp`) made with `larp
+  install`: a fresh install works, health all ok.
+- PR 43 tested there with real Windows key events (scan codes sent to the LARP window): French (AltGr,
+  dead keys), US and German layouts switched on the Windows side, Settings' fixed layout, then
+  *Automatic* again. Pitfall: `UnloadKeyboardLayout` also takes away a layout the owner has: check
+  `HKCU\Keyboard Layout\Preload` first.
+- French: the date of quick settings, the LARP menu's search hint, the name of Settings.
+
+**Repository:** the public one starts from a rewritten history (same commits, new hashes): a clone made
+before must be cloned again. Installed LARPs do not use git (`larp update` applies the installed copy,
+`LARP-Setup.exe` brings a new one): not affected.
+
+**Published:** 2.5.0, after the owner's keyboard test. **Next:** the public repository.
+
 ## 2026-12-20 — docs brought up to date with 2.4.2
 
 **Done** (PR → `next`, branch `claude/docs-refresh`, docs only): `README.md` and `README.fr.md`
@@ -18,9 +39,6 @@ maintenance, LARP on WSL leftovers; finished items in *Done lately*. `docs/HISTO
 from the VM to 2.4 (steps 8–12). Small fixes in `docs/DEVELOPING.md`, `docs/MAINTENANCE.md`
 (releases carry `LARP-Setup.exe`), `box/README.md`.
 
-**Left:** `docs/screenshots/make-a-rice.jpg` still shows the old rofi dialogs: a capture of the
-app is needed from the owner's PC (no personal names in it), then the alt text.
-
 ## 2026-12-18 — a tester's bug report (2.4.1)
 
 **Done** (PR 51 → `next`, branch `claude/fix-tester-bugs`):
@@ -30,7 +48,7 @@ app is needed from the owner's PC (no personal names in it), then the alt text.
   is tried again after 30 min or in a new Hyprland session. `larp check` mentions it.
 - `larp-windows`: `--cursor` anywhere, no option ever taken for a window address, hide and close by
   the address of the window under the pointer, refused dispatches in
-  `~/.cache/wsl-desktop/windows.log`. the tester's minimize button doing nothing is **not
+  `~/.cache/wsl-desktop/windows.log`. The tester's minimize button doing nothing is **not
   explained**: the code already read `--cursor` last. Ask for a real click on the owner's PC, then
   the tester's `larp report` after `larp update` if it still fails.
 - hyprbars (v0.57.0 tag): `larp-plugins` applies two input fixes of hyprland-plugins' `main`
@@ -43,7 +61,7 @@ app is needed from the owner's PC (no personal names in it), then the alt text.
 (guided Make a rice, installer steps), 2.4.0 (French/English, optional backups, Claude Desktop
 live), 2.4.1 (red keyboard layout bar after an update). See `CHANGELOG.md`.
 
-**Published:** PR 51 merged, released as 2.4.2 (owner's choice, 2026-12-18, without a hand test). **Next:** the owner's hand test of PR 43 (keyboard), the tester's `larp update` and, if the minimize button still fails, his `larp report`.
+**Published:** PR 51 merged, released as 2.4.2 (owner's choice, 2026-12-18, without a hand test). **Next:** the owner's hand test of PR 43 (keyboard), the tester's `larp update` and, if the minimize button still fails, their `larp report`.
 
 ## 2026-12-09 (night, later) — graphical installer (2.2.0, not published)
 
@@ -60,7 +78,7 @@ update), then on a Windows 10 friend's PC (a new install); then publish 2.2.0.
 ## 2026-12-09 (night) — rice chat for newcomers (2.1.7)
 
 **Done** (PR 42 → `next` → `main`, release 2.1.7): a friend got lost in Make a rice › claude.ai
-because he pasted the AI's answer in the `rice chat` window (each letter fired a key). `rice chat`
+because they pasted the AI's answer in the `rice chat` window (each letter fired a key). `rice chat`
 now shows one YOUR TURN box per step, speaks French when Windows' language or formats are French
 (`--fr` / `--en`), ignores text typed or pasted in its window, asks its questions (key i, key n) in
 the terminal instead of a last line to edit, and skips its own screenshot. Tested in a temporary
@@ -115,7 +133,7 @@ the Box), screenshots taken with `grim -o LARP-1` in `LARP-Full-WSL` (desktop, A
 quick settings, LARP menu, Make a rice; 1600 px JPEG in `docs/screenshots/`), shortcuts table,
 the four AI ways, `larp` commands, honest known limits; `README.fr.md` = install, first steps, a
 rice, management. `docs/showcase.jpg` (LARP Lite rices) no longer used by the README. The
-screenshots show the owner's user and host name (`you@larp`): retake them before the
+screenshots show the owner's user and host name: retake them before the
 repository goes public if that matters. `tools/check.sh` in `LARP-Full-WSL` fails only on the rice
 smoke test (live desktop open, known); the gallery check passes.
 

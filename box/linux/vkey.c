@@ -1,8 +1,8 @@
 // vkey: press keys in Hyprland as the LARP window does, to test shortcuts without the window.
 //
-// The window's keys reach Hyprland through larp-stream's virtual keyboard (keymap xkb "fr",
-// Linux key codes); vkey makes its own with the same keymap, so Hyprland's binds see the same
-// presses. wtype does not do for this: its keys do not reach the binds (docs/DEVELOPING.md).
+// The window's keys reach Hyprland through larp-stream's virtual keyboard (Linux key codes, keymap
+// = Windows' layout, see $XDG_RUNTIME_DIR/larp-keyboard); vkey makes its own with xkb "fr" (set
+// LARP_VKEY_LAYOUT / LARP_VKEY_VARIANT for another), so Hyprland's binds see the same presses. wtype does not do for this: its keys do not reach the binds (docs/DEVELOPING.md).
 //
 // Build, inside the instance, after box/linux/build.sh (it makes the protocol files):
 //   C=~/.cache/larp-stream
@@ -47,7 +47,8 @@ int main(int argc, char **argv) {
     if (!seat || !vkm) { fprintf(stderr, "vkey: no seat or virtual keyboard manager\n"); return 1; }
 
     struct xkb_context *ctx = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
-    struct xkb_rule_names names = { .rules = "evdev", .model = "pc105", .layout = "fr", .variant = "" };
+    const char *lay = getenv("LARP_VKEY_LAYOUT"), *var = getenv("LARP_VKEY_VARIANT");
+    struct xkb_rule_names names = { .rules = "evdev", .model = "pc105", .layout = lay ? lay : "fr", .variant = var ? var : "" };
     struct xkb_keymap *km = xkb_keymap_new_from_names(ctx, &names, XKB_KEYMAP_COMPILE_NO_FLAGS);
     if (!km) { fprintf(stderr, "vkey: xkb keymap\n"); return 1; }
     struct xkb_state *st = xkb_state_new(km);

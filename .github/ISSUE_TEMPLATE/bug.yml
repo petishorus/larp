@@ -10,7 +10,7 @@ body:
   - type: textarea
     attributes:
       label: Output
-      description: The installer's messages, `larp check` (in a Windows terminal), or `rice log` for a rice problem.
+      description: "The installer's messages, `larp check` (in a Windows terminal), or `rice log` for a rice problem. You can attach LARP-report.txt (`larp report`): this page is public, so read it first (it holds your Windows user name and PC name)."
       render: text
   - type: input
     attributes:

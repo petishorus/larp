@@ -84,9 +84,9 @@ def main():
     sc.put(L, glow=5, gs=0.8)
     img = sc.image(vignette=0.3, grain=0.008).convert("RGBA")
 
-    left = tilted(framed(os.path.join(ROOT, "rices", "command-center", "preview.jpg"), 560), -1)
-    right = tilted(framed(os.path.join(ROOT, "rices", "hacker", "preview.jpg"), 560), 1)
-    center = framed(os.path.join(ROOT, "rices", "base", "preview.jpg"), 860, 22)
+    left = tilted(framed(os.path.join(ROOT, "legacy", "lite", "rices", "command-center", "preview.jpg"), 560), -1)
+    right = tilted(framed(os.path.join(ROOT, "legacy", "lite", "rices", "hacker", "preview.jpg"), 560), 1)
+    center = framed(os.path.join(ROOT, "legacy", "lite", "rices", "base", "preview.jpg"), 860, 22)
     ly, ry = 140, 140
     for card, x, y in ((left, 40, ly), (right, W - 40 - right.width, ry)):
         shadow(img, card, x, y)

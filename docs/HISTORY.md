@@ -28,7 +28,7 @@ To let others make and share rices safely, the rice became a folder with a decla
 gallery, components (eww, i3, polybar…) and the eww `command-center` rice.
 → [0003](decisions/0003-rice-format.md)
 
-Classmates joined, working with Claude Desktop, which cannot open WSL folders: rices moved to their
+Other people joined, working with Claude Desktop, which cannot open WSL folders: rices moved to their
 owners' own GitHub repositories (private allowed), edited from Windows folders (`--from`).
 → [0004](decisions/0004-sharing-rices.md)
 

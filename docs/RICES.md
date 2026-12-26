@@ -172,7 +172,7 @@ Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 | window edges (or the gap between two windows) | drag them to resize |
 
 Enter, Escape and F11 also work with Alt (and Alt+D opens the launcher) (Windows may keep the Super key). The base then loads your
-settings (`~/.config/wsl-desktop/full/settings.lua`: keyboard layout…) and the rice. A rice never
+settings (`~/.config/wsl-desktop/full/settings.lua`: mouse, focus…) and the rice. A rice never
 sets `hl.monitor` or `kb_layout` and puts its own shortcuts on other keys; `rice check` refuses the
 first and warns about the second. An error in the rice's Lua leaves the base working.
 
