@@ -160,11 +160,14 @@ mkdir -p ~/.local/share/applications
 printf '[Desktop Entry]
 Type=Application
 Name=Settings
+Name[fr]=Paramètres
 Comment=Sound, appearance, keyboard, mouse, night light, system
+Comment[fr]=Son, apparence, clavier, souris, éclairage nocturne, système
 Icon=org.gnome.Settings
 Exec=%s/.local/bin/larp-settings
 Categories=Settings;System;
 Keywords=preferences;control;center;settings;
+Keywords[fr]=paramètres;réglages;préférences;
 ' "$HOME" > ~/.local/share/applications/larp-settings.desktop
 # Ghostty's icon (dock, apps grid) starts it through larp-terminal too: same name, icon and id, no
 # D-Bus activation (that would start it outside the desktop's environment). A file of your own

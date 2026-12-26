@@ -1437,8 +1437,8 @@ namespace LarpSetup
                 LogLinks(g, x, y);
                 y += Px(30);
                 if (reportState == "running") Para(g, T.S("Rapport en cours (une minute environ)…", "Making the report (about a minute)…"), x, y, w, Hydro, 14);
-                else if (reportState == "done") Para(g, T.S("LARP-report.txt est sur ton Bureau : envoie-le. Il contient ton nom d'utilisateur Windows et des chemins de dossiers, rien d'autre de privé.",
-                                                            "LARP-report.txt is on your Desktop: send it. It holds your Windows user name and folder paths, nothing else private."), x, y, w, Jade, 14);
+                else if (reportState == "done") Para(g, T.S("LARP-report.txt est sur ton Bureau : envoie-le. Il contient ton nom d'utilisateur Windows, le nom du PC et des chemins de dossiers : relis-le avant de le publier.",
+                                                            "LARP-report.txt is on your Desktop: send it. It holds your Windows user name, PC name and folder paths: read it before posting it in public."), x, y, w, Jade, 14);
                 else if (reportState == "failed") Para(g, T.S("Le rapport n'a pas pu être créé : envoie plutôt le journal.", "The report could not be made: send the log instead."), x, y, w, Rose, 14);
             }
             DetailsLink(g, x, H);
