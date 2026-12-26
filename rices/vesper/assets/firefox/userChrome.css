@@ -1,0 +1,42 @@
+/* Vesper — Firefox's window (tabs, toolbars, menus). Written by the LARP rice "vesper";
+ * removed when another rice is applied. Firefox already follows the GTK colors (gtk.css): this
+ * adds the rice's colors and shapes. */
+:root {
+  --toolbar-bgcolor: #20152b !important;
+  --toolbar-color: #f1e5e8 !important;
+  --toolbar-field-background-color: #2d1e3b !important;
+  --toolbar-field-focus-background-color: #2d1e3b !important;
+  --toolbar-field-color: #f1e5e8 !important;
+  --toolbar-field-focus-color: #fff7f1 !important;
+  --toolbar-field-focus-border-color: #ffb26b !important;
+  --focus-outline-color: #ffb26b !important;
+  --tab-selected-bgcolor: #3a274a !important;
+  --tab-selected-textcolor: #ffd9a8 !important;
+  --arrowpanel-background: #2d1e3b !important;
+  --arrowpanel-color: #f1e5e8 !important;
+  --arrowpanel-border-color: #45305a !important;
+  --toolbarbutton-icon-fill: #f1e5e8 !important;
+  --toolbarbutton-hover-background: rgba(255, 178, 107, 0.16) !important;
+  --toolbarbutton-active-background: rgba(255, 178, 107, 0.26) !important;
+  --urlbarView-highlight-background: rgba(240, 138, 160, 0.22) !important;
+  --urlbarView-highlight-color: #ffd9a8 !important;
+}
+#navigator-toolbox {
+  background-color: #1c1226 !important;
+  border-bottom: 1px solid #3a274a !important;
+}
+#TabsToolbar { background: transparent !important; }
+#nav-bar, #PersonalToolbar, #toolbar-menubar {
+  background: #20152b !important;
+  border-top: none !important;
+  box-shadow: none !important;
+}
+.tab-background { border-radius: 10px !important; }
+.tab-background:is([selected], [multiselected]) {
+  background: #3a274a !important;
+  box-shadow: inset 0 -2px 0 #ffb26b, 0 0 0 1px rgba(255, 178, 107, 0.35) !important;
+}
+.tabbrowser-tab:not([selected]):hover .tab-background { background: rgba(240, 138, 160, 0.12) !important; }
+#urlbar-background, #searchbar { border-radius: 10px !important; }
+#urlbar[focused] > #urlbar-background { box-shadow: 0 0 0 1px #ffb26b !important; }
+menupopup, panel { --panel-border-radius: 10px !important; }
