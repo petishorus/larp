@@ -63,7 +63,7 @@ desktops. More: [who it is for](docs/VISION.md) and [the choices behind it](docs
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
   you(["You"]) -- "double-click" --> win
   you -- "describe a look" --> ai["Your AI<br>Claude, ChatGPT, Gemini…"]
   subgraph windows["Your Windows PC"]
