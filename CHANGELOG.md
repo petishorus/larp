@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- **Make a rice installs shared rices.** *New rice › Or install a rice someone shared* never worked: it
+  now shows what the rice installs and runs, then installs it when you accept. It takes a GitHub link
+  or a folder, `C:\…` included. Private repositories work again with Git for Windows' sign-in.
+- **Installing a rice never erases one of yours.** With the same name, the new one is installed as
+  `name-2`; an update keeps the copy it replaces among its versions.
+- **What a rice runs is said before you accept**: not only `apply.sh`, also Hyprland's Lua, Quickshell
+  panels, scripts and settings that start commands, with the lines worth reading (network, administrator
+  rights, deleted files, hidden characters…).
+- **Fonts added to a rice work**: `assets/fonts` is installed while the rice is on, live too, and the
+  AI is told the name to use.
+- **Claude Desktop reads Quickshell files** (dock, Activities, quick settings) instead of rewriting them
+  blind, and the chat's message says it can ask for them.
+- **eww builds again** (Rust 1.80 and newer refused one of its dependencies).
+- **Dock and desktop**: their right-click menu closes when you click elsewhere.
+
 ## 2.5.1 — 2026-12-26
 
 - **Live mode (`rice dev`, Make a rice) no longer flickers.** Saving `rice.toml` leaves the wallpaper

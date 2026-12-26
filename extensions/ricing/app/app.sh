@@ -30,6 +30,8 @@ SESSION="$CACHE/make-a-rice.session"       # "<id> <ai>": the AI session in prog
 PREV="$CACHE/make-a-rice.prev"             # the look on the desktop before the session (I'm done › back to it)
 CHAT="$CACHE/make-a-rice-chat"             # rice chat driven by the app (RICE_CHAT_APP)
 TOOL="$HERE/apptool.py"
+KIT="$WSLD_ROOT/extensions/ricing/ricekit.py"
+STAGE="$CACHE/make-a-rice-install"          # a shared rice, fetched and checked, waiting for the user's yes
 mkdir -p "$CACHE" "$USER_RICES"
 export LARP_LOG="$LOG"
 
@@ -287,7 +289,15 @@ case "$act" in
     # its description is the one of the rice it was copied from: say what it is now
     python3 "$TOOL" describe "$USER_RICES/$id/rice.toml" "$(T "My rice, made from" "Mon rice, fait à partir de") $([ "${2:-base}" = base ] && echo "Jade & Tide" || echo "${2:-template}")"
     echo "$id" ;;
-  install) run_logged "Install a shared rice: ${1:-}" "$RICE" install "${1:-}" ;;
+  stage) # stage <source> [<id>]: fetch and check a shared rice; the window shows what it holds (JSON)
+    log ""; log "── $(date +%H:%M:%S)  $(T "Looking at a shared rice:" "Lecture d'un rice partagé :") ${1:-}"
+    python3 "$KIT" stage "${1:-}" "$STAGE" "$USER_RICES" ${2:+"$2"} ;;
+  install) # install: the rice of "stage", accepted in the window; prints the id it got
+    if id=$(python3 "$KIT" install-staged "$STAGE" "$USER_RICES" "$(T "Before the update" "Avant la mise à jour")" 2>> "$LOG"); then
+      log "── $(date +%H:%M:%S)  $(T "Installed:" "Installé :") $id"; echo "$id"
+    else log "   $(T "It could not be installed" "Il n'a pas pu être installé")"; exit 1; fi ;;
+  stage-folder) [ -d "$STAGE/rice" ] && windows_open "$(wslpath -w "$STAGE/rice")" ;;
+  unstage) rm -rf "$STAGE" ;;
   apply) run_logged "Apply ${1:-}" "$RICE" apply "${1:-}" ;;
   reset) live_off_all; run_logged "Back to the default look (Jade & Tide)" "$RICE" reset ;;
   live) if [ "${2:-on}" = on ]; then live_on "${1:-}"; else live_off "${1:-}"; fi ;;

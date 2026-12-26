@@ -4,6 +4,18 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-27 — ricing: the bugs of the audit
+
+**Done** (branch `claude/project-thread-oi9plr`), tested in a throwaway instance, with a virtual pointer in the
+window: shared rices installed from Make a rice, no rice of the user replaced, what a rice runs is listed, fonts of
+`assets/fonts` installed (`rice_fonts` in `look.sh`), `.qml` / `.glsl` readable by the AI, eww builds (its `time`
+crate is moved to 0.3.55), the dock's and desktop's menus use `grabFocus`.
+
+**Left:** Escape does not close those two menus reliably (the window under them keeps the keyboard). One wrong package
+name still blocks all the packages of a rice; one `[[credits]]` is enough for several images; *Undo* forgets
+created files with a space in their name. Never tried: Claude Desktop with a free account, the real ChatGPT and
+Gemini, a rice installed by someone else.
+
 ## 2026-12-27 — the public page, more professional
 
 **Done** (PR to `next`, branch `claude/project-thread-vrrpj0`):

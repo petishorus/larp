@@ -46,6 +46,7 @@ python3 extensions/ricing/ricekit.py check box/desktop/base --draft >/dev/null |
 # Smoke test of the shared rice commands (new, check, install, update, export, remove, take, MCP)
 # on LARP's engine (engine = "full"), without a desktop
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+# (each block runs with set -e: "( … ) || fail" would switch it off inside)
 (
   set -e
   export HOME="$T/home" WSLD_ROOT="$PWD"; mkdir -p "$HOME/.config/wsl-desktop"
@@ -64,6 +65,33 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   # installing a rice onto itself must not delete it
   python3 extensions/ricing/ricekit.py install "$R/demo2" "$R" --yes >/dev/null 2>&1 || true
   test -f "$R/demo2/rice.toml"
+  # a rice of the user is never replaced by an installed one of the same name: that one gets another
+  # name; the same source again is an update, and the copy it replaces is kept as a version
+  echo mine > "$R/demo/precious.txt"; cp -r "$R/demo" "$T/other"; rm "$T/other/precious.txt"
+  python3 extensions/ricing/ricekit.py install "$T/other" "$R" --yes >/dev/null
+  test -f "$R/demo/precious.txt" && grep -q '^id *= *"demo-2"' "$R/demo-2/rice.toml"
+  echo edited > "$R/demo-2/edited.txt"
+  python3 extensions/ricing/ricekit.py install "$T/other" "$R" --yes >/dev/null
+  test ! -e "$R/demo-3" && test ! -e "$R/demo-2/edited.txt"
+  tar -tzf "$HOME"/.local/share/wsl-desktop-rices/versions/demo-2/*.tar.gz | grep -q edited.txt
+  # Make a rice has no terminal to answer in: stage says what the rice runs, install-staged installs it
+  printf 'os.execute("id")\n' >> "$T/other/assets/hypr/rice.lua"; printf '#!/bin/bash\ncurl x "\033[2K"\n' > "$T/other/apply.sh"
+  bash extensions/ricing/app/app.sh stage "$T/other" < /dev/null > "$T/stage.json"
+  python3 - "$T/stage.json" <<'PY'
+import json, sys
+j = json.load(open(sys.argv[1]))
+assert j.get("as") == "demo-2" and j["replaces"], j
+assert {"apply.sh", "hyprland"} <= {c["kind"] for c in j["code"]}, j["code"]
+assert any(f["file"].endswith("rice.lua") for f in j["flags"]) and any("hidden" in f["why"] for f in j["flags"]), j["flags"]
+assert "\x1b" not in json.dumps(j, ensure_ascii=False)
+PY
+  test "$(bash extensions/ricing/app/app.sh install < /dev/null)" = demo-2
+  bash extensions/ricing/app/app.sh stage 'Q:\no such folder' < /dev/null | grep -q '"error"'
+  rm -rf "$R/demo-2" "$R/demo/precious.txt" "$T/other"
+  # an AI can read every text file it can write (Quickshell's panels, shaders)
+  python3 -c 'import sys; sys.path.insert(0, "extensions/ricing"); import ricekit as r
+missing = r.ALLOWED_EXT - r.TEXT_EXT - set(r.IMAGE_EXT) - {".gif", ".ttf", ".otf"}
+sys.exit(f"  ✗ text files an AI cannot read: {missing}" if missing else 0)'
   # dev / shot refuse to run outside the desktop
   for c in shot dev; do
     if bash extensions/ricing/rice "$c" demo >/dev/null 2>&1; then echo "  ✗ rice $c ran outside the desktop"; exit 1; fi
@@ -127,7 +155,8 @@ assert r[1]["serverInfo"]["name"] == "larp" and len(r[2]["tools"]) >= 10 and any
 assert not r[3]["isError"] and r[4]["isError"] and not r[5]["isError"]
 PY
   test ! -e "$R/demo/notes.txt"
-) || fail "rice command smoke test (rerun: bash -x tools/check.sh)"
+)
+[ $? = 0 ] || fail "rice command smoke test (rerun: bash -x tools/check.sh)"
 
 # LARP's engine (engine = "full"): new, --like base, full-write, refusals, MCP guide, without a desktop
 (
@@ -170,7 +199,8 @@ names = {t["name"] for t in r[2]["tools"]}
 assert r[1]["serverInfo"]["name"] == "larp" and "pacman" in names and not names & {"apt", "kit_update"}
 assert "protected base" in r[3]["content"][0]["text"]
 PY
-) || fail "LARP engine smoke test (rerun: bash -x tools/check.sh)"
+)
+[ $? = 0 ] || fail "LARP engine smoke test (rerun: bash -x tools/check.sh)"
 
 # The Box alone (decision 0017, step 4): the default look applies with no extension installed,
 # in a temporary HOME, from a copy of LARP without extensions/ (packages and Hyprland stubbed)
@@ -193,7 +223,8 @@ PY
   bad=$(grep -rn 'extensions/' box --include='*.sh' --include='*.lua' --include='*.qml' --include='*.py' \
         | grep -v '^[^:]*:[0-9]*: *#' | grep -v '^box/desktop/look/look.sh:[0-9]*:RICEKIT=' || true)
   [ -z "$bad" ] || { echo "  ✗ box/ uses the Ricing extension:"; echo "$bad"; exit 1; }
-) || fail "Box without extensions smoke test (rerun: bash -x tools/check.sh)"
+)
+[ $? = 0 ] || fail "Box without extensions smoke test (rerun: bash -x tools/check.sh)"
 
 
 # Extension contract v0 (decision 0017 § 6): every manifest is valid, and each extension installs,
@@ -219,16 +250,17 @@ PY
   $X remove ricing >/dev/null && $X sync >/dev/null && test ! -e "$HOME/.local/bin/rice"
   $X install ricing >/dev/null && LARP_EXTENSIONS="" $X sync >/dev/null && test ! -e "$HOME/.local/bin/rice"
   # an instance from before the state file: what is in place counts as installed
-  rm "$HOME/.config/wsl-desktop/extensions"; ln -s "$PWD/extensions/ricing/rice" "$HOME/.local/bin/rice"
+  $X install ricing >/dev/null; rm "$HOME/.config/wsl-desktop/extensions"
   $X list > "$E/list"; grep -q '^  ricing .* installed' "$E/list"
   # refusals: a distro it is not made for, a manifest from another contract
-  rm "$HOME/.local/bin/rice"
+  $X remove ricing >/dev/null
   if LARP_DISTRO=ubuntu $X install ricing >/dev/null 2>&1; then
     echo "  ✗ ricing installed on a distro it does not support"; exit 1
   fi
   mkdir -p "$E/exts"; cp -r extensions/ricing "$E/exts/"; sed -i 's/^contract = 0/contract = 9/' "$E/exts/ricing/extension.toml"
   LARP_EXT_DIR="$E/exts" $X list > "$E/list" 2>&1 || true
   if grep -q '^  ricing ' "$E/list"; then echo "  ✗ a manifest of another contract accepted"; exit 1; fi
-) || fail "extension contract smoke test (rerun: bash -x tools/check.sh)"
+)
+[ $? = 0 ] || fail "extension contract smoke test (rerun: bash -x tools/check.sh)"
 
 [ "$ok" = 1 ] && echo "All checks passed." || { echo "Checks FAILED."; exit 1; }
