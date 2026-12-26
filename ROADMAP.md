@@ -7,11 +7,10 @@ What comes next, in order. Each item links to the decision that explains it.
 Version 2.4.2 (2026-12-18) is on `main`. The owner's order (2026-12-06): rices with any AI first
 (done), then the README (done), then the Box's guarantees. In between, testers' reports come first.
 
-- [ ] **Testers' reports and hand tests** — friends and a tester install LARP on their
-      own PCs.
-      - [ ] keyboard layouts: LARP types in French AZERTY whatever Windows uses; PR 43 (follow
-            Windows' layout, Settings › Keyboard) waits for the owner's hand test
-      - [ ] a tester (2.4.1 → 2.4.2): minimize button doing nothing, not explained; his
+- [ ] **Testers' reports and hand tests** — testers install LARP on their own PCs.
+      - [ ] keyboard layouts: LARP follows Windows' layout (tested by script in French, US and
+            German); the owner's hand test
+      - [ ] a tester (2.4.1 → 2.4.2): minimize button doing nothing, not explained; their
             `larp report` after `larp update` if it still fails
       - [ ] hand tests of 2.2–2.4: a full new install with `LARP-Setup.exe` (Windows 10 and 11),
             panels in French, backup size (~3 GB) and an update without backup
@@ -20,8 +19,7 @@ Version 2.4.2 (2026-12-18) is on `main`. The owner's order (2026-12-06): rices w
       `rice ai`, `rice connect --print`, `AGENTS.md`, the **Make a rice** app pinned to the dock
       (2.2.0), guided step by step with pictures and credits (2.3.0), Claude Desktop live (2.4.0).
       Left: Claude Desktop on a Free plan (does it run local MCP servers?), a friend's first rice
-      end to end with a free web chat, a README screenshot of the app (the current one shows the
-      old dialogs)
+      end to end with a free web chat
 
 ## Next
 
@@ -41,9 +39,7 @@ Version 2.4.2 (2026-12-18) is on `main`. The owner's order (2026-12-06): rices w
             confirm by eye, then drop or replace the button → [TOOLS.md](docs/TOOLS.md)
       - [ ] window pictures of Activities slow on WSL (1–3 s)
       - [ ] touchpad gestures, a 1-hour run
-      - [ ] Intel GPUs; a signed installer and a public download once the repository opens
-- [ ] **README for a public repository**: today it addresses invited friends (private repository);
-      when it opens, drop the invitation note and check the screenshots again.
+      - [ ] Intel GPUs; a signed installer
 
 ## Done lately
 

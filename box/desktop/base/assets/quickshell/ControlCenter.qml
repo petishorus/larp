@@ -119,7 +119,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Column {
                     Text { text: Qt.formatTime(clock.date, "HH:mm"); font.family: Theme.font; font.pixelSize: 38; font.weight: Font.DemiBold; color: Theme.bright }
-                    Text { text: Qt.formatDate(clock.date, "dddd d MMMM"); font.family: Theme.font; font.pixelSize: 13; color: Theme.gold }
+                    Text { text: clock.date.toLocaleDateString(Qt.locale(), "dddd d MMMM"); font.family: Theme.font; font.pixelSize: 13; color: Theme.gold }
                 }
                 Item { Layout.fillWidth: true }
                 Column {

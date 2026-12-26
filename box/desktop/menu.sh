@@ -37,11 +37,12 @@ icon() {
 
 # grid <prompt> <columns> <lines> <label|icon>…: a grid of icons, prints the chosen label
 grid() {
-  local prompt="$1" cols="$2" lines="$3" e; shift 3
+  local prompt="$1" cols="$2" lines="$3" e hint=""; shift 3
+  [ -n "$FR" ] && hint="entry { placeholder: \"Chercher…\"; }"
   if command -v rofi >/dev/null; then
     for e in "$@"; do printf '%s\0icon\x1f%s\n' "${e%%|*}" "${e#*|}"; done |
       rofi -dmenu -i -show-icons -p "$prompt" -theme "$THEME" \
-           -theme-str "listview { columns: $cols; lines: $lines; }" 2>/dev/null
+           -theme-str "listview { columns: $cols; lines: $lines; } $hint" 2>/dev/null
   else
     for e in "$@"; do printf '%s\n' "${e%%|*}"; done | wofi --dmenu --insensitive --prompt "$prompt" 2>/dev/null
   fi

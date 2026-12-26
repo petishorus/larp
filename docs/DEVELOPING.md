@@ -129,8 +129,8 @@ log `wslview-<instance>.log`), so a test instance never replaces the owner's `LA
 `Stop-Instance` closes only that instance's window. `larp remove` takes its window and shortcuts
 away too. Test the installer on a throwaway name (`-Distro LARP-Install-Test`), then `larp remove`
 it; it rewrites `larp.cmd` (to the installed copy) and the uninstall entry: run `larp.ps1 path`
-from the checkout afterwards. No download yet: the repository is private; a web bootstrap
-(`irm … | iex`, a release zip checked by sha256) comes when it is public.
+from the checkout afterwards. The public download is `LARP-Setup.exe`, attached to each
+release.
 
 **LARP Setup, the installer's window** (decision 0020): `box/windows/Setup.cs` (WinForms, C# 5,
 painted: no designer), built by `box/windows/build-setup.ps1` with the .NET Framework's `csc`.

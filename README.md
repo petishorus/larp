@@ -76,20 +76,17 @@
 
 ## Quick start
 
-**You need:** Windows 11, 64-bit (Windows 10 21H2 or later is accepted but not tested), with
+**You need:** Windows 11, 64-bit (Windows 10 21H2 or later is accepted, but much less tested), with
 virtualization on (it is on most PCs; WSL tells you if not) · **WSL 3.0.5** or later (the installer
 offers to install or update it) · a GPU with a recent Windows driver · about **10 minutes** and
 **16 GB** free (LARP takes about 10 GB, each backup about 3 GB), on the Windows disk or another
 one: the installer asks which when you have several.
 
-> **The repository is private for now.** You need an invitation from the owner: accept it from
-> the e-mail GitHub sent you, or at <https://github.com/petishorus/larp/invitations>.
-
-1. **Get LARP.** Signed in to GitHub, open the
-   [latest release](https://github.com/petishorus/larp/releases/latest) and download
-   **`LARP-Setup.exe`** (one file, LARP is inside).
+1. **Download [`LARP-Setup.exe`](https://github.com/petishorus/larp/releases/latest/download/LARP-Setup.exe)**
+   (one file, LARP is inside; all versions: [releases](https://github.com/petishorus/larp/releases)).
 2. **Double-click `LARP-Setup.exe`.** Windows shows "Windows protected your PC" the first time
-   (the installer is not signed yet): **More info › Run anyway**. The installer's window (in
+   (the installer is not signed yet; GitHub builds it from this repository, with
+   [release.yml](.github/workflows/release.yml)): **More info › Run anyway**. The installer's window (in
    English or French: **EN / FR** at the top right) checks your PC, lets you pick the disk and your
    Linux name, then shows each step with its time and the log; it says in plain words what to do
    if something is missing (a restart, virtualization, WSL).
@@ -159,13 +156,13 @@ not to Windows:
 | **Print** | screenshot of a region (**Shift**: the screen, **Alt**: the window) |
 | **F11** · **Ctrl+Alt+Tab** | LARP full screen · back to Windows |
 
-The whole list is in the LARP menu › **Shortcuts**. Your keyboard is read as French AZERTY for
-now (see [Known limits](#known-limits)).
+The whole list is in the LARP menu › **Shortcuts**. LARP types with
+the keyboard layout Windows uses (AZERTY, QWERTY, QWERTZ…); Settings › Keyboard can fix another one.
 
 ## Make your own rice
 
 <p align="center">
-  <img src="docs/screenshots/make-a-rice.jpg" alt="The Make a rice dialog" width="80%">
+  <img src="docs/screenshots/make-a-rice.jpg" alt="The Make a rice app: a rice named Autumn evening, its wallpaper, and the next step with an AI" width="80%">
 </p>
 
 **Without a command:** click **Make a rice** in the dock (the rice bowl with a brush; also in the
@@ -304,8 +301,9 @@ installed LARP moves without reinstalling: close the LARP window, then in a term
 <summary><b>LARP does not start, or something is wrong. What do I send?</b></summary>
 
 In a terminal: `larp check` says what is wrong in plain words, and `larp report` writes
-`LARP-report.txt` on your Desktop (Windows, GPU, WSL, LARP's logs; it only reads). Send that file
-with your issue. If the installer failed, its window has *Make a report* and *Copy the log*.
+`LARP-report.txt` on your Desktop (Windows, GPU, WSL, LARP's logs; it only reads). It holds your
+Windows user name, PC name and folder paths: read it before you attach it to a public issue. If the
+installer failed, its window has *Make a report* and *Copy the log*.
 </details>
 
 <details>
@@ -320,20 +318,21 @@ Windows' File Explorer.
 LARP is young. What we know, plainly:
 
 - **Tested on a few PCs so far:** the owner's (AMD Radeon 890M + NVIDIA RTX 5060, Windows 11)
-  and friends' PCs, Windows 10 and an older AMD APU among them. Intel GPUs should work as WSL
-  supports them, but are not tried: please tell us how it goes.
+  and a few testers', one on Windows 10 and one with an older AMD APU among them. Intel GPUs
+  should work as WSL supports them, but are not tried: please tell us how it goes.
 - **Not a security boundary.** All WSL instances share one Linux kernel and can reach your
   Windows files with your rights; the Linux user has `sudo` without a password. Do not run code
   you do not trust in LARP ([VISION.md §5](docs/VISION.md#5-what-larp-is-not)).
 - **Some desktop pieces are slower under WSL:** the window pictures of Activities take 1–3 s to
   appear; the night light has no visible effect.
-- **Keyboard:** LARP reads your keys as a French AZERTY keyboard for now, whatever Windows uses;
-  following Windows' layout (QWERTY and others) is ready and being tested. A key the Windows side
-  catches first (Super alone, some Alt combinations) may not reach LARP; the full hand test
-  (AltGr, dead keys, touchpad gestures, sleep and resume) is still in progress.
+- **Keyboard:** to switch layout, use the Windows taskbar or LARP's Settings › Keyboard: in the LARP
+  window, Win+Space and Alt+Shift go to Linux. A key the Windows side catches first (Super alone,
+  some Alt combinations) may not reach LARP; the full hand test (touchpad gestures, sleep and resume) is
+  still in progress.
 - **Only Arch for now.** Ubuntu and Debian as other distros of the Box are set aside.
 
-Found a bug, or a rice you love? Open an issue.
+Found a bug, have an idea, or made a rice you love? [Open an issue](https://github.com/petishorus/larp/issues/new/choose).
+A security problem: [SECURITY.md](SECURITY.md).
 
 ## How it is built
 
@@ -352,5 +351,11 @@ kept for the record in [legacy/](legacy/).
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Third-party images, fonts and tools keep their own licenses, listed
-in each rice's credits.
+MIT, see [LICENSE](LICENSE). LARP's own pictures (logo, wallpapers, banner) are original, drawn by the
+scripts in [tools/](tools/), and under the same license. Arch Linux, Hyprland, Ghostty, Firefox and the
+other programs, icons and fonts are not in this repository: they are downloaded from their own
+projects when you install, and keep their own licenses. What a look uses is listed in the credits
+of its `rice.toml`.
+
+LARP is an independent project, not affiliated with Microsoft, Arch Linux, Hyprland or the AI
+services named here.
