@@ -73,8 +73,10 @@ study's VNC figure** — and the study's figure did not include a viewer's decod
    texture (`UpdateSubresource`) and presents (flip-discard swap chain, 2 buffers, maximum frame
    latency 1). Raw COM vtables, no extra library; built by the .NET Framework `csc` of Windows.
 7. **Input.** A low-level keyboard hook turns Windows scancodes into evdev codes, sent to a
-   `zwp_virtual_keyboard_v1` with an `fr` (pc105) keymap: the AZERTY layout is applied by xkb in
-   Linux, so every key, dead key and AltGr combination works as on a native AZERTY session (AltGr's
+   `zwp_virtual_keyboard_v1` whose (pc105) keymap is the layout Windows uses (the viewer sends it
+   as xkb names at start, when it comes back in front and when Windows changes it; Settings >
+   Keyboard can choose another): the layout is applied by xkb in Linux, so every key, dead key and
+   AltGr combination works as on a native session, AZERTY or QWERTY (AltGr's
    fake Left Ctrl is dropped; Alt+Tab goes to Linux, Ctrl+Alt+Tab stays with Windows). The mouse goes to
    `zwlr_virtual_pointer_v1` (absolute position, buttons, wheel); Hyprland draws the cursor.
 

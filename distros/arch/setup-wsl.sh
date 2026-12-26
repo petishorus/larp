@@ -160,11 +160,14 @@ mkdir -p ~/.local/share/applications
 printf '[Desktop Entry]
 Type=Application
 Name=Settings
+Name[fr]=Paramètres
 Comment=Sound, appearance, keyboard, mouse, night light, system
+Comment[fr]=Son, apparence, clavier, souris, éclairage nocturne, système
 Icon=org.gnome.Settings
 Exec=%s/.local/bin/larp-settings
 Categories=Settings;System;
 Keywords=preferences;control;center;settings;
+Keywords[fr]=paramètres;réglages;préférences;
 ' "$HOME" > ~/.local/share/applications/larp-settings.desktop
 # Ghostty's icon (dock, apps grid) starts it through larp-terminal too: same name, icon and id, no
 # D-Bus activation (that would start it outside the desktop's environment). A file of your own
@@ -199,14 +202,11 @@ cp "$W/box/desktop/hyprland.lua" ~/.config/hypr/hyprland.lua
 cp "$W/box/desktop/kitty.conf" ~/.config/kitty/kitty.conf
 touch ~/.config/wsl-desktop/full/kitty.conf
 ln -sfn ~/.config/wsl-desktop/full/kitty.conf ~/.config/kitty/larp-rice.conf
-# Your settings: the keyboard layout. The viewer sends Windows scancodes through a virtual keyboard
-# whose keymap is xkb "fr" (larp-stream), so Hyprland's own layout must be the same.
-if [ ! -f ~/.config/wsl-desktop/full/settings.lua ]; then
-    {
-        echo "-- Your settings for LARP (kept when rices change). Hyprland reloads on save."
-        echo "hl.config({ input = { kb_layout = \"fr\", kb_variant = \"\" } })"
-    } > ~/.config/wsl-desktop/full/settings.lua
-fi
+# Your settings (the Settings app writes there). The keyboard layout is not one of them: the viewer
+# sends key positions through larp-stream's virtual keyboard, whose keymap is the layout Windows
+# uses (or the one chosen in Settings > Keyboard); Hyprland's kb_layout does not apply to it.
+[ -f ~/.config/wsl-desktop/full/settings.lua ] || \
+    echo "-- Your settings for LARP (kept when rices change). Hyprland reloads on save." > ~/.config/wsl-desktop/full/settings.lua
 grep -q 'wsl-desktop/shell.sh' ~/.bashrc 2>/dev/null || \
     echo '[ -f "$HOME/.config/wsl-desktop/shell.sh" ] && . "$HOME/.config/wsl-desktop/shell.sh"   # prompt of the rice' >> ~/.bashrc
 

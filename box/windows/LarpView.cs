@@ -11,8 +11,10 @@
 //              BGRA) are decoded by one thread per connection and uploaded into a persistent
 //              texture that is copied to the back buffer and presented at once (sync interval 0).
 //   keyboard   low-level hook while the window is in front: Windows scan codes become Linux key
-//              codes, so the layout (AZERTY) is applied on the Linux side; the Windows key goes
-//              to Hyprland, not to the Start menu; AltGr's fake Left Ctrl is dropped.
+//              codes, so the layout is applied on the Linux side: the window tells larp-stream
+//              which one Windows uses (AZERTY, QWERTY…, as xkb names), at start, when it comes back
+//              in front and when Windows changes it; the Windows key goes to Hyprland, not to the
+//              Start menu; AltGr's fake Left Ctrl is dropped.
 //   mouse      absolute position in window pixels, buttons, both wheels.
 //   --bench    measures key -> screen latency and images/s, writes a report, exits.
 //
@@ -614,7 +616,8 @@ namespace LarpView
             Put(hello, 12, refreshMhz); Put(hello, 16, (uint)Streams); Put(hello, 20, (uint)dpi);   // flags: DPI
             lock (ctrlLock) ctrl.Send(hello);
             sentW = w; sentH = h; sentMhz = refreshMhz; sentDpi = dpi;
-            BeginInvoke((Action)(() => { SendLocks(); ClipToLinux(true); }));   // UI thread: keyboard state, clipboard
+            sentLayout = null;
+            BeginInvoke((Action)(() => { SendLocks(); SendLayout(); ClipToLinux(true); }));   // UI thread: keyboard state, layout, clipboard
             Status(Larp.Words.S("Starting the desktop", "Démarrage du bureau"));
             int g = gen;
             var t = new Thread(() => ReadControl(g)) { IsBackground = true, Name = "control" };
@@ -1015,6 +1018,7 @@ namespace LarpView
             // WM_EXITSIZEMOVE (moved, maybe to another screen), WM_DPICHANGED, WM_DISPLAYCHANGE
             if (m.Msg == 0x0232 || m.Msg == 0x02E0 || m.Msg == 0x007E) ScheduleSizeCheck();
             if (m.Msg == 0x031D) ClipToLinux(false);   // WM_CLIPBOARDUPDATE
+            if (m.Msg == 0x0051) BeginInvoke((Action)SendLayout);   // WM_INPUTLANGCHANGE: after the change
             base.WndProc(ref m);
         }
 
@@ -1078,8 +1082,66 @@ namespace LarpView
             }
             lockTimer.Stop(); lockTimer.Start();
         }
-        protected override void OnActivated(EventArgs e) { base.OnActivated(e); SendLocks(); }
+        protected override void OnActivated(EventArgs e) { base.OnActivated(e); SendLocks(); SendLayout(); }
         public void RestoreLocks() { try { BeginInvoke((Action)SendLocks); } catch { } }
+
+        // The keyboard layout: Windows' active one (this thread's: Windows switches it with the
+        // window in front), as xkb "layout\tvariant" for larp-stream. The Settings app of LARP can
+        // choose another one, which wins on the Linux side.
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetKeyboardLayoutName(StringBuilder klid);
+        string sentLayout;
+        void SendLayout()
+        {
+            var sb = new StringBuilder(9);
+            if (!GetKeyboardLayoutName(sb)) return;
+            string x = XkbLayout(sb.ToString());
+            if (x == sentLayout || ctrl == null) return;
+            sentLayout = x;
+            Log("keyboard " + sb + " -> xkb " + x.Replace('\t', ' '));
+            // the text in the message's four numbers (16 bytes, no payload: an older larp-stream
+            // only logs an unknown message)
+            var b = new byte[16];
+            Encoding.ASCII.GetBytes(x, 0, Math.Min(x.Length, 16), b, 0);
+            SendInput(11, BitConverter.ToInt32(b, 0), BitConverter.ToInt32(b, 4), BitConverter.ToInt32(b, 8), BitConverter.ToInt32(b, 12));
+        }
+
+        // Windows keyboard layout ids (KLID) -> xkb layout and variant. Layouts without Latin
+        // letters come after "us": Hyprland's shortcuts (Super+E…) read the first group, typing uses
+        // the last. Unknown ids: by their language (the low 16 bits), else US.
+        static readonly Dictionary<string, string> Klid = new Dictionary<string, string>
+        {
+            { "0000040C", "fr" }, { "0001040C", "fr\tafnor" }, { "0002040C", "fr\tbepo_afnor" },
+            { "0000080C", "be" }, { "00000813", "be" }, { "0001080C", "be" },
+            { "0000100C", "ch\tfr" }, { "0000046E", "ch\tfr" }, { "00000807", "ch" },
+            { "00000C0C", "ca\tfr-legacy" }, { "00001009", "ca" }, { "00011009", "ca\tmultix" },
+            { "00000409", "us" }, { "00020409", "us\tintl" }, { "00010409", "us\tdvorak" },
+            { "00030409", "us\tdvorak-l" }, { "00040409", "us\tdvorak-r" },
+            { "00000809", "gb" }, { "00000452", "gb\textd" }, { "00001809", "ie" }, { "00004009", "in\teng" },
+            { "00000407", "de" }, { "00010407", "de" }, { "00000C07", "at" },
+            { "0000040A", "es" }, { "0001040A", "es" }, { "0000080A", "latam" },
+            { "00000816", "pt" }, { "00000416", "br" }, { "00010416", "br" },
+            { "00000410", "it" }, { "00010410", "it" }, { "00000413", "nl" },
+            { "00000406", "dk" }, { "00000414", "no" }, { "0000041D", "se" }, { "0000083B", "fi" },
+            { "0000040B", "fi" }, { "0000040F", "is" }, { "00000425", "ee" }, { "00000426", "lv" },
+            { "00010426", "lv" }, { "00000427", "lt" }, { "00010427", "lt" },
+            { "00000415", "pl" }, { "00010415", "pl\tqwertz" }, { "00000405", "cz" }, { "00010405", "cz\tqwerty" },
+            { "0000041B", "sk" }, { "0000040E", "hu" }, { "00000418", "ro" }, { "00010418", "ro\tstd" },
+            { "0000041A", "hr" }, { "00000424", "si" }, { "0000081A", "rs\tlatin" },
+            { "0000041F", "tr" }, { "0001041F", "tr\tf" }, { "0000042A", "vn" },
+            { "00000411", "jp" }, { "00000412", "kr" }, { "00000804", "us" }, { "00000404", "us" },
+            { "00000408", "us,gr\t," }, { "00000419", "us,ru\t," }, { "00000422", "us,ua\t," },
+            { "00000423", "us,by\t," }, { "00000402", "us,bg\t," }, { "00000C1A", "us,rs\t," },
+            { "0000040D", "us,il\t," }, { "00000401", "us,ara\t," }, { "00000429", "us,ir\t," },
+            { "0000041E", "us,th\t," }, { "00000439", "us,in\t," },
+        };
+        static string XkbLayout(string klid)
+        {
+            klid = klid.ToUpperInvariant();
+            string x;
+            if (Klid.TryGetValue(klid, out x)) return x;
+            if (klid.Length == 8 && Klid.TryGetValue("0000" + klid.Substring(4), out x)) return x;
+            return "us";
+        }
 
         // Clipboard shared with Windows (text): Windows -> Linux at connection and on each change,
         // Linux -> Windows from larp-stream's wl-paste --watch. A text equal to the last one, either
