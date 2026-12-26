@@ -1,0 +1,25 @@
+// Basalt banner of a new terminal window (fastfetch): the LARP logo in the rice's colors, then the system.
+// Turn it off: LARP_NO_GREETING=1 in ~/.bashrc. The logo: logo.txt next to this file.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "file",
+    "source": "~/.config/wsl-desktop/full/fastfetch-logo.txt",
+    "color": { "1": "#f5f6f7", "2": "#d6d8dc", "3": "#b4b9c2", "4": "#8d9199", "5": "#63676f", "6": "#4a4d54", "7": "#ff6b3d" },
+    "padding": { "left": 1, "right": 4, "top": 0 }
+  },
+  "display": {
+    "separator": "  ",
+    "color": { "keys": "#f5f6f7", "title": "#b4b9c2" },
+    "key": { "width": 8 }
+  },
+  "modules": [
+    { "type": "title", "format": "{user-name}@{host-name}" },
+    { "type": "os", "key": "󰣇 os", "format": "{pretty-name}" },
+    { "type": "wm", "key": " wm", "format": "{pretty-name}" },
+    { "type": "terminal", "key": " term", "format": "{pretty-name}" },
+    { "type": "uptime", "key": "󰅐 up" },
+    { "type": "memory", "key": "󰍛 mem", "format": "{used} / {total}" },
+    { "type": "colors", "symbol": "circle" }
+  ]
+}

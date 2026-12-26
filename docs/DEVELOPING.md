@@ -15,6 +15,16 @@ not maintained, checked for syntax only. The Ricing extension has no LARP Lite o
 apply` and `rice install`, and left out of `rice list`, the MCP server and the README gallery.
 `tools/check.sh` checks the rices git tracks, so a personal rice left untracked in `rices/` is skipped.
 
+### Official rices (`rices/`)
+
+`porcelain`, `basalt` and `vesper` started as copies of `box/desktop/base/`: a fix made in the base
+(a `.qml` file, `apply.sh`, a script in `assets/bin/`) must be carried over to them by hand. What
+differs on purpose: `assets/hypr/rice.lua`, `Theme.qml`, and the bars. Porcelain keeps waybar and has its
+own `Dock.qml`; Basalt has `Taskbar.qml` and Vesper `Rail.qml` + `SkyClock.qml` instead of waybar and the dock
+(`Apps.qml` holds the pins and windows logic, `Tray.qml` the tray). Their wallpapers are drawn by
+`tools/make-rice-wallpapers.py [porcelain|basalt|vesper]` (numpy, scipy, Pillow; not run by the CI).
+README.md's gallery is generated; the one in README.fr.md is translated by hand.
+
 ### The desktop (`box/desktop/`), its look engine (`box/desktop/look/`) and Ricing (`extensions/ricing/`)
 
 | Path | What |

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Porcelain for GtkSourceView 5 (GNOME Text Editor), written for LARP's base rice (MIT) -->
+<style-scheme id="porcelain" name="Porcelain" version="1.0" kind="light">
+  <author>LARP</author>
+  <description>The colors of the LARP rice Porcelain</description>
+
+  <color name="ink"   value="#f5f6f4"/>
+  <color name="deep"   value="#fafaf8"/>
+  <color name="card"   value="#e9edee"/>
+  <color name="line"   value="#cfdcee"/>
+  <color name="mute"   value="#8492a0"/>
+  <color name="dim"    value="#5c6b7a"/>
+  <color name="text"   value="#22303f"/>
+  <color name="bright" value="#0f1c2b"/>
+  <color name="accent"   value="#a06c14"/>
+  <color name="sand"   value="#8a5d10"/>
+  <color name="second"   value="#2c8069"/>
+  <color name="mint"   value="#23705b"/>
+  <color name="sky"    value="#2f62bd"/>
+  <color name="cyan"   value="#1f8198"/>
+  <color name="violet" value="#6c5bb5"/>
+  <color name="rose"   value="#c2413f"/>
+
+  <style name="text"                    foreground="text" background="deep"/>
+  <style name="selection"               foreground="bright" background="#d3dce2"/>
+  <style name="cursor"                  foreground="accent"/>
+  <style name="current-line"            background="#eef0f0"/>
+  <style name="current-line-number"     foreground="accent" background="#eef0f0"/>
+  <style name="line-numbers"            foreground="mute" background="deep"/>
+  <style name="right-margin"            foreground="line" background="#eef0f0"/>
+  <style name="draw-spaces"             foreground="line"/>
+  <style name="bracket-match"           foreground="sand" background="line" bold="true"/>
+  <style name="bracket-mismatch"        foreground="rose" underline="error"/>
+  <style name="search-match"            foreground="ink" background="accent"/>
+  <style name="map-overlay"             background="#e9edee88"/>
+
+  <style name="def:comment"             foreground="dim" italic="true"/>
+  <style name="def:shebang"             foreground="dim" bold="true"/>
+  <style name="def:doc-comment-element" foreground="violet"/>
+  <style name="def:string"              foreground="mint"/>
+  <style name="def:special-char"        foreground="cyan"/>
+  <style name="def:character"           foreground="mint"/>
+  <style name="def:number"              foreground="sand"/>
+  <style name="def:floating-point"      foreground="sand"/>
+  <style name="def:boolean"             foreground="sand"/>
+  <style name="def:constant"            foreground="sand"/>
+  <style name="def:keyword"             foreground="accent" bold="true"/>
+  <style name="def:builtin"             foreground="second"/>
+  <style name="def:type"                foreground="second"/>
+  <style name="def:function"            foreground="sky"/>
+  <style name="def:identifier"          foreground="text"/>
+  <style name="def:preprocessor"        foreground="violet"/>
+  <style name="def:statement"           foreground="accent"/>
+  <style name="def:operator"            foreground="cyan"/>
+  <style name="def:heading"             foreground="accent" bold="true"/>
+  <style name="def:link-text"           foreground="sky" underline="single"/>
+  <style name="def:emphasis"            italic="true"/>
+  <style name="def:strong-emphasis"     bold="true"/>
+  <style name="def:inline-code"         foreground="mint"/>
+  <style name="def:error"               foreground="rose" underline="error"/>
+  <style name="def:warning"             foreground="sand" underline="error"/>
+  <style name="def:note"                foreground="ink" background="second" bold="true"/>
+  <style name="def:insert"              foreground="second"/>
+  <style name="def:delete"              foreground="rose"/>
+</style-scheme>

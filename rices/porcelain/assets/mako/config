@@ -1,0 +1,36 @@
+# Porcelain notifications (mako)
+font=Inter 11
+background-color=#f5f6f4
+text-color=#22303f
+border-color=#2450a4
+border-size=2
+border-radius=12
+padding=12,14
+margin=10,14
+width=380
+default-timeout=6000
+# the date menu (a click on the clock) lists the past ones
+max-history=50
+icons=1
+max-icon-size=40
+icon-path=/usr/share/icons/Papirus-Light
+layer=overlay
+progress-color=over #2c806955
+format=<b>%s</b>\n%b
+
+[urgency=low]
+border-color=#2c8069
+
+[urgency=critical]
+border-color=#c2413f
+default-timeout=0
+
+[app-name=LARP]
+border-color=#2c8069
+
+# do not disturb (the bell of the bar): nothing shows, critical ones still do
+[mode=do-not-disturb]
+invisible=1
+
+[mode=do-not-disturb urgency=critical]
+invisible=0

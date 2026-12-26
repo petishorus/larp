@@ -1,0 +1,30 @@
+/* Porcelain bar: three islands of white glaze floating over the wallpaper, ink-blue text. */
+* { font-family: "Inter", "Symbols Nerd Font", sans-serif; font-size: 13px; border: none; min-height: 0; }
+window#waybar { background: transparent; color: #22303f; }
+tooltip { background: #22303f; border-radius: 12px; }
+tooltip label { color: #f5f6f4; }
+
+.modules-left, .modules-center, .modules-right {
+  background: rgba(245, 246, 244, 0.94); border: 1px solid #b9c5ce; border-radius: 19px; padding: 0 6px; }
+
+/* Activities: the LARP logo, a cobalt seal */
+#custom-larp { font-size: 15px; min-width: 26px; padding: 0 2px 0 0; margin: 5px 4px 5px 0; color: #f5f6f4;
+  border-radius: 13px; background: #2450a4; }
+#custom-larp:hover { background: #3d6cc4; }
+
+/* desktops: four dots, the current one in cobalt */
+#custom-ws1, #custom-ws2, #custom-ws3, #custom-ws4 { font-size: 12px; padding: 0 6px; border-radius: 10px; color: #b9c5ce; }
+#custom-ws1.busy, #custom-ws2.busy, #custom-ws3.busy, #custom-ws4.busy { color: #5c6b7a; }
+#custom-ws1.active, #custom-ws2.active, #custom-ws3.active, #custom-ws4.active { color: #2450a4; }
+#custom-ws1:hover, #custom-ws2:hover, #custom-ws3:hover, #custom-ws4:hover { background: #dde4e8; }
+
+#clock { color: #0f1c2b; font-weight: 600; padding: 0 12px; }
+#mpris { color: #2c8069; padding: 0 12px; margin: 5px 0; border-radius: 13px; background: rgba(44, 128, 105, 0.12); }
+#mpris.paused { color: #5c6b7a; background: #e9edee; }
+
+#tray { padding: 0 8px; }
+#quick { padding: 0 4px; }
+#pulseaudio, #custom-notify, #custom-control { padding: 0 8px; margin: 5px 0; border-radius: 13px; color: #22303f; font-size: 14px; }
+#pulseaudio:hover, #custom-notify:hover, #custom-control:hover { background: #dde4e8; }
+#pulseaudio.muted { color: #8492a0; }
+#custom-notify.dnd { color: #c2413f; }

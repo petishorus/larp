@@ -4,6 +4,17 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-27 — three official rices: Porcelain, Basalt, Vesper
+
+**Done** (PR to `next`, branch `claude/project-thread-n7ad0o`), looked at and clicked through in a throwaway instance:
+three rices derived from Jade & Tide, each with its own layout, wallpaper (drawn from code) and preview; the README
+galleries; quick settings' *Night light* tile no longer shows as on in a fresh instance.
+
+**Seen, not fixed:** the dock's right click menu stays open after a click elsewhere (the default look too; tested with a
+virtual pointer, to confirm by hand). Window blur does not show in WSL, so these rices use nearly opaque windows.
+
+**Left:** the owner's opinion on the look. Tried in French too (Basalt and Vesper).
+
 ## 2026-12-26 — 2.5.1: the defects the demos showed
 
 **Done** (PR 3, branch `claude/project-thread-5oc2kg`), measured in a throwaway instance, without the LARP window:

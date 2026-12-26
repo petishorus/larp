@@ -1,0 +1,37 @@
+# Basalt — Zathura (PDF reader). Linked to ~/.config/zathura by the base rice.
+set font                    "Inter 11"
+set default-bg              "#121316"
+set default-fg              "#d6d8dc"
+set statusbar-bg            "#0e0f11"
+set statusbar-fg            "#8d9199"
+set statusbar-h-padding     12
+set statusbar-v-padding     6
+set inputbar-bg             "#0e0f11"
+set inputbar-fg             "#f5f6f7"
+set notification-bg         "#1a1c1f"
+set notification-fg         "#d6d8dc"
+set notification-error-bg   "#1a1c1f"
+set notification-error-fg   "#f2555a"
+set notification-warning-bg "#1a1c1f"
+set notification-warning-fg "#e8bd78"
+set highlight-color         "rgba(255, 138, 95, 0.35)"
+set highlight-active-color  "rgba(157, 187, 138, 0.45)"
+set completion-bg           "#1a1c1f"
+set completion-fg           "#d6d8dc"
+set completion-group-bg     "#0e0f11"
+set completion-group-fg     "#ff8a5f"
+set completion-highlight-bg "#4a2a1e"
+set completion-highlight-fg "#f5f6f7"
+set index-bg                "#121316"
+set index-fg                "#d6d8dc"
+set index-active-bg         "#4a2a1e"
+set index-active-fg         "#f5f6f7"
+# pages: dark like the rest (Ctrl+R switches to the original colors)
+set recolor                 true
+set recolor-keephue         true
+set recolor-lightcolor      "#121316"
+set recolor-darkcolor       "#d6d8dc"
+set page-padding            8
+set adjust-open             "width"
+set selection-clipboard     clipboard
+set guioptions              "s"
