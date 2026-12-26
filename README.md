@@ -64,18 +64,13 @@ desktops. More: [who it is for](docs/VISION.md) and [the choices behind it](docs
 
 ```mermaid
 flowchart TB
-  you(["You"]) -- "double-click" --> win
-  you -- "describe a look" --> ai["Your AI<br>Claude, ChatGPT, Gemini…"]
-  subgraph windows["Your Windows PC"]
-    win["LARP window"]
-    subgraph wsl["WSL: Linux inside Windows"]
-      desk["Linux desktop<br>Arch Linux + Hyprland"]
-      rice[("Rice<br>a folder of text files")]
-    end
+  you(["You"]) -- "describe a look" --> ai["Your AI: Claude, ChatGPT, Gemini…"]
+  ai -- "writes the rice" --> pc
+  subgraph pc["Your Windows PC"]
+    direction LR
+    rice[("Rice<br>text files")] -- "gives its look to" --> desk["Linux desktop<br>inside WSL"]
+    desk -- "shown in" --> win["LARP window"]
   end
-  ai -- "writes" --> rice
-  rice -- "gives its look to" --> desk
-  desk -- "shown in" --> win
 ```
 
 1. **Windows runs Linux.** WSL, made by Microsoft, does that part; LARP installs its own Linux in it and

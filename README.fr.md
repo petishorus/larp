@@ -65,18 +65,13 @@ bureaux. Pour aller plus loin (en anglais) : [à qui ça s'adresse](docs/VISION.
 
 ```mermaid
 flowchart TB
-  you(["Toi"]) -- "double-clic" --> win
-  you -- "décris un look" --> ai["Ton IA<br>Claude, ChatGPT, Gemini…"]
-  subgraph windows["Ton PC Windows"]
-    win["Fenêtre LARP"]
-    subgraph wsl["WSL : Linux dans Windows"]
-      desk["Bureau Linux<br>Arch Linux + Hyprland"]
-      rice[("Rice<br>un dossier de fichiers texte")]
-    end
+  you(["Toi"]) -- "décris un look" --> ai["Ton IA : Claude, ChatGPT, Gemini…"]
+  ai -- "écrit le rice" --> pc
+  subgraph pc["Ton PC Windows"]
+    direction LR
+    rice[("Rice<br>fichiers texte")] -- "donne son look au" --> desk["Bureau Linux<br>dans WSL"]
+    desk -- "affiché dans" --> win["Fenêtre LARP"]
   end
-  ai -- "écrit" --> rice
-  rice -- "donne son look au" --> desk
-  desk -- "affiché dans" --> win
 ```
 
 1. **Windows fait tourner Linux.** C'est le rôle de WSL, fait par Microsoft ; LARP y installe son propre
