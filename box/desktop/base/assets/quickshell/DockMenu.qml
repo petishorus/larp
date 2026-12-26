@@ -1,7 +1,6 @@
 // The right-click menu of a dock app: its open windows, a new window, pin / unpin, close.
-// A click elsewhere or Escape closes it.
+// A click elsewhere closes it.
 import Quickshell
-import Quickshell.Hyprland
 import QtQuick
 
 PopupWindow {
@@ -22,7 +21,7 @@ PopupWindow {
     implicitHeight: body.implicitHeight + 12
     color: "transparent"
 
-    HyprlandFocusGrab { windows: [menu]; active: menu.visible; onCleared: menu.close() }
+    grabFocus: true     // not a HyprlandFocusGrab: active before the popup is on screen, it never saw the click elsewhere
 
     readonly property var windows: app ? app.windows : []
     readonly property var entries: {

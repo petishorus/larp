@@ -9,7 +9,9 @@ Used by the `rice` command and by the CI. Standard library only (Python 3.11+).
   ricekit.py full-write <rice dir> <out dir>               files built from rice.toml (Hyprland
                                                            Lua, kitty, apps, window colors)
   ricekit.py fetch   <rice dir> <dest dir>  remote assets ([[download]]), checked by sha256
-  ricekit.py install <source> <rices dir> [--yes]          install a shared rice
+  ricekit.py install <source> <rices dir> [--yes] [--as <id>]   install a shared rice (--as: update that one)
+  ricekit.py stage   <source> <stage dir> <rices dir> [<id>]    fetch it, say what it holds (JSON: Make a rice)
+  ricekit.py install-staged <stage dir> <rices dir> [<label>]   then install it, once accepted
   ricekit.py export  <rice dir> <folder>    copy a rice to a folder of its own (e.g. a GitHub repo clone)
   ricekit.py shot    <rice dir>             screenshot of the desktop -> preview.jpg
   ricekit.py bundle  <rice dir>             context to paste in an AI chat (rice ask)
@@ -26,7 +28,7 @@ A rice is a folder:
   apply.sh      optional — extra steps in bash, run after the settings of rice.toml
   README.md     optional
 """
-import hashlib, json, os, re, shlex, shutil, subprocess, sys, tarfile, tempfile, urllib.request, zipfile
+import contextlib, hashlib, io, json, os, re, shlex, shutil, subprocess, sys, tarfile, tempfile, time, unicodedata, urllib.request, zipfile
 
 try:
     import tomllib
@@ -530,9 +532,9 @@ def report(name, errs, warns, quiet):
         status = "FAIL" if errs else "ok"
         print(f"[{status}] {name}")
         for e in errs:
-            print(f"   x {e}")
+            print(f"   x {visible(e)}")
         for w in warns:
-            print(f"   ! {w}")
+            print(f"   ! {visible(w)}")
     return not errs
 
 
@@ -619,9 +621,97 @@ def safe_extract(archive, dest, name, strip=0):
 # ---------------------------------------------------------------------------------------------
 # info / install
 # ---------------------------------------------------------------------------------------------
+def visible(s):
+    """Text of someone else's rice, safe to print: a terminal obeys escape sequences and carriage returns,
+    and right-to-left marks reorder a line, so any of them can hide code from the person reading it."""
+    ok = lambda c: c in "\n\t" or ((c.isprintable() or unicodedata.category(c) in ("Co", "Zs")) and not HIDDEN_RE.match(c))
+    return "".join(c if ok(c) else f"\\x{ord(c):02x}" for c in str(s))
+
+
+HIDDEN_RE = re.compile("[\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]")
+COMMENT = {".sh": "#", ".py": "#", "": "#", ".conf": "#", ".lua": "--", ".qml": "//"}
+# Lines worth reading before installing a rice (a help for the reader, not a proof that the rest is safe)
+RISKS = (
+    (re.compile(r"\b(curl|wget|aria2c|nc|ncat|socat)\b|urllib|XMLHttpRequest|/dev/(tcp|udp)/"), "network"),
+    (re.compile(r"\b(sudo|pkexec|doas)\b"), "administrator rights"),
+    (re.compile(r"os\.execute|io\.popen|\bloadstring\b|\bhl\.[\w.]*exec\w*"), "Hyprland's Lua runs a command"),
+    (re.compile(r"\brm\s+-\w*[rf]|os\.remove|shutil\.rmtree"), "deletes files"),
+    (re.compile(r"\beval\b|base64\s+(-d|--decode)|xxd\s+-r"), "code made while it runs"),
+    (re.compile(r"\.ssh\b|\.gnupg|\.bashrc|\.bash_profile|\.profile\b|\.zshrc|crontab|systemctl"), "personal or startup files"),
+    (re.compile(r"powershell|cmd\.exe|wsl\.exe|explorer\.exe|/mnt/[a-z]/", re.I), "Windows"),
+)
+RUNS_RE = re.compile(r"\b(exec|exec-if|exec-once|on-click[\w-]*|on-scroll[\w-]*|command|Exec)\b")
+
+
+def code_of(rdir):
+    """What a rice can run: ({kind: [files]}, [(file, line number, why, line)]). The files that are
+    LARP's own (same content as in the base look) are listed, their lines are not."""
+    base = os.path.join(os.path.dirname(os.path.dirname(_LOOK)), "desktop", "base")
+    kinds, flags = {}, []
+    for root, dirs, names in os.walk(rdir):
+        dirs[:] = sorted(x for x in dirs if x != ".git")
+        for f in sorted(names):
+            fp = os.path.join(root, f); rel = os.path.relpath(fp, rdir); ext = os.path.splitext(f)[1].lower()
+            if ext in (".md", ".txt", ".ttf", ".otf", ".gif") + IMAGE_EXT or rel == "rice.toml" or os.path.getsize(fp) > MAX_FILE_BYTES:
+                continue
+            text = open(fp, encoding="utf-8", errors="replace", newline="").read()
+            if rel == "apply.sh":
+                kind = "apply.sh"
+            elif rel.startswith("assets/hypr/") and ext == ".lua":
+                kind = "hyprland"
+            elif ext == ".qml":
+                kind = "quickshell"
+            elif ext in (".sh", ".py", ".lua", ".yuck") or text.startswith("#!"):
+                kind = "scripts"
+            elif RUNS_RE.search(text):
+                kind = "configs"
+            else:
+                kind = None
+            code = [(n, l) for n, l in enumerate(text.split("\n"), 1)
+                    if l.strip() and not (ext in COMMENT and l.lstrip().startswith(COMMENT[ext]) and "\r" not in l.rstrip("\r"))]
+            if kind == "apply.sh" and not code:
+                continue          # only comments: it runs nothing
+            if kind:
+                kinds.setdefault(kind, []).append(rel)
+            own = os.path.join(base, rel)
+            if os.path.isfile(own) and open(own, encoding="utf-8", errors="replace", newline="").read() == text:
+                continue
+            for n, l in code:
+                why = [w for r, w in RISKS if r.search(l)] if kind else []
+                if visible(l.rstrip("\r")) != l.rstrip("\r"):
+                    why.append("hidden characters")
+                if why:
+                    flags.append((rel, n, ", ".join(why), visible(l.strip())[:160]))
+    return kinds, flags
+
+
+KINDS = {"apply.sh": "apply.sh, each time the rice is applied (sudo may be asked)",
+         "hyprland": "Lua inside Hyprland, while the rice is on", "quickshell": "Quickshell (the desktop's panels)",
+         "scripts": "scripts", "configs": "settings that start commands"}
+
+
+def show_code(rdir, limit=40):
+    kinds, flags = code_of(rdir)
+    if not kinds:
+        print("It runs no code of its own.")
+        return
+    print("It runs code, with your rights:")
+    for k, label in KINDS.items():
+        if k in kinds:
+            fs = kinds[k]
+            print(f"  {label}: " + visible(", ".join(fs[:6])) + (f"… ({len(fs)} files)" if len(fs) > 6 else ""))
+    if flags:
+        print("Lines to read before you accept:")
+        for rel, n, why, line in flags[:limit]:
+            print(f"  {visible(rel)}:{n}  [{why}]\n      {line}")
+        if len(flags) > limit:
+            print(f"  … and {len(flags) - limit} more")
+    print("This list helps, it does not prove the rest is safe: only install rices from people you trust.")
+
+
 def info(rdir, out=sys.stdout):
     d = load(rdir)
-    p = lambda s="": print(s, file=out)
+    p = lambda s="": print(visible(s), file=out)
     p(f"{d.get('name', d['id'])}  ({d['id']} {d.get('version', '')})  by {d.get('author', '?')}")
     p(f"  {d.get('description', '')}")
     if d.get("tags"):
@@ -637,8 +727,9 @@ def info(rdir, out=sys.stdout):
         p(f"  components: {' '.join(d['requires'])}" + (" (eww is built from source the first time, ~5 min)" if "eww" in d["requires"] else ""))
     for dl in d.get("download", []):
         p(f"  downloads: {dl['url']}  ({dl.get('license', '?')})")
-    sh = os.path.join(rdir, "apply.sh")
-    p(f"  extra script: {'apply.sh (' + str(sum(1 for _ in open(sh))) + ' lines)' if os.path.isfile(sh) else 'none'}")
+    kinds = code_of(rdir)[0]
+    n = sum(len(v) for v in kinds.values())
+    p(f"  runs code: {str(n) + ' file' + ('s' if n > 1 else '') + ' (' + ', '.join(k for k in KINDS if k in kinds) + ')' if n else 'none'}")
     for c in d.get("credits", []):
         p(f"  credits: {c.get('what')} — {c.get('author', '?')} ({c.get('license')})" +
           (f" {c['source']}" if c.get("source") else ""))
@@ -665,7 +756,7 @@ def git_clone(url, dest, branch=None):
     if not gcm:
         return False
     print("Not public: trying with your GitHub sign-in (Git for Windows)…")
-    r = subprocess.run(["git", "-c", "credential.helper=", "-c", f"credential.helper={shlex.quote(gcm)}",
+    r = subprocess.run(["git", "-c", "credential.helper=", "-c", f"credential.helper=!{shlex.quote(gcm)}",
                         "-c", "credential.https://github.com.useHttpPath=false"] + cmd,
                        env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
     if r.returncode:
@@ -673,10 +764,19 @@ def git_clone(url, dest, branch=None):
     return r.returncode == 0
 
 
+def local_path(src):
+    """C:\\Users\\me\\rice (as Windows copies it, quotes included) -> /mnt/c/Users/me/rice; ~ expanded."""
+    src = src.strip().strip('"')
+    m = re.match(r"^([A-Za-z]):[\\/](.*)$", src)
+    return f"/mnt/{m.group(1).lower()}/" + m.group(2).replace("\\", "/") if m else os.path.expanduser(src)
+
+
 def resolve_source(src, work):
-    """GitHub URL / owner/repo[/path] / local folder -> local folder containing rice.toml."""
-    if os.path.isdir(os.path.expanduser(src)):
-        base = os.path.abspath(os.path.expanduser(src)); sub = ""
+    """GitHub URL / owner/repo[/path] / local folder (Linux or C:\\…) -> folders containing rice.toml."""
+    if os.path.isdir(local_path(src)):
+        base = os.path.abspath(local_path(src)); sub = ""
+    elif re.match(r"^([A-Za-z]:|[/~.\\])", src):
+        die(f"No such folder: {src}")
     else:
         m = re.match(r"^(?:https://github\.com/)?([\w.-]+)/([\w.-]+?)(?:\.git)?(?:/tree/([^/]+)(?:/(.+))?)?/?$", src)
         if not m:
@@ -697,13 +797,103 @@ def resolve_source(src, work):
     found = sorted(os.path.dirname(os.path.join(r, "rice.toml")) for r, _, fs in os.walk(cand) if "rice.toml" in fs)
     if not found:
         die("No rice.toml found there.")
+    if len(found) > 1:      # a repository of rices: not its templates, nor what is not a LARP rice
+        def usable(f):
+            try:
+                d = tomllib.load(open(os.path.join(f, "rice.toml"), "rb"))
+            except (OSError, ValueError):
+                return False
+            return engine_of(d) == "full" and bool(ID_RE.match(str(d.get("id", ""))))
+        found = [f for f in found if usable(f)] or found
     return found
 
 
-def install(src, rices_dir, yes=False):
+VERSIONS = "~/.local/share/wsl-desktop-rices/versions"     # the copies Make a rice keeps, and restores
+
+
+def same_source(a, b):
+    """owner/repo, its https link and its .git link are one source; folders are compared as paths."""
+    def key(x):
+        x = x.strip()
+        if os.path.isdir(local_path(x)):
+            return os.path.realpath(local_path(x))
+        return re.sub(r"(\.git)?/?$", "", re.sub(r"^https://github\.com/", "", x)).lower()
+    return key(a) == key(b)
+
+
+def place(rices_dir, rid, origin, name=None):
+    """Where an installed rice goes: (id, replaces). Only a rice installed from the same source is
+    replaced (an update); any other one of that name is the user's, so the new one gets a free name."""
+    def installed_from_there(i):
+        try:
+            return same_source(open(os.path.join(rices_dir, i, ".source")).read(), origin) \
+                and not os.path.exists(os.path.join(rices_dir, i, ".git"))
+        except OSError:
+            return False
+    if name:          # rice update <name>
+        return name, True
+    if not os.path.exists(os.path.join(rices_dir, rid)):
+        return rid, False
+    ids = [rid] + [f"{rid[:28]}-{n}" for n in range(2, 100)]
+    for i in ids:
+        if installed_from_there(i):
+            return i, True
+    return next(i for i in ids if not os.path.exists(os.path.join(rices_dir, i))), False
+
+
+def keep_version(dst, label):
+    """A copy of a rice before it is replaced, among its versions in Make a rice."""
+    d = os.path.join(os.path.expanduser(VERSIONS), os.path.basename(dst)); os.makedirs(d, exist_ok=True)
+    f = os.path.join(d, time.strftime("%Y%m%d-%H%M%S") + ".tar.gz")
+    with tarfile.open(f, "w:gz") as t:
+        for n in sorted(os.listdir(dst)):
+            if n not in (".git", ".source", ".from"):
+                t.add(os.path.join(dst, n), arcname="./" + n)
+    with open(f + ".label", "w", encoding="utf-8") as o:
+        o.write(label + "\n")
+
+
+def put(rdir, rices_dir, origin, name=None, label="Before the update"):
+    """Copy a checked rice into the user's rices. Returns (id, replaced)."""
+    rid = load(rdir)["id"]
+    new, replaces = place(rices_dir, rid, origin, name)
+    dst = os.path.join(rices_dir, new)
+    if os.path.realpath(rdir) == os.path.realpath(dst):
+        die(f"'{rid}' is already this folder: nothing to install. Apply it with: rice apply {rid}")
+    if replaces and os.path.exists(os.path.join(dst, ".git")):
+        die(f"'{new}' has its own git repository: not replaced (move that folder first).")
+    os.makedirs(rices_dir, exist_ok=True)
+    # Copy first, then swap: the old version is only removed once the new one is complete
+    tmp = dst + ".new"
+    shutil.rmtree(tmp, ignore_errors=True)
+    # .from / .source are this PC's own notes: never the ones of the author
+    shutil.copytree(rdir, tmp, ignore=lambda d, names: [n for n in names if n == ".git" or (d == rdir and n in (".from", ".source"))])
+    if new != rid:
+        t = os.path.join(tmp, "rice.toml")
+        text = open(t, encoding="utf-8").read()
+        open(t, "w", encoding="utf-8").write(re.sub(r"(?m)^(\s*id\s*=\s*)([\"']).*?\2", lambda m: f'{m.group(1)}"{new}"', text, count=1))
+        if load(tmp)["id"] != new:
+            shutil.rmtree(tmp); die(f"The id of '{rid}' could not be changed to '{new}': not installed.")
+    with open(os.path.join(tmp, ".source"), "w") as f:
+        f.write(origin + "\n")
+    if replaces and os.path.exists(dst):
+        keep_version(dst, label)
+        shutil.rmtree(dst)
+    os.rename(tmp, dst)
+    return new, replaces
+
+
+def origin_of(src):
+    # A local folder is remembered as an absolute path, so "rice update" works from anywhere
+    return os.path.abspath(local_path(src)) if os.path.isdir(local_path(src)) else src.strip()
+
+
+def install(src, rices_dir, yes=False, name=None):
     work = tempfile.mkdtemp(prefix="rice-")
     try:
         found = resolve_source(src, work)
+        if name and len(found) > 1:      # an update: the rice it was, in a repository of several
+            found = [f for f in found if load(f)["id"] == name] or found
         if len(found) > 1:
             print("Several rices found:")
             for i, f in enumerate(found, 1):
@@ -722,37 +912,67 @@ def install(src, rices_dir, yes=False):
         if not check(rdir):
             die("\nThis rice does not pass the checks: not installed.")
         print(); info(rdir); print()
-        sh = os.path.join(rdir, "apply.sh")
-        code = [l for l in open(sh, encoding="utf-8", errors="replace") if l.strip() and not l.lstrip().startswith("#")] \
-            if os.path.isfile(sh) else []
-        if os.path.isfile(sh) and not code:
-            print("apply.sh contains only comments: it runs nothing.")
-        elif os.path.isfile(sh):
-            print("It runs this script (with your rights, sudo may be asked):")
-            print("-" * 72)
-            print(open(sh, encoding="utf-8", errors="replace").read().rstrip())
-            print("-" * 72)
+        show_code(rdir)
+        new, replaces = place(rices_dir, rid, origin_of(src), name)
+        if new != rid and not replaces:
+            print(f"\nYou already have a rice called '{rid}': it stays as it is, this one is installed as '{new}'.")
+        elif replaces:
+            print(f"\nIt replaces '{new}', installed from the same place (your copy is kept in its versions, in Make a rice).")
         if not yes:
-            if input(f"Install rice '{rid}'? Only install rices from people you trust. (y/N) ").strip().lower() != "y":
+            if input(f"Install rice '{new}'? Only install rices from people you trust. (y/N) ").strip().lower() != "y":
                 die("Cancelled.", 0)
-        dst = os.path.join(rices_dir, rid)
-        if os.path.realpath(rdir) == os.path.realpath(dst):
-            die(f"'{rid}' is already this folder: nothing to install. Apply it with: rice apply {rid}")
-        os.makedirs(rices_dir, exist_ok=True)
-        # Copy first, then swap: the old version is only removed once the new one is complete
-        tmp = dst + ".new"
-        shutil.rmtree(tmp, ignore_errors=True)
-        shutil.copytree(rdir, tmp, ignore=shutil.ignore_patterns(".git"))
-        if os.path.exists(dst):
-            shutil.rmtree(dst)
-        os.rename(tmp, dst)
-        # A local folder is remembered as an absolute path, so "rice update" works from anywhere
-        origin = os.path.abspath(os.path.expanduser(src)) if os.path.isdir(os.path.expanduser(src)) else src
-        with open(os.path.join(dst, ".source"), "w") as f:
-            f.write(origin + "\n")
-        print(f"Installed: {dst}\nApply it with: rice apply {rid}")
+        new, _ = put(rdir, rices_dir, origin_of(src), name)
+        print(f"Installed: {os.path.join(rices_dir, new)}\nApply it with: rice apply {new}")
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+def stage(src, stage_dir, rices_dir, pick=None):
+    """The first half of an install in Make a rice, which has no terminal to ask in: fetch and check
+    the rice in stage_dir, and print as JSON what the window shows before the user accepts."""
+    shutil.rmtree(stage_dir, ignore_errors=True); os.makedirs(stage_dir)
+    buf, out = io.StringIO(), {}
+    try:
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            work = os.path.join(stage_dir, "src"); os.makedirs(work)
+            found = resolve_source(src, work)
+            if pick:
+                found = [f for f in found if load(f)["id"] == pick] or found
+            if len(found) > 1:
+                out = {"choices": [{"id": load(f)["id"], "name": visible(load(f).get("name", ""))} for f in found]}
+            else:
+                rdir = found[0]; d = load(rdir); rid = d["id"]
+                if engine_of(d) != "full":
+                    die(f"'{rid}' is a LARP Lite rice (set aside): not installed.")
+                if not check(rdir, quiet=True):
+                    die("This rice does not pass the checks: not installed.")
+                keep = os.path.join(stage_dir, "rice")      # what is accepted is what is installed
+                shutil.copytree(rdir, keep, ignore=shutil.ignore_patterns(".git", ".source", ".from"))
+                with open(os.path.join(stage_dir, "origin"), "w") as f:
+                    f.write(origin_of(src))
+                kinds, flags = code_of(keep)
+                new, replaces = place(rices_dir, rid, origin_of(src))
+                out = {"id": rid, "as": new, "replaces": replaces, "folder": keep,
+                       "packages": [visible(x) for x in d.get("packages", {}).get("pacman", [])],
+                       "requires": d.get("requires", []), "downloads": [visible(x["url"]) for x in d.get("download", [])],
+                       "code": [{"kind": k, "files": [visible(x) for x in kinds[k]]} for k in KINDS if k in kinds],
+                       "flags": [{"file": visible(a), "line": n, "why": w, "text": t} for a, n, w, t in flags],
+                       **{k: visible(d.get(k, "")) for k in ("name", "author", "version", "license", "description")}}
+    except SystemExit:
+        out = {"error": visible(buf.getvalue()).strip() or "It could not be read."}
+    except Exception as e:      # an unreadable rice.toml, a disk error…: said in the window, not a traceback
+        out = {"error": visible(f"{buf.getvalue()}\n{e}").strip()}
+    print(json.dumps(out))
+
+
+def install_staged(stage_dir, rices_dir, label="Before the update"):
+    """The second half: the user accepted. Prints the id it got."""
+    rdir = os.path.join(stage_dir, "rice")
+    if not os.path.isfile(os.path.join(rdir, "rice.toml")):
+        die("Nothing to install.")
+    new, _ = put(rdir, rices_dir, open(os.path.join(stage_dir, "origin")).read(), label=label)
+    shutil.rmtree(stage_dir, ignore_errors=True)
+    print(new)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -864,8 +1084,10 @@ def gallery(repo, check_only=False):
 # ---------------------------------------------------------------------------------------------
 # ask / take: work with an AI in a plain chat (no file access, e.g. a free Claude account)
 # ---------------------------------------------------------------------------------------------
+# Text too, but long (Quickshell's panels, shaders): a chat's first message names them, it asks for the ones it needs
+SOURCE_EXT = {".qml", ".glsl", ".frag"}
 TEXT_EXT = {".toml", ".md", ".txt", ".sh", ".py", ".css", ".conf", ".ini", ".json", ".jsonc", ".xml", ".rc",
-            ".theme", ".rasi", ".yuck", ".scss", ".lua", ".desktop", ".svg", ""}
+            ".theme", ".rasi", ".yuck", ".scss", ".lua", ".desktop", ".svg", ".yml", ".yaml", ".kdl", ""} | SOURCE_EXT
 BUNDLE_BUDGET = 90 * 1024        # file contents sent by `rice ask` (the rest is listed: ask for it by name)
 TAKE_MAX = 256 * 1024
 # Markers survive what chat apps do to them when copied: \= escapes, **bold**, # headings, `code`,
@@ -1093,11 +1315,12 @@ def bundle(rdir, mode="full", extra=(), idea="", history=""):
             fp = os.path.join(root, f); rel = os.path.relpath(fp, rdir)
             ext = os.path.splitext(f)[1].lower(); size = os.path.getsize(fp)
             first = rel in ("rice.toml", "assets/hypr/rice.lua", "apply.sh")   # always sent
-            if rel in ("AGENTS.md", "CLAUDE.md", "RECIPES.md") or f.startswith(".") or ext not in TEXT_EXT or size > 60000 \
+            if rel in ("AGENTS.md", "CLAUDE.md", "RECIPES.md") or f.startswith(".") or ext not in TEXT_EXT - SOURCE_EXT or size > 60000 \
                     or (not first and used + size > budget):
                 note = ", not sent: === NEED: " + rel + " ===" if ext in TEXT_EXT and rel not in ('AGENTS.md', 'CLAUDE.md', 'RECIPES.md') else ""
                 wh = image_size(fp) if ext in IMAGE_EXT else None
-                listed.append(f"  {rel}  ({size // 1024 or 1} KB{f', {wh[0]}×{wh[1]}' if wh else ''}{note})")
+                fam = font_family(fp)
+                listed.append(f"  {rel}  ({size // 1024 or 1} KB{f', {wh[0]}×{wh[1]}' if wh else ''}{f', font family: {fam}' if fam else ''}{note})")
                 continue
             used += size
             files.append(f"=== FILE: {rel} ===\n" + open(fp, encoding="utf-8", errors="replace").read().rstrip("\n")
@@ -1395,6 +1618,14 @@ def image_size(path):
     return None
 
 
+def font_family(path):
+    """The name programs know a font file by ("Fira Code"), or None."""
+    if not path.lower().endswith((".ttf", ".otf")) or not shutil.which("fc-scan"):
+        return None
+    r = subprocess.run(["fc-scan", "--format", "%{family[0]}\n", path], capture_output=True, text=True)
+    return visible(r.stdout.split("\n")[0]).strip() or None
+
+
 def _shrink(data, name):
     """An image bigger than a rice allows -> a JPEG at most 2560 px wide (ffmpeg). (data, name) or None."""
     if not shutil.which("ffmpeg"):
@@ -1454,7 +1685,8 @@ def get(rdir, url, dest):
     open(path, "wb").write(data)
     rel = os.path.relpath(path, rdir)
     wh = image_size(path)
-    print(f"Saved {rel} ({len(data) // 1024} KB{f', {wh[0]}×{wh[1]}' if wh else ''}{note}).")
+    fam = font_family(path)
+    print(f"Saved {rel} ({len(data) // 1024} KB{f', {wh[0]}×{wh[1]}' if wh else ''}{f', font family: {fam}' if fam else ''}{note}).")
     print("Add its credits to rice.toml (who made it, its license, where it comes from):")
     print(f'  [[credits]]\n  what    = "{rel}"\n  author  = "…"\n  license = "…"\n  source  = "{url if web else "the user\'s own file"}"')
 
@@ -1539,7 +1771,11 @@ def main(a):
     if cmd == "fetch":
         return fetch(a[1], a[2])
     if cmd == "install":
-        return install(a[1], a[2], "--yes" in a)
+        return install(a[1], a[2], "--yes" in a, a[a.index("--as") + 1] if "--as" in a else None)
+    if cmd == "stage":
+        return stage(a[1], a[2], a[3], a[4] if len(a) > 4 else None)
+    if cmd == "install-staged":
+        return install_staged(*a[1:4])
     if cmd == "export":
         return export(a[1], a[2])
     if cmd == "shot":
