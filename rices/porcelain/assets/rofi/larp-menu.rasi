@@ -1,0 +1,73 @@
+/* LARP — theme of the LARP menu (larp-menu, larp-windows): a start menu in a grid of icons.
+ * Part of the protected base. A rice can give its own: assets/rofi/larp-menu.rasi.            */
+configuration {
+    hover-select: true;                 /* one click opens, like a start menu */
+    me-select-entry: "MouseSecondary";
+    me-accept-entry: "MousePrimary";
+}
+* {
+    font: "Inter 11";
+    bg: #f5f6f4;
+    bg-alt: #e9edee;
+    fg: #22303f;
+    fg-dim: #5c6b7a;
+    accent: #2450a4;
+    second: #2c8069;
+    background-color: transparent;
+    text-color: @fg;
+}
+window {
+    width: 640px;
+    background-color: @bg;
+    border: 1px;
+    border-color: #2450a48c;
+    border-radius: 16px;
+    padding: 18px;
+}
+mainbox { spacing: 14px; children: [ inputbar, listview ]; }
+inputbar {
+    background-color: @bg-alt;
+    border: 1px;
+    border-color: #dde4e8;
+    border-radius: 10px;
+    padding: 9px 12px;
+    spacing: 10px;
+    children: [ prompt, entry ];
+}
+prompt { text-color: @accent; }
+entry { placeholder: "Search…"; placeholder-color: @fg-dim; cursor: text; }
+listview {
+    columns: 4;
+    lines: 4;
+    spacing: 8px;
+    fixed-height: false;
+    fixed-columns: true;
+    scrollbar: false;
+    flow: horizontal;
+    border: 0;
+}
+element {
+    orientation: vertical;
+    padding: 12px 6px 10px 6px;
+    spacing: 8px;
+    border-radius: 12px;
+    border: 1px;
+    border-color: transparent;
+    cursor: pointer;
+}
+element normal.normal, element alternate.normal, element normal.active, element alternate.active,
+element normal.urgent, element alternate.urgent { background-color: transparent; text-color: @fg; }
+element-text, element-icon { background-color: transparent; text-color: inherit; }
+element selected.normal {
+    background-color: #2c80692e;
+    border-color: #2c80698c;
+}
+element-icon { size: 36px; horizontal-align: 0.5; cursor: inherit; }
+element-text {
+    horizontal-align: 0.5;
+    vertical-align: 0.5;
+    cursor: inherit;
+}
+element selected.normal, element selected.active { text-color: #3d6cc4; }
+message { background-color: @bg-alt; border-radius: 10px; padding: 8px 12px; }
+textbox { text-color: @fg-dim; }
