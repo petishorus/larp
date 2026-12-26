@@ -414,14 +414,20 @@ ShellRoot {
     } }
 
     Component { id: pKeyboard; ColumnLayout { spacing: 22
-        Group { title: Theme.t("Layout", "Disposition"); note: Theme.t("The layout of your physical keyboard. Key repeat, Caps Lock and Num Lock follow Windows.", "La disposition de ton clavier physique. La répétition des touches, Verr. Maj et Verr. Num suivent Windows.")
+        Group { title: Theme.t("Layout", "Disposition"); note: Theme.t("The layout of your physical keyboard. Automatic: the one Windows uses (switch it in Windows, LARP follows when its window comes back in front). Key repeat, Caps Lock and Num Lock follow Windows.", "La disposition de ton clavier physique. Automatique : celle de Windows (change-la dans Windows, LARP suit quand sa fenêtre revient devant). La répétition des touches, Verr. Maj et Verr. Num suivent Windows.")
             SRow { first: true; title: Theme.t("Keyboard layout", "Disposition du clavier")
-                  Choice { Layout.maximumWidth: 420
-                           options: [{ label: Theme.t("French", "Français"), value: "fr" }, { label: Theme.t("English (US)", "Anglais (US)"), value: "us" }, { label: Theme.t("English (UK)", "Anglais (UK)"), value: "gb" },
-                                     { label: Theme.t("German", "Allemand"), value: "de" }, { label: Theme.t("Belgian", "Belge"), value: "be" }, { label: Theme.t("Swiss", "Suisse"), value: "ch" },
-                                     { label: Theme.t("Spanish", "Espagnol"), value: "es" }, { label: Theme.t("Italian", "Italien"), value: "it" }, { label: Theme.t("Portuguese", "Portugais"), value: "pt" },
-                                     { label: Theme.t("Canadian", "Canadien"), value: "ca" }]
-                           current: root.s.kb_layout || ""; onPicked: (v) => root.set("kb_layout", v, 1200) } }
+                  sub: root.s.kb_active ? Theme.t("In use: ", "Utilisée : ") + root.s.kb_active : ""
+                  Choice { Layout.maximumWidth: 460
+                           options: [{ label: Theme.t("Automatic", "Automatique"), value: "auto" },
+                                     { label: Theme.t("French (AZERTY)", "Français (AZERTY)"), value: "fr" }, { label: Theme.t("French (AZERTY, AFNOR)", "Français (AZERTY, AFNOR)"), value: "fr:afnor" },
+                                     { label: Theme.t("French (BÉPO)", "Français (BÉPO)"), value: "fr:bepo_afnor" }, { label: Theme.t("Belgian", "Belge"), value: "be" },
+                                     { label: Theme.t("Swiss French", "Suisse romand"), value: "ch:fr" }, { label: Theme.t("Canadian French", "Français canadien"), value: "ca" },
+                                     { label: Theme.t("Canadian Multilingual", "Canadien multilingue"), value: "ca:multix" },
+                                     { label: Theme.t("English (US)", "Anglais (US)"), value: "us" }, { label: Theme.t("English (US, intl., dead keys)", "Anglais (US, intl., touches mortes)"), value: "us:intl" },
+                                     { label: Theme.t("English (UK)", "Anglais (UK)"), value: "gb" }, { label: Theme.t("German", "Allemand"), value: "de" }, { label: Theme.t("Swiss German", "Suisse alémanique"), value: "ch" },
+                                     { label: Theme.t("Spanish", "Espagnol"), value: "es" }, { label: Theme.t("Latin American", "Latino-américain"), value: "latam" }, { label: Theme.t("Italian", "Italien"), value: "it" },
+                                     { label: Theme.t("Portuguese", "Portugais"), value: "pt" }, { label: Theme.t("Brazilian", "Brésilien"), value: "br" }]
+                           current: root.s.kb_layout || "auto"; onPicked: (v) => root.set("kb_layout", v, 700) } }
         }
         Group {
             SRow { first: true; title: Theme.t("Keyboard shortcuts", "Raccourcis clavier"); sub: Theme.t("All of them, in a list", "Tous, dans une liste"); clickable: true; onClicked: root.run(root.bin + "larp-menu keys")
@@ -469,7 +475,7 @@ ShellRoot {
                            current: root.s.language || "en_US.UTF-8"; onPicked: (v) => root.set("language", v, 1500) } }
         }
         Group {
-            SRow { first: true; title: Theme.t("Keyboard layout", "Disposition du clavier"); sub: Theme.t("In Keyboard: it does not change with the language", "Dans Clavier : elle ne change pas avec la langue"); clickable: true
+            SRow { first: true; title: Theme.t("Keyboard layout", "Disposition du clavier"); sub: Theme.t("In Keyboard (automatic: the one of Windows): it does not change with the language", "Dans Clavier (automatique : celle de Windows) : elle ne change pas avec la langue"); clickable: true
                   onClicked: { root.page = "keyboard"; probe.running = true }
                   Icon { code: 0xf105; color: Theme.dim } }
         }

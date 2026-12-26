@@ -97,4 +97,4 @@ Remove-Item -Force $tmpSh -ErrorAction SilentlyContinue
 
 [IO.File]::WriteAllText($out, $sb.ToString(), (New-Object Text.UTF8Encoding $false))
 Write-Host "`nDone: $out" -ForegroundColor Green
-Write-Host "Send this file. It holds your Windows user name and folder paths, nothing else private."
+Write-Host "Send this file. It holds your Windows user name, PC name and folder paths: read it before posting it in public."

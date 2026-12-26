@@ -23,11 +23,11 @@ Then choose how to send it:
    (`rice export my-rice <clone folder>`, then commit and push).
 2. Anyone with access installs it: `rice install <you>/my-rice` (and `rice update my-rice` later).
 3. To get it into the official gallery, open a *Propose a rice* [issue](../../issues/new/choose)
-   with the link (or just send it to the maintainer; for a private repository, invite them).
+   with the link (for a private repository, invite the maintainer).
 
 ### Option B — pull request from a fork
 
-If forking is possible for you (button *Fork*, top right of the repository page):
+With the *Fork* button, top right of the repository page:
 
 1. Fork, then clone your fork:
    ```bash
@@ -62,7 +62,8 @@ then looks at the preview, tries it, and merges. Updates to your rice later: sam
 
 ## Improve LARP itself
 
-1. Fork (or ask the maintainer for access), clone, create a branch (`git checkout -b fix/short-name`).
+1. Fork, clone, create a branch from `next` (`git checkout -b fix/short-name origin/next`): pull
+   requests go to `next`, `main` holds the releases.
 2. Change and test on your PC: see [docs/DEVELOPING.md](docs/DEVELOPING.md)
    (`powershell -ExecutionPolicy Bypass -File box\windows\install.ps1 -Dev`, then reopen LARP).
 3. `bash tools/check.sh` must pass.
@@ -81,4 +82,5 @@ Conventions: English for code, comments and messages; PowerShell files in UTF-8 
 ## Report a problem or suggest an idea
 
 Open an [issue](../../issues/new/choose): *Bug report* (with what you did, what happened, and the
-output of `rice log` or the installer) or *Idea*.
+output of `rice log` or the installer) or *Idea*. Reports and logs hold your Windows user name and PC
+name: read them before posting. For a security problem, see [SECURITY.md](SECURITY.md).

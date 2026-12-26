@@ -129,8 +129,8 @@ log `wslview-<instance>.log`), so a test instance never replaces the owner's `LA
 `Stop-Instance` closes only that instance's window. `larp remove` takes its window and shortcuts
 away too. Test the installer on a throwaway name (`-Distro LARP-Install-Test`), then `larp remove`
 it; it rewrites `larp.cmd` (to the installed copy) and the uninstall entry: run `larp.ps1 path`
-from the checkout afterwards. No download yet: the repository is private; a web bootstrap
-(`irm … | iex`, a release zip checked by sha256) comes when it is public.
+from the checkout afterwards. The public download is `LARP-Setup.exe`, attached to each
+release.
 
 **LARP Setup, the installer's window** (decision 0020): `box/windows/Setup.cs` (WinForms, C# 5,
 painted: no designer), built by `box/windows/build-setup.ps1` with the .NET Framework's `csc`.
@@ -236,6 +236,14 @@ not.
   (`$XDG_RUNTIME_DIR/larp-buttons`; no reader, nothing written). Test without a mouse:
   `printf 1 > $XDG_RUNTIME_DIR/larp-buttons`, move the window and the cursor with `hyprctl
   dispatch`, `printf 0 > …`; the log is `~/.cache/wsl-desktop/full/edges.log`.
+- The keyboard layout is **larp-stream's**, not Hyprland's: a virtual keyboard that sends its own
+  keymap keeps it (Hyprland's `setKeymap` returns early, "keymap is overridden"), so `kb_layout`
+  in a config has no effect on the window's keys. LarpView sends Windows' layout (KLID mapped to
+  xkb names in `XkbLayout`, message `IN_LAYOUT`) at start, when the window comes back in front and
+  on `WM_INPUTLANGCHANGE`; Settings > Keyboard can choose one (`kb_layout` / `kb_variant` in
+  `settings.env`, then `SIGUSR1` to the pid in `$XDG_RUNTIME_DIR/larp-keyboard`, which also says
+  the layout in use and where it comes from). Layouts without Latin letters load as `us,<x>`
+  locked on the last group: Hyprland reads shortcuts in the first group, so Super+E still works.
 - A Quickshell IPC function must not be called `show`: `qs ipc call TARGET show …` is read as
   `qs ipc show` (hence `snap place` / `snap hide`).
 - Quickshell's live reload does not see a **new** `.qml` file ("X is not a type"): restart it
