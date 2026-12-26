@@ -3,17 +3,18 @@
 </p>
 
 <p align="center">
-  <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-0078D4?logo=windows&logoColor=white">
-  <img alt="WSL 3.0.5+" src="https://img.shields.io/badge/WSL-3.0.5%2B-4E9A06?logo=linux&logoColor=white">
-  <img alt="Arch Linux" src="https://img.shields.io/badge/Arch%20Linux-pinned-1793D1?logo=archlinux&logoColor=white">
-  <img alt="Hyprland 0.57" src="https://img.shields.io/badge/Hyprland-0.57-58E1FF?logo=wayland&logoColor=white">
-  <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-D7B46A">
+  <a href="https://github.com/petishorus/larp/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/petishorus/larp?label=release&color=5DBBA6"></a>
+  <a href="https://github.com/petishorus/larp/actions/workflows/checks.yml"><img alt="Automatic checks" src="https://img.shields.io/github/actions/workflow/status/petishorus/larp/checks.yml?branch=main&label=checks"></a>
+  <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-0078D4">
+  <img alt="Arch Linux" src="https://img.shields.io/badge/Arch%20Linux-1793D1?logo=archlinux&logoColor=white">
+  <img alt="Hyprland 0.57" src="https://img.shields.io/badge/Hyprland-0.57-58E1FF?logo=hyprland&logoColor=white">
+  <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-D7B46A"></a>
 </p>
 
 <h3 align="center">A complete Linux desktop in a window on your Windows PC,<br>and an AI to give it any look you want.</h3>
 
 <p align="center">
-  <sub>One installer · no reboot, no virtual machine to set up · free and open source</sub>
+  <sub>One installer · Windows and Linux side by side, no dual boot or virtual machine to set up · free and open source</sub>
 </p>
 
 <p align="center">
@@ -26,9 +27,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/demo.webp" alt="Demo: LARP opens from Windows on a Linux desktop, an idea is typed in Make a rice (a cosy autumn evening), then the wallpaper, windows, terminal, bar and dock change one after the other" width="100%">
+  <img src="docs/screenshots/demo.webp" alt="Demo: LARP opens from Windows on a Linux desktop, an idea is typed in Make a rice (a cosy autumn evening), then the wallpaper, windows, terminal, bar and dock change one after the other, and the finished autumn desktop is used" width="100%">
 </p>
-<p align="center"><sub>The LARP window is a real recording; the Windows desktop around it is drawn.<br>The AI's changes were prepared in advance, and waiting times are cut.</sub></p>
+<p align="center"><sub>The LARP window is a real recording; the Windows desktop around it is drawn.<br>The autumn look was prepared in advance, waiting times are cut and the typing is sped up.</sub></p>
 
 ## What is LARP?
 
@@ -43,7 +44,7 @@ or share yours.
 
 ## Why LARP?
 
-Linux has the most beautiful and most personal desktops, but getting one from Windows is hard: install
+A Linux desktop can look like anything you imagine, but getting one from Windows is hard: install
 a second system or a virtual machine, then learn to write its configuration files. LARP does both
 parts for you.
 
@@ -51,7 +52,7 @@ parts for you.
 |---|:-:|:-:|:-:|:-:|
 | Linux and Windows at the same time | ✗ reboot | ✓ | ✓ | ✓ |
 | A complete Linux desktop | ✓ | ✓ | ✗ single apps | ✓ |
-| Set up | disk and boot loader | an OS to install | then all by hand | **one double-click** |
+| Set up | disk and boot loader | an OS to install | one command, then all by hand | **one double-click** |
 | Drawn on your graphics card | ✓ | virtual GPU | ✓ | ✓ |
 | A finished look, re-done with any AI | ✗ | ✗ | ✗ | ✓ |
 | A way back after a bad update | by hand | snapshots | by hand | ✓ automatic backup |
@@ -95,14 +96,19 @@ LARP itself has two parts: **the Box** (the Linux it installs, its window, the d
 
 ## What you get
 
-- 🖥️ **A desktop ready to use:** dock, apps, quick settings, Firefox, files, a terminal, and a finished
+<p align="center">
+  <img src="docs/screenshots/looks.jpg" alt="The same LARP desktop with two looks: Jade &amp; Tide, the default one, in blue and green, and an autumn evening in warm oranges" width="100%">
+</p>
+<p align="center"><sub>One desktop, two rices: <b>Jade &amp; Tide</b>, the default look, and the autumn evening of the demo.</sub></p>
+
+- **A desktop ready to use:** dock, apps, quick settings, Firefox, files, a terminal, and a finished
   look named **"Jade & Tide"**. In English or in French.
-- 🤖 **Make a rice**, an app that guides you with the AI you already have, free plans included.
-- ⚡ **A fluid window:** about 33 ms from key to screen in the terminal
+- **Make a rice**, an app that guides you with the AI you already have, free plans included.
+- **A fluid window:** about 33 ms from key to screen in the terminal
   ([measures](docs/wsl-gpu/smoothness.md)).
-- 🧘 **Calm updates:** a backup first, then versions LARP has tested
+- **Careful updates:** a backup first, then versions LARP has tested
   ([maintenance](docs/MAINTENANCE.md)).
-- 🔓 **Open source (MIT)**, in plain text you can read and change.
+- **Open source (MIT)**, in plain text you can read and change.
 
 <table>
   <tr>
@@ -126,6 +132,8 @@ LARP itself has two parts: **the Box** (the Linux it installs, its window, the d
 
 To **update**, run the new `LARP-Setup.exe`: it makes a backup first. To **uninstall**, use Windows'
 *Installed apps*; your backups are kept.
+
+LARP is young and tested on a few PCs so far: see the [known limits](#known-limits).
 
 <details>
 <summary><b>Requirements in detail</b></summary>
@@ -204,7 +212,7 @@ the keyboard layout Windows uses (AZERTY, QWERTY, QWERTZ…); Settings › Keybo
 ## Make your own rice
 
 <p align="center">
-  <img src="docs/screenshots/make-a-rice.jpg" alt="The Make a rice app: a rice named Autumn evening, its wallpaper, and the next step with an AI" width="80%">
+  <img src="docs/screenshots/make-a-rice.jpg" alt="The Make a rice app: a rice named Autumn evening on the desktop, its picture, and the next step with an AI" width="80%">
 </p>
 
 1. **Open Make a rice** in the dock (the rice bowl with a brush).
@@ -365,11 +373,14 @@ A security problem: [SECURITY.md](SECURITY.md).
 
 ## Learn more
 
-Where it stands and what comes next: [ROADMAP.md](ROADMAP.md) and
-[CHANGELOG.md](CHANGELOG.md) · why it is built this way in [docs/decisions/](docs/decisions/README.md)
-and [docs/HISTORY.md](docs/HISTORY.md) · develop and test with [docs/DEVELOPING.md](docs/DEVELOPING.md)
-and [CONTRIBUTING.md](CONTRIBUTING.md) · LARP Lite (XFCE in WSL) and the old VMware version are
-kept for the record in [legacy/](legacy/).
+| | |
+|---|---|
+| [ROADMAP.md](ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md) | where LARP stands, what comes next, what each version changed |
+| [docs/AI-RICING.md](docs/AI-RICING.md) · [docs/RICES.md](docs/RICES.md) | make a rice with an AI, and the format of a rice |
+| [docs/VISION.md](docs/VISION.md) · [docs/WHY.md](docs/WHY.md) | who LARP is for, and why it is built this way |
+| [docs/decisions/](docs/decisions/README.md) · [docs/HISTORY.md](docs/HISTORY.md) | every design choice, with its reasons |
+| [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/DEVELOPING.md](docs/DEVELOPING.md) | share a rice, report a problem, change and test LARP |
+| [legacy/](legacy/) | LARP Lite and the old VMware version, kept for the record |
 
 ## License
 
