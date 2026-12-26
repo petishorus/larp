@@ -366,6 +366,16 @@ ShellRoot {
         implicitHeight: multiline ? Math.max(84, area.implicitHeight + 22) : 40
         radius: 10; color: Theme.navy
         border.width: 1; border.color: (input.activeFocus || area.activeFocus) ? Qt.rgba(0.84, 0.71, 0.42, 0.75) : Theme.line
+        // under the text: a click anywhere in the box puts the cursor there, not only on a line of text
+        MouseArea {
+            anchors.fill: parent
+            onPressed: mouse => {
+                const t = fd.multiline ? area : input
+                const p = mapToItem(t, mouse.x, mouse.y)
+                t.forceActiveFocus()
+                t.cursorPosition = fd.multiline ? area.positionAt(p.x, p.y) : input.positionAt(p.x)
+            }
+        }
         TextInput {
             id: input
             visible: !fd.multiline
@@ -454,8 +464,8 @@ ShellRoot {
                 id: card
                 required property var modelData
                 readonly property bool on: root.ai === modelData.id
-                Layout.fillWidth: true
-                implicitHeight: 66; radius: 12
+                Layout.fillWidth: true; Layout.fillHeight: true   // the cards of a row: same height
+                implicitHeight: Math.max(66, cardText.implicitHeight + 20); radius: 12
                 color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.16) : (ma.containsMouse ? Theme.surface2 : Theme.navy)
                 border.width: 1; border.color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.8) : Theme.line
                 RowLayout {
@@ -463,6 +473,7 @@ ShellRoot {
                     spacing: 12
                     Icon { code: card.modelData.icon; color: card.on ? Theme.gold : Theme.jade; Layout.preferredWidth: 20; horizontalAlignment: Text.AlignHCenter }
                     ColumnLayout {
+                        id: cardText
                         Layout.fillWidth: true; spacing: 1
                         RowLayout {
                             spacing: 8
@@ -470,11 +481,13 @@ ShellRoot {
                             Rectangle { visible: card.modelData.id === root.recommended; implicitWidth: bl.implicitWidth + 12; implicitHeight: 18; radius: 9
                                         color: Qt.rgba(0.36, 0.73, 0.65, 0.22)
                                         Label { id: bl; anchors.centerIn: parent; text: root.tr("Easiest", "Le plus simple"); font.pixelSize: 11; color: Theme.mint; wrapMode: Text.NoWrap } }
-                            Label { visible: card.modelData.id === "desktop" && root.deskState() !== ""; text: root.deskState(); font.pixelSize: 11; wrapMode: Text.NoWrap
-                                    color: root.desk === "connected" ? Theme.mint : root.desk === "absent" ? Theme.mute : Theme.sky }
                         }
                         Label { Layout.fillWidth: true; text: card.modelData.sub
                                 font.pixelSize: 12; color: Theme.dim; maximumLineCount: 2; elide: Text.ElideRight }
+                        // its own line: beside the name, it ran over the next card
+                        Label { visible: card.modelData.id === "desktop" && root.deskState() !== ""; text: root.deskState()
+                                Layout.fillWidth: true; font.pixelSize: 11; wrapMode: Text.NoWrap; elide: Text.ElideRight
+                                color: root.desk === "connected" ? Theme.mint : root.desk === "absent" ? Theme.mute : Theme.sky }
                     }
                 }
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.ai = card.modelData.id }
