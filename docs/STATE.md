@@ -23,7 +23,7 @@ plan is `ROADMAP.md`.
 before must be cloned again. Installed LARPs do not use git (`larp update` applies the installed copy,
 `LARP-Setup.exe` brings a new one): not affected.
 
-**Next:** the owner's keyboard test, merge, release, then the public repository.
+**Published:** 2.5.0, after the owner's keyboard test. **Next:** the public repository.
 
 ## 2026-12-20 — docs brought up to date with 2.4.2
 

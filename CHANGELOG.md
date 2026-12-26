@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.5.0 — 2026-12-26
 
 - **The keyboard follows Windows' layout (AZERTY, QWERTY…).** LARP's virtual keyboard was fixed to
   French AZERTY, so a QWERTY keyboard typed the wrong letters and Settings › Keyboard changed
