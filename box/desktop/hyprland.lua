@@ -71,6 +71,14 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("wl-paste --type text --watch cliphist store")  -- clipboard history (Super+C)
 end)
 
+-- The bar takes its edge of the screen before the docks and panels, whatever starts first: when
+-- waybar reloads (rice dev) it comes back last, and would start beside the dock. A rice that wants
+-- it otherwise gives its own layer an order above 1.
+pcall(hl.layer_rule, { name = "larp-bar-first", match = { namespace = "^waybar$" }, order = 1 })
+-- A new wallpaper covers the old one at once (larp-session wallpaper): faded, the old one would
+-- come back on top for a moment when it closes.
+pcall(hl.layer_rule, { name = "larp-wallpaper", match = { namespace = "^wallpaper$" }, no_anim = true })
+
 -- Free windows: floating, centered on the screen, never bigger than it ------------------------
 local function read(path)
     local f = io.open(path, "r"); if not f then return nil end

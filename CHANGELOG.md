@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Live mode (`rice dev`, Make a rice) no longer flickers.** Saving `rice.toml` leaves the wallpaper
+  alone when it did not change, and a new one replaces the old one without the screen going dark in
+  between (also when a folder of wallpapers rotates, and from Settings). When the bar reloads, it
+  keeps the whole width of the screen instead of starting beside the dock.
+
 ## 2.5.0 — 2026-12-26
 
 - **The keyboard follows Windows' layout (AZERTY, QWERTY…).** LARP's virtual keyboard was fixed to
