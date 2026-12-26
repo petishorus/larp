@@ -6,7 +6,8 @@
 #    rice apply <name> [--from <folder>]  apply a rice (--from: copy it from that folder first)
 #    rice reset                back to the default look (Jade & Tide, the rice "base")
 #    rice current              show the active rice
-#    rice install <source>     install a shared rice: owner/repo, a GitHub link or a folder
+#    rice install <source>     install a shared rice: owner/repo, a GitHub link or a folder (also
+#                              C:\…); it never replaces one of yours of the same name
 #    rice update <name>        re-install an installed rice from where it came from
 #    rice remove <name>        delete an installed rice
 #    rice new <name> [--like <rice>]  create your own rice (~/.config/wsl-desktop/rices/<name>),
@@ -163,12 +164,12 @@ case "${1:-help}" in
   update)
     [ -n "${2:-}" ] || { echo "Usage: rice update <name>"; exit 1; }
     src=$(cat "$USER_RICES/$2/.source" 2>/dev/null) || { echo "'$2' was not installed with rice install."; exit 1; }
-    python3 "$KIT" install "$src" "$USER_RICES" ;;
+    python3 "$KIT" install "$src" "$USER_RICES" --as "$2" ;;
   remove|rm)
     [ -n "${2:-}" ] && [ -d "$USER_RICES/$2" ] || { echo "Usage: rice remove <name>  (only your own / installed rices)"; exit 1; }
     read -r -p "Delete rice '$2' ($USER_RICES/$2)? (y/N) " a; [ "$a" = y ] || exit 0
     rm -rf "${USER_RICES:?}/$2"; echo "Removed."
-    [ "$(cat "$STATE/current" 2>/dev/null)" = "$2" ] && echo "It was active: run 'rice reset' or apply another one." ;;
+    if [ "$(cat "$STATE/current" 2>/dev/null)" = "$2" ]; then echo "It was active: run 'rice reset' or apply another one."; fi ;;
   new)
     [ -n "${2:-}" ] || { echo "Usage: rice new <name> [--like <rice>]"; exit 1; }
     [[ "$2" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || { echo "Name: lowercase letters, digits and '-' (2-31 characters)"; exit 1; }
