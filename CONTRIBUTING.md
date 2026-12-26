@@ -1,6 +1,7 @@
 # Contributing to LARP
 
-Thanks for helping! You never need write access to this repository.
+Thanks for helping! You never need write access to this repository. Please read the
+[code of conduct](CODE_OF_CONDUCT.md) first; it is short.
 
 - [Add your rice to the gallery](#add-your-rice-to-the-gallery)
 - [Improve LARP itself](#improve-larp-itself)
