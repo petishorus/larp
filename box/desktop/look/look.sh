@@ -86,6 +86,21 @@ link_config() {
   ln -sfn "$(cd "$src" && pwd)" "$dst"; managed "$dst"
 }
 
+# rice_fonts <folder>…: the fonts of a rice (assets/fonts, its downloads too) for every program, as
+# long as the rice is on.
+rice_fonts() {
+  local dst="$HOME/.local/share/fonts/larp-rice" d had=0
+  [ -d "$dst" ] && had=1
+  rm -rf "$dst"
+  for d in "$@"; do
+    [ -d "$d" ] || continue
+    find "$d" -type f \( -iname '*.ttf' -o -iname '*.otf' -o -iname '*.ttc' \) -print0 |
+      while IFS= read -r -d '' f; do mkdir -p "$dst"; cp -f -- "$f" "$dst/"; done
+  done
+  [ -d "$dst" ] && managed "$dst"
+  if [ -d "$dst" ] || [ $had = 1 ]; then fc-cache "$HOME/.local/share/fonts" >/dev/null 2>&1 || true; fi
+}
+
 # gtk_settings <gtk theme> <icons> <cursor> <font> <mono font>: look of GTK apps (empty = keep).
 gtk_settings() {
   local gtk="$1" icons="$2" cursor="$3" font="$4" mono="$5" f
@@ -169,6 +184,7 @@ apply_full() {
     [ -f "$RICEKIT" ] || die "'$R_ID' downloads files: that needs the Ricing extension."
     python3 "$RICEKIT" fetch "$d" "$RD" || die "Download failed."
   fi
+  rice_fonts "$RD/assets/fonts"
   if [ -n "$R_GTK$R_ICONS$R_CURSOR$R_FONT$R_MONO" ]; then
     say "Theme"; gtk_settings "$R_GTK" "$R_ICONS" "$R_CURSOR" "$R_FONT" "$R_MONO"
   fi
