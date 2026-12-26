@@ -28,40 +28,28 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/desktop.jpg" alt="The LARP desktop, look Jade &amp; Tide: Ghostty with the LARP banner and a rice.toml in the Text Editor" width="100%">
+  <img src="docs/screenshots/live-rice.webp" alt="A rice changing live in LARP: each saved file (wallpaper, windows, terminal, bar, dock) shows at once, from Jade &amp; Tide to an autumn evening" width="100%">
 </p>
+<p align="center"><sub>Recorded at real speed: a file of the rice is saved, the desktop follows, your windows stay open.<br>The changes were prepared for the recording; in LARP, you or your AI make them.</sub></p>
 
-> **In one sentence:** double-click `LARP-Setup.exe`, wait about ten minutes, and a finished
-> Linux desktop opens from a **LARP** icon on your Windows Desktop. A *rice* is a whole look (bar,
-> menus, colors, fonts, terminal, wallpaper, animations) in one folder; LARP lets you make one
-> with any AI and share it with one command.
+> A *rice* is a whole look (bar, menus, colors, fonts, terminal, wallpaper, animations) in one
+> folder. LARP lets you make one with any AI, and share it with one command.
 
 ## What you get
 
-- 🖥️ **A real desktop, on your GPU.** Arch Linux with the Hyprland compositor, rendered on your
-  graphics card through WSL and shown by `LARP.exe`. Resize it, go full screen (F11), copy and
-  paste with Windows, hear its sound. On a laptop with two GPUs, the desktop stays on the
-  integrated one and a right-click on an app launches it on the dedicated one.
-- ⚡ **It feels native, and it is measured.** About 33 ms from key to screen in the terminal,
-  a 3D window at 117 images/s with almost no stutter ([measures](docs/wsl-gpu/smoothness.md)).
-  Hyprland does not run on the GPU under WSL out of the box: LARP built that path
-  ([decision 0014](docs/decisions/0014-hyprland-gpu-in-wsl.md)).
-- 🌊 **Finished on first start.** The base look **"Jade & Tide"** borrows Ubuntu's ergonomics: a
-  dock that is also the taskbar, Activities, an apps grid, quick settings, a Settings app, title
-  bars, Ubuntu's shortcuts, a dressed terminal (Ghostty), Firefox and themed GTK and Qt apps. You
-  can work in it every day, and rice it when you feel like it. In English or in French: one
-  setting (Settings › Region & Language), chosen for you by the installer.
-- 🤖 **Ricing for everyone, with any AI.** No need to learn Hyprland, Lua or CSS. Open
-  **Make a rice** from the dock, choose your AI (Claude, ChatGPT, Gemini, Le Chat, an agent, a
-  local model; free plans included) and describe your idea. The app guides you step by step,
-  LARP checks every change and shows it at once.
-- 🧘 **A rolling distro, as calm as an LTS.** Every package is pinned to one day of the Arch Linux
-  Archive. An update is *backup, update, check*, and `larp restore` puts the last good state back.
-  Nothing moves until LARP has tested it ([maintenance](docs/MAINTENANCE.md)).
-- 🛟 **Safe to play with.** LARP lives in WSL instances it creates and owns, and never touches
-  your other distros. `rice reset` always brings the base look back.
-- 🔓 **Open, in plain text.** MIT, scripts and text files only: a rice is a folder you can read,
-  version, diff and share.
+- 🖥️ **A real desktop, on your GPU.** Arch Linux and Hyprland through WSL, in a window you can resize
+  or put full screen, with sound and the clipboard shared with Windows.
+- ⚡ **It feels native, and it is measured:** about 33 ms from key to screen in the terminal
+  ([measures](docs/wsl-gpu/smoothness.md)).
+- 🌊 **Finished on first start.** The base look **"Jade & Tide"** has a dock, an apps grid, quick
+  settings, a Settings app and Ubuntu's shortcuts. In English or in French.
+- 🤖 **Ricing with any AI.** Describe your idea to Claude, ChatGPT, Gemini, Le Chat, an agent or a
+  local model, free plans included. No Hyprland, Lua or CSS to learn.
+- 🧘 **Calm updates.** Packages are pinned to one tested day of Arch; each update makes a backup
+  first, and `larp restore` brings it back ([maintenance](docs/MAINTENANCE.md)).
+- 🛟 **Safe to play with.** Your other WSL distros are never touched, and `rice reset` always brings
+  the base look back.
+- 🔓 **Open, in plain text.** MIT; a rice is a folder you can read, version and share.
 
 <table>
   <tr>
@@ -76,24 +64,28 @@
 
 ## Quick start
 
-**You need:** Windows 11, 64-bit (Windows 10 21H2 or later is accepted, but much less tested), with
-virtualization on (it is on most PCs; WSL tells you if not) · **WSL 3.0.5** or later (the installer
-offers to install or update it) · a GPU with a recent Windows driver · about **10 minutes** and
-**16 GB** free (LARP takes about 10 GB, each backup about 3 GB), on the Windows disk or another
-one: the installer asks which when you have several.
+**You need** Windows 11 (64-bit), a GPU with a recent driver, **16 GB** free and about **10 minutes**.
 
-1. **Download [`LARP-Setup.exe`](https://github.com/petishorus/larp/releases/latest/download/LARP-Setup.exe)**
-   (one file, LARP is inside; all versions: [releases](https://github.com/petishorus/larp/releases)).
-2. **Double-click `LARP-Setup.exe`.** Windows shows "Windows protected your PC" the first time
-   (the installer is not signed yet; GitHub builds it from this repository, with
-   [release.yml](.github/workflows/release.yml)): **More info › Run anyway**. The installer's window (in
-   English or French: **EN / FR** at the top right) checks your PC, lets you pick the disk and your
-   Linux name, then shows each step with its time and the log; it says in plain words what to do
-   if something is missing (a restart, virtualization, WSL).
-   (From a clone or the **Source code (zip)**: double-click **`Install LARP.cmd`** at the top of
-   the folder, it opens the same window. Take 2.0 or later: 1.x is the old LARP Lite.)
-3. **Open LARP** from the new **LARP** icon on your Desktop or in the Start menu. A few seconds,
-   and you are on the desktop. **Ctrl+Alt+Tab** takes you back to Windows.
+1. **Download [`LARP-Setup.exe`](https://github.com/petishorus/larp/releases/latest/download/LARP-Setup.exe).**
+2. **Double-click it** and follow the window. The installer is not signed yet, so Windows shows
+   "Windows protected your PC": **More info › Run anyway**.
+3. **Open LARP** from its new icon on your Desktop. **Ctrl+Alt+Tab** takes you back to Windows.
+
+To **update**, run the new `LARP-Setup.exe`: it makes a backup first. To **uninstall**, use Windows'
+*Installed apps*; your backups are kept.
+
+<details>
+<summary><b>Requirements in detail</b></summary>
+
+- Windows 10 21H2 or later is accepted, but much less tested.
+- WSL 3.0.5 or later: the installer offers to install or update it.
+- Virtualization on: it is on most PCs, and the installer tells you if not.
+- LARP takes about 10 GB and each backup about 3 GB, on the Windows disk or another one: the
+  installer asks which when you have several.
+- GitHub builds the installer from this repository, with
+  [release.yml](.github/workflows/release.yml). All versions: [releases](https://github.com/petishorus/larp/releases)
+  (take 2.0 or later: 1.x is the old LARP Lite).
+</details>
 
 <details>
 <summary><b>What the installer does</b>, and its options</summary>
@@ -112,7 +104,8 @@ in Options, on by default), then updated, then checked.
 Everything goes to `%LOCALAPPDATA%\LARP\install.log`; **Make a report** in the window (or
 `larp report`) puts `LARP-report.txt` on your Desktop to send to whoever helps you.
 
-Without the window, from PowerShell in a clone: `powershell -ExecutionPolicy Bypass -File
+**From a clone** or the **Source code (zip)**: double-click **`Install LARP.cmd`**, it opens the same
+window. Without the window, from PowerShell: `powershell -ExecutionPolicy Bypass -File
 box\windows\install.ps1 [options]` (or `Install LARP.cmd` with options)
 
 | Option | What it does |
@@ -128,10 +121,6 @@ box\windows\install.ps1 [options]` (or `Install LARP.cmd` with options)
 | `-Dev` | run everything from this folder (to develop LARP) |
 
 </details>
-
-**Update:** download the new `LARP-Setup.exe` (or `git pull` and `Install LARP.cmd`) and run it:
-it sees your LARP and updates it, a backup first.
-**Uninstall:** `larp uninstall`, or Windows' *Installed apps*. Your backups are kept.
 
 ## First steps
 
@@ -165,26 +154,27 @@ the keyboard layout Windows uses (AZERTY, QWERTY, QWERTZ…); Settings › Keybo
   <img src="docs/screenshots/make-a-rice.jpg" alt="The Make a rice app: a rice named Autumn evening, its wallpaper, and the next step with an AI" width="80%">
 </p>
 
-**Without a command:** click **Make a rice** in the dock (the rice bowl with a brush; also in the
-apps grid and the LARP menu). Make a new rice in four steps (a name, where it starts from: a copy
-of "Jade & Tide", the template or one of your rices, your idea, your AI), then follow the **next
-step** card on its page: *What do you use?*, then that AI's steps, with buttons instead of
-commands. You say what you see, the AI changes the files, and LARP shows each change at once. The
-app also keeps a live preview, undoes the AI's last change, saves versions you can go back to,
-takes your pictures and fonts (from your Windows Pictures, a copied image or a link, credited in
-two clicks) and exports the rice to share it. Every AI works; only the amount of copying changes:
+1. **Open Make a rice** in the dock (the rice bowl with a brush).
+2. **Create a rice:** a name, what it starts from, your idea, your AI.
+3. **Follow the *next step* card.** You say what you want, the AI changes the files, LARP checks them
+   and shows each change at once.
 
-| What you have | How | What you do by hand |
-|---|---|---|
-| **Claude Desktop** | *Connect* in the app (or `rice connect`) once, then talk to Claude | nothing: Claude reads, writes and checks your rice, looks at the desktop itself, and each change shows live |
-| **An agent**: Claude Code, Copilot in VS Code, Cursor, Codex… | `rice edit my-rice`, then ask the agent | nothing |
-| **An app that speaks MCP**: LM Studio, Jan… (a local model) | `rice connect --print`, paste the entry in the app | nothing |
-| **Any chat in a browser**: claude.ai, ChatGPT, Gemini, Le Chat, DeepSeek… (free plans too) | *Start* in the app (or `rice chat my-rice "your idea"` in a terminal) | copy each answer: LARP writes the files, checks them and puts in the clipboard what the chat needs next; the app's **YOUR TURN** box says what to do |
+You can undo the AI's last change, save versions to go back to, add your own pictures and fonts, and
+export the rice to share it.
 
-The full guide, with tips for free accounts: **[docs/AI-RICING.md](docs/AI-RICING.md)**
-(en français : [docs/AI-RICING.fr.md](docs/AI-RICING.fr.md)).
+Every AI works; only the amount of copying changes:
 
-**By hand**, in a terminal of LARP (Super+Enter):
+| What you have | What you do by hand |
+|---|---|
+| **Claude Desktop** | nothing: *Connect* once, then talk to Claude |
+| **An agent**: Claude Code, Copilot in VS Code, Cursor, Codex… | nothing: `rice edit my-rice`, then ask the agent |
+| **An MCP app**: LM Studio, Jan… (a local model) | nothing: `rice connect --print` once, paste the entry in the app |
+| **Any chat in a browser**: claude.ai, ChatGPT, Gemini, Le Chat, DeepSeek… (free plans too) | copy each answer: LARP does the rest |
+
+The full guide, with tips for free accounts: **[docs/AI-RICING.md](docs/AI-RICING.md)**.
+
+<details>
+<summary><b>By hand</b>, in a terminal of LARP</summary>
 
 ```bash
 rice new my-rice --like base   # your own rice, starting from "Jade & Tide"
@@ -195,11 +185,13 @@ rice install friend/their-rice # install a rice someone shared on GitHub
 rice reset                     # back to "Jade & Tide", whatever happened
 ```
 
-`rice` alone lists every command (`list`, `apply`, `info`, `shot`, `ai`…). The rice format:
-[docs/RICES.md](docs/RICES.md) and the template [rices/_template-full/](rices/_template-full/).
-Every tool you can rice with, installed or one line away: [docs/TOOLS.md](docs/TOOLS.md). Share
-rices you made yourself, and credit every image and font you did not make (`[[credits]]`, never a
-guessed license).
+`rice` alone lists every command. The format: [docs/RICES.md](docs/RICES.md) and the template
+[rices/_template-full/](rices/_template-full/). The tools you can rice with:
+[docs/TOOLS.md](docs/TOOLS.md).
+</details>
+
+Share rices you made yourself, and credit every image and font you did not make (`[[credits]]`,
+never a guessed license).
 
 **Official rices:**
 
