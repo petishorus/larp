@@ -1,0 +1,36 @@
+# Vesper notifications (mako)
+font=Inter 11
+background-color=#1c1226ff
+text-color=#f1e5e8
+border-color=#ffb26b
+border-size=2
+border-radius=12
+padding=12,14
+margin=10,14
+width=380
+default-timeout=6000
+# the date menu (a click on the clock) lists the past ones
+max-history=50
+icons=1
+max-icon-size=40
+icon-path=/usr/share/icons/Papirus-Dark
+layer=overlay
+progress-color=over #f08aa055
+format=<b>%s</b>\n%b
+
+[urgency=low]
+border-color=#f08aa0
+
+[urgency=critical]
+border-color=#ff6474
+default-timeout=0
+
+[app-name=LARP]
+border-color=#f08aa0
+
+# do not disturb (the bell of the bar): nothing shows, critical ones still do
+[mode=do-not-disturb]
+invisible=1
+
+[mode=do-not-disturb urgency=critical]
+invisible=0

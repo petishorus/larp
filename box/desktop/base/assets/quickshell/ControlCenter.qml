@@ -65,7 +65,7 @@ PanelWindow {
             if (/^\d+%$/.test(f[0])) panel.volume = parseInt(f[0])
             else if (f[0] === "Mute:") panel.muted = f[1] === "yes"
             else if (f[0].startsWith("dnd=")) panel.dnd = f[0] !== "dnd=0"
-            else if (f[0].startsWith("night=")) panel.nightLight = f[0] !== "night=0"
+            else if (f[0].startsWith("night=")) panel.nightLight = f[0] === "night=1"
             else if (f[0].startsWith("host=")) panel.host = f[0].slice(5)
             else if (f[0].startsWith("windows=")) panel.tiled = f[0] === "windows=tiled"
             else if (f[0] === "cpu") {

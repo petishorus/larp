@@ -1,0 +1,61 @@
+/* Basalt — Ghostty's bar of tabs (libadwaita AdwTabBar inside its header bar, under LARP's
+   title bar: gtk-titlebar-style = tabs), loaded with gtk-custom-css by apply.sh.
+   New tab: the "+" button or Ctrl+Shift+T, next / previous: Ctrl+Tab / Ctrl+Shift+Tab, tab N:
+   Alt+N, close: Ctrl+Shift+W. */
+/* No hover / press animations: under WSL GTK draws with cairo, a few images a second, and a fading
+   highlight left a trail behind the pointer across the tabs */
+headerbar, headerbar *, tabbar, tabbar * { transition: none; animation: none; }
+/* One surface: the window itself draws nothing (no rounded block of its own), the bar has the
+   terminal's background and opacity */
+window.background, window, toolbarview, toolbarview > .top-bar, .top-bar {
+  background: transparent; box-shadow: none; border-radius: 0;
+}
+headerbar {
+  background: alpha(#121316, 1.0);
+  border-radius: 0;
+  box-shadow: none;
+  min-height: 34px;
+  padding: 0 6px;
+  border-bottom: 1px solid alpha(#ff6b3d, 0.22);
+}
+headerbar button {
+  min-height: 26px;
+  min-width: 26px;
+  margin: 0 1px;
+  padding: 0 4px;
+  border-radius: 0;
+  background: transparent;
+  color: #8d9199;
+  box-shadow: none;
+}
+headerbar button:hover { background: alpha(#b4b9c2, 0.16); color: #f5f6f7; }
+headerbar button:active, headerbar button:checked { background: alpha(#ff6b3d, 0.18); color: #f5f6f7; }
+headerbar tabbar .box { border-bottom: none; padding: 4px 6px 0 6px; min-height: 0; }
+headerbar splitbutton > separator { background: transparent; }
+tabbar .box {
+  background: transparent;
+  min-height: 30px;
+  padding: 4px 10px 0 10px;
+  border-bottom: 1px solid alpha(#ff6b3d, 0.22);
+  box-shadow: none;
+}
+tabbar tab {
+  min-height: 26px;
+  margin: 0 2px;
+  border-radius: 0;
+  background: transparent;
+  color: #8d9199;
+  font-size: 12px;
+  border-bottom: 2px solid transparent;
+}
+tabbar tab:hover { background: alpha(#b4b9c2, 0.12); color: #d6d8dc; }
+tabbar tab:selected {
+  background: alpha(#ff6b3d, 0.14);
+  color: #f5f6f7;
+  border-bottom: 2px solid #ff6b3d;
+}
+tabbar tab button.image-button { min-width: 18px; min-height: 18px; padding: 0; color: #8d9199; }
+tabbar tab button.image-button:hover { color: #f2555a; background: transparent; }
+tabbar .start-action, tabbar .end-action { padding: 0; }
+tabbar tabbox > separator { background: alpha(#8d9199, 0.18); margin: 6px 0; min-width: 1px; }
+tabbar tab .needs-attention { color: #ffa583; }

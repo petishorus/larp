@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Three official rices**, each with its own layout: **Porcelain** (light, floating islands and a
+  dock), **Basalt** (near black, square corners, one taskbar) and **Vesper** (dunes at dusk, a
+  floating rail and the time in the sky). `rice apply porcelain`, or *Change the look*.
+- Quick settings: *Night light* no longer shows as on when it was never used.
+
 ## 2.5.1 — 2026-12-26
 
 - **Live mode (`rice dev`, Make a rice) no longer flickers.** Saving `rice.toml` leaves the wallpaper
