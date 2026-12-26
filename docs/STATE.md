@@ -4,22 +4,24 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
-## 2026-12-26 — README: live demo on top, shorter text
+## 2026-12-26 — README: what LARP is and how it works first, a demo that tells it
 
 **Done** (PR to `next`, branch `claude/project-thread-vrrpj0`):
-- `docs/screenshots/live-rice.webp` (1280x720, 15 s, under 1 MB; both READMEs use it): a copy of the base changed
-  file by file under `rice dev`, recorded in a throwaway `LARP-Demo` (user and host `larp`), then removed.
-  It replaces the still `desktop.jpg` (EN and FR).
-- README.md / README.fr.md: shorter *What you get*, *Quick start* and *Make your own rice*; the details
-  (requirements, installer options, `rice` by hand) are folded.
+- README.md / README.fr.md, for someone who knows neither Arch, Hyprland nor ricing: *What is LARP?*, *Why LARP?*,
+  *How it works* (a mermaid diagram, four steps, a small glossary) come before *What you get* and *Quick start*.
+- `docs/screenshots/demo.webp` and `docs/screenshots/fr/demo.webp` (1280x864, about 33 s, 2 to 3 MB) replace
+  `live-rice.webp`: LARP opens from Windows, an idea is typed in Make a rice, the look changes piece by piece.
+  The Windows desktop is drawn; the LARP window is recorded; the changes were written in advance and saved one by one
+  under `rice dev` (the caption under the demo says so).
 
-**To record again:** Hyprland alone (`session.sh --full --hyprland-only`), `wf-recorder -c libx264rgb -x bgr0`
-(the default codec washes the colors out). A WSL instance takes the PC's name: write `larp` to
-`/proc/sys/kernel/hostname` before opening a terminal. Start `rice apply` with `LARP_OUTSIDE=1` from `wsl.exe`, or the
-dock loses its icons. Quickshell's "Config reloaded" pop-up was hidden for the recording (`QS_NO_RELOAD_POPUP=1`).
+**To record again:** a throwaway `LARP-Demo` instance (user `larp`; write `larp` to `/proc/sys/kernel/hostname`, a WSL
+instance takes the PC's name) and a private build of `LarpView.cs` with its window off the screen, taken picture by
+picture with `PrintWindow` and put together with Pillow. Do not change the language with `larp-settings` there: it also
+writes the Windows side's `%LOCALAPPDATA%\LARP\language`; use `/etc/locale.conf`. Start `rice apply` with
+`LARP_OUTSIDE=1` from `wsl.exe`, or the dock loses its icons. Hide Quickshell's pop-up with `QS_NO_RELOAD_POPUP=1`.
 
-**Seen while recording, not changed:** each save of `rice.toml` restarts swaybg, so the wallpaper goes dark for
-a moment, and a reload of waybar puts the bar beside the dock instead of above it.
+**Seen while recording, not changed:** in Make a rice, a click in the lower part of the *Your idea* box does not put the
+cursor in it (its first line does); at some window sizes "Found · connected in one click" runs over the next card.
 
 ## 2026-12-26 — ready for a public repository, keyboard layouts
 
