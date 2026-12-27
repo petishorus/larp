@@ -1,0 +1,42 @@
+/* Basalt — Firefox's window (tabs, toolbars, menus). Written by the LARP rice "basalt";
+ * removed when another rice is applied. Firefox already follows the GTK colors (gtk.css): this
+ * adds the rice's colors and shapes. */
+:root {
+  --toolbar-bgcolor: #121316 !important;
+  --toolbar-color: #d6d8dc !important;
+  --toolbar-field-background-color: #1a1c1f !important;
+  --toolbar-field-focus-background-color: #1a1c1f !important;
+  --toolbar-field-color: #d6d8dc !important;
+  --toolbar-field-focus-color: #f5f6f7 !important;
+  --toolbar-field-focus-border-color: #ff6b3d !important;
+  --focus-outline-color: #ff6b3d !important;
+  --tab-selected-bgcolor: #24262a !important;
+  --tab-selected-textcolor: #ffa583 !important;
+  --arrowpanel-background: #1a1c1f !important;
+  --arrowpanel-color: #d6d8dc !important;
+  --arrowpanel-border-color: #2d3035 !important;
+  --toolbarbutton-icon-fill: #d6d8dc !important;
+  --toolbarbutton-hover-background: rgba(255, 107, 61, 0.16) !important;
+  --toolbarbutton-active-background: rgba(255, 107, 61, 0.26) !important;
+  --urlbarView-highlight-background: rgba(180, 185, 194, 0.22) !important;
+  --urlbarView-highlight-color: #ffa583 !important;
+}
+#navigator-toolbox {
+  background-color: #0e0f11 !important;
+  border-bottom: 1px solid #24262a !important;
+}
+#TabsToolbar { background: transparent !important; }
+#nav-bar, #PersonalToolbar, #toolbar-menubar {
+  background: #121316 !important;
+  border-top: none !important;
+  box-shadow: none !important;
+}
+.tab-background { border-radius: 0; }
+.tab-background:is([selected], [multiselected]) {
+  background: #24262a !important;
+  box-shadow: inset 0 -2px 0 #ff6b3d, 0 0 0 1px rgba(255, 107, 61, 0.35) !important;
+}
+.tabbrowser-tab:not([selected]):hover .tab-background { background: rgba(180, 185, 194, 0.12) !important; }
+#urlbar-background, #searchbar { border-radius: 0; }
+#urlbar[focused] > #urlbar-background { box-shadow: 0 0 0 1px #ff6b3d !important; }
+menupopup, panel { --panel-border-radius: 0; }

@@ -1,0 +1,20 @@
+# Basalt — Ghostty details beyond [terminal] of rice.toml (loaded after it, live with rice dev)
+font-feature = calt
+font-feature = liga
+adjust-cell-height = 10%
+cursor-style = bar
+cursor-style-blink = true
+cursor-opacity = 0.9
+selection-background = #4a2a1e
+selection-foreground = #f5f6f7
+bold-is-bright = false
+minimum-contrast = 1.1
+window-padding-x = 16
+window-padding-y = 10
+mouse-hide-while-typing = true
+resize-overlay = never
+window-inherit-working-directory = true
+# LARP sets the title ("Terminal — ~/folder") and the bar cursor itself
+shell-integration-features = no-title,no-cursor
+# a soft glow around bright text: assets/ghostty/glow.glsl, added by apply.sh (absolute path)
+gtk-wide-tabs = false
