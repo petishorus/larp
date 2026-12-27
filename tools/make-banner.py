@@ -74,9 +74,9 @@ def social():
     looks = os.path.join(ROOT, "docs", "screenshots", "looks.webp")
     if os.path.exists(looks):
         shot = Image.open(looks).convert("RGBA")
-        sw = 800 * k
+        sw = 720 * k
         shot = shot.resize((sw, int(shot.height * sw / shot.width)), Image.LANCZOS)
-        x, y = 530 * k, (h * k - shot.height) // 2
+        x, y = 520 * k, (h * k - shot.height) // 2
         dark = Image.new("L", img.size, 0)
         dark.paste(shot.getchannel("A").point(lambda v: v * 200 // 255), (x, y + 20))
         img.paste(Image.new("RGB", img.size, (2, 6, 20)), (0, 0), dark.filter(ImageFilter.GaussianBlur(36)))

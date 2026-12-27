@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **A new look for LARP itself.** "Jade & Tide" keeps its colors and gets one scene, a moonlit sea between jade
+  peaks: the wallpapers, the start screen, LARP Setup and the README are drawn from it. When LARP starts, the
+  desktop appears in place of the same picture instead of replacing another one.
+- **A new logo**, readable at every size, in the bar, on the Windows icon and in LARP Setup.
+- **The LARP menu has its own icons**, one family where the color says what an entry is about. Settings has its
+  own too.
+- **LARP Setup**: clearer pages, no more cut labels in French, links in LARP's colors, and a last page that says what
+  to do next.
+- **Activities** puts two windows side by side when they fit, and the apps grid has larger icons.
 - **Three official rices**, each with its own layout: **Porcelain** (light, floating islands and a
   dock), **Basalt** (near black, square corners, one taskbar) and **Vesper** (dunes at dusk, a
   floating rail and the time in the sky). `rice apply porcelain`, or *Change the look*.

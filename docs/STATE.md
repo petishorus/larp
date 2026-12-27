@@ -4,6 +4,21 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`.
 
+## 2026-12-27 — the look of LARP itself, everywhere
+
+**Done** (PR to `next`, branch `claude/project-thread-t6jt96`), looked at in a throwaway instance in English and in French:
+- One scene, a vector logo, one icon family ([decision 0022](decisions/0022-one-scene-one-icon-family.md)): the desktop,
+  the LARP menu, Settings, the start screen, LARP Setup, the banner, the social preview, the brand page.
+- Every screenshot and both demos taken again with the new look; `looks.webp` shows the four looks LARP comes with.
+- The page of each release opens with the banner and says what to download (`release.yml`).
+- Activities puts two windows side by side when they fit; the apps grid is larger. Both also in the three rices for
+  Activities (the grid only in the base).
+
+**Left to the owner:** upload `docs/social-preview.jpg` in the repository's Settings, *Social preview*.
+
+**Not done:** when Linux stops before the desktop appears, `LarpView.cs` shows a plain Windows message box; the start
+screen has a page for it (`SetError`, *Try again* and *Close*) that LARP on WSL does not use yet.
+
 ## 2026-12-27 — three official rices: Porcelain, Basalt, Vesper
 
 **Done** (PR to `next`, branch `claude/project-thread-n7ad0o`), looked at and clicked through in a throwaway instance:
@@ -34,9 +49,6 @@ Gemini, a rice installed by someone else.
   taskbar, a shorter form, and the finished autumn look for the last 14 seconds. No crossfade in them: animated WebP
   leaves blocks behind. The autumn look is the base with every color recolored, made for the pictures only.
 - `docs/screenshots/looks.jpg` (one desktop, two rices), Make a rice taken again, `docs/social-preview.jpg`.
-
-**Left to the owner:** upload `docs/social-preview.jpg` in the repository's Settings, *Social preview* (GitHub has no
-command for it).
 
 ## 2026-12-26 — 2.5.1: the defects the demos showed
 

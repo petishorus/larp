@@ -29,8 +29,17 @@ jobs:
           fi
           awk -v v="$v" '$0 ~ "^## " v "( |$)" { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > notes.md
           [ -s notes.md ] || { echo "::error::no '## $v' entry in CHANGELOG.md"; exit 1; }
+          raw="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/v$v" page="https://github.com/$GITHUB_REPOSITORY"
+          {
+            printf '<p align="center"><img src="%s/docs/banner.webp" alt="LARP, Linux Aesthetic Rice Playground" width="100%%"></p>\n\n' "$raw"
+            printf '**New to LARP?** Download **[LARP-Setup.exe](%s/releases/download/v%s/LARP-Setup.exe)** and double-click it (Windows 11, 64-bit). ' "$page" "$v"
+            printf '**You have it already?** Run the new LARP-Setup.exe: it backs up your LARP, then updates it.\n'
+            printf 'What LARP is, in pictures: [README](%s#readme) · [en français](%s/blob/main/README.fr.md)\n\n' "$page" "$page"
+            printf '## What changes\n\n'
+            cat notes.md
+          } > page.md
           gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="v$v" -f target_commitish="$GITHUB_SHA" \
-            -f name="LARP $v" -F body=@notes.md --jq .html_url
+            -f name="LARP $v" -F body=@page.md --jq .html_url
 
   setup:
     # LARP-Setup.exe (box/windows/build-setup.ps1 -Payload): the one file to download, LARP inside.
