@@ -531,15 +531,17 @@ namespace LarpView
                 try { p.WaitForExit(); } catch { return; }
                 Thread.Sleep(700);   // the last lines of output arrive after the exit
                 if (closing || firstFrame || gen != g) return;
-                var sb = new StringBuilder();
+                var last = new List<string>();
                 lock (LinuxLines)
-                    for (int i = Math.Max(0, LinuxLines.Count - 8); i < LinuxLines.Count; i++)
+                    foreach (string line in LinuxLines)
                     {
-                        string l = LinuxLines[i];
-                        sb.Append(l.Length > 200 ? l.Substring(0, 200) + "..." : l).Append('\n');
+                        string l = line.Substring(9);           // without the time
+                        if (l.Trim() == "" || l.StartsWith("If this error was unexpected")) continue;     // wsl.exe's ending
+                        last.Add(l.Length > 160 ? l.Substring(0, 160) + "..." : l);
                     }
+                string sb = string.Join("\n", last.GetRange(Math.Max(0, last.Count - 4), Math.Min(4, last.Count))) + "\n";
                 Fail(Larp.Words.S("Linux stopped before the desktop appeared.", "Linux s'est arrêté avant l'apparition du bureau.") + "\n\n" + sb +
-                     Larp.Words.S("\nIn a terminal, larp check and larp report tell more.", "\nDans un terminal, larp check et larp report en disent plus."));
+                     Larp.Words.S("In a terminal, larp check and larp report tell more.", "Dans un terminal, larp check et larp report en disent plus."));
             }) { IsBackground = true, Name = "wsl-exit" }.Start();
         }
 
@@ -747,7 +749,16 @@ namespace LarpView
             {
                 BeginInvoke((Action)(() =>
                 {
-                    if (BenchOut == null) MessageBox.Show(this, msg + Larp.Words.S("\n\nLog: ", "\n\nJournal : ") + LogPath(), "LARP", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    string where = Larp.Words.S("Log: ", "Journal : ") + LogPath();
+                    if (start != null && BenchOut == null)
+                    {
+                        // the start screen says it, with Retry and Close
+                        int cut = msg.IndexOf("\n\n");
+                        start.SetError(cut < 0 ? msg : msg.Substring(0, cut), (cut < 0 ? "" : msg.Substring(cut + 2).TrimEnd() + "\n") + where);
+                        start.Visible = true; start.BringToFront();
+                        return;
+                    }
+                    if (BenchOut == null) MessageBox.Show(this, msg + "\n\n" + where, "LARP", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     Close();
                 }));
             }

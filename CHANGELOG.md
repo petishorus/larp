@@ -16,6 +16,11 @@
 - **File manager**: *Open a terminal here* opens LARP's terminal, and WSL's disks ("1.1 TB Volume",
   which asked for a password) are no longer listed.
 - **French**: the clock, the shortcuts, the menus, Make a rice's log and other texts still in English.
+- **`larp move` works on a LARP that has been used**: WSL keeps its disk until it stops whole, and the move failed.
+  LARP now stops WSL first, after asking when your other distros are running.
+- When Linux cannot start, the LARP window says why, with *Retry* and *Close*, instead of a Windows message box that
+  closed it.
+- A backup that was stopped before its end no longer stays on the disk (1 to 3 GB): the next one clears it.
 - `larp`: stopping an instance only closes LARP's own window, never another program called LARP.
 - Logs: the window's log no longer grows by 20 MB a day, Hyprland's is no longer in the home folder.
 - **Ricing**: a wrong package name no longer blocks the others; credits are checked picture by picture;
