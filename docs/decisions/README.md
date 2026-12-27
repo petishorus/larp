@@ -27,6 +27,7 @@ be justified, questioned, or revisited with the facts that led to it.
 | [0019](0019-maintenance.md) | Keeping LARP working: packages pinned in `distros/arch/pins.env`, `larp update` moves instances to the pin, a weekly upstream watch issue, the pin moved on purpose | accepted |
 | [0020](0020-graphical-installer.md) | A graphical installer: `LARP-Setup.exe` (one file in each release, LARP inside) and `Install LARP.cmd` open a "Jade & Tide" window over `install.ps1`, which stays the only installer | accepted |
 | [0021](0021-french-and-english.md) | LARP in French and in English (one setting: Region & Language; LARP Setup chooses it for a new LARP); lighter backups (`.tar.gz`, caches emptied) that an update can skip | accepted |
+| [0022](0022-one-scene-one-icon-family.md) | "Jade & Tide" drawn again: one scene behind the desktop, the start screen, LARP Setup and GitHub, a vector logo, one icon family for LARP's own entries | accepted |
 
 The story in order is in [docs/HISTORY.md](../HISTORY.md); what comes next in
 [ROADMAP.md](../../ROADMAP.md).
