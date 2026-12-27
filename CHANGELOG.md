@@ -5,6 +5,23 @@
 - **Three official rices**, each with its own layout: **Porcelain** (light, floating islands and a
   dock), **Basalt** (near black, square corners, one taskbar) and **Vesper** (dunes at dusk, a
   floating rail and the time in the sky). `rice apply porcelain`, or *Change the look*.
+- **A new look for LARP itself**: a redrawn logo and three wallpapers, LARP Setup and the start screen
+  redrawn, one family of icons in the LARP menu, LARP's logo in the bar, a *System* page in Settings.
+- **Settings and Make a rice open at once** (0.3 s instead of 2 to 4 s).
+- **LARP works when your Windows user name has an accent or a special character** (Jérôme, O'Neil):
+  the window, LARP Setup and the `larp` command could not start or find their files.
+- **LARP Setup**: choosing EN or FR no longer changes the language of a LARP already installed, unless
+  you turn *LARP in English* on; it fits small screens; its texts say when an update makes no backup.
+- **When LARP cannot start, the window says why**: WSL's own message was cut at its first letter.
+- **File manager**: *Open a terminal here* opens LARP's terminal, and WSL's disks ("1.1 TB Volume",
+  which asked for a password) are no longer listed.
+- **French**: the clock, the shortcuts, the menus, Make a rice's log and other texts still in English.
+- `larp`: stopping an instance only closes LARP's own window, never another program called LARP.
+- Logs: the window's log no longer grows by 20 MB a day, Hyprland's is no longer in the home folder.
+- **Ricing**: a wrong package name no longer blocks the others; credits are checked picture by picture;
+  *Undo* keeps files with a space in their name; a `rice.toml` that cannot be read says so; a picture
+  with an accent in its name can be the wallpaper; a look applies in about 4 s instead of 8.
+- Settings › Appearance shows the name of each rice (`rice list --names`).
 - Quick settings: *Night light* no longer shows as on when it was never used.
 - **Make a rice installs shared rices.** *New rice › Or install a rice someone shared* never worked: it
   now shows what the rice installs and runs, then installs it when you accept. It takes a GitHub link
@@ -19,7 +36,8 @@
 - **Claude Desktop reads Quickshell files** (dock, Activities, quick settings) instead of rewriting them
   blind, and the chat's message says it can ask for them.
 - **eww builds again** (Rust 1.80 and newer refused one of its dependencies).
-- **Dock and desktop**: their right-click menu closes when you click elsewhere.
+- **Dock and desktop**: their right-click menu closes when you click elsewhere or press Escape, in the
+  official rices too.
 
 ## 2.5.1 — 2026-12-26
 
