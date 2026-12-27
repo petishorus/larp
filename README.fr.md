@@ -23,7 +23,7 @@
   <a href="#comment-ça-marche">Comment ça marche</a> ·
   <a href="#faire-un-rice">Faire un rice</a> ·
   <a href="#questions-fréquentes">FAQ</a> ·
-  <a href="README.md">🇬🇧 English</a>
+  <a href="README.md">English</a>
 </p>
 
 <p align="center">
