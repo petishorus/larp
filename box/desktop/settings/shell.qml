@@ -5,14 +5,17 @@
 // `larp-settings set KEY VALUE`; what belongs to Windows (network, sleep, screen) opens Windows'
 // own settings page.
 //   qs ipc -p <this folder> call settings open [page]
+//@ pragma AppId larp-settings
 import Quickshell
 import Quickshell.Io
+import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 
 ShellRoot {
     id: root
     readonly property string bin: Quickshell.env("HOME") + "/.local/bin/"
+    readonly property string art: Quickshell.env("HOME") + "/.local/share/wsl-desktop/"
     property string page: Quickshell.env("LARP_SETTINGS_PAGE") || "appearance"
     property var s: ({})
     property var sinks: []
@@ -361,12 +364,12 @@ ShellRoot {
                     }
                     Repeater {
                         model: root.wallpapers
-                        delegate: Rectangle {
+                        delegate: ClippingRectangle {
                             required property string modelData
                             readonly property bool sel: root.s.wallpaper_own === "1" && root.s.wallpaper === modelData
-                            width: 150; height: 92; radius: 10; color: Theme.surface2; clip: true
-                            border.width: sel ? 2 : 0; border.color: Theme.gold
-                            Image { anchors.fill: parent; anchors.margins: parent.sel ? 2 : 0; source: "file://" + modelData
+                            width: 150; height: 92; radius: 10; color: Theme.surface2
+                            border.width: sel ? 2 : 1; border.color: sel ? Theme.gold : Theme.line
+                            Image { anchors.fill: parent; source: "file://" + modelData
                                     fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 300; cache: false }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.set("wallpaper", modelData, 800) }
                         }
@@ -492,14 +495,24 @@ ShellRoot {
     } }
 
     Component { id: pAbout; ColumnLayout { spacing: 22
-        Rectangle {
-            Layout.fillWidth: true; implicitHeight: 120; radius: 16
-            gradient: Gradient { orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: "#141c45" } GradientStop { position: 1; color: "#123a44" } }
+        // the key visual of LARP, its logo and its version
+        ClippingRectangle {
+            Layout.fillWidth: true; implicitHeight: 168; radius: 16; color: Theme.surface
             border.width: 1; border.color: Qt.rgba(0.84, 0.71, 0.42, 0.45)
-            Column { anchors.centerIn: parent; spacing: 4
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: "LARP"; font.pixelSize: 34; font.weight: Font.Bold; color: Theme.gold }
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: "Linux Aesthetic Rice Playground · " + (root.s.larp || ""); font.pixelSize: 13; color: Theme.mint } }
+            Image { anchors.fill: parent; source: "file://" + root.art + "assets/wallpapers/larp-jade-tide.jpg"
+                    fillMode: Image.PreserveAspectCrop; verticalAlignment: Image.AlignBottom; asynchronous: true; sourceSize.width: 1400 }
+            Rectangle { anchors.fill: parent
+                gradient: Gradient { orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: "#e60b1230" } GradientStop { position: 0.75; color: "#000b1230" } } }
+            Row {
+                anchors { left: parent.left; leftMargin: 28; verticalCenter: parent.verticalCenter }
+                spacing: 20
+                Image { source: "file://" + root.art + "box/desktop/icons/larp.svg"; width: 84; height: 84; sourceSize: Qt.size(252, 252); anchors.verticalCenter: parent.verticalCenter }
+                Column { anchors.verticalCenter: parent.verticalCenter; spacing: 3
+                    Label { text: "LARP"; font.pixelSize: 32; font.weight: Font.Bold; color: Theme.bright }
+                    Label { text: "Linux Aesthetic Rice Playground"; font.pixelSize: 13; color: Theme.text }
+                    Label { text: "Version " + (root.s.larp || ""); font.pixelSize: 12; color: Theme.sand } }
+            }
         }
         Group {
             SRow { first: true; title: Theme.t("Device name", "Nom de l'appareil"); sub: root.s.host || "—" }
