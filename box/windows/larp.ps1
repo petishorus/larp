@@ -1,4 +1,4 @@
-﻿# LARP Box manager v0 (decision 0017, step 5): the WSL instances the Box owns, their backups.
+﻿# larp: LARP from a Windows terminal, its WSL instances and their backups (the Box).
 #   larp list                         the Box's instances, their state and backups
 #   larp check   [name] [-Start]      health of an instance (box/linux/health.sh)
 #   larp backup  [name]               stop the instance, export it (.tar.gz, package caches emptied
@@ -26,7 +26,7 @@
 #                                     shortcuts, `larp`, the installed copy (asks first; backups kept)
 # [name] defaults to the Box's default instance (the first one: LARP-Full-WSL adopted as it is, or
 # LARP-Arch). -Yes answers the questions. Only instances listed in %LOCALAPPDATA%\LARP\box.json are
-# ever touched: the owner's other distros (e.g. Ubuntu) never are. State: %LOCALAPPDATA%\LARP\;
+# ever touched: your other distros (e.g. Ubuntu) never are. State: %LOCALAPPDATA%\LARP\;
 # backups there too, or next to the instance when it has a location (-Location, larp move).
 # The one-click installer (install.ps1) runs install / update, window, path.
 param(
@@ -36,9 +36,18 @@ param(
     [Parameter(Position = 3)][string]$Arg3 = "",
     [string]$From = "", [string]$As = "", [switch]$Start, [switch]$Yes,
     [string]$User = "", [string]$ArchiveDate = "", [string]$Extensions = "",
-    [string]$Location = "", [string]$To = "", [string]$Language = "", [switch]$NoBackup
+    [string]$Location = "", [string]$To = "", [string]$Language = "", [switch]$NoBackup,
+    [switch]$Pause     # uninstall from Windows' Settings: its window waits for Enter instead of closing at once
 )
 $ErrorActionPreference = "Stop"
+# An error typed at the prompt is one red line, not PowerShell's position and category; a script that calls
+# this one (install.ps1) gets the error itself
+$CalledBy = $MyInvocation.ScriptName
+trap {
+    if ($CalledBy) { break }
+    [Console]::ForegroundColor = "Red"; [Console]::Error.WriteLine($_.Exception.Message); [Console]::ResetColor()
+    exit 1
+}
 $Home_ = Join-Path $env:LOCALAPPDATA "LARP"
 $BoxFile = Join-Path $Home_ "box.json"
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
@@ -291,17 +300,18 @@ function Assert-FreeSpace([string]$path, [double]$need, [string]$what) {
 }
 
 function Move-SwapFile([string]$from, [string]$to) {
-    # The installer may have put WSL's swap file in the old location (.wslconfig): follow the instance
+    # The installer may have put WSL's swap file in the old location (.wslconfig): follow the instance;
+    # no $to (uninstall): back to WSL's own place
     $cfg = Join-Path $env:USERPROFILE ".wslconfig"
     if (-not $from -or -not (Test-Path $cfg)) { return }
-    $old = "swapFile=" + ((Join-Path $from "swap.vhdx") -replace '\\', '\\')
-    $new = "swapFile=" + ((Join-Path $to "swap.vhdx") -replace '\\', '\\')
+    $old = "swapFile=" + ([IO.Path]::Combine($from, "swap.vhdx") -replace '\\', '\\')
+    $new = if ($to) { "swapFile=" + ([IO.Path]::Combine($to, "swap.vhdx") -replace '\\', '\\') } else { @() }
     $lines = @(Get-Content $cfg)
     if (-not @($lines | Where-Object { $_.Trim() -eq $old }).Count) { return }
     Copy-Item -Force $cfg "$cfg.bak"
     $lines = @($lines | ForEach-Object { if ($_.Trim() -eq $old) { $new } else { $_ } })
     [IO.File]::WriteAllLines($cfg, [string[]]$lines, (New-Object Text.UTF8Encoding $false))
-    Write-Host "  WSL's swap file -> $(Join-Path $to 'swap.vhdx') once WSL restarts (wsl --shutdown, or restart Windows)"
+    Write-Host "  WSL's swap file -> $(if ($to) { [IO.Path]::Combine($to, 'swap.vhdx') } else { "WSL's own place" }) once WSL restarts (wsl --shutdown, or restart Windows)"
 }
 
 function Resolve-Location([string]$p) {
@@ -614,7 +624,10 @@ switch ($Command) {
         Clear-DiskHold $n
         New-Item -ItemType Directory -Force $loc | Out-Null   # WSL makes $dir itself
         & wsl.exe --manage $n --move $dir | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw "wsl --manage $n --move failed: $n stays where it was ($base). WSL says why above; if it does not know --move, it is older than 2.4: wsl --update." }
+        if ($LASTEXITCODE -ne 0) {
+            if ((Test-Path $dir) -and -not (Get-ChildItem -Force $dir)) { Remove-Item -Force $dir }   # WSL made it first
+            throw "wsl --manage $n --move failed: $n stays where it was ($base). WSL says why above; if it does not know --move, it is older than 2.4: wsl --update."
+        }
         $was = Get-InstanceLocation $inst
         $inst | Add-Member -Force NoteProperty location $loc
         Save-Box $box
@@ -655,21 +668,37 @@ switch ($Command) {
     "uninstall" {
         $names = @($box.instances | ForEach-Object { $_.name })
         $what = if ($names.Count) { "the instances $($names -join ', ') are unregistered and everything in them deleted" } else { "no instance to remove" }
-        Confirm-Step "Remove LARP from Windows? $what; the windows, shortcuts and the larp command go too. Backups are kept in $($box.backupDir). Continue?"
-        foreach ($i in @($box.instances)) { Say "Removing $($i.name)"; Remove-Instance $box $i }
+        Confirm-Step "Remove LARP from Windows? $what; the windows, shortcuts and the larp command go too. Backups are kept. Continue?"
+        $kept = @($box.instances | ForEach-Object { $_.backups } | Where-Object { $_.file -and (Test-Path $_.file) } | ForEach-Object { Split-Path $_.file } | Select-Object -Unique)
+        try {
+            foreach ($i in @($box.instances)) {
+                Say "Removing $($i.name)"
+                $was = Get-InstanceLocation $i
+                Remove-Instance $box $i
+                Move-SwapFile $was ""
+            }
+        }
+        catch {
+            if (-not $Pause) { throw }
+            Write-Host "$_" -ForegroundColor Red; [void](Read-Host "Press Enter to close"); exit 1
+        }
         Remove-Window "LARP"
         $bin = Join-Path $Home_ "bin"
         [void](Set-UserPath $bin $false)
         if (Test-Path $bin) { Remove-Item -Recurse -Force $bin }
         $progs = Join-Path $env:LOCALAPPDATA "Programs\LARP"
-        if ((Test-Path $progs) -and -not (Get-ChildItem $progs)) { Remove-Item -Force $progs }
+        foreach ($d in $progs, (Join-Path $Home_ "instances")) { if ((Test-Path $d) -and -not (Get-ChildItem -Force $d)) { Remove-Item -Force $d } }
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $Home_ "setup")     # what LARP Setup unpacked
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\LARP"
         $app = Join-Path $Home_ "app"
         if ($repo -eq [IO.Path]::GetFullPath($app)) {
             # This script runs from the installed copy: delete it once PowerShell has let it go
             Start-Process -WindowStyle Hidden cmd.exe -ArgumentList "/c", "ping -n 4 127.0.0.1 >nul & rmdir /s /q `"$app`""
         }
-        Write-Host "`nLARP removed. Kept: its backups and box.json in $Home_ (delete that folder by hand to remove them)."
+        Write-Host "`nLARP removed. Kept, to delete by hand when you no longer want them:"
+        foreach ($d in $kept) { Write-Host "  backups: $d" }
+        Write-Host "  logs and settings: $Home_"
+        if ($Pause) { [void](Read-Host "Press Enter to close") }
     }
 
     "ext" {
@@ -702,7 +731,9 @@ switch ($Command) {
         else { Write-Host "larp is ready (open a new terminal if it is not found)." }
     }
 
-    default {        $head = @(Get-Content $PSCommandPath -Encoding UTF8); $end = [array]::FindIndex($head, [Predicate[string]] { param($l) $l -notmatch '^#' }); $head[0..($end - 1)] | ForEach-Object { $_ -replace '^# ?', '' }
+    default {
+        if ($Command -notin @("help", "-h", "--help", "/?")) { throw "larp has no command '$Command': larp help lists them." }
+        $head = @(Get-Content $PSCommandPath -Encoding UTF8); $end = [array]::FindIndex($head, [Predicate[string]] { param($l) $l -notmatch '^#' }); $head[0..($end - 1)] | ForEach-Object { $_ -replace '^# ?', '' }
     }
 }
 # Success: callers (install.ps1, larp.cmd) read the exit code, and the last wsl.exe call may have

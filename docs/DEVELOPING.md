@@ -227,9 +227,12 @@ not.
 
 Never `larp uninstall`, `larp restore` or a new `LARP-Setup.exe` against the owner's profile. Start them
 from a shell whose `USERPROFILE`, `HOMEPATH`, `LOCALAPPDATA`, `APPDATA`, `TEMP` and `TMP` point at a scratch
-folder: LARP keeps everything there (`box.json`, `LARP.exe`, backups, shortcuts, language). Three things are
-not in the profile, clean them up after: the PATH in `HKCU\Environment`, the entry
-`HKCU\…\Uninstall\LARP`, and the instance itself (`wsl --unregister`, the test one only).
+folder: LARP keeps everything there (`box.json`, `LARP.exe`, backups, shortcuts, language). Four things are
+not in the profile: the PATH in `HKCU\Environment`, the entry `HKCU\…\Uninstall\LARP` and the instance itself
+(`larp uninstall` in that profile removes the three), and the real `%LOCALAPPDATA%\LARP\language`, which Linux
+writes through `cmd.exe` as soon as a language is set (save it first, put it back).
+From a packaged app (Claude Desktop), `HKCU` is a private copy, `HKCU\Environment` excepted: read the real one
+through WMI (`StdRegProv`).
 - Put a small `wsl.exe` of your own first in the PATH, which refuses `--shutdown` and any instance but the
   test one: `larp` adopts `LARP-Full-WSL` by its name otherwise.
 - Windows: open them on a desktop of their own (`CreateDesktop`, `STARTUPINFO.lpDesktop`), click with
@@ -238,7 +241,7 @@ not in the profile, clean them up after: the PATH in `HKCU\Environment`, the ent
 - Keys inside LARP: `box/linux/vkey.c`; pointer without the window: a small client of
   `zwlr_virtual_pointer_v1` (protocol files in `~/.cache/larp-stream`). Pictures: `grim`.
 - `rice apply` from `wsl.exe`: with `LARP_OUTSIDE=1`, or the dock loses its icons. `QS_NO_RELOAD_POPUP=1`
-  hides Quickshell's pop-up. `larp-settings set language` also writes the Windows side's `language` file.
+  hides Quickshell's pop-up.
 - `tools/check.sh` in an instance: on a copy of the repository in Linux (`/mnt/c` is slow) and with an
   empty `XDG_RUNTIME_DIR`, or the `rice dev` test finds the live desktop.
 
