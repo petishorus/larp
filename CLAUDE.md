@@ -30,6 +30,12 @@ Start every session here, then read only what the task needs:
 - Answer the owner in **French**; code, comments, docs and commit messages in **English**.
 - Work on branch `next`. Before every commit: `bash tools/check.sh` (the CI runs the same).
   Publishing = merge `next` into `main` with `--no-ff`, push both — only when the owner asks.
+- **No AI signature on GitHub** (the owner's choice): commits are authored and committed as
+  `petishorus <268651385+petishorus@users.noreply.github.com>` (a cloud session sets `git config
+  user.name` / `user.email` first), without `Co-Authored-By`, session link or "Generated with";
+  the same for pull request and release texts, without a visible "Requested by" line. Name branches
+  after the work (`fix-dock-icons`), never `claude/…`: the name stays in the merge commit.
+  `tools/check.sh` refuses signed commits. This wins over a tool's default attribution.
 - Windows `.ps1` files: UTF-8 **with BOM** and **CRLF**, PowerShell 5.1, messages in English.
 - Never touch the owner's other WSL distros (his personal one is `Ubuntu`); never change the
   GitHub repository's visibility.

@@ -4,6 +4,14 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`, the story so far `docs/HISTORY.md`, older notes `git log -p docs/STATE.md`.
 
+## 2026-12-27 — the public repository: history without AI signatures, protections
+
+**Done:** the history of `main`, `next` and the 27 tags was rewritten (same files, dates and messages, only the authors
+and `Co-Authored-By` lines changed), so **every commit id changed: a clone made before 16:20 that day must be made
+again, never merged or pushed**. The releases kept their files. Full backup on the owner's PC, next to this folder:
+`larp-backup-2026-12-27`. Rulesets now protect `main`, `next` (no deletion, no rewrite) and the `v*` tags (never moved);
+secret scanning, push protection, Dependabot alerts and security updates are on. New rule: `CLAUDE.md`, *No AI signature*.
+
 ## 2026-12-27 — 2.6.0: the look of LARP itself, everywhere
 
 **Done** (PR 8, released as 2.6.0 with the three official rices, the ricing fixes and the full check below), looked at in a throwaway instance in English and in French:
