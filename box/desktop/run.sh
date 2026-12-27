@@ -23,7 +23,7 @@ esac
 what="${1:-}"; shift
 case "$what" in
   terminal) exec sh -c "$TERMINAL \"\$@\"" larp "$@" ;;
-  launcher)   # Super+D again closes it
+  launcher)   # the same keys again close it
     for l in wofi rofi fuzzel; do pgrep -x "$l" >/dev/null && { pkill -x "$l"; exit 0; }; done
     exec sh -c "$LAUNCHER" ;;
   files) exec sh -c "$FILES \"\$@\"" larp "$@" ;;

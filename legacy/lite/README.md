@@ -3,7 +3,7 @@
 > was; its paths (`windows/`, `linux/`, `rices/`) are now under `legacy/lite/`.
 
 <p align="center">
-  <img src="docs/banner.jpg" alt="LARP — Linux Aesthetic Rice Playground" width="100%">
+  <img src="../../docs/banner.jpg" alt="LARP — Linux Aesthetic Rice Playground" width="100%">
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/showcase.jpg" alt="Three rices: base, command-center, hacker" width="100%">
+  <img src="../../docs/showcase.jpg" alt="Three rices: base, command-center, hacker" width="100%">
 </p>
 
 **LARP** gives you a Linux desktop whose whole look — theme, bars, widgets, dock, terminal, wallpapers — is a **rice** you apply, edit live and share with one command. Make your own alone or with an AI (Claude Sonnet or Opus, free accounts included), keep it in your own GitHub repository, install other people's.
@@ -29,7 +29,7 @@
 | Engine | What it is | For |
 |---|---|---|
 | **LARP Lite** — available | XFCE (X11) in its own **WSL** instance, in a clean resizable window. Nothing else to install. | most rices: eww widgets, picom effects, GTK themes, tiling WMs (i3, bspwm), rofi, polybar… |
-| **LARP Full** — in progress | A Linux virtual machine with real 3D acceleration, disguised as a Windows app. | GPU-based tools WSL cannot run: Hyprland, Quickshell, shaders, fluid animations ([why](docs/decisions/0008-hyprland-on-wsl.md)) |
+| **LARP Full** — in progress | A Linux virtual machine with real 3D acceleration, disguised as a Windows app. | GPU-based tools WSL cannot run: Hyprland, Quickshell, shaders, fluid animations ([why](../../docs/decisions/0008-hyprland-on-wsl.md)) |
 
 ```bash
 rice list                     # show available rices
@@ -39,7 +39,7 @@ rice dev my-rice              # …and see every saved change at once
 ```
 
 **Why it is built this way:** every technical choice, with the alternatives that lost, is in
-[docs/decisions/](docs/decisions/README.md); the story of the project in [docs/HISTORY.md](docs/HISTORY.md); what comes next in [ROADMAP.md](ROADMAP.md).
+[docs/decisions/](../../docs/decisions/README.md); the story of the project in [docs/HISTORY.md](../../docs/HISTORY.md); what comes next in [ROADMAP.md](../../ROADMAP.md).
 
 ## Get started
 
@@ -118,7 +118,7 @@ The desktop shares everything with your usual WSL: same files, same tools, same 
 | `-Firefox` | Also install Firefox inside the desktop (Mozilla's packages; links still open in your Windows browser). Later: `wsld-firefox`, remove with `wsld-firefox --remove` |
 | `-Quick` | Skip package installation (used for updates and testing) |
 
-**Your existing WSL distros are never modified.** LARP Lite creates its own dedicated instance, `WSL-Desktop` (Ubuntu 24.04; the name is kept from the project's first name, see [0010](docs/decisions/0010-visible-and-internal-names.md)), next to them. Re-running the installer detects that instance and your previous settings and reuses them. If another distro is running its own Remote Desktop server (which would block port 3390), the installer asks before touching it.
+**Your existing WSL distros are never modified.** LARP Lite creates its own dedicated instance, `WSL-Desktop` (Ubuntu 24.04; the name is kept from the project's first name, see [0010](../../docs/decisions/0010-visible-and-internal-names.md)), next to them. Re-running the installer detects that instance and your previous settings and reuses them. If another distro is running its own Remote Desktop server (which would block port 3390), the installer asks before touching it.
 
 Display scaling (100 %, 150 %, 200 %…) and window size are detected from Windows.
 
@@ -202,7 +202,7 @@ Run them in a terminal inside the desktop: the rice is applied, then the desktop
 2. **Apply once** — `rice apply my-rice`, in a terminal *inside* the desktop.
 3. **Edit live** — keep `rice dev my-rice` running in the desktop, and edit `rice.toml`, `assets/`… (`rice edit my-rice` opens the folder). Every save shows at once.
 4. **Preview & check** — `rice shot my-rice` then `rice check my-rice` (must print `[ok]`).
-5. **Share** — `rice export my-rice <folder>` puts it in a clone of its own GitHub repository (public **or private**); push it, and friends run `rice install you/your-repo`, then `rice update` for new versions. To get it into the official gallery above, see **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+5. **Share** — `rice export my-rice <folder>` puts it in a clone of its own GitHub repository (public **or private**); push it, and friends run `rice install you/your-repo`, then `rice update` for new versions. To get it into the official gallery above, see **[CONTRIBUTING.md](../../CONTRIBUTING.md)**.
 
 What a rice can use: GTK/icon themes, fonts, wallpapers (rotating), terminal palette, window title bar colors, XFCE panel and dock, picom effects, **eww** widgets (bars, dashboards, gauges), **rofi**, **dunst**, **conky**, **polybar**, tiling window managers (**i3**, **bspwm**). Ready-made widgets (the **eww kit**: bars, cards, rings, weather, calendar, dock, power menu) come with `rice new --widgets` or `rice kit`; `rices/command-center` is a full widget-based example. Everything is in **[docs/RICES.md](docs/RICES.md)**.
 
@@ -218,7 +218,7 @@ Say what you want ("a cyberpunk rice with a vertical bar"), keep `rice dev my-ri
 
 Details: [docs/RICES.md](docs/RICES.md#claude-desktop-working-on-your-rice-recommended-rice-connect). To keep the rice in a Windows folder (its own GitHub repository), use `--from` — see [docs/RICES.md](docs/RICES.md#your-rice--your-github-repository-recommended).
 
-> Hyprland, Quickshell and other GPU-based Wayland tools cannot run properly in WSL — investigated in depth in [docs/decisions/0008](docs/decisions/0008-hyprland-on-wsl.md). In LARP Lite their looks are reproducible with eww + picom (the kit's vertical bar and cards are a good start); the real tools are the reason for **LARP Full**.
+> Hyprland, Quickshell and other GPU-based Wayland tools cannot run properly in WSL — investigated in depth in [docs/decisions/0008](../../docs/decisions/0008-hyprland-on-wsl.md). In LARP Lite their looks are reproducible with eww + picom (the kit's vertical bar and cards are a good start); the real tools are the reason for **LARP Full**.
 
 ## Develop and test
 
@@ -298,19 +298,19 @@ LARP Lite icon ─► launch.ps1 ─► starts the WSL-Desktop instance and keep
 
 ## Why it is built this way
 
-LARP keeps a written record of every important choice — context, decision, alternatives, evidence — in **[docs/decisions/](docs/decisions/README.md)**:
+LARP keeps a written record of every important choice — context, decision, alternatives, evidence — in **[docs/decisions/](../../docs/decisions/README.md)**:
 
 | | |
 |---|---|
-| [0001](docs/decisions/0001-purpose-and-name.md) | Purpose and name (from *WSL Desktop* to *LARP*) |
-| [0002](docs/decisions/0002-lite-engine-wsl-xephyr-x11.md) | LARP Lite: XFCE on X11 in a dedicated WSL instance, through WSLg + Xephyr |
-| [0003](docs/decisions/0003-rice-format.md) · [0004](docs/decisions/0004-sharing-rices.md) | The rice format, and one GitHub repository per rice |
-| [0005](docs/decisions/0005-clipboard.md) | Clipboard with Windows |
-| [0006](docs/decisions/0006-eww-kit-and-lint.md) · [0007](docs/decisions/0007-working-with-ai.md) | Widgets kit + lint, and making rices with any AI |
-| [0008](docs/decisions/0008-hyprland-on-wsl.md) | Why Hyprland cannot run properly in WSL (four probes) |
-| [0009](docs/decisions/0009-larp-full-vm.md) | LARP Full: a VMware VM that feels like a Windows app (proposed) |
-| [0010](docs/decisions/0010-visible-and-internal-names.md) · [0011](docs/decisions/0011-ubuntu-26-04.md) | Names kept for compatibility · Ubuntu 26.04 |
-| [0012](docs/decisions/0012-visual-identity.md) | The "Jade & Tide" visual identity, drawn from code ([BRAND.md](docs/BRAND.md)) |
+| [0001](../../docs/decisions/0001-purpose-and-name.md) | Purpose and name (from *WSL Desktop* to *LARP*) |
+| [0002](../../docs/decisions/0002-lite-engine-wsl-xephyr-x11.md) | LARP Lite: XFCE on X11 in a dedicated WSL instance, through WSLg + Xephyr |
+| [0003](../../docs/decisions/0003-rice-format.md) · [0004](../../docs/decisions/0004-sharing-rices.md) | The rice format, and one GitHub repository per rice |
+| [0005](../../docs/decisions/0005-clipboard.md) | Clipboard with Windows |
+| [0006](../../docs/decisions/0006-eww-kit-and-lint.md) · [0007](../../docs/decisions/0007-working-with-ai.md) | Widgets kit + lint, and making rices with any AI |
+| [0008](../../docs/decisions/0008-hyprland-on-wsl.md) | Why Hyprland cannot run properly in WSL (four probes) |
+| [0009](../../docs/decisions/0009-larp-full-vm.md) | LARP Full: a VMware VM that feels like a Windows app (proposed) |
+| [0010](../../docs/decisions/0010-visible-and-internal-names.md) · [0011](../../docs/decisions/0011-ubuntu-26-04.md) | Names kept for compatibility · Ubuntu 26.04 |
+| [0012](../../docs/decisions/0012-visual-identity.md) | The "Jade & Tide" visual identity, drawn from code ([BRAND.md](../../docs/BRAND.md)) |
 
 ## Troubleshooting
 
@@ -339,6 +339,6 @@ Removes the icon, launcher and saved login. The Linux instance is not touched. T
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](../../LICENSE).
 
 Built on: XFCE, xrdp, Plank, picom, [WhiteSur GTK Theme](https://github.com/vinceliuice/WhiteSur-gtk-theme), [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme), [Tokyonight GTK Theme](https://github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme), [Nerd Fonts](https://www.nerdfonts.com/), [starship](https://starship.rs/), [fastfetch](https://github.com/fastfetch-cli/fastfetch).

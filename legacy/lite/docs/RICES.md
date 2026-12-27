@@ -320,7 +320,7 @@ subfolder works too: `rice install https://github.com/you/repo/tree/main/rices/m
 
 **Option 2 — the official gallery (reviewed).** Open a *Propose a rice* issue with the link of your
 repository, or a pull request; once accepted, it ships with LARP Lite and appears in the README
-gallery. See [CONTRIBUTING.md](../CONTRIBUTING.md#add-your-rice-to-the-gallery). Everything in it must
+gallery. See [CONTRIBUTING.md](../../../CONTRIBUTING.md#add-your-rice-to-the-gallery). Everything in it must
 be shareable (credits and licenses).
 
 ## Rules checked automatically

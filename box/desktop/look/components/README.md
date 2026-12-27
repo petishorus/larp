@@ -19,7 +19,7 @@ rice changes (`larp-session`).
 | `swaync` | notification center | `assets/swaync/config.json`, `style.css` |
 | `dunst` | notifications | `assets/dunst/dunstrc` |
 
-Use one notification daemon (mako, swaync or dunst). The launcher opened by Super+D is
+Use one notification daemon (mako, swaync or dunst). The launcher opened by Alt+F2 and Super+R is
 `[hyprland] launcher` (default: rofi, with the look of the LARP menu when the rice has no `assets/rofi/config.rasi`).
 
 Add a component: a new `<name>.sh` here, a line in this table, and a pull request.

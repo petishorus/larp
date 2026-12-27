@@ -326,10 +326,9 @@ namespace LarpView
             lock (typeof(Viewer)) { if (log != null) { log.WriteLine(line); log.Flush(); } }
         }
 
-        // LARP (build-viewer.ps1 -Full, decisions 0014 and 0015): the window of "LARP Full.exe"
-        // (title, icon, start screen, title bar colors of the rice, size kept, F11 full screen)
-        // around this viewer. The start screen and the window helpers come from LarpFull.cs, which
-        // is compiled into the same exe.
+        // LARP (build-viewer.ps1 -Full, decisions 0014 and 0015): the app's own window (title, icon,
+        // start screen, title bar colors of the rice, size kept, F11 full screen) around this
+        // viewer. The start screen and the window helpers are in StartScreen.cs.
         public bool Full = BuildInfo.Full, Stats;
         Larp.StartScreen start;
         bool fullscreen;
@@ -501,12 +500,17 @@ namespace LarpView
                 Listen();
                 if (Launch)
                 {
-                    string args = "-d " + Distro + " -- bash " + Script + (Full ? " --full" : "") + " --port " + Port + " " + ExtraArgs;
+                    // -e and quotes: no shell on the way, so a Windows account named "Ana O'Neil" works too
+                    string args = "-d " + Distro + " -e bash \"" + Script + "\"" + (Full ? " --full" : "") + " --port " + Port + " " + ExtraArgs;
                     var psi = new ProcessStartInfo("wsl.exe", args)
                     {
                         UseShellExecute = false, CreateNoWindow = true,
                         RedirectStandardError = true, RedirectStandardOutput = true,
+                        StandardErrorEncoding = Encoding.UTF8, StandardOutputEncoding = Encoding.UTF8,
+                        // (WSL holds this folder while the instance runs: not the one LARP.exe was started in)
+                        WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                     };
+                    psi.EnvironmentVariables["WSL_UTF8"] = "1";   // wsl.exe's own errors, else in UTF-16
                     wsl = Process.Start(psi);
                     wsl.ErrorDataReceived += (s, a) => LinuxLine(a.Data);
                     wsl.OutputDataReceived += (s, a) => LinuxLine(a.Data);
@@ -527,23 +531,42 @@ namespace LarpView
                 try { p.WaitForExit(); } catch { return; }
                 Thread.Sleep(700);   // the last lines of output arrive after the exit
                 if (closing || firstFrame || gen != g) return;
-                var sb = new StringBuilder();
+                var last = new List<string>();
                 lock (LinuxLines)
-                    for (int i = Math.Max(0, LinuxLines.Count - 8); i < LinuxLines.Count; i++)
+                    foreach (string line in LinuxLines)
                     {
-                        string l = LinuxLines[i];
-                        sb.Append(l.Length > 200 ? l.Substring(0, 200) + "..." : l).Append('\n');
+                        string l = line.Substring(9);           // without the time
+                        if (l.Trim() == "" || l.StartsWith("If this error was unexpected")) continue;     // wsl.exe's ending
+                        last.Add(l.Length > 160 ? l.Substring(0, 160) + "..." : l);
                     }
+                string sb = string.Join("\n", last.GetRange(Math.Max(0, last.Count - 4), Math.Min(4, last.Count))) + "\n";
                 Fail(Larp.Words.S("Linux stopped before the desktop appeared.", "Linux s'est arrêté avant l'apparition du bureau.") + "\n\n" + sb +
-                     Larp.Words.S("\nIn a terminal, larp check and larp report tell more.", "\nDans un terminal, larp check et larp report en disent plus."));
+                     Larp.Words.S("In a terminal, larp check and larp report tell more.", "Dans un terminal, larp check et larp report en disent plus."));
             }) { IsBackground = true, Name = "wsl-exit" }.Start();
         }
 
+        // larp-stream's figures come every second: all of them in the first minute, with --stats and in
+        // a bench; then one a minute, so that LARP can stay open for days without its log (and this
+        // list) growing all along.
+        readonly Stopwatch linuxClock = Stopwatch.StartNew();
+        long lastFigures;
         void LinuxLine(string l)
         {
             if (l == null) return;
+            l = l.Replace("\0", "").TrimEnd();
+            if (l == "") return;
+            if (!Stats && BenchOut == null && l.Contains(" frames/s sent "))
+            {
+                long ms = linuxClock.ElapsedMilliseconds;
+                if (ms > 60000 && ms - lastFigures < 60000) return;
+                lastFigures = ms;
+            }
             Log("[linux] " + l);
-            lock (LinuxLines) LinuxLines.Add(DateTime.Now.ToString("HH:mm:ss") + " " + l);
+            lock (LinuxLines)
+            {
+                LinuxLines.Add(DateTime.Now.ToString("HH:mm:ss") + " " + l);
+                if (LinuxLines.Count > 20000) LinuxLines.RemoveRange(0, 10000);
+            }
         }
 
         static void RunWait(string exe, string args)
@@ -726,7 +749,16 @@ namespace LarpView
             {
                 BeginInvoke((Action)(() =>
                 {
-                    if (BenchOut == null) MessageBox.Show(this, msg + Larp.Words.S("\n\nLog: ", "\n\nJournal : ") + LogPath(), "LARP", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    string where = Larp.Words.S("Log: ", "Journal : ") + LogPath();
+                    if (start != null && BenchOut == null)
+                    {
+                        // the start screen says it, with Retry and Close
+                        int cut = msg.IndexOf("\n\n");
+                        start.SetError(cut < 0 ? msg : msg.Substring(0, cut), (cut < 0 ? "" : msg.Substring(cut + 2).TrimEnd() + "\n") + where);
+                        start.Visible = true; start.BringToFront();
+                        return;
+                    }
+                    if (BenchOut == null) MessageBox.Show(this, msg + "\n\n" + where, "LARP", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     Close();
                 }));
             }

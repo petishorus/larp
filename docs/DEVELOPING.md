@@ -68,9 +68,8 @@ the same `box/desktop/` desktop and rices in an Arch instance of the Box (`LARP-
 installs, `LARP-Full-WSL` on the owner's PC, adopted as it is), set up by
 `larp install` (bootstrap-root.sh, then setup-wsl.sh, the WSL counterpart of
 `setup-arch.sh`: keep their "LARP tools and rices" sections in step), shown by `LARP.exe`
-(`build-viewer.ps1 -Full`, which compiles `LarpFull.cs` in for the window and puts the "LARP"
-shortcut on the Desktop and in the Start menu; `Larp.StartScreen.Title` is "LARP" there, "LARP
-Full" in the VM window). Apply the repository:
+(`build-viewer.ps1 -Full`: `LarpView.cs` and its start screen `StartScreen.cs`, plus the "LARP"
+shortcut on the Desktop and in the Start menu). Apply the repository:
 `wsl -d LARP-Full-WSL -- bash /mnt/c/.../distros/arch/setup-wsl.sh`. Look at the desktop
 without taking the user's focus: `grim -o LARP-1` inside the instance (with
 `HYPRLAND_INSTANCE_SIGNATURE`, `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY=wayland-1`). Packages are pinned
@@ -102,7 +101,7 @@ by itself when the connection drops (`Lost` / `Reconnect` in `LarpView.cs`).
 sha256, reason and whether the instance was healthy when it was made); backups go to
 `%LOCALAPPDATA%\LARP\backups\<instance>\`, or `<location>\backups\<instance>\` when the
 instance has a `location` in `box.json` (`install -Location D:\LARP` = `wsl --install --location
-D:\LARP\<name>`; `move -To` = `wsl --manage <name> --move`, then its backup files follow, and the `.wslconfig` swap file if it was in the old location (`Move-SwapFile`); the
+D:\LARP\<name>`; `move -To` = `wsl --manage <name> --move`, after `wsl --shutdown` when WSL holds the disk (`Clear-DiskHold`: from an instance's first start until WSL stops whole, even once the instance is stopped), then its backup files follow, and the `.wslconfig` swap file if it was in the old location (`Move-SwapFile`); the
 instance's real folder is WSL's `BasePath` in `HKCU\…\Lxss`, shown by `larp list`). Space checks
 use `IO.DriveInfo` of the target (`Assert-FreeSpace`); `Resolve-Location` refuses network paths
 and non-NTFS disks, and turns a bare `D:` into `D:\LARP`. `LARP-Full-WSL` and `LARP-Arch` are adopted as they
@@ -112,7 +111,7 @@ output LARP-1); on success the `keep` newest good backups stay (1 by default: th
 the update). `restore` checks the sha256, saves the current state, unregisters and imports into
 `%LOCALAPPDATA%\LARP\instances\<name>`, or `<location>\<name>` (the Linux user comes back from `/etc/wsl.conf`). Test a
 restore with `-As <throwaway name>`, then `larp remove <it>`: the owner's instance is not touched.
-Pitfalls: backups are `.tar` (`wsl --export`, ~5 GB, ~1 min), not `.vhdx`: the WSL VM keeps a
+Pitfalls: backups are `.tar.gz` (`wsl --export --format tar.gz`, 1.5 to 3 GB, 2 to 3 minutes; `.part` until complete, cleared by the next backup), not `.vhdx`: the WSL VM keeps a
 stopped instance's disk attached, so `--format vhd` fails with `ERROR_SHARING_VIOLATION` until a
 `wsl --shutdown`, which would stop the owner's other distros; the LARP window must be closed
 before a backup (it reconnects, and so restarts the instance): `Stop-Instance` does it.
@@ -174,7 +173,8 @@ Windows job builds `LARP-Setup.exe` (artifact `LARP-Setup`, 14 days) and runs `-
 `Theme.t("English", "Français")`; in the desktop's shell scripts `t "English" "Français"` (a
 3-line helper at their top, from `LANG`); never translate a string that is compared or used as an
 id. On Windows, `%LOCALAPPDATA%\LARP\language` (`fr`/`en`) is read by LARP Setup (`T.Fr`) and
-LARP.exe (`Larp.Words`); `larp install|update -Language fr|en` writes it and passes
+LARP.exe (`Larp.Words`); the installer's EN / FR buttons write it only when LARP has no language yet;
+`larp install|update -Language fr|en` writes it and passes
 `LARP_LANGUAGE` to setup-wsl.sh, and Region & Language writes it through Windows interop.
 Backups (`larp backup`, before `larp update` unless `-NoBackup`) are `.tar.gz` with pacman's cache
 emptied first.
@@ -222,6 +222,28 @@ did nothing for the owner: the switcher had been tested with `hyprctl dispatch
 cycled windows. Test a shortcut through the window's key path: `box/linux/vkey.c` (build and use
 in its header) presses keys with larp-stream's keymap and reaches Hyprland's binds; `wtype` does
 not.
+
+### Test a whole installation without touching the PC's LARP
+
+Never `larp uninstall`, `larp restore` or a new `LARP-Setup.exe` against the owner's profile. Start them
+from a shell whose `USERPROFILE`, `HOMEPATH`, `LOCALAPPDATA`, `APPDATA`, `TEMP` and `TMP` point at a scratch
+folder: LARP keeps everything there (`box.json`, `LARP.exe`, backups, shortcuts, language). Four things are
+not in the profile: the PATH in `HKCU\Environment`, the entry `HKCU\…\Uninstall\LARP` and the instance itself
+(`larp uninstall` in that profile removes the three), and the real `%LOCALAPPDATA%\LARP\language`, which Linux
+writes through `cmd.exe` as soon as a language is set (save it first, put it back).
+From a packaged app (Claude Desktop), `HKCU` is a private copy, `HKCU\Environment` excepted: read the real one
+through WMI (`StdRegProv`).
+- Put a small `wsl.exe` of your own first in the PATH, which refuses `--shutdown` and any instance but the
+  test one: `larp` adopts `LARP-Full-WSL` by its name otherwise.
+- Windows: open them on a desktop of their own (`CreateDesktop`, `STARTUPINFO.lpDesktop`), click with
+  `PostMessage` and take pictures with `PrintWindow`: nothing shows on the owner's screen. WinForms
+  ignores a posted click when another window covers the point.
+- Keys inside LARP: `box/linux/vkey.c`; pointer without the window: a small client of
+  `zwlr_virtual_pointer_v1` (protocol files in `~/.cache/larp-stream`). Pictures: `grim`.
+- `rice apply` from `wsl.exe`: with `LARP_OUTSIDE=1`, or the dock loses its icons. `QS_NO_RELOAD_POPUP=1`
+  hides Quickshell's pop-up.
+- `tools/check.sh` in an instance: on a copy of the repository in Linux (`/mnt/c` is slow) and with an
+  empty `XDG_RUNTIME_DIR`, or the `rice dev` test finds the live desktop.
 
 ## Pitfalls learned the hard way
 
@@ -313,6 +335,20 @@ not.
 - A `qs` started from a `wsl.exe` shell (setup-wsl.sh, `rice apply` from Windows) lacks Hyprland's
   env (`QT_QPA_PLATFORMTHEME=qt6ct`: wrong icons); restart the session through Hyprland
   (`hyprctl dispatch 'hl.dsp.exec_cmd("…/larp-session restart")'`) before judging the look.
+- **Settings and Make a rice are drawn by the CPU** (`QT_QUICK_BACKEND=software` in `settings.sh` and
+  `app.sh`): they open in 0.2 to 0.3 s instead of 2 to 4 s (starting Mesa d3d12 is what takes the time).
+  Nothing that needs a shader shows there: no `ShaderEffect`, `MultiEffect`, `layer.effect`, nor
+  Quickshell's `ClippingRectangle`. For a picture with round corners, use their `Rounded` component.
+  The desktop itself (dock, bar, overview: `base/assets/quickshell/`) is still drawn by the GPU.
+- Qt draws an SVG without its `clipPath`, masks and filters: the logo in Settings is a picture
+  (`icons/larp.png`, from `tools/make-icon.py`).
+- A Quickshell menu that must close with Escape or a click elsewhere needs `HyprlandFocusGrab` with
+  `active: menu.backingWindowVisible` (`DockMenu.qml`, `Desktop.qml`): with `grabFocus` alone, the
+  window under it keeps the keyboard. A rice that carries its own copy of these files needs it too.
+- The file manager lists no disk: setup-wsl.sh takes gvfs' udisks2 monitor away (`NoExtract` in
+  pacman.conf), else every WSL disk of the PC shows as a "1.1 TB Volume" that asks for a password.
+- `wsl.exe` writes its own errors in UTF-16 (a NUL after each letter): start it with `WSL_UTF8=1`, or
+  take the NULs out.
 - App icons: `Papirus-Jade` links each app's own icon (hicolor, else pixmaps) into `apps-own`;
   putting `hicolor` first in `Inherits` is not enough for Qt.
 - Windows `.ps1`: UTF-8 with BOM and CRLF, PowerShell 5.1 (`-cnotmatch` for case-sensitive

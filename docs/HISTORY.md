@@ -117,3 +117,10 @@ Desktop's changes shown live. LARP speaks English and French, and backups got li
 optional ([0021](decisions/0021-french-and-english.md)). Testers' reports then fixed a keyboard
 layout error bar (2.4.1), the terminal in its fallback mode and stuck clicks after hiding a window
 (2.4.2).
+
+## 13. Public (2.5, December 26–27)
+
+The keyboard follows Windows' layout, live mode stops flickering, and the repository opens to everyone,
+with a README written for someone who knows neither Arch nor ricing. Then the first three official rices
+(Porcelain, Basalt, Vesper), a redrawn identity (logo, wallpapers, installer, start screen), and a full
+check on a real installation.

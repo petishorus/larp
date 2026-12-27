@@ -19,7 +19,7 @@ Get-Process -Name "LARP Full" -ErrorAction SilentlyContinue | ForEach-Object {
     throw "LARP Full is still running (after you close it, it waits 15 minutes in the background with the VM paused). Stop it first:  Get-Process LARP Full | Stop-Process -Force"
 }
 
-$src = Join-Path $repo "tools\wsl-gpu\viewer\LarpFull.cs"   # shared with LARP.exe
+$src = Join-Path $PSScriptRoot "LarpFull.cs"
 $icon = Join-Path $repo "assets\wsl-desktop.ico"
 $logo = Join-Path $repo "assets\larp.png"
 $wall = Join-Path $repo "assets\wallpapers\larp-jade-tide.jpg"
