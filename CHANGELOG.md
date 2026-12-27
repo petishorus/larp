@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Three official rices**, each with its own layout: **Porcelain** (light, floating islands and a
+  dock), **Basalt** (near black, square corners, one taskbar) and **Vesper** (dunes at dusk, a
+  floating rail and the time in the sky). `rice apply porcelain`, or *Change the look*.
+- Quick settings: *Night light* no longer shows as on when it was never used.
 - **Make a rice installs shared rices.** *New rice › Or install a rice someone shared* never worked: it
   now shows what the rice installs and runs, then installs it when you accept. It takes a GitHub link
   or a folder, `C:\…` included. Private repositories work again with Git for Windows' sign-in.

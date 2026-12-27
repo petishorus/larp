@@ -1,0 +1,12 @@
+/* Vesper — Firefox's own pages (new tab, home, private window). Written by the LARP rice
+ * "base"; removed when another rice is applied. Websites are not changed. */
+@-moz-document url("about:newtab"), url("about:home"), url("about:privatebrowsing"), url("about:blank") {
+  :root, body {
+    --newtab-background-color: #1c1226 !important;
+    --newtab-background-color-secondary: #2d1e3b !important;
+    --newtab-text-primary-color: #f1e5e8 !important;
+    --newtab-primary-action-background: #ffb26b !important;
+    --newtab-element-hover-color: rgba(240, 138, 160, 0.16) !important;
+    background-color: #1c1226 !important;
+  }
+}

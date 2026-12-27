@@ -1,0 +1,79 @@
+schema      = 2
+id          = "vesper"
+name        = "Vesper"
+version     = "1.0.0"
+author      = "LARP"
+description = "Dunes at dusk: plum glass, amber and rose light, one floating rail and the time in the sky"
+license     = "MIT"
+tags        = ["dark", "warm", "purple", "glass"]
+engine      = "full"
+
+requires = ["mako", "rofi", "quickshell"]   # quickshell: the rail, the sky clock, Activities, quick settings
+
+[packages]
+pacman = ["papirus-icon-theme", "inter-font", "ttf-jetbrains-mono", "ttf-nerd-fonts-symbols", "adw-gtk-theme",
+          "capitaine-cursors", "starship",
+          # everyday apps, the same as the default look's, dressed by apply.sh
+          "loupe", "papers", "mpv", "mpv-mpris", "file-roller", "thunar-archive-plugin", "resources",
+          "pavucontrol", "gnome-calculator", "gnome-clocks", "gnome-characters", "playerctl",
+          # the terminal: editor, git and modern tools
+          "neovim", "lazygit", "eza", "bat", "fzf", "zoxide", "ripgrep", "fd",
+          # wtype: "New tab" of the terminal's menu; rofi: calculator and emoji in the launcher
+          "wtype", "rofi-calc", "rofi-emoji"]
+
+[look]                            # GTK apps; their colors are set by apply.sh (gtk.css)
+gtk_theme    = "adw-gtk3-dark"
+icon_theme   = "Papirus-Dark"
+cursor_theme = "capitaine-cursors"
+font         = "Inter 11"
+mono_font    = "JetBrains Mono 11"
+
+[wallpaper]
+path     = "assets/wallpapers/vesper.jpg"
+interval = 0
+
+[hyprland]
+gaps_in          = 8
+gaps_out         = 14
+border_size      = 2
+active_border    = ["#ffb26bee", "#f08aa0ee", "#c0a8ffcc"]
+border_angle     = 60
+inactive_border  = "#5d466988"
+rounding         = 22
+active_opacity   = 0.98
+inactive_opacity = 0.93
+blur             = true
+blur_size        = 11
+blur_passes      = 4
+shadow           = true
+shadow_color     = "#0d061499"
+animations       = "default"     # the curves and styles are in assets/hypr/rice.lua
+layout           = "dwindle"
+terminal         = "ghostty"
+launcher         = "rofi -show drun"
+
+[window]                          # title bars of the windows
+bar    = "#1c1226"
+text   = "#f1e5e8"
+accent = "#ffb26b"
+
+[terminal]
+font       = "JetBrains Mono 11"
+foreground = "#f1e5e8"
+background = "#20152b"
+cursor     = "#ffb26b"
+opacity    = 0.93
+palette    = ["#3a274a", "#ff6474", "#a5d59a", "#ffb26b", "#9aa8ff", "#f08aa0", "#86d3cf", "#f1e5e8",
+              "#8a7494", "#ff929c", "#c5e6bd", "#ffd9a8", "#bcc5ff", "#f7b5c1", "#b5e6e2", "#fff7f1"]
+
+[[credits]]
+what    = "assets/wallpapers/vesper.jpg"      # drawn from code: tools/make-rice-wallpapers.py
+author  = "LARP"
+license = "MIT"
+source  = "https://github.com/petishorus/larp"
+
+[[credits]]
+what    = "Papirus icon theme"
+author  = "Papirus Development Team"
+license = "GPL-3.0"
+source  = "https://github.com/PapirusDevelopmentTeam/papirus-icon-theme"
