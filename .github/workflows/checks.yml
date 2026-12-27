@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50     # check.sh reads the latest commits
       - name: Repository checks (same as tools/check.sh locally)
         run: |
           sudo apt-get install -y shellcheck >/dev/null

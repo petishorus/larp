@@ -2,6 +2,7 @@
 # Checks to run before committing (the CI runs the same ones):
 #   shell syntax + ShellCheck (errors), Python, PowerShell encoding (one UTF-8 BOM, CRLF),
 #   every rice, README gallery, and smoke tests of the rice command in a temporary HOME.
+#   The latest commits carry no AI signature.
 #   legacy/ (LARP Lite, the VM) gets a syntax check only.
 set -u; cd "$(dirname "$0")/.."; ok=1
 fail() { echo "  ✗ $*"; ok=0; }
@@ -28,6 +29,11 @@ if not b.startswith(b'\xef\xbb\xbf') or b[3:].startswith(b'\xef\xbb\xbf'): print
 if b'\n' in b.replace(b'\r\n', b''): print("  ✗ line endings (need CRLF):", sys.argv[1]); sys.exit(1)
 PY
 done
+
+# no AI signature in the latest commits (CLAUDE.md, *Rules that always apply*)
+signed=$(git log -50 --format='%h %ae %ce %(trailers:key=Co-Authored-By,valueonly,separator=%x20) %(trailers:key=Claude-Session,separator=%x20)' 2>/dev/null \
+  | grep -iE 'noreply@anthropic\.com|claude-session' | cut -d' ' -f1 | tr '\n' ' ')
+[ -z "$signed" ] || fail "commits signed by an AI (author, committer or trailer), rewrite them before pushing: $signed"
 
 # legacy/ (LARP Lite and the VM, set aside by decision 0017): syntax only
 while IFS= read -r f; do bash -n "$f" || fail "syntax: $f"; done < <(find legacy -name '*.sh')
