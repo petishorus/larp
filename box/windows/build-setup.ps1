@@ -27,7 +27,10 @@ $cscArgs = @(
     "/nologo", "/target:winexe", "/optimize+", "/platform:anycpu",
     "/out:$exe", "/win32icon:$(Join-Path $repo 'assets\wsl-desktop.ico')",
     "/resource:$(Join-Path $repo 'assets\larp.png'),Larp.logo.png",
-    "/resource:$(Join-Path $repo 'assets\wallpapers\larp-jade-tide.jpg'),Larp.wallpaper.jpg",
+    "/resource:$(Join-Path $repo 'assets\larp-panorama.jpg'),Larp.panorama.jpg",
+    "/resource:$(Join-Path $repo 'assets\setup\make.png'),Larp.icon.make.png",
+    "/resource:$(Join-Path $repo 'assets\setup\desktop.png'),Larp.icon.desktop.png",
+    "/resource:$(Join-Path $repo 'assets\setup\restart.png'),Larp.icon.restart.png",
     "/reference:System.Windows.Forms.dll", "/reference:System.Drawing.dll",
     "/reference:$(Join-Path $fw 'System.IO.Compression.dll')", "/reference:$(Join-Path $fw 'System.IO.Compression.FileSystem.dll')"
 )

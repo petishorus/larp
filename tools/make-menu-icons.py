@@ -4,6 +4,7 @@ round 1.7-px line, a tile whose color says what the entry is about; and the icon
 app (larp-settings.svg, the same tile as Make a rice's). Original drawings (MIT, like the rest of
 LARP). Usage: python3 tools/make-menu-icons.py"""
 import os
+import subprocess
 
 TILES = {  # family: tile top, tile bottom, line
     "app": ("#3a7ddb", "#1d459f", "#eaf6ff"),        # programs: the tide
@@ -70,4 +71,9 @@ if __name__ == "__main__":
             f.write(SVG.format(a=a, b=b, c=c, d=d, edge="#d7b46a" if gold else "#ffffff", o=".75" if gold else ".16"))
     with open(os.path.join(out, "larp-settings.svg"), "w", encoding="utf-8", newline="\n") as f:
         f.write(SETTINGS)
+    # LARP Setup's last page: Windows Forms draws no SVG
+    png = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(out))), "assets", "setup")
+    os.makedirs(png, exist_ok=True)
+    for name in ("make", "desktop", "restart"):
+        subprocess.run(["rsvg-convert", "-w", "132", os.path.join(out, name + ".svg"), "-o", os.path.join(png, name + ".png")], check=True)
     print("wrote", len(ICONS) + 1, "icons in", out)
