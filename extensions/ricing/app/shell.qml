@@ -1410,7 +1410,8 @@ ShellRoot {
     }
 
     property bool confirmDelete: false
-    onSelChanged: { confirmDelete = false; curAsset = "" }
+    onSelChanged: { confirmDelete = false; curAsset = ""; flick.contentY = 0 }
+    onPageChanged: flick.contentY = 0   // another page is read from its top
 
     function newId() {
         return newName.text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")

@@ -504,7 +504,7 @@ ShellRoot {
         Group {
             SRow { first: true; title: Theme.t("Device name", "Nom de l'appareil"); sub: root.s.host || "—" }
             SRow { title: Theme.t("System", "Système"); sub: (root.s.os || "") + Theme.t(" · packages of ", " · paquets du ") + (root.s.archive || "?") + " · " + (root.s.packages || "?") + Theme.t(" packages", " paquets") }
-            SRow { title: Theme.t("Desktop", "Bureau"); sub: "Hyprland " + (root.s.hyprland || "") + Theme.t(" · look: ", " · look : ") + (root.s.rice || "base") }
+            SRow { title: Theme.t("Desktop", "Bureau"); sub: "Hyprland " + (root.s.hyprland || "") + Theme.t(" · look: ", " · look : ") + (!root.s.rice || root.s.rice === "base" ? "Jade & Tide" : root.s.rice) }
             SRow { title: Theme.t("Kernel", "Noyau"); sub: root.s.kernel || "—" }
         }
         Group { title: Theme.t("Hardware", "Matériel")
