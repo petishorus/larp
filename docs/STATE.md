@@ -13,8 +13,11 @@ plan is `ROADMAP.md`.
 - The page of each release opens with the banner and says what to download (`release.yml`).
 - Activities puts two windows side by side when they fit; the apps grid is larger. Both also in the three rices for
   Activities (the grid only in the base).
+- Windows' Start menu shows LARP only ([decision 0023](decisions/0023-start-menu.md), a commit of its own), tried in
+  the throwaway instance: 33 entries, then 0, also after a restart and a package installed again; `show` brings them back.
 
-**Left to the owner:** upload `docs/social-preview.jpg` in the repository's Settings, *Social preview*.
+**Left to the owner:** upload `docs/social-preview.jpg` in the repository's Settings, *Social preview*; say if the
+Linux apps stay out of the Start menu (0023).
 
 **Not done:** when Linux stops before the desktop appears, `LarpView.cs` shows a plain Windows message box; the start
 screen has a page for it (`SetError`, *Try again* and *Close*) that LARP on WSL does not use yet.

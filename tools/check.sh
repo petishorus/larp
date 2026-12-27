@@ -228,6 +228,32 @@ PY
 )
 [ $? = 0 ] || fail "Box without extensions smoke test (rerun: bash -x tools/check.sh)"
 
+# Windows' Start menu (box/linux/start-menu.py): apps hidden from WSLg and kept in LARP, then back as they were
+(
+  set -e
+  M="$T/menu"; mkdir -p "$M/sys" "$M/own"
+  export LARP_APPS="$M/sys" LARP_OWN_APPS="$M/own" LARP_START_MENU="$M/choice"
+  printf '[Desktop Entry]\nType=Application\nName=One\nExec=one\n\n[Desktop Action new]\nName=New\nExec=one -n\n' > "$M/sys/one.desktop"
+  printf '[Desktop Entry]\nType=Application\nName=Two\nNoDisplay=false\nExec=two' > "$M/sys/two.desktop"   # no end of line
+  printf '[Desktop Entry]\nType=Application\nName=Term\nExec=term\nTerminal=true\n' > "$M/sys/term.desktop"
+  printf '[Desktop Entry]\nType=Application\nName=Mine\nExec=mine\n' > "$M/sys/mine.desktop"
+  printf '[Desktop Entry]\nName=My own\n' > "$M/own/mine.desktop"
+  sums() { (cd "$M/sys" && sha256sum *.desktop); }   # no diff in LARP's instance
+  before=$(sums); S="python3 box/linux/start-menu.py"
+  $S sync | grep -q "hide (3 apps only in LARP, 0 in"
+  $S sync | grep -q "hide (3 apps only in LARP, 0 in"      # twice: nothing more
+  test "$(grep -c '^NoDisplay=true' "$M/sys/one.desktop")" = 1
+  # the line is in the main group, not in the actions; the copy LARP reads has none
+  sed '/^\[Desktop Action/q' "$M/sys/one.desktop" | grep -q '^NoDisplay=true'
+  ! grep -q '^NoDisplay=true' "$M/own/one.desktop" && test ! -e "$M/own/term.desktop"   # a terminal app: WSLg leaves it out by itself
+  grep -q '^Name=My own' "$M/own/mine.desktop"
+  mv "$M/sys/two.desktop" "$M/two"; $S sync >/dev/null; test ! -e "$M/own/two.desktop"   # package removed
+  mv "$M/two" "$M/sys/two.desktop"
+  $S show | grep -q "show (0 apps only in LARP, 3 in"; $S sync | grep -q "show (0"        # the choice is kept
+  test "$(sums)" = "$before" && test "$(ls "$M/own" | grep -c 'desktop$')" = 1
+)
+[ $? = 0 ] || fail "Start menu smoke test (rerun: bash -x tools/check.sh)"
+
 
 # Extension contract v0 (decision 0017 § 6): every manifest is valid, and each extension installs,
 # passes its check.sh and removes cleanly (nothing it provides left) in a temporary HOME

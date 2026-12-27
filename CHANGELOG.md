@@ -10,6 +10,8 @@
   own too.
 - **LARP Setup**: clearer pages, no more cut labels in French, links in LARP's colors, and a last page that says what
   to do next.
+- **Windows' Start menu shows LARP only**, no longer a folder of 33 Linux apps that opened outside it. They are all
+  in LARP; `larp-start-menu show`, in LARP's terminal, brings them back.
 - **Activities** puts two windows side by side when they fit, and the apps grid has larger icons.
 - **Three official rices**, each with its own layout: **Porcelain** (light, floating islands and a
   dock), **Basalt** (near black, square corners, one taskbar) and **Vesper** (dunes at dusk, a
