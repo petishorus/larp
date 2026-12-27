@@ -28,7 +28,7 @@ steps and follow **`RECIPES.md`** (exact steps for the usual requests). Full ref
   (default/fast/none), layout (dwindle/master), terminal, launcher · `[look]` icon_theme,
   cursor_theme, gtk_theme, font, mono_font · `[wallpaper]` path, interval · `[window]` bar, text,
   accent (title bars of the windows) · `[terminal]` font, foreground, background, cursor,
-  palette (16), opacity (kitty) · `[packages] pacman` (official Arch packages only) · `requires`
+  palette (16), opacity · `[packages] pacman` (official Arch packages only) · `requires`
   (components) · `[[download]]` · `[[credits]]`.
 - `assets/hypr/rice.lua`: everything else in Hyprland Lua — curves and animations, extra
   shortcuts, `hl.config({...})` for any option; window rules and the rest: https://wiki.hypr.land
@@ -43,10 +43,11 @@ steps and follow **`RECIPES.md`** (exact steps for the usual requests). Full ref
 ## LARP's protected base (never fight it)
 
 LARP owns the screen size (`hl.monitor`), the keyboard layout (`kb_layout`), its helpers
-(larp-autofit, larp-bridge, larp-clipboard) and these shortcuts: Super+Enter (terminal), Super+D
-(launcher), Super+Escape (LARP menu), Super+Q, Super+H, Super+Shift+H, Super+T, Super+C, Print,
-Super+V, Super+M, Super+F11, Super+arrows, Super+1…9, Super+Shift+1…9 (Enter, D,
-Escape and F11 also with Alt). Keep the bar's buttons for `larp-menu`, full screen
+(larp-autofit, larp-bridge, larp-clipboard) and these shortcuts: Super alone (Activities),
+Super+Enter (terminal), Alt+F2 / Super+R / Alt+D (launcher), Super+Escape (LARP menu), Super+ A, S,
+D, E, G, H, M, Q, T, V, C, Tab, F11, arrows, Page Up / Page Down, 1…9 (some also with Shift or
+Ctrl), Alt+Tab, Alt+F4, Ctrl+Alt+T, Ctrl+Alt+Left / Right, Print; Enter, Escape and F11 also with
+Alt. The full table: docs/RICES.md, "The protected base". Keep the bar's buttons for `larp-menu`, full screen
 (`larp-bridge notify fullscreen`) and `larp-menu power`: people rely on them, and
 `larp-windows bar` (hidden windows) if the bar has room. Windows are free (floating) or tiled by
 the user's choice: a rice styles them, it does not force one mode. The rice adds its own shortcuts on other keys and chooses the terminal and launcher

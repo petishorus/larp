@@ -18,6 +18,8 @@
 #  saved on demand, when a rice is made, before each AI session and before a restore.
 # =============================================================================
 set -u
+# The window alone is drawn by the CPU (open_window), not the programs started from it
+unset QT_QUICK_BACKEND
 export WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
 HERE="$WSLD_ROOT/extensions/ricing/app"
 RICE="$WSLD_ROOT/extensions/ricing/rice"
@@ -146,7 +148,8 @@ open_window() {
   local id="${1:-}"
   command -v qs >/dev/null || exec bash "$WSLD_ROOT/extensions/ricing/make.sh"
   if ! qs ipc -p "$HERE" call makerice open "$id" >/dev/null 2>&1; then
-    QS_APP_ID=larp-make-rice LARP_MAKE_RICE="$id" setsid qs -n -p "$HERE" >/dev/null 2>&1 < /dev/null &
+    # drawn by the CPU, as Settings: there in 0.3 s instead of 2 to 4 s (box/desktop/settings.sh)
+    QS_APP_ID=larp-make-rice LARP_MAKE_RICE="$id" QT_QUICK_BACKEND=software setsid qs -n -p "$HERE" >/dev/null 2>&1 < /dev/null &
   fi
 }
 
@@ -219,7 +222,7 @@ chat_key() { # chat_key <key> [answers…]: one line into rice chat's FIFO
 win_home() { # the Windows user folder, as a Linux path (cached)
   local f="$CACHE/win-home" h
   [ -s "$f" ] && [ -d "$(cat "$f")" ] && { cat "$f"; return; }
-  h=$(cd /mnt/c && cmd.exe /c "echo %USERPROFILE%" 2>/dev/null | tr -d '\r'); [ -n "$h" ] || return 1
+  h=$(cd /mnt/c && cmd.exe /u /c "echo %USERPROFILE%" 2>/dev/null | iconv -f UTF-16LE -t UTF-8 | tr -d '\r'); [ -n "$h" ] || return 1
   wslpath -u "$h" | tee "$f"
 }
 asset_dest() { case "${1,,}" in *.ttf|*.otf) echo assets/fonts/ ;; *.svg) echo assets/icons/ ;; *) echo assets/wallpapers/ ;; esac; }
@@ -232,8 +235,9 @@ add_asset() { # add_asset <id> <file or https link> [dest]: prints the path in t
   else log "── $(date +%H:%M:%S)  Could not add $2: $out"; return 1; fi
 }
 browse_assets() { # browse_assets <id>: the Windows file picker (Pictures first, several files), then add them
+  # (UTF-8 out of PowerShell: "Capture d'écran.png" would not be found with the console's code page)
   local list f ok=1
-  list=$(cd /mnt/c && powershell.exe -NoProfile -STA -Command "Add-Type -AssemblyName System.Windows.Forms
+  list=$(cd /mnt/c && powershell.exe -NoProfile -STA -Command "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms
     Add-Type -Namespace LarpPick -Name W -MemberDefinition \"[DllImport(\`\"user32.dll\`\")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport(\`\"user32.dll\`\")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);\"
     \$o = New-Object Windows.Forms.Form; \$o.TopMost = \$true; \$o.ShowInTaskbar = \$false; \$o.Opacity = 0; \$o.Show()
     [LarpPick.W]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [LarpPick.W]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
@@ -249,11 +253,10 @@ browse_assets() { # browse_assets <id>: the Windows file picker (Pictures first,
   return $ok
 }
 paste_asset() { # paste_asset <id>: the image, or the image files, of the Windows clipboard
-  local tmp list f ok=1
-  tmp=$(cd /mnt/c && cmd.exe /c "echo %TEMP%" 2>/dev/null | tr -d '\r')
-  list=$(cd /mnt/c && powershell.exe -NoProfile -STA -Command "Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  local list f ok=1
+  list=$(cd /mnt/c && powershell.exe -NoProfile -STA -Command "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms, System.Drawing
     if ([Windows.Forms.Clipboard]::ContainsFileDropList()) { [Windows.Forms.Clipboard]::GetFileDropList() }
-    elseif ([Windows.Forms.Clipboard]::ContainsImage()) { \$p = Join-Path '$tmp' ('pasted-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.png')
+    elseif ([Windows.Forms.Clipboard]::ContainsImage()) { \$p = Join-Path \$env:TEMP ('pasted-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.png')
       \$i = [Windows.Forms.Clipboard]::GetImage(); \$i.Save(\$p, [Drawing.Imaging.ImageFormat]::Png); \$i.Dispose(); \$p }
     elseif ([Windows.Forms.Clipboard]::ContainsText()) { \$t = ([Windows.Forms.Clipboard]::GetText()).Trim(); if (\$t -match '^https://\S+$') { \$t } }" 2>/dev/null | tr -d '\r')
   while IFS= read -r f; do
@@ -388,7 +391,7 @@ PY
   code) d=$(own_dir "${1:-}") || exit 1; setsid code "$(edit_dir "$d")" >/dev/null 2>&1 < /dev/null & ;;
   export) # a copy in Documents\LARP rices\<id> on Windows, then that folder opens
     d=$(own_dir "${1:-}") || exit 1
-    docs=$(cd /mnt/c && powershell.exe -NoProfile -Command "[Environment]::GetFolderPath('MyDocuments')" 2>/dev/null | tr -d '\r')
+    docs=$(cd /mnt/c && powershell.exe -NoProfile -Command "[Console]::OutputEncoding = [Text.Encoding]::UTF8; [Environment]::GetFolderPath('MyDocuments')" 2>/dev/null | tr -d '\r')
     [ -n "$docs" ] || { log "Could not find your Documents folder on Windows"; exit 1; }
     dst="$(wslpath -u "$docs")/LARP rices/$1"
     run_logged "Export $1 to $docs\\LARP rices\\$1" "$RICE" export "$1" "$dst" && windows_open "$(wslpath -w "$dst")" ;;

@@ -104,7 +104,7 @@ read_key() { # sets KEY to a key pressed alone; returns 1 when nothing was press
 to_clip() { # to_clip <file>: text to the clipboard
   powershell.exe -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath '$(wslpath -w "$1")' | Set-Clipboard" >/dev/null 2>&1
 }
-WINTMP=$(wslpath "$(cd /mnt/c 2>/dev/null && cmd.exe /c 'echo %TEMP%' 2>/dev/null | tr -d '\r')" 2>/dev/null)
+WINTMP=$(wslpath "$(cd /mnt/c 2>/dev/null && cmd.exe /u /c 'echo %TEMP%' 2>/dev/null | iconv -f UTF-16LE -t UTF-8 | tr -d '\r')" 2>/dev/null)
 [ -d "$WINTMP" ] || WINTMP=$CACHE
 SKIP_UNTIL=0     # our own screenshot comes back from the clipboard watcher: not an image to add
 shot_to_clip() { # a screenshot of the LARP desktop, as an image in the clipboard

@@ -23,7 +23,7 @@ In a terminal of the LARP desktop (Super+Enter), or any terminal of the LARP ins
 (`wsl -d LARP-Arch`). With an AI (any, free or paid): [AI-RICING.md](AI-RICING.md), or `rice ai`.
 
 ```bash
-rice new my-rice              # from the template (waybar, Tokyo-Night-like colors)
+rice new my-rice              # from the template (a bar, notifications, blue colors to replace)
 # or: rice new my-rice --like base      a copy of the default look (Jade & Tide)
 rice apply my-rice            # installs what it needs and shows it (no desktop restart)
 rice dev my-rice              # live mode: every saved file is shown at once
@@ -98,7 +98,7 @@ shadow           = true
 shadow_color     = "#05081acc"
 animations       = "default"       # default, fast or none (curves and styles: assets/hypr/rice.lua)
 layout           = "dwindle"       # dwindle or master
-terminal         = "kitty"         # opened by Super+Enter
+terminal         = "ghostty"       # opened by Super+Enter
 launcher         = "rofi -show drun"   # opened by Alt+F2, Super+R
 
 [window]                           # title bars of the windows
@@ -118,7 +118,7 @@ palette    = ["#15161e", "#f7768e", "#9ece6a", "#e0af68", "#7aa2f7", "#bb9af7", 
 [eww]                              # with requires = ["eww"]
 open = ["bar"]
 
-[[download]]                       # big / third-party files, as on LARP Lite
+[[download]]                       # big or third-party files: downloaded, never committed
 url     = "https://github.com/owner/pack/releases/download/v1.0/walls.tar.xz"
 sha256  = "…"
 dest    = "assets/wallpapers/"
@@ -167,7 +167,7 @@ Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 | Super+F11 | full screen of the LARP window on Windows |
 | Super+Ctrl+arrows | focus |
 | Super+1…9 / Super+Shift+1…9 | workspace / move the window there |
-| Super+M / Super+Shift+M | the last notification again / leave Hyprland |
+| Super+M / Super+Shift+M | notifications and calendar (`larp-run calendar`: the rice's date menu, else a calendar) / leave Hyprland (it starts again) |
 | Super+mouse left / right | drag / resize |
 | window edges (or the gap between two windows) | drag them to resize |
 
@@ -189,14 +189,15 @@ the LARP menu) switches new windows to tiling; the choice is the user's
 (`~/.config/wsl-desktop/full/windows`), not the rice's. Hidden windows wait in the special
 workspace `hidden`; `larp-windows bar` is a waybar module that lists them.
 
-The apps every rice can count on (installed with LARP): Ghostty (terminal;
-`[terminal]` also styles kitty and foot), kitty, foot, Firefox, Thunar (files), Mousepad (text editor), nwg-look
-(GTK theme and fonts), rofi, wofi, starship (prompt); `larp-run terminal | launcher |
-files | browser | editor` opens the one the rice chose. A rice's bar should keep a button for
+The apps every rice can count on (installed with LARP): Ghostty and foot (terminals), Firefox,
+Thunar (files), Text Editor, nwg-look (GTK theme and fonts), rofi (launcher), starship (prompt);
+anything else goes in `[packages]` or `requires` ([TOOLS.md](TOOLS.md) says what exists).
+`larp-run terminal | launcher | files | browser | editor` opens the one the rice chose, or the one
+the user chose in Settings › Apps. A rice's bar should keep a button for
 `larp-menu`, `larp-bridge notify fullscreen` and `larp-menu power` (the template does; `base` has
 them in its control center and on the right click of its logo and power glyph). A rice whose
 Quickshell has `IpcHandler` targets `overview`, `apps` and `control` (each with `toggle()`) gets
-Super, Super+A and Super+S; `base` is the example.
+Super, Super+A and Super+S (`datemenu`: Super+M and the clock); `base` is the example.
 The LARP menu uses rofi with LARP's look (`box/desktop/menu.rasi`); a rice may give its own as
 `assets/rofi/larp-menu.rasi` (with `requires = ["rofi"]`). Without a `[hyprland] launcher`, Alt+F2
 opens rofi with the rice's `assets/rofi/config.rasi`, else with the LARP menu's look.
@@ -217,15 +218,16 @@ model:
   their windows, the windows of the current desktop side by side (pictures taken once), drag a
   window onto a desktop to move it, type to search the apps. They exist only while open;
 - a control center in Quickshell (`assets/quickshell/`, `larp-control`): quick apps, volume, do
-  not disturb, night light (hyprsunset), tiled windows, screenshot, clipboard, color picker, full
-  screen, desktop, look, player, CPU / memory / disk, power. It is a `LazyLoader`: nothing runs
+  not disturb, night light (LARP's own, `box/desktop/nightlight/`), tiled windows, screenshot,
+  clipboard, color picker, full screen, desktop, look, player, CPU / memory / disk, power. It is a `LazyLoader`: nothing runs
   while it is closed;
-- its everyday apps, installed by `[packages]` and dressed by `apply.sh`: Loupe (images), Zathura
-  (PDF), mpv (+ mpris), File Roller in Thunar, btop, pavucontrol, a calculator, VS Code when you install it (Code - OSS,
-  native Wayland, written only when you have no settings of your own), Neovim (color scheme, a
-  small `init.lua` only without a config of your own), lazygit, and eza / bat / fzf / zoxide in the
-  shell; files open in the right app (`xdg-mime`). Ghostty's native tabs (Ctrl+Shift+T) get a slim
-  tab bar (`assets/ghostty/tabs.css`). rofi has a calculator and emoji (Ctrl+Tab in the launcher, Alt+F2);
+- its everyday apps, Ubuntu's where Arch has them, installed by `[packages]` and dressed by
+  `apply.sh`: Loupe (images), Papers (PDF), mpv (video, sound), File Roller in Thunar, Resources
+  (system monitor), pavucontrol, a calculator, clocks, characters, disks; in the terminal Neovim
+  (color scheme, a small `init.lua` only without a config of your own), lazygit, eza, bat, fzf and
+  zoxide. Zathura, btop and VS Code (Code - OSS) are dressed too when you install them. Files open
+  in the right app (`xdg-mime`). Ghostty's native tabs (Ctrl+Shift+T) get a slim tab bar
+  (`assets/ghostty/tabs.css`). rofi has a calculator and emoji (Ctrl+Tab in the launcher, Alt+F2);
 - its own commands: `assets/bin/<name>.sh`, installed by its `apply.sh` as `~/.local/bin/<name>`
   (removed with the rice).
 
@@ -247,7 +249,7 @@ rice dev my-rice        # leave it running (Ctrl+C stops it)
 | `assets/eww/*` | eww reloads |
 | `assets/mako/*`, `swaync`, `dunst` | notifications reload |
 | `assets/wallpapers/*` | wallpaper |
-| packages, components or downloads in `rice.toml` | the whole rice is applied again |
+| packages, components or downloads in `rice.toml` | the whole rice is applied again (what failed is said there, the rest in `rice log`) |
 | `apply.sh` | not live: `rice apply my-rice` |
 
 ## Components
@@ -319,7 +321,8 @@ installed for every program while the rice is on, and removed with it. Use their
 `rice export <id> <folder>` copies the rice to a folder of its own (with a README); push it to a
 GitHub repository, and others install it in LARP with `rice install <owner>/<repo>`. `rice check`
 (and the CI) check `rice.toml` (`engine = "full"` required, `[packages] pacman` only: `apt` is
-refused), the preview, file types and sizes, `[[credits]]` for every image or font; `[hyprland]` values in range; `assets/hypr/rice.lua` must be valid Lua
+refused; names that Arch does not have are listed), the preview, file types and sizes, `[[credits]]` for every
+image or font (`what` = its path, its name or its folder); `[hyprland]` values in range; `assets/hypr/rice.lua` must be valid Lua
 (when `luac` is installed) and must not set `hl.monitor` or start LARP's helpers; a component's
 configuration must exist (`assets/waybar/config.jsonc`, `assets/quickshell/shell.qml`).
 

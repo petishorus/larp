@@ -12,7 +12,6 @@
 // English and French (tr(en, fr)): the language of LARP or Windows, or the switch in the side bar.
 import Quickshell
 import Quickshell.Io
-import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 
@@ -467,7 +466,18 @@ ShellRoot {
     }
 
     // a thumbnail of a rice: its preview, else its wallpaper, else its colors
-    component Thumb: ClippingRectangle {
+    // a picture with round corners. Quickshell's ClippingRectangle needs a shader, and this window
+    // is drawn by the CPU (app.sh): a ring in the color behind it covers the corners instead
+    component Rounded: Rectangle {
+        id: rd
+        property color behind: Theme.navy
+        default property alias content: rdIn.data
+        Item { id: rdIn; anchors.fill: parent; clip: true }
+        Rectangle { readonly property int w: Math.ceil(rd.radius * 0.45)
+                    anchors.fill: parent; anchors.margins: -w; radius: rd.radius + w
+                    color: "transparent"; border.width: w; border.color: rd.behind }
+    }
+    component Thumb: Rounded {
         id: th
         property var rice: null
         radius: 8
@@ -608,7 +618,7 @@ ShellRoot {
                     RowLayout {
                         anchors { fill: parent; leftMargin: 8; rightMargin: 10 }
                         spacing: 10
-                        Thumb { rice: modelData; Layout.preferredWidth: 58; Layout.preferredHeight: 36 }
+                        Thumb { rice: modelData; behind: Qt.tint("#0f1638", parent.parent.color); Layout.preferredWidth: 58; Layout.preferredHeight: 36 }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 0
                             Label { Layout.fillWidth: true; text: modelData.name; color: Theme.bright; elide: Text.ElideRight; wrapMode: Text.NoWrap }
@@ -651,7 +661,7 @@ ShellRoot {
 
                             // preview
                             Thumb {
-                                rice: root.cur
+                                rice: root.cur; behind: win.color
                                 Layout.fillWidth: true; Layout.preferredHeight: Math.min(root.mine ? 300 : 380, width * 9 / 16)
                                 radius: 16
                                 Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border.width: 1; border.color: Qt.rgba(0.23, 0.27, 0.47, 0.8) }
@@ -941,8 +951,8 @@ ShellRoot {
                                                         width: 140; height: 116; radius: 10
                                                         color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.16) : (tm.containsMouse ? Theme.surface2 : Theme.navy)
                                                         border.width: on ? 2 : 1; border.color: on ? Theme.gold : Theme.line
-                                                        ClippingRectangle {
-                                                            x: 6; y: 6; width: parent.width - 12; height: 76; radius: 7; color: "#0a1029"
+                                                        Rounded {
+                                                            x: 6; y: 6; width: parent.width - 12; height: 76; radius: 7; color: "#0a1029"; behind: Qt.tint(Theme.navy, tile.color)
                                                             Image { anchors.fill: parent; visible: tile.modelData.image
                                                                     source: tile.modelData.image ? root.fileUrl(tile.modelData.path) + "?" + tile.modelData.mtime : ""
                                                                     fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; sourceSize.width: 280 }
@@ -973,7 +983,7 @@ ShellRoot {
                                             id: selBox
                                             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
                                             spacing: 16
-                                            ClippingRectangle {
+                                            Rounded {
                                                 Layout.preferredWidth: 220; Layout.preferredHeight: 140; Layout.alignment: Qt.AlignTop; radius: 8; color: "#0a1029"
                                                 Image { anchors.fill: parent; visible: !!root.curA && root.curA.image
                                                         source: root.curA && root.curA.image ? root.fileUrl(root.curA.path) + "?" + root.curA.mtime : ""
@@ -1160,8 +1170,8 @@ ShellRoot {
                                         width: 178; height: 136; radius: 10
                                         color: on ? Qt.rgba(0.84, 0.71, 0.42, 0.18) : (pm.containsMouse ? Theme.surface2 : Theme.navy)
                                         border.width: on ? 2 : 1; border.color: on ? Theme.gold : Theme.line
-                                        ClippingRectangle {
-                                            x: 6; y: 6; width: parent.width - 12; height: 98; radius: 7; color: "#0a1029"
+                                        Rounded {
+                                            x: 6; y: 6; width: parent.width - 12; height: 98; radius: 7; color: "#0a1029"; behind: Qt.tint(Theme.navy, pt.color)
                                             Image { anchors.fill: parent; source: root.fileUrl(pt.modelData.path); fillMode: Image.PreserveAspectCrop
                                                     asynchronous: true; sourceSize.width: 340 }
                                             Rectangle { visible: pt.on; anchors { right: parent.right; top: parent.top; margins: 6 } width: 24; height: 24; radius: 12; color: Theme.gold

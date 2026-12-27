@@ -501,11 +501,15 @@ namespace LarpView
                 Listen();
                 if (Launch)
                 {
-                    string args = "-d " + Distro + " -- bash " + Script + (Full ? " --full" : "") + " --port " + Port + " " + ExtraArgs;
+                    // -e and quotes: no shell on the way, so a Windows account named "Ana O'Neil" works too
+                    string args = "-d " + Distro + " -e bash \"" + Script + "\"" + (Full ? " --full" : "") + " --port " + Port + " " + ExtraArgs;
                     var psi = new ProcessStartInfo("wsl.exe", args)
                     {
                         UseShellExecute = false, CreateNoWindow = true,
                         RedirectStandardError = true, RedirectStandardOutput = true,
+                        StandardErrorEncoding = Encoding.UTF8, StandardOutputEncoding = Encoding.UTF8,
+                        // (WSL holds this folder while the instance runs: not the one LARP.exe was started in)
+                        WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                     };
                     wsl = Process.Start(psi);
                     wsl.ErrorDataReceived += (s, a) => LinuxLine(a.Data);
@@ -539,11 +543,26 @@ namespace LarpView
             }) { IsBackground = true, Name = "wsl-exit" }.Start();
         }
 
+        // larp-stream's figures come every second: all of them in the first minute, with --stats and in
+        // a bench; then one a minute, so that LARP can stay open for days without its log (and this
+        // list) growing all along.
+        readonly Stopwatch linuxClock = Stopwatch.StartNew();
+        long lastFigures;
         void LinuxLine(string l)
         {
             if (l == null) return;
+            if (!Stats && BenchOut == null && l.Contains(" frames/s sent "))
+            {
+                long ms = linuxClock.ElapsedMilliseconds;
+                if (ms > 60000 && ms - lastFigures < 60000) return;
+                lastFigures = ms;
+            }
             Log("[linux] " + l);
-            lock (LinuxLines) LinuxLines.Add(DateTime.Now.ToString("HH:mm:ss") + " " + l);
+            lock (LinuxLines)
+            {
+                LinuxLines.Add(DateTime.Now.ToString("HH:mm:ss") + " " + l);
+                if (LinuxLines.Count > 20000) LinuxLines.RemoveRange(0, 10000);
+            }
         }
 
         static void RunWait(string exe, string args)

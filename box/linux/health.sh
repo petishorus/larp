@@ -85,7 +85,7 @@ if running; then
     fail "Hyprland runs but has no output LARP-1"
   fi
 elif [ "$start" = 1 ]; then
-  fail "Hyprland did not start (~/hyprland.log)"
+  fail "Hyprland did not start (~/.cache/wsl-desktop/hyprland.log)"
 else
   ok "Hyprland not running (LARP.exe starts it)"
 fi

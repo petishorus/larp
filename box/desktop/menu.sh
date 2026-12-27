@@ -87,7 +87,7 @@ keys() {
       "Super+1…9            bureau 1…9 · Super+Maj+1…9 : y envoyer la fenêtre" \
       "Super+souris         gauche : déplacer une fenêtre · droite : la redimensionner" \
       "Ctrl+C / Ctrl+V      copier / coller dans le terminal (partagé avec Windows)" \
-      "Super+M              revoir la dernière notification" \
+      "Super+M              notifications et calendrier" \
       "Super+Maj+M          quitter Hyprland (il redémarre)" \
       "(Alt marche à la place de Super pour Entrée, Échap et F11 ; Alt+D : lanceur)" | list "Raccourcis clavier" 820 >/dev/null
     return
@@ -115,7 +115,7 @@ keys() {
     "Super+1…9            workspace 1…9 · Super+Shift+1…9: send the window there" \
     "Super+mouse          left: move a window · right: resize it" \
     "Ctrl+C / Ctrl+V      copy / paste in the terminal (shared with Windows)" \
-    "Super+M              the last notification again" \
+    "Super+M              notifications and calendar" \
     "Super+Shift+M        leave Hyprland (it starts again)" \
     "(Alt works instead of Super for Enter, Escape and F11; Alt+D: launcher)" | list "Keyboard shortcuts" 760 >/dev/null
 }

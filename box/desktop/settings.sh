@@ -12,6 +12,8 @@
 #  Nothing here runs while the window is closed.
 # =============================================================================
 set -u
+# The window alone is drawn by the CPU (see "open" below), not the programs started from it
+unset QT_QUICK_BACKEND
 FULL="$HOME/.config/wsl-desktop/full"
 ENV="$FULL/settings.env"
 LUA="$FULL/settings.lua"
@@ -168,7 +170,7 @@ set_() {
       locale -a 2>/dev/null | grep -qix "${value%%.*}.utf8" || { echo "language not generated: $value" >&2; return 1; }
       save language "$value"; printf 'LANG=%s\n' "$value" > "$HOME/.config/locale.conf"; write_lua
       # LARP's windows on Windows (LARP.exe, LARP Setup) follow it: %LOCALAPPDATA%\LARP\language
-      local wl; wl=$(cd /mnt/c 2>/dev/null && timeout 5 cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')
+      local wl; wl=$(cd /mnt/c 2>/dev/null && timeout 5 cmd.exe /u /c 'echo %LOCALAPPDATA%' 2>/dev/null | iconv -f UTF-16LE -t UTF-8 | tr -d '\r')
       if [ -n "$wl" ] && wl=$(wslpath -u "$wl" 2>/dev/null) && [ -d "$wl/LARP" ]; then
         case "$value" in fr*) echo fr ;; *) echo en ;; esac > "$wl/LARP/language" 2>/dev/null
       fi
@@ -196,6 +198,8 @@ case "${1:-open}" in
     page="${1:-}"; [ "$page" = open ] && page="${2:-}"
     # one window: a second call brings it to the front (and opens the page asked for)
     if ! qs ipc -p "$W/box/desktop/settings" call settings open "$page" >/dev/null 2>&1; then
-      LARP_SETTINGS_PAGE="$page" setsid qs -n -p "$W/box/desktop/settings" >/dev/null 2>&1 < /dev/null &
+      # Drawn by the CPU: there in 0.2 s. On the GPU, Mesa d3d12 takes 2 to 4 s to prepare each new
+      # window's shaders, and such a page scrolls no better there (measured, same picture).
+      QS_APP_ID=larp-settings LARP_SETTINGS_PAGE="$page" QT_QUICK_BACKEND=software setsid qs -n -p "$W/box/desktop/settings" >/dev/null 2>&1 < /dev/null &
     fi ;;
 esac
