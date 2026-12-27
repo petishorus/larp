@@ -8,8 +8,10 @@ any size. Reference and usage rules: docs/BRAND.md.
 Renderer: a Scene holds a float RGB canvas. Shapes are drawn supersampled (ss×) on RGBA tiles,
 then composited with an optional soft glow. Coordinates are "design pixels" (the size the scene
 was declared with); `k` renders the same design smaller or larger (previews, icons)."""
+import functools
 import math
 import random
+import subprocess
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -59,17 +61,26 @@ PALETTE = [
                 ("Pearl", PEARL), ("Mist", MIST)]),
 ]
 
-INTER = "/usr/share/fonts/opentype/inter/Inter-{}.otf"
-INTER_DISPLAY = "/usr/share/fonts/opentype/inter/InterDisplay-{}.otf"
-MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
+
+@functools.lru_cache(None)
+def _face(family, style):
+    """The file of a font and its place in it, wherever the distribution puts it."""
+    out = subprocess.run(["fc-match", "-f", "%{family}|%{file}|%{index}", "%s:style=%s" % (family, style)],
+                         check=True, capture_output=True, text=True).stdout
+    name, path, index = out.split("|")
+    if family.split()[0] not in name:
+        raise SystemExit("font missing: %s (Arch: inter-font, ttf-jetbrains-mono; Debian: fonts-inter, fonts-jetbrains-mono)" % family)
+    return path, int(index) & 0xffff
 
 
 def font(weight, size, display=False):
-    return ImageFont.truetype((INTER_DISPLAY if display else INTER).format(weight), int(size))
+    path, index = _face("Inter Display" if display else "Inter", weight)
+    return ImageFont.truetype(path, int(size), index=index)
 
 
 def mono(size, bold=False):
-    return ImageFont.truetype(MONO.replace("Mono.ttf", "Mono-Bold.ttf") if bold else MONO, int(size))
+    path, index = _face("JetBrains Mono", "Bold" if bold else "Regular")
+    return ImageFont.truetype(path, int(size), index=index)
 
 
 def hexc(c):
