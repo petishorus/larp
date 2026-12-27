@@ -23,7 +23,7 @@
   <a href="#how-it-works">How it works</a> ·
   <a href="#make-your-own-rice">Make a rice</a> ·
   <a href="#faq">FAQ</a> ·
-  <a href="README.fr.md">🇫🇷 En français</a>
+  <a href="README.fr.md">Français</a>
 </p>
 
 <p align="center">
