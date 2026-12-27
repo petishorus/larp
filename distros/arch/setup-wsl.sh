@@ -15,6 +15,7 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 BOX="$REPO/box/linux"   # the common Linux layer: aquamarine patch, larp-stream, bridge
+cd ~ || exit 1   # not a folder of Windows: pacman and its hooks want one they can open
 say() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m[!] %s\033[0m\n' "$*"; }
 
@@ -83,6 +84,13 @@ if [ ! -e "$retired" ]; then
   mkdir -p "${retired%/*}"; touch "$retired"
 fi
 
+# The file manager would list WSL's virtual disks (this instance's and those of your other distros)
+# as "1.1 TB Volume" devices, which ask for a password that LARP's user does not have. Without this
+# file, apps do not look for disks; pacman does not bring it back.
+mon=usr/share/gvfs/remote-volume-monitors/udisks2.monitor
+grep -qF "$mon" /etc/pacman.conf || sudo sed -i "/^\[options\]/a # LARP: no list of WSL's virtual disks in the file manager\nNoExtract = $mon" /etc/pacman.conf
+sudo rm -f "/$mon"
+
 say "Patched aquamarine (/opt/aqp)"
 # Hyprland's own aquamarine stays as it is; Hyprland is started with LD_LIBRARY_PATH=/opt/aqp/lib.
 aqv=$(pacman -Q aquamarine | awk '{ sub(/-[0-9]+$/, "", $2); print $2 }')
@@ -136,10 +144,40 @@ done
 grep -qv '^LANG=C\.UTF-8$' /etc/locale.conf 2>/dev/null || echo 'LANG=en_US.UTF-8' | sudo tee /etc/locale.conf >/dev/null
 mkdir -p ~/Pictures/Screenshots ~/.config/gtk-3.0
 bm=~/.config/gtk-3.0/bookmarks; touch "$bm"
-add_bm() { [ -d "$1" ] && ! grep -q "^file://$1\( \|$\)" "$bm" && echo "file://$1 $2" >> "$bm"; }
+# add_bm <folder> <name>: GTK wants an address (file:///…, %20 for a space, %C3%A9 for é)
+add_bm() {
+  [ -d "$1" ] || return 0
+  local uri; uri=$(python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).as_uri())' "$1") || return 0
+  [ "$uri" = "file://$1" ] || sed -i "\\|^file://$1 $2\$|d" "$bm"   # written without it before 2.5.2
+  grep -q "^$uri\( \|\$\)" "$bm" || echo "$uri $2" >> "$bm"
+}
 for d in Documents Downloads Pictures Music Videos; do add_bm "$HOME/$d" "$d"; done
-winhome=$(cd /mnt/c 2>/dev/null && wslpath -u "$(cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')" 2>/dev/null)
+winhome=$(cd /mnt/c 2>/dev/null && wslpath -u "$(cmd.exe /u /c 'echo %USERPROFILE%' 2>/dev/null | iconv -f UTF-16LE -t UTF-8 | tr -d '\r')" 2>/dev/null)
 [ -n "$winhome" ] && add_bm "$winhome" Windows
+# "Open a terminal here", on a right click in the file manager: Thunar's own entry asks Xfce which
+# terminal to use, and there is none here (an error box). Its untouched file is replaced, yours is kept.
+uca=~/.config/Thunar/uca.xml
+if [ ! -e "$uca" ] || grep -q '<unique-id>larp-terminal<' "$uca" ||
+   { [ "$(grep -c '<action>' "$uca")" = 1 ] && grep -q 'exo-open --working-directory %f --launch TerminalEmulator' "$uca"; }; then
+  mkdir -p "${uca%/*}"
+  cat > "$uca" <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<actions>
+<action>
+	<icon>utilities-terminal</icon>
+	<name>Open a terminal here</name>
+	<name xml:lang="fr">Ouvrir un terminal ici</name>
+	<unique-id>larp-terminal</unique-id>
+	<command>"$HOME/.local/bin/larp-run" terminal --working-directory=%f</command>
+	<description>LARP's terminal, in this folder</description>
+	<description xml:lang="fr">Le terminal de LARP, dans ce dossier</description>
+	<patterns>*</patterns>
+	<startup-notify/>
+	<directories/>
+</action>
+</actions>
+XML
+fi
 # The Box's look engine: the default look without any extension (decision 0017, step 4)
 install -m 755 "$W/box/desktop/look/larp-look.sh" ~/.local/bin/larp-look
 install -m 755 "$W/box/desktop/session.sh" ~/.local/bin/larp-session

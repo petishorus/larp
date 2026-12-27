@@ -259,7 +259,7 @@ print("\n".join(c["address"] for c in json.load(sys.stdin) if (c.get("workspace"
     [ -n "$a" ] && bring_back "$a" ;;
   bring) [ -n "${2:-}" ] && bring_back "$2" ;;
   ws)
-    N="${2:-1}" A="$(hyprctl activeworkspace -j)" C="$(hyprctl clients -j)" python3 -c '
+    FR="$FR" N="${2:-1}" A="$(hyprctl activeworkspace -j)" C="$(hyprctl clients -j)" python3 -c '
 import json, os
 n = int(os.environ["N"])
 try:
@@ -269,8 +269,12 @@ except ValueError:
     active, count = None, 0
 state = "active" if active == n else ("busy" if count else "empty")
 text = "\u25cf" if state != "empty" else "\u25cb"
-tip = f"Desktop {n}: " + (f"{count} window" + ("s" if count != 1 else "") if count else "empty")
-tip += "\nClick: go there · right click: send the active window there"
+if os.environ["FR"]:
+    tip = f"Bureau {n} : " + (f"{count} fenêtre" + ("s" if count > 1 else "") if count else "vide")
+    tip += "\nClic : y aller · clic droit : y envoyer la fenêtre active"
+else:
+    tip = f"Desktop {n}: " + (f"{count} window" + ("s" if count > 1 else "") if count else "empty")
+    tip += "\nClick: go there · right click: send the active window there"
 print(json.dumps({"text": text, "class": state, "tooltip": tip}))' ;;
   ws-go) d "hl.dsp.focus({ workspace = ${2:-1} })"; pkill -RTMIN+8 waybar 2>/dev/null ;;
   ws-send) d "hl.dsp.window.move({ workspace = ${2:-1}, follow = false })"; pkill -RTMIN+8 waybar 2>/dev/null ;;
@@ -279,8 +283,8 @@ print(json.dumps({"text": text, "class": state, "tooltip": tip}))' ;;
   bar)
     n=$(hidden | grep -c . )
     if [ "$n" -gt 0 ]; then
-      tip=$(hidden | cut -f2,3 | sed 's/\t/ — /' | head -n 10 | sed 's/"/\\"/g' | paste -sd '|' - | sed 's/|/\\n/g')
-      printf '{"text": "\\uf2d0 %s", "tooltip": "Hidden windows (click to bring one back):\\n%s", "class": "hidden"}\n' "$n" "$tip"
+      tip=$(hidden | cut -f2,3 | sed 's/\t/ — /' | head -n 10 | sed 's/\\/\\\\/g; s/"/\\"/g' | paste -sd '|' - | sed 's/|/\\n/g')
+      printf '{"text": "\\uf2d0 %s", "tooltip": "%s\\n%s", "class": "hidden"}\n' "$n" "$(t "Hidden windows (click to bring one back):" "Fenêtres masquées (clique pour en ramener une) :")" "$tip"
     else
       printf '{"text": "", "tooltip": "", "class": "none"}\n'
     fi ;;

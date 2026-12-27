@@ -45,16 +45,21 @@ namespace LarpSetup
         // read by LARP.exe and written by Settings › Region & Language), else French when Windows'
         // display language or its formats (region) are French, as rice chat does
         static readonly string File_ = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"LARP\language");
+        // LARP's language when the installer opened ("" when unknown)
+        public static readonly string Before = Read();
+        static string Read() { try { return File.Exists(File_) ? File.ReadAllText(File_).Trim() : ""; } catch { return ""; } }
         public static bool Fr = Initial();
         static bool Initial()
         {
-            try { if (File.Exists(File_)) return File.ReadAllText(File_).Trim().StartsWith("fr"); } catch { }
+            if (Before != "") return Before.StartsWith("fr");
             return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr"
                 || CultureInfo.CurrentCulture.TwoLetterISOLanguageName == "fr";
         }
         public static void Set(bool fr)
         {
             Fr = fr;
+            // LARP has a language already: it keeps it, unless "LARP in English" is on (larp update -Language)
+            if (Before != "") return;
             try { Directory.CreateDirectory(Path.GetDirectoryName(File_)); File.WriteAllText(File_, fr ? "fr" : "en"); } catch { }
         }
         public static string S(string fr, string en) { return Fr ? fr : en; }
@@ -119,7 +124,9 @@ namespace LarpSetup
             psi.StandardOutputEncoding = Encoding.UTF8;
             psi.StandardErrorEncoding = Encoding.UTF8;
             psi.EnvironmentVariables["LARP_SETUP_GUI"] = "1";
-            psi.WorkingDirectory = Path.GetDirectoryName(script);
+            // Not the script's folder: wslhost.exe keeps the one it was started in for as long as the
+            // instance runs, and the next LARP Setup could not replace it
+            psi.WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             Log.Write("run: " + script + " " + args);
             p = new Process();
             p.StartInfo = psi;
@@ -201,6 +208,7 @@ namespace LarpSetup
             new object[] { "Instances of the Box", "Instances de la Box", "The Box's instances", 0f, 0f },
             new object[] { "WSL's swap file", "Fichier d'échange de WSL", "WSL's swap file", 0f, -1f },
             new object[] { "Installing ", "Installation de l'instance", "Installing the instance", 0f, -1f },
+            new object[] { "LARP-", "Instance déjà là : mise à jour", "Instance found: updating it", -1f, 0.03f },
             new object[] { "Creating the WSL instance", "Création de l'instance (téléchargement d'Arch)", "Creating the instance (Arch download)", 0.01f, -1f },
             new object[] { "System and user", "Système et utilisateur", "System and user", 0.07f, -1f },
             new object[] { "pacman keyring", "Clés de pacman", "pacman keys", 0.08f, -1f },
@@ -338,6 +346,9 @@ namespace LarpSetup
         {
             source = sourceArg;
             using (var g = CreateGraphics()) s = g.DpiX / 96f;
+            // A small screen (1366×768 at 125 %…): the whole page smaller, never its buttons cut off
+            var room = Screen.PrimaryScreen.WorkingArea;
+            s = Math.Min(s, Math.Min((room.Width - 24) / 860f, (room.Height - 24 - SystemInformation.CaptionHeight) / 660f));
             Text = T.S("Installer LARP", "Install LARP");
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
@@ -362,7 +373,7 @@ namespace LarpSetup
             userBox.BorderStyle = BorderStyle.None; userBox.BackColor = Night; userBox.ForeColor = Pearl;
             userBox.Font = new Font("Segoe UI", 16 * s, FontStyle.Regular, GraphicsUnit.Pixel);
             userBox.MaxLength = 32; userBox.Visible = false;
-            userBox.Text = Regex.Replace(Environment.UserName.ToLowerInvariant(), "[^a-z0-9_-]", "");
+            userBox.Text = LinuxName(Environment.UserName);
             userBox.TextChanged += delegate { Invalidate(); };
             Controls.Add(userBox);
 
@@ -450,21 +461,35 @@ namespace LarpSetup
             var zip = Assembly.GetExecutingAssembly().GetManifestResourceStream("Larp.payload.zip");
             if (zip == null) throw new Exception(T.S("cet installeur ne contient pas LARP (construis-le avec build-setup.ps1 -Payload)",
                                                      "this installer holds no LARP (build it with build-setup.ps1 -Payload)"));
-            if (Directory.Exists(payloadDir)) Directory.Delete(payloadDir, true);
-            Directory.CreateDirectory(payloadDir);
+            // the copy of an earlier run goes away; one still in use (see Runner.Start) stays, and this
+            // one goes next to it
+            string dir = payloadDir, setup = Path.GetDirectoryName(payloadDir);
+            if (Directory.Exists(setup))
+                foreach (string old in Directory.GetDirectories(setup, "payload-*")) try { Directory.Delete(old, true); } catch { }
+            for (int i = 2; Directory.Exists(dir); i++)
+            {
+                try { Directory.Delete(dir, true); }
+                catch (Exception ex)
+                {
+                    if (i > 9) throw;
+                    Log.Write(dir + " is in use: " + ex.Message);
+                    dir = payloadDir + "-" + i;
+                }
+            }
+            Directory.CreateDirectory(dir);
             using (var a = new ZipArchive(zip, ZipArchiveMode.Read))
             {
-                string root = Path.GetFullPath(payloadDir) + Path.DirectorySeparatorChar;
+                string root = Path.GetFullPath(dir) + Path.DirectorySeparatorChar;
                 foreach (var e in a.Entries)
                 {
-                    string dest = Path.GetFullPath(Path.Combine(payloadDir, e.FullName.Replace('/', '\\')));
+                    string dest = Path.GetFullPath(Path.Combine(dir, e.FullName.Replace('/', '\\')));
                     if (!dest.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;
                     if (e.FullName.EndsWith("/") || e.FullName.EndsWith("\\")) { Directory.CreateDirectory(dest); continue; }
                     Directory.CreateDirectory(Path.GetDirectoryName(dest));
                     e.ExtractToFile(dest, true);
                 }
             }
-            source = payloadDir;
+            source = dir;
         }
 
         void EndProbe(List<string> said, int code)
@@ -579,7 +604,9 @@ namespace LarpSetup
                         string m = l.Substring(3);
                         int c = m.IndexOf(".ps1 : ");
                         if (c >= 0) m = m.Substring(c + 7);
-                        if (!m.StartsWith("At ") && !m.StartsWith("+ ")) lastError = m;
+                        // not the reason of anything: WSL's own remarks (wsl: Unknown key…), a program's warnings
+                        bool remark = m.StartsWith("wsl: ") || m.TrimStart().StartsWith("warning:", StringComparison.OrdinalIgnoreCase);
+                        if (!remark && !m.StartsWith("At ") && !m.StartsWith("+ ")) lastError = m;
                     }
                     AddDetail(l);
                 }
@@ -613,7 +640,16 @@ namespace LarpSetup
             if (logScroll > 0) logScroll++;     // reading higher up: stay on the same lines
         }
 
-        static bool ValidUser(string u) { return Regex.IsMatch(u ?? "", "^[a-z_][a-z0-9_-]{0,31}$"); }
+        // Names a fresh Arch Linux already uses (users and groups): not for a person (the same list in larp.ps1)
+        static readonly string[] systemUsers = "root bin daemon mail ftp http nobody dbus sys adm log wheel users audio video render input disk storage games network power lp kvm tty git".Split(' ');
+        static bool ValidUser(string u) { return Regex.IsMatch(u ?? "", "^[a-z_][a-z0-9_-]{0,31}$") && Array.IndexOf(systemUsers, u) < 0; }
+        // A Linux name from the Windows one: "Jérôme Dupont" -> jeromedupont; nothing usable (Анна) -> larp
+        static string LinuxName(string windows)
+        {
+            string u = Regex.Replace(windows.Normalize(NormalizationForm.FormD).ToLowerInvariant(), "[^a-z0-9_-]", "").TrimStart("-0123456789".ToCharArray());
+            if (u.Length > 32) u = u.Substring(0, 32);
+            return ValidUser(u) ? u : "larp";
+        }
 
         void EndRun(int code)
         {
@@ -1168,7 +1204,8 @@ namespace LarpSetup
                                   : T.S("Sans sauvegarde, la mise à jour est plus rapide, mais une panne ne pourra être réparée qu'avec une sauvegarde plus ancienne, s'il y en a une.",
                                         "Without a backup the update is faster, but a failure can only be undone with an older backup, if there is one."),
                            backup, delegate { backup = !backup; }, x, y, w);
-                y = Toggle(g, T.S("LARP en français", "LARP in English"),
+                // (only when LARP speaks another language than the installer)
+                if (T.Before != (T.Fr ? "fr" : "en")) y = Toggle(g, T.S("LARP en français", "LARP in English"),
                            T.S("Le bureau, Paramètres et les applis passent en français (Paramètres › Région et langue le change ensuite).",
                                "The desktop, Settings and the apps switch to English (Settings › Region & Language changes it later)."),
                            setLanguage, delegate { setLanguage = !setLanguage; }, x, y, w);
@@ -1269,7 +1306,7 @@ namespace LarpSetup
             string[] names = {
                 T.S("Windows et WSL", "Windows and WSL"),
                 T.S("Copie de LARP sur ton PC", "Copying LARP to your PC"),
-                update ? T.S("Sauvegarde et mise à jour", "Backup and update") : T.S("Arch Linux, Hyprland, le bureau", "Arch Linux, Hyprland, the desktop"),
+                update ? (backup ? T.S("Sauvegarde et mise à jour", "Backup and update") : T.S("Mise à jour", "Update")) : T.S("Arch Linux, Hyprland, le bureau", "Arch Linux, Hyprland, the desktop"),
                 T.S("Fenêtre LARP et raccourcis", "LARP window and shortcuts"),
                 T.S("Commande larp, applis Windows", "larp command, Windows' apps")
             };
@@ -1372,7 +1409,7 @@ namespace LarpSetup
                 // three tiles: what to do next
                 string[,] tiles = {
                     { T.S("Faire un rice", "Make a rice"), T.S("Le bouton « Make a rice » du dock : change le look avec ton IA, même gratuite.", "The dock's 'Make a rice' button: change the look with your AI, even a free one.") },
-                    { T.S("Revenir à Windows", "Back to Windows"), T.S("Ctrl+Alt+Tab, à tout moment. Super+M réduit LARP.", "Ctrl+Alt+Tab, any time. Super+M minimizes LARP.") },
+                    { T.S("Revenir à Windows", "Back to Windows"), T.S("Ctrl+Alt+Tab, à tout moment. F11 : LARP en plein écran, ou dans sa fenêtre.", "Ctrl+Alt+Tab, any time. F11: LARP in full screen, or in its window.") },
                     { T.S("Garder LARP à jour", "Keep LARP up to date"), T.S("Relance un nouveau LARP-Setup.exe, ou tape larp update dans un terminal Windows.", "Run a newer LARP-Setup.exe, or type larp update in a Windows terminal.") }
                 };
                 float gap = Px(14), tw = (w - 2 * gap) / 3, th = Px(180);
@@ -1391,7 +1428,8 @@ namespace LarpSetup
                         g.DrawString(tiles[i, 1], f, b, new RectangleF(r.X + Px(18), r.Y + Px(102), r.Width - Px(36), r.Height - Px(106)), Tight);
                 }
                 y += th + Px(20);
-                if (update) Para(g, T.S("La sauvegarde d'avant la mise à jour reste le chemin du retour : larp restore.",
+                if (update && !backup) Para(g, T.S("Aucune sauvegarde n'a été faite cette fois.", "No backup was made this time."), x, y, w, Mist, 13);
+                else if (update) Para(g, T.S("La sauvegarde d'avant la mise à jour reste le chemin du retour : larp restore.",
                                         "The backup from before the update stays as the way back: larp restore."), x, y, w, Mist, 13);
                 else Para(g, T.S("Pour désinstaller : Paramètres Windows > Applications > LARP.", "To uninstall: Windows Settings > Apps > LARP."), x, y, w, Mist, 13);
             }

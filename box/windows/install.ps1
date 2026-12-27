@@ -297,7 +297,7 @@ if ($exists -and (Test-NoDisk $Distro)) {
     $exists = $false
 }
 if ($owned -contains $Distro -and $exists) {
-    Say "$Distro is installed: updating it (a backup first)"
+    Say "$Distro is installed: updating it$(if (-not $NoBackup) { ' (a backup first)' })"
     if ($PSBoundParameters.ContainsKey("Extensions")) { Warn "-Extensions is for a new instance; here use larp ext install|remove <extension>" }
     $u = @{ Command = "update"; Name = $Distro; Yes = $Yes; NoBackup = $NoBackup }
     if ($Language) { $u.Language = $Language }
@@ -332,7 +332,7 @@ $values = @{
     DisplayName = "LARP"; DisplayVersion = "$version"; Publisher = "LARP (Linux Aesthetic Rice Playground)"
     DisplayIcon = "$exe,0"; InstallLocation = $root; URLInfoAbout = "https://github.com/petishorus/larp"
     InstallDate = (Get-Date).ToString("yyyyMMdd")
-    UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$larp`" uninstall"
+    UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$larp`" uninstall -Pause"
 }
 foreach ($k in $values.Keys) { New-ItemProperty -Force -Path $key -Name $k -Value $values[$k] | Out-Null }
 foreach ($k in "NoModify", "NoRepair") { New-ItemProperty -Force -Path $key -Name $k -Value 1 -PropertyType DWord | Out-Null }
