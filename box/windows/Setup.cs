@@ -206,6 +206,7 @@ namespace LarpSetup
             new object[] { "Instances of the Box", "Instances de la Box", "The Box's instances", 0f, 0f },
             new object[] { "WSL's swap file", "Fichier d'échange de WSL", "WSL's swap file", 0f, -1f },
             new object[] { "Installing ", "Installation de l'instance", "Installing the instance", 0f, -1f },
+            new object[] { "LARP-", "Instance déjà là : mise à jour", "Instance found: updating it", -1f, 0.03f },
             new object[] { "Creating the WSL instance", "Création de l'instance (téléchargement d'Arch)", "Creating the instance (Arch download)", 0.01f, -1f },
             new object[] { "System and user", "Système et utilisateur", "System and user", 0.07f, -1f },
             new object[] { "pacman keyring", "Clés de pacman", "pacman keys", 0.08f, -1f },

@@ -139,8 +139,9 @@ get() {
   [ -s "$gpu" ] || { mkdir -p "${gpu%/*}"; GALLIUM_DRIVER=d3d12 eglinfo -B -p surfaceless 2>/dev/null \
       | sed -n 's/^OpenGL ES profile renderer: D3D12 (\(.*\))$/\1/p' | head -1 > "$gpu"; }
   echo "gpu=$(cat "$gpu" 2>/dev/null)"
-  echo "memory=$(free -h --si | awk '/^Mem:/ { print $3 " used of " $2 }')"
-  echo "disk=$(df -h / | awk 'NR == 2 { print $3 " used of " $2 }')"
+  local of="used of"; case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in fr*) of="utilisés sur" ;; esac
+  echo "memory=$(free -h --si | awk -v of="$of" '/^Mem:/ { print $3, of, $2 }')"
+  echo "disk=$(df -h / | awk -v of="$of" 'NR == 2 { print $3, of, $2 }')"
   echo "packages=$(pacman -Q 2>/dev/null | wc -l)"
   echo "host=$(uname -n)"
   echo "archive=$(cat /etc/larp-archive-date 2>/dev/null)"
@@ -174,7 +175,7 @@ set_() {
       if [ -n "$wl" ] && wl=$(wslpath -u "$wl" 2>/dev/null) && [ -d "$wl/LARP" ]; then
         case "$value" in fr*) echo fr ;; *) echo en ;; esac > "$wl/LARP/language" 2>/dev/null
       fi
-      hyprctl dispatch "hl.dsp.exec_cmd(\"$BIN/larp-session restart\")" >/dev/null 2>&1 ;;
+      hyprctl dispatch "hl.dsp.exec_cmd(\"$BIN/larp-session restart\")" >/dev/null 2>&1 || true ;;   # no desktop yet: at its start
     night_light|night_level)
       save "$key" "$value"; if [ "$(val night_light 0)" = 1 ]; then night on; else night off; fi ;;
     wallpaper)

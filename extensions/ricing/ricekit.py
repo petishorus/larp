@@ -370,7 +370,8 @@ def uncredited(media, credits):
         d = os.path.dirname(low)
         while "/" in d:                       # assets/icons/apps, then assets/icons (not assets alone)
             names.append(d); d = os.path.dirname(d)
-        return any(re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", w) for n in names for w in whats)
+        # the folder itself, not the path of another file in it (assets/icons, not assets/icons/a.svg)
+        return any(re.search(r"(?<![\w-])" + re.escape(n) + r"(?!/?[\w-])", w) for n in names for w in whats)
     return [m for m in media if not named(m)]
 
 
@@ -1655,6 +1656,7 @@ def get(rdir, url, dest):
     if not dest.startswith("assets/") or ".." in dest.split("/"):
         die("The destination must be inside assets/, e.g. assets/wallpapers/ or assets/wallpapers/sky.jpg")
     name = re.sub(r"[^\w.-]+", "-", os.path.basename(local.split("?")[0])).strip("-") or "download"
+    name = re.sub(r"-+(\.\w+)$", r"\1", name)          # "photo (2).jpg": photo-2.jpg
     if not dest.endswith("/"):
         dest, name = os.path.dirname(dest) + "/", os.path.basename(dest)
     ext = os.path.splitext(name)[1].lower()

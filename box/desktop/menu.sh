@@ -56,7 +56,7 @@ list() {
 }
 
 in_terminal() { # a command in a terminal that stays open (to read what it did)
-  local cmd="$1; echo; echo 'Press Enter to close.'; read -r _"
+  local cmd="$1; echo; echo '$(t "Press Enter to close." "Appuie sur Entrée pour fermer.")'; read -r _"
   if [ -x "$BIN/larp-terminal" ]; then "$BIN/larp-terminal" --title=LARP -e sh -c "$cmd" >/dev/null 2>&1 &
   elif command -v ghostty >/dev/null; then ghostty --title=LARP -e sh -c "$cmd" >/dev/null 2>&1 &
   else foot --title LARP sh -c "$cmd" >/dev/null 2>&1 & fi
@@ -65,7 +65,7 @@ in_terminal() { # a command in a terminal that stays open (to read what it did)
 keys() {
   if [ -n "$FR" ]; then
     printf '%s\n' \
-      "Super+Entrée         terminal" \
+      "Super+Entrée         terminal (Ctrl+Alt+T aussi) · Super+E : fichiers" \
       "Super / Super+A      Activités / toutes les applis · Alt+F2, Super+R : lanceur" \
       "Super+S              réglages rapides (sa roue dentée : Paramètres)" \
       "Super+Échap          ce menu" \
@@ -76,7 +76,7 @@ keys() {
       "Super+Bas            revenir à sa taille, sinon la masquer" \
       "Super+G              ranger les fenêtres côte à côte / en grille" \
       "Super+D              afficher le bureau (encore : les fenêtres reviennent)" \
-      "Super+Q              fermer la fenêtre" \
+      "Super+Q, Alt+F4      fermer la fenêtre" \
       "Super+H, Super+Bas   masquer la fenêtre (Windows peut garder Super+H pour la dictée) · Super+Maj+H : en ramener une" \
       "Super+T              fenêtres libres (flottantes) ou en mosaïque" \
       "Super+V              cette fenêtre libre ou en mosaïque" \
@@ -85,6 +85,7 @@ keys() {
       "Impr. écran          capture d'une zone (Maj : l'écran, Alt : la fenêtre) dans Pictures/Screenshots" \
       "Super+F11            LARP en plein écran ou non" \
       "Super+1…9            bureau 1…9 · Super+Maj+1…9 : y envoyer la fenêtre" \
+      "Super+Page préc./suiv.  bureau d'avant / d'après (Ctrl+Alt+Gauche / Droite aussi) · avec Maj : y emmener la fenêtre" \
       "Super+souris         gauche : déplacer une fenêtre · droite : la redimensionner" \
       "Ctrl+C / Ctrl+V      copier / coller dans le terminal (partagé avec Windows)" \
       "Super+M              notifications et calendrier" \
@@ -93,7 +94,7 @@ keys() {
     return
   fi
   printf '%s\n' \
-    "Super+Enter          terminal" \
+    "Super+Enter          terminal (Ctrl+Alt+T too) · Super+E: files" \
     "Super / Super+A      Activities / all the apps · Alt+F2, Super+R: launcher" \
     "Super+S              quick settings (its gear: Settings)" \
     "Super+Escape         this menu" \
@@ -104,7 +105,7 @@ keys() {
     "Super+Down           back to its size, else hide it" \
     "Super+G              arrange the windows side by side / in a grid" \
     "Super+D              show the desktop (again: the windows come back)" \
-    "Super+Q              close the window" \
+    "Super+Q, Alt+F4      close the window" \
     "Super+H, Super+Down  hide the window (Windows may keep Super+H for dictation) · Super+Shift+H: bring one back" \
     "Super+T              free (floating) or tiled windows" \
     "Super+V              this window free or tiled" \
@@ -113,6 +114,7 @@ keys() {
     "Print                screenshot of a zone (Shift: screen, Alt: window) into Pictures/Screenshots" \
     "Super+F11            LARP full screen on/off" \
     "Super+1…9            workspace 1…9 · Super+Shift+1…9: send the window there" \
+    "Super+Page Up/Down   workspace before / after (Ctrl+Alt+Left / Right too) · with Shift: take the window there" \
     "Super+mouse          left: move a window · right: resize it" \
     "Ctrl+C / Ctrl+V      copy / paste in the terminal (shared with Windows)" \
     "Super+M              notifications and calendar" \

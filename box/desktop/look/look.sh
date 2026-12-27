@@ -59,9 +59,13 @@ pacman_install() { sudo pacman -S --needed --noconfirm "$@"; }
 # know: those are left out and told, the others are installed. Fails if one is missing in the end.
 rice_packages() {
   local p known=() left=()
-  for p in "$@"; do
-    if pacman -Spdd --print-format %n -- "$p" >/dev/null 2>&1; then known+=("$p"); else left+=("$p"); fi
-  done
+  pacman -T -- "$@" >/dev/null 2>&1 && return 0      # all there already: at once
+  if pacman -Spdd --print-format %n -- "$@" >/dev/null 2>&1; then known=("$@")
+  else
+    for p in "$@"; do      # which ones? (half a second each)
+      if pacman -Spdd --print-format %n -- "$p" >/dev/null 2>&1; then known+=("$p"); else left+=("$p"); fi
+    done
+  fi
   [ ${#left[@]} = 0 ] || warn "Not in Arch's official repositories, not installed: ${left[*]}  (pacman -Ss <word> finds the right name)"
   [ ${#known[@]} = 0 ] || pacman_install "${known[@]}" || { left+=(x); warn "Not installed, pacman failed (see above): ${known[*]}"; }
   [ ${#left[@]} = 0 ]
