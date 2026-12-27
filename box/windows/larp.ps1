@@ -583,7 +583,7 @@ switch ($Command) {
         Stop-Instance $n
         New-Item -ItemType Directory -Force $loc | Out-Null   # WSL makes $dir itself
         & wsl.exe --manage $n --move $dir | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw "wsl --manage $n --move failed: $n stays where it was ($base). WSL 2.4 or later is needed: wsl --update." }
+        if ($LASTEXITCODE -ne 0) { throw "wsl --manage $n --move failed: $n stays where it was ($base). If WSL says above that the file is used (ERROR_SHARING_VIOLATION), it still holds the disk: save your work in your other distros, run wsl --shutdown, then larp move again. If it does not know --move, it is older than 2.4: wsl --update." }
         $was = Get-InstanceLocation $inst
         $inst | Add-Member -Force NoteProperty location $loc
         Save-Box $box

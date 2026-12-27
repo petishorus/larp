@@ -14,9 +14,11 @@ Windows 11, in a Windows profile of its own with an accent in its name (method: 
 - **Tested, works:** a new install, an update with and without a backup, English / French, the start
   screen and its error; the desktop by real clicks and keys (dock, menus, Activities, Alt+Tab, search,
   Settings, file manager, terminal, notifications); Make a rice by hand; the three official rices;
-  `larp list / check / report / backup / restore / restore -As / move / ext / window / remove / uninstall`.
+  `larp list / check / report / backup / restore / restore -As / ext / window`; the window reconnects.
+- **Fails:** `larp move`, twice: `ERROR_SHARING_VIOLATION`, the instance stays where it was. Only its message
+  was corrected; that `wsl --shutdown` is the way out is likely, not tested.
 - **Only read:** the CI workflows, the message sent when Windows or WSL is too old.
-- **Not tested:** Windows 10; a PC without WSL; a real AI account (claude.ai, ChatGPT, Gemini, Claude
+- **Not tested:** `larp remove`, `larp uninstall`, *Stop* in LARP Setup during an update; Windows 10; a PC without WSL; a real AI account (claude.ai, ChatGPT, Gemini, Claude
   Desktop on a Free plan); sleep and resume; touchpad gestures; an Intel GPU.
 
 **Left to the owner:** upload `docs/social-preview.jpg` in the repository's Settings, *Social preview*

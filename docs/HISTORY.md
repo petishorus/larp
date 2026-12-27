@@ -123,4 +123,4 @@ layout error bar (2.4.1), the terminal in its fallback mode and stuck clicks aft
 The keyboard follows Windows' layout, live mode stops flickering, and the repository opens to everyone,
 with a README written for someone who knows neither Arch nor ricing. Then the first three official rices
 (Porcelain, Basalt, Vesper), a redrawn identity (logo, wallpapers, installer, start screen), and a full
-check on a real installation, from `LARP-Setup.exe` to `larp uninstall`.
+check on a real installation.

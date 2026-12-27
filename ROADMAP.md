@@ -13,7 +13,9 @@ Version 2.5.1 (2026-12-26) is on `main`. The owner's order (2026-12-06): rices w
       - [ ] a tester (2.4.1 → 2.4.2): minimize button doing nothing, not explained; their
             `larp report` after `larp update` if it still fails
       - [x] `LARP-Setup.exe` from end to end on Windows 11, in French: a new install (4 min), an update
-            with a backup (3 min 30) and without (40 s), then report, restore, copy, move, uninstall
+            with a backup (3 min 30) and without (40 s), then report, backup, restore, copy
+      - [ ] `larp move` fails with ERROR_SHARING_VIOLATION while the WSL VM runs (2026-12-27, WSL 3.0.5):
+            see whether `wsl --shutdown` is enough; then test `larp remove` and `larp uninstall`
       - [ ] the same on Windows 10, and on a PC where WSL is not installed yet
 - [ ] **Rices with any AI** → [0007](docs/decisions/0007-working-with-ai.md),
       [AI-RICING.md](docs/AI-RICING.md). Done: `rice chat` (web chats through the clipboard),
