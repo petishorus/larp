@@ -297,7 +297,7 @@ if ($exists -and (Test-NoDisk $Distro)) {
     $exists = $false
 }
 if ($owned -contains $Distro -and $exists) {
-    Say "$Distro is installed: updating it (a backup first)"
+    Say "$Distro is installed: updating it$(if (-not $NoBackup) { ' (a backup first)' })"
     if ($PSBoundParameters.ContainsKey("Extensions")) { Warn "-Extensions is for a new instance; here use larp ext install|remove <extension>" }
     $u = @{ Command = "update"; Name = $Distro; Yes = $Yes; NoBackup = $NoBackup }
     if ($Language) { $u.Language = $Language }

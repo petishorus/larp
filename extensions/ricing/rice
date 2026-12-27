@@ -139,9 +139,11 @@ need_desktop() {
 }
 
 case "${1:-help}" in
-  list|ls)
+  list|ls)     # --names: id<TAB>name of each rice, for Settings › Appearance
+    names=""; [ "${2:-}" = --names ] && names=1
     cur=$(cat "$STATE/current" 2>/dev/null || echo base)
-    printf '%s %-16s %s\n' "$([ "$cur" = base ] && echo '*' || echo ' ')" base "Jade & Tide, the default look of LARP"
+    if [ -n "$names" ]; then printf 'base\tJade & Tide\n'
+    else printf '%s %-16s %s\n' "$([ "$cur" = base ] && echo '*' || echo ' ')" base "Jade & Tide, the default look of LARP"; fi
     seen=" base "
     for d in "$USER_RICES"/*/ "$WSLD_ROOT"/rices/*/; do
       n=$(basename "$d"); case "$seen" in *" $n "*) continue ;; esac
@@ -152,6 +154,9 @@ case "${1:-help}" in
         *) continue ;;     # LARP Lite rices are not listed
       esac
       seen="$seen$n "
+      if [ -n "$names" ]; then
+        name=$(python3 "$KIT" info "$d" 2>/dev/null | sed -n '1s/  (.*//p'); printf '%s\t%s\n' "$n" "${name:-$n}"; continue
+      fi
       printf '%s %-16s %s%s\n' "$([ "$cur" = "$n" ] && echo '*' || echo ' ')" "$n" "$desc" \
         "$(case "$d" in "$USER_RICES"*) echo '  [yours]' ;; esac)"
     done ;;
