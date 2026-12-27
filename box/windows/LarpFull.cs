@@ -265,18 +265,57 @@ namespace Larp
         }
     }
 
-    // The start screen: blurred Jade & Tide wallpaper, logo, name, current step and an animated bar.
+    // The two buttons of the error: rounded, over the picture; the first one is gold.
+    class SoftButton : Button
+    {
+        public bool Primary;
+        bool over;
+        public SoftButton()
+        {
+            SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            BackColor = Color.Transparent;
+            FlatStyle = FlatStyle.Flat; FlatAppearance.BorderSize = 0;
+            MouseEnter += delegate { over = true; Invalidate(); };
+            MouseLeave += delegate { over = false; Invalidate(); };
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            InvokePaintBackground(this, e);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            float d = Height * 0.5f;
+            var r = new RectangleF(0.75f, 0.75f, Width - 2f, Height - 2f);
+            using (var p = new GraphicsPath())
+            {
+                p.AddArc(r.X, r.Y, d, d, 180, 90); p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+                p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+                p.CloseFigure();
+                Color fill = Primary ? (over ? Color.FromArgb(0xf2, 0xdc, 0xa0) : Color.FromArgb(0xd7, 0xb4, 0x6a))
+                                     : Color.FromArgb(over ? 235 : 200, 0x12, 0x1d, 0x47);
+                using (var b = new SolidBrush(fill)) g.FillPath(b, p);
+                if (!Primary || Focused)
+                    using (var pen = new Pen(Focused ? Color.FromArgb(0xee, 0xf3, 0xf8) : Color.FromArgb(90, 0xd9, 0xde, 0xe9), 1.5f)) g.DrawPath(pen, p);
+            }
+            using (var fmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            using (var b = new SolidBrush(Primary ? Color.FromArgb(0x0a, 0x10, 0x29) : Color.FromArgb(0xee, 0xf3, 0xf8)))
+                g.DrawString(Text, Font, b, new RectangleF(0, 0, Width, Height), fmt);
+        }
+    }
+
+    // The start screen: the Jade & Tide wallpaper as the desktop shows it a moment later, under a veil
+    // that is darker behind the text; the logo, the name, the current step and an animated bar.
     // In error mode it shows the problem and two buttons instead of the bar.
     class StartScreen : Control
     {
         Image wallpaper, logo;
-        Bitmap background;            // wallpaper scaled, softened and darkened for the current size
+        Bitmap background;            // the wallpaper and its veil, for the current size
         public string Status = "Starting";
         public string Title = "LARP Full";   // the name drawn under the logo
         public string Error;          // null: normal mode
         readonly Stopwatch clock = Stopwatch.StartNew();
         readonly System.Windows.Forms.Timer anim = new System.Windows.Forms.Timer();
-        public readonly Button Retry = new Button(), Close = new Button();
+        public readonly Button Retry = new SoftButton { Primary = true }, Close = new SoftButton();
         static readonly Color Ink = Color.FromArgb(0x0b, 0x12, 0x30), Pearl = Color.FromArgb(0xee, 0xf3, 0xf8);
         static readonly Color Silver = Color.FromArgb(0xd9, 0xde, 0xe9), Mist = Color.FromArgb(0x8a, 0x97, 0xb3);
         static readonly Color Gold = Color.FromArgb(0xd7, 0xb4, 0x6a), Jade = Color.FromArgb(0x5d, 0xbb, 0xa6);
@@ -290,11 +329,6 @@ namespace Larp
             logo = LoadImage("Larp.logo.png");
             foreach (Button b in new[] { Retry, Close })
             {
-                b.FlatStyle = FlatStyle.Flat;
-                b.FlatAppearance.BorderColor = Gold;
-                b.FlatAppearance.MouseOverBackColor = Color.FromArgb(0x1f, 0x2a, 0x5a);
-                b.BackColor = Color.FromArgb(0x12, 0x1d, 0x47);
-                b.ForeColor = Pearl;
                 b.Visible = false;
                 Controls.Add(b);
             }
@@ -335,7 +369,7 @@ namespace Larp
         {
             float s = UiScale;
             int bw = (int)(120 * s), bh = (int)(36 * s), gap = (int)(14 * s), y = Height / 2 + (int)(150 * s);
-            Retry.Font = Close.Font = new Font("Segoe UI", 14 * s, FontStyle.Regular, GraphicsUnit.Pixel);
+            Retry.Font = Close.Font = new Font("Segoe UI Semibold", 14 * s, FontStyle.Regular, GraphicsUnit.Pixel);
             Retry.SetBounds(Width / 2 - bw - gap / 2, y, bw, bh);
             Close.SetBounds(Width / 2 + gap / 2, y, bw, bh);
         }
@@ -362,32 +396,26 @@ namespace Larp
                 g.Clear(Ink);
                 if (wallpaper != null)
                 {
-                    // "cover" crop, drawn tiny then scaled up: a cheap, smooth blur.
+                    // "cover" crop, as swaybg does on the desktop: nothing moves when it takes over
                     float k = Math.Max((float)Width / wallpaper.Width, (float)Height / wallpaper.Height);
-                    int sw = Math.Max(1, Width / 12), sh = Math.Max(1, Height / 12);
-                    using (var small = new Bitmap(sw, sh))
-                    {
-                        using (Graphics gs = Graphics.FromImage(small))
-                        {
-                            gs.InterpolationMode = InterpolationMode.HighQualityBilinear;
-                            float dw = wallpaper.Width * k / 12f, dh = wallpaper.Height * k / 12f;
-                            gs.DrawImage(wallpaper, (sw - dw) / 2f, (sh - dh) / 2f, dw, dh);
-                        }
-                        g.InterpolationMode = InterpolationMode.HighQualityBilinear;
-                        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                        g.DrawImage(small, new Rectangle(-Width / 20, -Height / 20, Width + Width / 10, Height + Height / 10));
-                    }
+                    float dw = wallpaper.Width * k, dh = wallpaper.Height * k;
+                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                    g.DrawImage(wallpaper, (Width - dw) / 2f, (Height - dh) / 2f, dw, dh);
                 }
-                // Darken, more at the edges than at the centre.
-                using (var veil = new SolidBrush(Color.FromArgb(150, Ink))) g.FillRectangle(veil, 0, 0, Width, Height);
+                using (var veil = new SolidBrush(Color.FromArgb(24, Ink))) g.FillRectangle(veil, 0, 0, Width, Height);
+                // a soft shade behind the logo and the text, whatever the window's size
+                float s = UiScale, rx = 520 * s, ry = 330 * s;
                 using (var path = new GraphicsPath())
                 {
-                    path.AddEllipse(-Width / 4, -Height / 4, Width * 3 / 2, Height * 3 / 2);
+                    path.AddEllipse(Width / 2f - rx, Height / 2f + 20 * s - ry, 2 * rx, 2 * ry);
                     using (var pg = new PathGradientBrush(path))
                     {
-                        pg.CenterColor = Color.FromArgb(0, Ink);
-                        pg.SurroundColors = new[] { Color.FromArgb(170, Ink) };
-                        g.FillRectangle(pg, 0, 0, Width, Height);
+                        var fall = new ColorBlend(5);
+                        fall.Positions = new[] { 0f, 0.25f, 0.5f, 0.75f, 1f };       // from the edge to the centre
+                        fall.Colors = new[] { Color.FromArgb(0, Ink), Color.FromArgb(38, Ink), Color.FromArgb(110, Ink), Color.FromArgb(172, Ink), Color.FromArgb(190, Ink) };
+                        pg.InterpolationColors = fall;
+                        g.FillPath(pg, path);
                     }
                 }
             }
@@ -400,12 +428,12 @@ namespace Larp
             if (background != null) g.DrawImageUnscaled(background, 0, 0); else g.Clear(Ink);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             float s = UiScale;
+            g.TextRenderingHint = s < 1.25f ? TextRenderingHint.AntiAliasGridFit : TextRenderingHint.AntiAlias;
             int cx = Width / 2, cy = Height / 2;
 
-            int ls = (int)(132 * s);
-            var logoRect = new Rectangle(cx - ls / 2, cy - (int)(120 * s), ls, ls);
+            int ls = (int)(128 * s);
+            var logoRect = new Rectangle(cx - ls / 2, cy - (int)(128 * s), ls, ls);
             // Soft hydro glow behind the logo.
             using (var path = new GraphicsPath())
             {
@@ -413,7 +441,7 @@ namespace Larp
                 path.AddEllipse(glow);
                 using (var pg = new PathGradientBrush(path))
                 {
-                    pg.CenterColor = Color.FromArgb(70, Hydro);
+                    pg.CenterColor = Color.FromArgb(60, Hydro);
                     pg.SurroundColors = new[] { Color.FromArgb(0, Hydro) };
                     g.FillEllipse(pg, glow);
                 }
@@ -421,9 +449,9 @@ namespace Larp
             if (logo != null) g.DrawImage(logo, logoRect);
 
             var center = new StringFormat { Alignment = StringAlignment.Center };
-            using (var title = new Font("Segoe UI Semibold", 26 * s, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var title = new Font("Segoe UI Semibold", 30 * s, FontStyle.Regular, GraphicsUnit.Pixel))
             using (var brush = new SolidBrush(Pearl))
-                g.DrawString(Title, title, brush, new PointF(cx, cy + 26 * s), center);
+                g.DrawString(Title, title, brush, new PointF(cx, cy + 20 * s), center);
 
             using (var font = new Font("Segoe UI", 14.5f * s, FontStyle.Regular, GraphicsUnit.Pixel))
             {
@@ -433,7 +461,7 @@ namespace Larp
                         g.DrawString(Error, font, brush, new RectangleF(cx - 260 * s, cy + 76 * s, 520 * s, 70 * s), center);
                     return;
                 }
-                using (var brush = new SolidBrush(Mist))
+                using (var brush = new SolidBrush(Silver))
                     g.DrawString(Status, font, brush, new PointF(cx, cy + 74 * s), center);
             }
 

@@ -3,6 +3,8 @@
 
   python3 tools/make-wallpaper.py                       # the three, 2560x1600, into assets/wallpapers/
   python3 tools/make-wallpaper.py tide 0.5 /tmp/t.jpg   # one, at half size, elsewhere
+  python3 tools/make-wallpaper.py panorama              # assets/larp-panorama.jpg, 2400x720: the key visual
+                                                        # with more open sea on the left (banner, LARP Setup)
 
 jade-tide  the key visual: a moonlit sea, jade peaks in the mist, two waves of satin and a jade hill
            edged with a gold thread (the logo tells the same story). The base desktop, the banner,
@@ -23,6 +25,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HORIZON = 0.585          # of the height
 MOON = (0.622, 0.235)    # its centre
 MOON_RADIUS = 84         # px at 2560
+# The scene's own coordinates: x is 0..1 across the wallpaper. A wider picture shows more of it on
+# the left (x < 0); k is always its height / 1600.
 
 
 # ---- helpers: images are float RGB in 0..1 ---------------------------------------------------
@@ -131,15 +135,21 @@ def towers(x, seed, n, hmin, hmax, wmin, wmax, lo, hi, rough):
     return np.clip(crest, 0, None)
 
 
+def across(img, k):
+    """The scene's x of each column."""
+    w = img.shape[1]
+    return (np.arange(w) - w) / (W * k) + 1
+
+
 def curve(x, y0, slope, waves):
-    return y0 + slope * (x - 0.5) + sum(a * np.sin(2 * np.pi * (f * x + p)) for a, f, p in waves)
+    return y0 + slope * (np.maximum(x, 0) - 0.5) + sum(a * np.sin(2 * np.pi * (f * x + p)) for a, f, p in waves)
 
 
 def satin(img, k, top, low, left, right, shine, seed, shadow, rim, opacity=1.0):
     """A wave of satin under the curve `top`; its folds run between `top` and `low`. `left`, `right`:
     its colors on each side of the picture, dark to lit."""
-    h, w = img.shape[:2]
-    x = np.arange(w) / w
+    h = img.shape[0]
+    x = across(img, k)
     depth = np.arange(h)[:, None] - top[None, :] * h
     slope = np.sqrt(1 + np.gradient(top * h) ** 2)[None, :]
     img *= (1 - shadow * np.exp(-(np.clip(-depth, 0, None) / slope / (70 * k)) ** 0.9) * (depth < 0))[..., None]
@@ -162,8 +172,8 @@ def satin(img, k, top, low, left, right, shine, seed, shadow, rim, opacity=1.0):
 
 def thread(img, k, path, width):
     """The gold thread: a thin line of metal along a curve, with a soft glow."""
-    h, w = img.shape[:2]
-    x = np.arange(w) / w
+    h = img.shape[0]
+    x = across(img, k)
     d = np.abs(np.arange(h)[:, None] - path[None, :] * h) / np.sqrt(1 + np.gradient(path * h) ** 2)[None, :]
     img += (np.exp(-(d / (9 * k)) ** 1.3) * 0.19)[..., None] * rgb("ffd98a")
     metal = 0.62 + 0.38 * np.sin(2 * np.pi * (x * 2.3 + 0.1)) * np.sin(2 * np.pi * (x * 0.7 + 0.3))
@@ -173,26 +183,28 @@ def thread(img, k, path, width):
 # ---- the scene, back to front ----------------------------------------------------------------
 def sky(img, s, xx, yy, k):
     h, w = img.shape[:2]
-    x, y = xx / w, yy / h
+    rw = W * k                      # the width of the wallpaper at this size
+    x, y, wide = xx / rw, yy / h, w / rw
     over(img, rgb(s["sky"][0][1]), 0.42 * smooth(0.55, 0.0, x) * smooth(1.0, 0.2, y / HORIZON))
-    mx, my, r = MOON[0] * w, MOON[1] * h, MOON_RADIUS * k
+    mx, my, r = MOON[0] * rw, MOON[1] * h, MOON_RADIUS * k
     d = np.hypot(xx - mx, yy - my)
     img += (np.exp(-(d / (620 * k)) ** 1.1) * 0.30 + np.exp(-(d / (210 * k)) ** 1.5) * 0.26)[..., None] * rgb(s["halo"])
-    veil = noise2(h, w, 2.2, 41, 6, 0.55, 4.2) + 0.35 * noise2(h, w, 6, 43, 5, 0.5, 3)
+    veil = noise2(h, w, 2.2 * wide, 41, 6, 0.55, 4.2) + 0.35 * noise2(h, w, 6 * wide, 43, 5, 0.5, 3)
     veil = smooth(0.02, 0.75, veil) * smooth(0.02, 0.16, y) * (1 - smooth(0.36, 0.56, y))
     over(img, rgb(s["halo"]), veil * (0.10 + 0.40 * np.exp(-(d / (620 * k)) ** 1.3)))
     rng = np.random.default_rng(8)
     dots = Image.new("L", (w * 2, h * 2))
     draw = ImageDraw.Draw(dots)
-    for _ in range(420):
-        px, py = rng.uniform(0, w), rng.uniform(0, 1) ** 1.35 * 0.46 * h
+    for _ in range(int(420 * wide)):
+        px, py = rng.uniform(rw - w, rw), rng.uniform(0, 1) ** 1.35 * 0.46 * h
         if np.hypot(px - mx, py - my) < 210 * k:
             continue
         q = (rng.uniform(0.45, 1.0) if rng.random() < 0.93 else rng.uniform(1.2, 1.9)) * k * 2
         light = int(rng.uniform(60, 240) * max(0, 1 - (py / (0.5 * h)) ** 1.5))
+        px += w - rw
         draw.ellipse((px * 2 - q, py * 2 - q, px * 2 + q, py * 2 + q), fill=light)
     img += (np.asarray(dots.resize((w, h), Image.LANCZOS), float) / 255)[..., None] * rgb("eef6ff")
-    seas = ndimage.gaussian_filter(noise2(h, w, 30, 15, 3), 5 * k)
+    seas = ndimage.gaussian_filter(noise2(h, w, 30 * wide, 15, 3), 5 * k)
     limb = np.sqrt(np.clip(1 - (d / r) ** 2, 0, 1))
     moon = rgb(s["moon"]) * (0.86 + 0.14 * limb - 0.05 * smooth(-0.10, 0.35, seas))[..., None]
     over(img, moon, 1 - smooth(r - 1.2, r + 1.2, d))
@@ -200,47 +212,58 @@ def sky(img, s, xx, yy, k):
 
 def peaks(img, s, xx, yy, k):
     h, w = img.shape[:2]
-    y, mx, line = yy / h, MOON[0] * w, np.arange(w) / w
+    rw = W * k
+    y, mx, line, wide = yy / h, MOON[0] * rw, across(img, k), w / rw
     land = yy < HORIZON * h + 1
     haze = ramp(np.clip(y / HORIZON, 0, 1), s["sky"]) * 0.55 + rgb(s["haze"]) * 0.45
     for i, spec in enumerate(s["peaks"]):
         t = (i + 0.4) / (len(s["peaks"]) - 0.6)                       # 0 far, 1 near
-        crest = ndimage.gaussian_filter1d(towers(line, *spec), 1.1 * k)
+        crest = towers(line, *spec)
+        if i == 0 and line[0] < -0.1:                                 # a wider picture: far peaks on the left too
+            crest = np.maximum(crest, towers(line, 71, int(-15 * line[0]), 0.025, 0.085, 0.014, 0.032, line[0], -0.04, 0.05))
+        crest = ndimage.gaussian_filter1d(crest, 1.1 * k)
         depth = yy - (HORIZON - crest)[None, :] * h
-        rock = noise2(h, w, 60 + 14 * i, 80 + i, 5, 0.6, 0.35)
+        rock = noise2(h, w, (60 + 14 * i) * wide, 80 + i, 5, 0.6, 0.35)
         slope = ndimage.gaussian_filter1d(np.gradient(crest * h), 5 * k)
-        side = np.interp(xx + 0.10 * depth + 14 * k * rock, np.arange(w), slope)
+        side = np.interp(xx + 0.10 * depth + 14 * k * rock, xx[0], slope)
         face = smooth(-1.1, 1.1, -side * np.sign(xx - mx) + 0.55 * rock)       # turned to the moon or away
         col = (rgb(s["far"]) * (1 - t ** 0.8) + rgb(s["near"]) * t ** 0.8) * (0.80 + 0.34 * face)[..., None]
-        rim = np.exp(-np.clip(depth, 0, None) / ((2.2 + 1.2 * i) * k)) * (0.25 + 0.75 * face) * np.exp(-np.abs(xx - mx) / (0.34 * w))
+        rim = np.exp(-np.clip(depth, 0, None) / ((2.2 + 1.2 * i) * k)) * (0.25 + 0.75 * face) * np.exp(-np.abs(xx - mx) / (0.34 * rw))
         col += (rim * 0.42 + face * (1 - t * 0.5) * 0.12)[..., None] * rgb(s["rim"])
         tall = 0.19 - 0.028 * i
         mist = smooth(0, 1, (y - (HORIZON - tall)) / tall)
-        mist = np.clip(mist * (1 - 0.10 * i) + 0.22 * noise2(h, w, 5, 120 + i, 4, 0.5, 3) * mist, 0, 1)[..., None]
+        mist = np.clip(mist * (1 - 0.10 * i) + 0.22 * noise2(h, w, 5 * wide, 120 + i, 4, 0.5, 3) * mist, 0, 1)[..., None]
         over(img, col * (1 - mist) + haze * mist, smooth(-0.9, 0.9, depth) * land * (0.62 + 0.38 * min(1, 0.35 + t)))
         bank = np.exp(-((y - (HORIZON - 0.012 - 0.014 * (i % 2))) / 0.030) ** 2) * 0.26
-        over(img, rgb(s["haze"]), bank * (1 + 0.7 * noise2(h, w, 4, 140 + i, 4, 0.5, 4)) * land)
+        over(img, rgb(s["haze"]), bank * (1 + 0.7 * noise2(h, w, 4 * wide, 140 + i, 4, 0.5, 4)) * land)
 
 
 def sea(img, s, xx, yy, k):
     """The picture upside down, stirred, and the moon's road on the water."""
     h, w = img.shape[:2]
-    h0, mx = int(HORIZON * h), MOON[0] * w
+    rw = W * k
+    h0, mx, wide = int(HORIZON * h), MOON[0] * rw, w / rw
     z = np.clip((yy - h0) / (h - h0), 0, 1)
-    ry = np.clip(2 * h0 - yy - 1 + noise2(h, w, 16, 202, 4, 0.6, 12) * (1 + 60 * z) * k, 0, h0 - 1)
-    rx = np.clip(xx + noise2(h, w, 30, 201, 4, 0.6, 9) * (2 + 46 * z) * k, 0, w - 1)
+    ry = np.clip(2 * h0 - yy - 1 + noise2(h, w, 16 * wide, 202, 4, 0.6, 12) * (1 + 60 * z) * k, 0, h0 - 1)
+    rx = np.clip(xx + w - rw + noise2(h, w, 30 * wide, 201, 4, 0.6, 9) * (2 + 46 * z) * k, 0, w - 1)
     soft = ndimage.gaussian_filter(img, (3 * k, 1.2 * k, 0))
     mirror = np.stack([ndimage.map_coordinates(soft[..., i], [ry, rx], order=1, mode="nearest") for i in range(3)], -1)
     share = (0.72 - 0.50 * smooth(0, 0.55, z))[..., None]
     water = ramp(z, s["sea"]) * (1 - share) + mirror * share
-    road = np.exp(-((xx - mx) / ((0.012 + 0.085 * z) * w)) ** 2)
-    glitter = smooth(0.10, 0.42, noise2(h, w, 70, 203, 3, 0.6, 7) + 0.10 - 0.30 * z) * road
+    road = np.exp(-((xx - mx) / ((0.012 + 0.085 * z) * rw)) ** 2)
+    glitter = smooth(0.10, 0.42, noise2(h, w, 70 * wide, 203, 3, 0.6, 7) + 0.10 - 0.30 * z) * road
     water += (road * 0.16 * (1 - z) + glitter * 0.62 * (1 - 0.65 * z))[..., None] * rgb(s["moon"])
     img[h0:] = water[h0:]
+    # mist on the horizon: the water meets the sky without a line
+    reach = int(60 * k)
+    near = np.exp(-((yy[h0 - reach:h0 + reach, :1] - h0) / (20 * k)) ** 2)[..., None]
+    band = img[h0 - 2 * reach:h0 + 2 * reach]
+    fog = ndimage.gaussian_filter1d(band, 16 * k, axis=0)[reach:-reach]
+    img[h0 - reach:h0 + reach] = img[h0 - reach:h0 + reach] * (1 - near) + fog * near
 
 
 def waves(img, s, k):
-    x = np.arange(img.shape[1]) / img.shape[1]
+    x = across(img, k)
     a, b, c, d = s["waves"]
     c1 = curve(x, 0.735, -0.075, [(0.040, 0.62, 0.06), (0.010, 1.35, 0.30)])
     c2 = curve(x, 0.800, 0.020, [(0.046, 0.70, 0.40), (0.010, 1.5, 0.10)])
@@ -251,21 +274,27 @@ def waves(img, s, k):
     thread(img, k, c3, 3.4)
 
 
-def paint(name, k=1.0):
-    """The scene as a PIL image, k times 2560x1600."""
-    s, w, h = SCENES[name], int(W * k), int(H * k)
+def paint(name, k=1.0, width=None):
+    """The scene as a PIL image, k times 2560x1600, or `width` px wide: more sea on the left."""
+    s, w, h = SCENES[name], width or int(W * k), int(H * k)
     yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    xx += W * k - w
     img = ramp(yy / h / HORIZON, s["sky"])
     sky(img, s, xx, yy, k)
     peaks(img, s, xx, yy, k)
     sea(img, s, xx, yy, k)
     waves(img, s, k)
-    img *= (1 - 0.34 * smooth(0.34, 0.80, np.hypot(xx / w - 0.54, (yy / h - 0.50) * 0.85)))[..., None]
+    img *= (1 - 0.34 * smooth(0.34, 0.80, np.hypot(xx / (W * k) - 0.54, (yy / h - 0.50) * 0.85)))[..., None]
     grain = np.random.default_rng(5).normal(0, 0.0045, (h, w))[..., None]
     return Image.fromarray((np.clip(img + grain, 0, 1) * 255 + 0.5).astype(np.uint8))
 
 
 def main():
+    if sys.argv[1:2] == ["panorama"]:
+        out = os.path.join(ROOT, "assets", "larp-panorama.jpg")
+        paint("jade-tide", 0.45, 2400).save(out, quality=90, optimize=True, progressive=True)
+        print(out)
+        return
     names = [sys.argv[1]] if len(sys.argv) > 1 else list(SCENES)
     k = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
     for n in names:
