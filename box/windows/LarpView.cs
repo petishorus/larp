@@ -510,6 +510,7 @@ namespace LarpView
                         // (WSL holds this folder while the instance runs: not the one LARP.exe was started in)
                         WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                     };
+                    psi.EnvironmentVariables["WSL_UTF8"] = "1";   // wsl.exe's own errors, else in UTF-16
                     wsl = Process.Start(psi);
                     wsl.ErrorDataReceived += (s, a) => LinuxLine(a.Data);
                     wsl.OutputDataReceived += (s, a) => LinuxLine(a.Data);
@@ -550,6 +551,8 @@ namespace LarpView
         void LinuxLine(string l)
         {
             if (l == null) return;
+            l = l.Replace("\0", "").TrimEnd();
+            if (l == "") return;
             if (!Stats && BenchOut == null && l.Contains(" frames/s sent "))
             {
                 long ms = linuxClock.ElapsedMilliseconds;

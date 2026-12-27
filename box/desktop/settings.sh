@@ -114,7 +114,7 @@ get() {
   # the rices of the Ricing extension; without it, the Box's default look alone (decision 0017)
   if [ -x "$BIN/rice" ]; then
     echo "ricing=1"
-    "$BIN/rice" list 2>/dev/null | sed -n 's/^[* ] \([^ ]*\) *\(.*\)$/rices=\1\t\2/p'
+    "$BIN/rice" list --names 2>/dev/null | sed 's/^/rices=/'
   else
     echo "ricing=0"; printf 'rices=base\tJade & Tide\n'
   fi

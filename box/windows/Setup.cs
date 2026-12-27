@@ -58,6 +58,8 @@ namespace LarpSetup
         public static void Set(bool fr)
         {
             Fr = fr;
+            // LARP has a language already: it keeps it, unless "LARP in English" is on (larp update -Language)
+            if (Before != "") return;
             try { Directory.CreateDirectory(Path.GetDirectoryName(File_)); File.WriteAllText(File_, fr ? "fr" : "en"); } catch { }
         }
         public static string S(string fr, string en) { return Fr ? fr : en; }
@@ -1304,7 +1306,7 @@ namespace LarpSetup
             string[] names = {
                 T.S("Windows et WSL", "Windows and WSL"),
                 T.S("Copie de LARP sur ton PC", "Copying LARP to your PC"),
-                update ? T.S("Sauvegarde et mise à jour", "Backup and update") : T.S("Arch Linux, Hyprland, le bureau", "Arch Linux, Hyprland, the desktop"),
+                update ? (backup ? T.S("Sauvegarde et mise à jour", "Backup and update") : T.S("Mise à jour", "Update")) : T.S("Arch Linux, Hyprland, le bureau", "Arch Linux, Hyprland, the desktop"),
                 T.S("Fenêtre LARP et raccourcis", "LARP window and shortcuts"),
                 T.S("Commande larp, applis Windows", "larp command, Windows' apps")
             };
@@ -1426,7 +1428,8 @@ namespace LarpSetup
                         g.DrawString(tiles[i, 1], f, b, new RectangleF(r.X + Px(18), r.Y + Px(102), r.Width - Px(36), r.Height - Px(106)), Tight);
                 }
                 y += th + Px(20);
-                if (update) Para(g, T.S("La sauvegarde d'avant la mise à jour reste le chemin du retour : larp restore.",
+                if (update && !backup) Para(g, T.S("Aucune sauvegarde n'a été faite cette fois.", "No backup was made this time."), x, y, w, Mist, 13);
+                else if (update) Para(g, T.S("La sauvegarde d'avant la mise à jour reste le chemin du retour : larp restore.",
                                         "The backup from before the update stays as the way back: larp restore."), x, y, w, Mist, 13);
                 else Para(g, T.S("Pour désinstaller : Paramètres Windows > Applications > LARP.", "To uninstall: Windows Settings > Apps > LARP."), x, y, w, Mist, 13);
             }
