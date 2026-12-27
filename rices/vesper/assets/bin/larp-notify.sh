@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Vesper — the notification button of the bar (installed as ~/.local/bin/larp-notify)
+#   larp-notify bar       one line of JSON for a bar (bell, or a crossed bell in do not disturb)
+#   larp-notify dnd       do not disturb on / off
+#   larp-notify history   show the last notification again (again: the one before)
+#   larp-notify clear     dismiss every notification on screen
+set -u
+case "${1:-bar}" in
+  bar)
+    if makoctl mode 2>/dev/null | grep -qx do-not-disturb; then
+      echo '{"text": "󰂛", "class": "dnd", "tooltip": "Do not disturb: on (click to turn it off)\nRight click: the last notification again"}'
+    else
+      echo '{"text": "󰂚", "class": "on", "tooltip": "Notifications (click: do not disturb)\nRight click: the last notification again"}'
+    fi ;;
+  dnd)
+    makoctl mode -t do-not-disturb >/dev/null 2>&1
+    pkill -RTMIN+9 waybar 2>/dev/null ;;
+  history) makoctl restore 2>/dev/null ;;
+  clear) makoctl dismiss -a 2>/dev/null ;;
+  *) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

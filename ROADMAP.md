@@ -66,6 +66,7 @@ Version 2.5.1 (2026-12-26) is on `main`. The owner's order (2026-12-06): rices w
 ## Later
 
 - [ ] Re-test Hyprland in WSL when WSLg changes (`tools/hyprland/probe4.sh`).
+- [x] First official rices, by LARP: Porcelain, Basalt, Vesper (`rices/`).
 - [ ] More official rices from contributors; a gallery page; `rice shot base` (a preview of the
       base look).
 

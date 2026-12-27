@@ -1,0 +1,67 @@
+# Vesper prompt (starship), for the LARP rice "vesper", on one line: a capsule for Arch
+# (the user name only over SSH) and the folder, another one for git, then an arrow.
+# Docs: https://starship.rs/config/
+add_newline = false  # no blank line between prompts, like the bash prompt of Ubuntu's terminal (owner)
+format = "[](fg:#ffb26b)[󰣇 ](bg:#ffb26b fg:#1c1226)$username[](fg:#ffb26b bg:#f08aa0)$directory[](fg:#f08aa0) $git_branch$git_status$python$nodejs$rust$character"
+right_format = "$cmd_duration$status$time"
+
+[username]
+show_always = false
+style_user = "bg:#ffb26b fg:#1c1226 bold"
+style_root = "bg:#ff6474 fg:#1c1226 bold"
+format = "[$user ]($style)"
+
+[directory]
+style = "bg:#f08aa0 fg:#1c1226 bold"
+read_only = " 󰌾"
+read_only_style = "bg:#f08aa0 fg:#5a1420"
+truncation_length = 3
+truncation_symbol = "…/"
+home_symbol = "~"
+format = "[  $path ]($style)[$read_only]($read_only_style)"
+
+[git_branch]
+symbol = ""
+style = "bg:#c0a8ff fg:#1c1226 bold"
+format = "[](fg:#c0a8ff)[$symbol $branch]($style)"
+
+[git_status]
+style = "bg:#c0a8ff fg:#1c1226"
+format = "[( $all_status$ahead_behind)]($style)[](fg:#c0a8ff) "
+
+[python]
+symbol = ""
+style = "fg:#ffd9a8"
+format = "[$symbol $version( \\($virtualenv\\))]($style) "
+
+[nodejs]
+symbol = "󰎙"
+style = "fg:#f7b5c1"
+format = "[$symbol $version]($style) "
+
+[rust]
+symbol = "󱘗"
+style = "fg:#ff6474"
+format = "[$symbol $version]($style) "
+
+[cmd_duration]
+min_time = 2000
+style = "fg:#b7a3bc"
+format = "[󱎫 $duration]($style) "
+
+[status]
+disabled = false
+symbol = "✗"
+style = "fg:#ff6474 bold"
+format = "[$symbol $status]($style) "
+
+[time]
+disabled = false
+time_format = "%H:%M"
+style = "fg:#5d4669"
+format = "[$time]($style)"
+
+[character]
+success_symbol = "[❯](bold #c0a8ff)"
+error_symbol = "[❯](bold #ff6474)"
+vimcmd_symbol = "[❮](bold #86d3cf)"
