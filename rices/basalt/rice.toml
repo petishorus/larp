@@ -1,0 +1,75 @@
+schema      = 2
+id          = "basalt"
+name        = "Basalt"
+version     = "1.0.0"
+author      = "LARP"
+description = "Black stone, straight edges, one ember: a single taskbar, monospaced and quick, no blur"
+license     = "MIT"
+tags        = ["dark", "minimal", "monochrome", "orange"]
+engine      = "full"
+
+requires = ["mako", "rofi", "quickshell"]   # quickshell: the taskbar, Activities, quick settings
+
+[packages]
+pacman = ["papirus-icon-theme", "inter-font", "ttf-jetbrains-mono", "ttf-ibm-plex", "ttf-nerd-fonts-symbols", "adw-gtk-theme",
+          "capitaine-cursors", "starship",
+          # everyday apps, the same as the default look's, dressed by apply.sh
+          "loupe", "papers", "mpv", "mpv-mpris", "file-roller", "thunar-archive-plugin", "resources",
+          "pavucontrol", "gnome-calculator", "gnome-clocks", "gnome-characters", "playerctl",
+          # the terminal: editor, git and modern tools
+          "neovim", "lazygit", "eza", "bat", "fzf", "zoxide", "ripgrep", "fd",
+          # wtype: "New tab" of the terminal's menu; rofi: calculator and emoji in the launcher
+          "wtype", "rofi-calc", "rofi-emoji"]
+
+[look]                            # GTK apps; their colors are set by apply.sh (gtk.css)
+gtk_theme    = "adw-gtk3-dark"
+icon_theme   = "Papirus-Dark"
+cursor_theme = "capitaine-cursors"
+font         = "IBM Plex Sans 11"
+mono_font    = "IBM Plex Mono 11"
+
+[wallpaper]
+path     = "assets/wallpapers/basalt.jpg"
+interval = 0
+
+[hyprland]
+gaps_in          = 4
+gaps_out         = 8
+border_size      = 1
+active_border    = "#ff6b3d"
+inactive_border  = "#383b41"
+rounding         = 0
+active_opacity   = 1.0
+inactive_opacity = 1.0
+blur             = false
+shadow           = false
+animations       = "fast"        # the curves and styles are in assets/hypr/rice.lua
+layout           = "dwindle"
+terminal         = "ghostty"
+launcher         = "rofi -show drun"
+
+[window]                          # title bars of the windows
+bar    = "#141518"
+text   = "#d6d8dc"
+accent = "#ff6b3d"
+
+[terminal]
+font       = "IBM Plex Mono 11"
+foreground = "#d6d8dc"
+background = "#121316"
+cursor     = "#ff6b3d"
+opacity    = 1.0
+palette    = ["#24262a", "#f2555a", "#9dbb8a", "#e3b36b", "#8fa9c9", "#b9a0cc", "#8fbdb9", "#d6d8dc",
+              "#63676f", "#f7868a", "#bcd3ac", "#f0cb91", "#a9bfd9", "#cdbadb", "#b3d6d2", "#f5f6f7"]
+
+[[credits]]
+what    = "assets/wallpapers/basalt.jpg"      # drawn from code: tools/make-rice-wallpapers.py
+author  = "LARP"
+license = "MIT"
+source  = "https://github.com/petishorus/larp"
+
+[[credits]]
+what    = "Papirus icon theme"
+author  = "Papirus Development Team"
+license = "GPL-3.0"
+source  = "https://github.com/PapirusDevelopmentTeam/papirus-icon-theme"

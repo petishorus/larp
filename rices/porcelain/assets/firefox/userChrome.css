@@ -1,0 +1,42 @@
+/* Porcelain — Firefox's window (tabs, toolbars, menus). Written by the LARP rice "porcelain";
+ * removed when another rice is applied. Firefox already follows the GTK colors (gtk.css): this
+ * adds the rice's colors and shapes. */
+:root {
+  --toolbar-bgcolor: #fafaf8 !important;
+  --toolbar-color: #22303f !important;
+  --toolbar-field-background-color: #e9edee !important;
+  --toolbar-field-focus-background-color: #e9edee !important;
+  --toolbar-field-color: #22303f !important;
+  --toolbar-field-focus-color: #0f1c2b !important;
+  --toolbar-field-focus-border-color: #2450a4 !important;
+  --focus-outline-color: #2450a4 !important;
+  --tab-selected-bgcolor: #dde4e8 !important;
+  --tab-selected-textcolor: #3d6cc4 !important;
+  --arrowpanel-background: #e9edee !important;
+  --arrowpanel-color: #22303f !important;
+  --arrowpanel-border-color: #d3dce2 !important;
+  --toolbarbutton-icon-fill: #22303f !important;
+  --toolbarbutton-hover-background: rgba(36, 80, 164, 0.16) !important;
+  --toolbarbutton-active-background: rgba(36, 80, 164, 0.26) !important;
+  --urlbarView-highlight-background: rgba(44, 128, 105, 0.22) !important;
+  --urlbarView-highlight-color: #3d6cc4 !important;
+}
+#navigator-toolbox {
+  background-color: #f5f6f4 !important;
+  border-bottom: 1px solid #dde4e8 !important;
+}
+#TabsToolbar { background: transparent !important; }
+#nav-bar, #PersonalToolbar, #toolbar-menubar {
+  background: #fafaf8 !important;
+  border-top: none !important;
+  box-shadow: none !important;
+}
+.tab-background { border-radius: 10px !important; }
+.tab-background:is([selected], [multiselected]) {
+  background: #dde4e8 !important;
+  box-shadow: inset 0 -2px 0 #2450a4, 0 0 0 1px rgba(36, 80, 164, 0.35) !important;
+}
+.tabbrowser-tab:not([selected]):hover .tab-background { background: rgba(44, 128, 105, 0.12) !important; }
+#urlbar-background, #searchbar { border-radius: 10px !important; }
+#urlbar[focused] > #urlbar-background { box-shadow: 0 0 0 1px #2450a4 !important; }
+menupopup, panel { --panel-border-radius: 10px !important; }

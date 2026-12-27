@@ -1,0 +1,78 @@
+schema      = 2
+id          = "porcelain"
+name        = "Porcelain"
+version     = "1.0.0"
+author      = "LARP"
+description = "A bright desktop: white glaze, cobalt ink and a seam of gold, floating islands and a dock"
+license     = "MIT"
+tags        = ["light", "blue", "gold", "dock"]
+engine      = "full"
+
+requires = ["waybar", "mako", "rofi", "quickshell"]   # quickshell: the dock, Activities, quick settings
+
+[packages]
+pacman = ["papirus-icon-theme", "inter-font", "ttf-jetbrains-mono", "ttf-nerd-fonts-symbols", "adw-gtk-theme",
+          "capitaine-cursors", "starship",
+          # everyday apps, the same as the default look's, dressed by apply.sh
+          "loupe", "papers", "mpv", "mpv-mpris", "file-roller", "thunar-archive-plugin", "resources",
+          "pavucontrol", "gnome-calculator", "gnome-clocks", "gnome-characters", "playerctl",
+          # the terminal: editor, git and modern tools
+          "neovim", "lazygit", "eza", "bat", "fzf", "zoxide", "ripgrep", "fd",
+          # wtype: "New tab" of the terminal's menu; rofi: calculator and emoji in the launcher
+          "wtype", "rofi-calc", "rofi-emoji"]
+
+[look]                            # GTK apps; their colors are set by apply.sh (gtk.css)
+gtk_theme    = "adw-gtk3"
+icon_theme   = "Papirus-Light"
+cursor_theme = "capitaine-cursors"
+font         = "Inter 11"
+mono_font    = "JetBrains Mono 11"
+
+[wallpaper]
+path     = "assets/wallpapers/porcelain.jpg"
+interval = 0
+
+[hyprland]
+gaps_in          = 8
+gaps_out         = 16
+border_size      = 1
+active_border    = "#2450a4cc"
+inactive_border  = "#b9c5cecc"
+rounding         = 18
+active_opacity   = 1.0
+inactive_opacity = 0.97
+blur             = true
+blur_size        = 8
+blur_passes      = 3
+shadow           = true
+shadow_color     = "#1c304040"
+animations       = "default"     # the curves and styles are in assets/hypr/rice.lua
+layout           = "dwindle"
+terminal         = "ghostty"
+launcher         = "rofi -show drun"
+
+[window]                          # title bars of the windows
+bar    = "#f5f6f4"
+text   = "#22303f"
+accent = "#d9a83f"
+
+[terminal]
+font       = "JetBrains Mono 11"
+foreground = "#22303f"
+background = "#fafaf8"
+cursor     = "#2450a4"
+opacity    = 1.0
+palette    = ["#22303f", "#c2413f", "#2c8069", "#a06c14", "#2450a4", "#6c5bb5", "#1f8198", "#5c6b7a",
+              "#8492a0", "#d25f58", "#23705b", "#8a5d10", "#2f62bd", "#5a49a3", "#176b80", "#22303f"]
+
+[[credits]]
+what    = "assets/wallpapers/porcelain.jpg"      # drawn from code: tools/make-rice-wallpapers.py
+author  = "LARP"
+license = "MIT"
+source  = "https://github.com/petishorus/larp"
+
+[[credits]]
+what    = "Papirus icon theme"
+author  = "Papirus Development Team"
+license = "GPL-3.0"
+source  = "https://github.com/PapirusDevelopmentTeam/papirus-icon-theme"
