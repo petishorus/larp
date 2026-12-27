@@ -179,6 +179,54 @@ PY
   if python3 extensions/ricing/ricekit.py install "$R/oldlite" "$T/inst" --yes >/dev/null 2>&1; then
     echo "  ✗ a LARP Lite rice installed"; exit 1
   fi
+  # credits: each picture needs its own. A warning while the rice is being made, an error to share it
+  cp -r "$R/fdemo" "$R/fcred"; sed -i 's/^id *=.*/id = "fcred"/' "$R/fcred/rice.toml"
+  cp "$R/fcred/assets/wallpapers/larp-tide.jpg" "$R/fcred/assets/wallpapers/from-the-web.jpg"
+  K="python3 extensions/ricing/ricekit.py"
+  $K check "$R/fcred" --draft > "$T/cred" || { cat "$T/cred"; exit 1; }
+  grep -q 'from-the-web.jpg' "$T/cred"
+  if $K check "$R/fcred" > "$T/cred"; then echo "  ✗ a picture without a credit can be shared"; exit 1; fi
+  grep -q 'from-the-web.jpg' "$T/cred"
+  # Make a rice: names and pictures with accents, quotes, spaces
+  A="bash extensions/ricing/app/app.sh"; mkdir -p "$HOME/.cache/wsl-desktop"
+  test "$($A new 'Café d'"'"'été "doré"' template)" = cafe-dete-dore
+  python3 - "$R/cafe-dete-dore/rice.toml" <<'PY'
+import sys, tomllib
+assert tomllib.load(open(sys.argv[1], "rb"))["name"] == 'Café d\'été "doré"'
+PY
+  cp "$R/fcred/assets/wallpapers/larp-tide.jpg" "$T/Été à la mer (2).jpg"
+  F=$($A add cafe-dete-dore "$T/Été à la mer (2).jpg"); test "$F" = "assets/wallpapers/Été-à-la-mer-2.jpg"
+  $A credit cafe-dete-dore "$F" "Zoé" "my own"; $A wallpaper cafe-dete-dore "$F"
+  $K check "$R/cafe-dete-dore" --draft > "$T/cafe" || { cat "$T/cafe"; exit 1; }
+  python3 - "$R/cafe-dete-dore/rice.toml" "$F" <<'PY'
+import sys, tomllib
+t = tomllib.load(open(sys.argv[1], "rb"))
+assert t["wallpaper"]["path"] == sys.argv[2] and any(c["what"] == sys.argv[2] and c["author"] == "Zoé" for c in t["credits"]), t
+PY
+  $A delete cafe-dete-dore; test ! -e "$R/cafe-dete-dore"
+  # undo takes back a new file whose name has spaces or accents
+  printf '=== FILE: assets/my café notes.txt ===\nhi\n=== END FILE ===\n' > "$T/ans"
+  bash extensions/ricing/rice take fcred "$T/ans" >/dev/null; test -f "$R/fcred/assets/my café notes.txt"
+  bash extensions/ricing/rice take fcred --undo >/dev/null; test ! -e "$R/fcred/assets/my café notes.txt"
+  # a rice.toml that cannot be read: every command says that, and undo still works
+  printf '=== FILE: rice.toml ===\nid = "fcred\n=== END FILE ===\n' > "$T/ans"
+  bash extensions/ricing/rice take fcred "$T/ans" >/dev/null 2>&1 || true
+  printf 'id = "fcred\n' > "$R/fcred/rice.toml"
+  bash extensions/ricing/rice list | grep fcred | grep -q "cannot be read"
+  for c in check apply; do
+    if bash extensions/ricing/rice $c fcred > "$T/broken" 2>&1; then echo "  ✗ rice $c took a broken rice.toml"; exit 1; fi
+    grep -q "cannot be read" "$T/broken" || { cat "$T/broken"; exit 1; }
+  done
+  if grep -q Traceback "$T/broken"; then cat "$T/broken"; exit 1; fi
+  $K bundle "$R/fcred" 2>&1 | grep -q 'id = "fcred'
+  rm -rf "$R/fcred"
+  # a wrong package name: the others are installed all the same, and it is told
+  mkdir -p "$T/pstub"; printf '#!/bin/sh\n[ "$1" = -T ] && exit 127\nfor a; do [ "$a" = no-such-pkg ] && exit 1; done\nexit 0\n' > "$T/pstub/pacman"; chmod +x "$T/pstub/pacman"
+  PATH="$T/pstub:$PATH" bash -c '
+    warn() { echo "[!] $*"; }; pacman_install() { echo "installs: $*"; }
+    eval "$(sed -n "/^rice_packages()/,/^}/p" box/desktop/look/look.sh)"
+    rice_packages cmatrix no-such-pkg cava && exit 1; rice_packages cmatrix' > "$T/pkgs"
+  grep -qx "installs: cmatrix cava" "$T/pkgs" && grep -q '^\[!\].*no-such-pkg' "$T/pkgs"
   bash extensions/ricing/rice new flike --like base >/dev/null
   python3 extensions/ricing/ricekit.py check "$R/flike" --draft >/dev/null || { python3 extensions/ricing/ricekit.py check "$R/flike" --draft; exit 1; }
   python3 extensions/ricing/ricekit.py full-write "$R/flike" "$T/fw" >/dev/null

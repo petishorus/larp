@@ -1,0 +1,31 @@
+# Notifications (mako): the colors of the bar and the windows. man 5 mako lists every setting
+font=Inter 11
+background-color=#1a1b26ee
+text-color=#c0caf5
+border-color=#7aa2f7
+border-size=2
+border-radius=10
+padding=12,14
+margin=10,14
+width=380
+default-timeout=6000
+max-history=50
+icons=1
+max-icon-size=40
+layer=overlay
+progress-color=over #7aa2f755
+format=<b>%s</b>\n%b
+
+[urgency=low]
+border-color=#24283b
+
+[urgency=critical]
+border-color=#f7768e
+default-timeout=0
+
+# do not disturb: nothing shows, critical ones still do
+[mode=do-not-disturb]
+invisible=1
+
+[mode=do-not-disturb urgency=critical]
+invisible=0

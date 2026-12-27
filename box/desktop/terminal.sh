@@ -115,11 +115,11 @@ report() {
     echo "--- the last starts (~/.cache/wsl-desktop/terminal.log) ---"
     tail -80 "$LOG" 2>/dev/null || echo "(no log: the terminal was never started through larp-terminal)"
     echo
-    echo "--- Ghostty in the Hyprland log (~/hyprland.log) ---"
-    grep -i 'ghostty' "$HOME/hyprland.log" 2>/dev/null | tail -10
+    echo "--- Ghostty in the Hyprland log (~/.cache/wsl-desktop/hyprland.log) ---"
+    grep -i 'ghostty' "$HOME/.cache/wsl-desktop/hyprland.log" 2>/dev/null | tail -10
   } > "$CACHE/terminal-report.txt" 2>&1
   cat "$CACHE/terminal-report.txt"
-  winhome=$(cd /mnt/c 2>/dev/null && wslpath -u "$(timeout 5 cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null < /dev/null | tr -d '\r')" 2>/dev/null)
+  winhome=$(cd /mnt/c 2>/dev/null && wslpath -u "$(timeout 5 cmd.exe /u /c 'echo %USERPROFILE%' 2>/dev/null < /dev/null | iconv -f UTF-16LE -t UTF-8 | tr -d '\r')" 2>/dev/null)
   if [ -n "$winhome" ] && [ -d "$winhome" ]; then
     out="$winhome/LARP-terminal-report.txt"
     cp "$CACHE/terminal-report.txt" "$out" 2>/dev/null && { winout=$(wslpath -w "$out"); echo; echo "Saved for Windows: $winout"; }

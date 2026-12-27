@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>LARP</title>
+  <defs>
+    <linearGradient id="tide" x1=".1" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#1b3a94"/><stop offset=".42" stop-color="#2465b9"/>
+      <stop offset=".74" stop-color="#2c8c9c"/><stop offset="1" stop-color="#4db69c"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".22" cy=".06" r=".85">
+      <stop offset="0" stop-color="#8fdcff" stop-opacity=".42"/><stop offset="1" stop-color="#8fdcff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pearl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe5f1"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe9b0"/><stop offset="1" stop-color="#e0b258"/>
+    </linearGradient>
+    <linearGradient id="spray" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a4eeff"/><stop offset="1" stop-color="#b9f2d6"/>
+    </linearGradient>
+  </defs>
+  <path d="M687.7 0.0C784.5 0.0 833.0 0.0 876.6 14.4L885.1 16.5C942.0 37.2 986.8 82.0 1007.5 138.9C1024.0 191.0 1024.0 239.5 1024.0 336.3L1024.0 687.7C1024.0 784.5 1024.0 833.0 1009.6 876.6L1007.5 885.1C986.8 942.0 942.0 986.8 885.1 1007.5C833.0 1024.0 784.5 1024.0 687.7 1024.0L336.3 1024.0C239.5 1024.0 191.0 1024.0 147.4 1009.6L138.9 1007.5C82.0 986.8 37.2 942.0 16.5 885.1C0.0 833.0 0.0 784.5 0.0 687.7L0.0 336.3C0.0 239.5 0.0 191.0 14.4 147.4L16.5 138.9C37.2 82.0 82.0 37.2 138.9 16.5C191.0 0.0 239.5 0.0 336.3 0.0Z" fill="url(#tide)"/>
+  <path d="M687.7 0.0C784.5 0.0 833.0 0.0 876.6 14.4L885.1 16.5C942.0 37.2 986.8 82.0 1007.5 138.9C1024.0 191.0 1024.0 239.5 1024.0 336.3L1024.0 687.7C1024.0 784.5 1024.0 833.0 1009.6 876.6L1007.5 885.1C986.8 942.0 942.0 986.8 885.1 1007.5C833.0 1024.0 784.5 1024.0 687.7 1024.0L336.3 1024.0C239.5 1024.0 191.0 1024.0 147.4 1009.6L138.9 1007.5C82.0 986.8 37.2 942.0 16.5 885.1C0.0 833.0 0.0 784.5 0.0 687.7L0.0 336.3C0.0 239.5 0.0 191.0 14.4 147.4L16.5 138.9C37.2 82.0 82.0 37.2 138.9 16.5C191.0 0.0 239.5 0.0 336.3 0.0Z" fill="url(#light)"/>
+  <g>
+    <path d="M192 184a36 36 0 0 1 36-36h88a36 36 0 0 1 36 36V676h148a36 36 0 0 1 36 36v88a36 36 0 0 1-36 36H256a64 64 0 0 1-64-64Z" fill="url(#pearl)"/>
+    <path d="M522 218L722 390L522 562" fill="none" stroke="url(#spray)" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="632" y="676" width="200" height="160" rx="36" fill="url(#gold)"/>
+  </g>
+</svg>

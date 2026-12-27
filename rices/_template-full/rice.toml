@@ -10,7 +10,7 @@ license     = "MIT"                  # license of YOUR files (code, configs)
 tags        = ["dark"]
 engine      = "full"                 # a LARP rice (Hyprland on Arch)
 
-requires = ["waybar"]                # components: waybar, quickshell, eww, rofi, fuzzel, wofi, mako, swaync, dunst
+requires = ["waybar", "mako"]        # components: waybar, quickshell, eww, rofi, fuzzel, wofi, mako, swaync, dunst
 
 [packages]
 pacman = []                          # official Arch packages, e.g. ["papirus-icon-theme", "cava"]
@@ -37,7 +37,7 @@ blur            = true
 shadow          = true
 animations      = "default"          # default, fast or none
 terminal        = "ghostty"          # Super+Enter (has a title bar; kitty has none here)
-# launcher      = "rofi -show drun"   # Super+D (default: rofi with the look of the LARP menu)
+# launcher      = "rofi -show drun"   # Super+R (default: rofi with the look of the LARP menu)
 
 [window]                             # title bar of the LARP window on Windows
 bar    = "#16161e"

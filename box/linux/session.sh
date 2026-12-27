@@ -6,7 +6,7 @@
 #   bash box/linux/session.sh --hyprland-only      # start Hyprland and stop there
 #   bash box/linux/session.sh --restart ...        # stop a running Hyprland first
 # --full: LARP on WSL (setup-wsl.sh): Hyprland's own config (~/.config/hypr/hyprland.lua, the
-#   protected base and the rice), log ~/hyprland.log, monitor set in Lua at scale LARP_SCALE
+#   protected base and the rice), log ~/.cache/wsl-desktop/hyprland.log, monitor set in Lua at scale LARP_SCALE
 #   (default 2, as in the VM). Without it: the prototype's config (hyprland.conf, Hyprland 0.53).
 # LARP_NO_SHIM=1: Hyprland without dxg-dmabuf-shim.so (larp-stream then needs --shm).
 # Needs: build.sh run once, aquamarine with aquamarine-headless-d3d12.patch in $AQ_LIB.
@@ -24,7 +24,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-if [ "$full" = 1 ]; then LOG="$HOME/hyprland.log"; else LOG="${XDG_RUNTIME_DIR:-/tmp}/larp-hyprland.log"; fi
+if [ "$full" = 1 ]; then LOG="$HOME/.cache/wsl-desktop/hyprland.log"; mkdir -p "${LOG%/*}"; rm -f "$HOME/hyprland.log"; else LOG="${XDG_RUNTIME_DIR:-/tmp}/larp-hyprland.log"; fi
 # Which GPU Mesa d3d12 uses (part of the adapter's name, e.g. NVIDIA or AMD; default: Windows'
 # choice): LARP_GPU, else ~/.config/wsl-desktop/full/gpu. Hyprland and larp-stream must use the
 # same one (they share the capture buffers), so it is exported for both.

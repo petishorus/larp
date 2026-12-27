@@ -5,7 +5,7 @@
   apptool.py credit <rice.toml> <what> <author> <license> [source]   its [[credits]] block (replaced)
   apptool.py uncredit <rice.toml> <what>       remove that [[credits]] block
   apptool.py wallpaper <rice.toml> <path>      [wallpaper] path = <path>
-  apptool.py describe <rice.toml> <text>       the top-level description = <text>
+  apptool.py describe <rice.toml> <text> [<name>]   its description and its name (empty: kept)
 """
 import json
 import os
@@ -194,12 +194,12 @@ def uncredit(toml, what):
 
 def wallpaper(toml, rel):
     t = open(toml, encoding="utf-8").read()
-    line = "path = " + json.dumps(rel)
+    line = "path = " + json.dumps(rel, ensure_ascii=False)
     bs = blocks(t)
     for i, b in enumerate(bs):
         if re.match(r"\[wallpaper\]\s*(#.*)?$", b.split("\n", 1)[0].strip()):
             if re.search(r"(?m)^path\s*=", b):
-                bs[i] = re.sub(r"(?m)^path\s*=.*$", line, b, count=1)
+                bs[i] = re.sub(r"(?m)^path\s*=.*$", lambda _: line, b, count=1)
             else:
                 head, _, rest = b.partition("\n")
                 bs[i] = head + "\n" + line + "\n" + rest
@@ -211,14 +211,14 @@ def wallpaper(toml, rel):
     open(toml, "w", encoding="utf-8").write(t)
 
 
-def describe(toml, text):
+def describe(toml, text, name=""):
     t = open(toml, encoding="utf-8").read().split("\n")
     for i, l in enumerate(t):
         if l.startswith("["):
             break
-        if re.match(r"^description\s*=", l):
-            t[i] = "description = " + json.dumps(text, ensure_ascii=False)
-            break
+        for key, value in (("name", name.strip()), ("description", text)):
+            if value and re.match(rf"^{key}\s*=", l):
+                t[i] = f"{key:<11} = " + json.dumps(value, ensure_ascii=False)
     t = "\n".join(t)
     tomllib.loads(t)
     open(toml, "w", encoding="utf-8").write(t)

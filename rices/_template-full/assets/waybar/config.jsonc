@@ -9,7 +9,7 @@
   "modules-center": ["clock"],
   "modules-right": ["cpu", "memory", "custom/fullscreen", "custom/power"],
   "custom/larp":       { "format": "", "tooltip-format": "LARP menu", "on-click": "~/.local/bin/larp-menu" },
-  "clock": { "format": "{:%a %d %b  %H:%M}" },
+  "clock": { "format": "{:L%a %d %b  %H:%M}" },
   "cpu": { "format": "cpu {usage}%" },
   "memory": { "format": "mem {percentage}%" },
   "custom/fullscreen": { "format": "", "tooltip-format": "Full screen on/off", "on-click": "~/.local/bin/larp-bridge notify fullscreen" },

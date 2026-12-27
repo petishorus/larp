@@ -1209,6 +1209,7 @@ static void print_stats(void) {
     if (t - S.stat_t0 < 1000000000ull) return;
     double sec = (double)(t - S.stat_t0) / 1e9;
     unsigned caps = S.st_frames + S.st_idle;
+    if (!caps && !S.st_keys) { S.stat_t0 = t; return; }     // nothing moved: nothing to say
     char keytxt[64] = "";
     if (S.st_keys)
         snprintf(keytxt, sizeof keytxt, ", key->frame ready %.1f ms (%u keys)", S.st_key_ns / 1e6 / S.st_keys, S.st_keys);

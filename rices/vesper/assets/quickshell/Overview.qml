@@ -170,7 +170,7 @@ PanelWindow {
             visible: !ov.showApps
             anchors { top: strip.bottom; topMargin: 28; bottom: parent.bottom; bottomMargin: 24; left: parent.left; right: parent.right; leftMargin: 40; rightMargin: 40 }
             readonly property var wins: ov.windowsOn(ov.activeWs)
-            // the column count that gives the largest windows
+            // the column count that gives the largest windows; as large either way: side by side
             readonly property var layout: {
                 const n = wins.length, gap = 28, title = 30
                 if (n === 0 || width <= 0 || height <= 0) return []
@@ -180,7 +180,7 @@ PanelWindow {
                     const cw = (width - gap * (cols - 1)) / cols, ch = (height - gap * (rows - 1)) / rows - title
                     let s = 0.72
                     for (const t of wins) s = Math.min(s, cw / t.lastIpcObject.size[0], ch / t.lastIpcObject.size[1])
-                    if (!best || s > best.s) best = { s: s, cols: cols, rows: rows, cw: cw, ch: ch }
+                    if (!best || s >= best.s) best = { s: s, cols: cols, rows: rows, cw: cw, ch: ch }
                 }
                 const out = []
                 const rowH = best.ch + title + gap
