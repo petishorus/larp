@@ -6,8 +6,9 @@ Claude Desktop runs it on Windows through WSL, in the LARP instance (set up by `
 It speaks MCP (JSON-RPC 2.0, one message per line on stdin / stdout). Standard library only.
 
 The assistant can read, write and delete the files of the user's rices, check them, read the logs,
-see what is installed, download assets, create rices. It cannot drive the live desktop: `rice apply`,
-`rice dev` and `rice shot` are always run by the user.
+see what is installed, download assets, create rices, take a screenshot. A change to the rice on the
+desktop shows at once (it starts `rice dev`); putting another rice there (`rice apply`) and
+`rice shot` are left to the user.
 """
 import contextlib, io, json, os, re, subprocess, sys, traceback
 
@@ -104,8 +105,8 @@ def t_list(a):
                 continue
             try:
                 m = rk.load(d)
-            except Exception:
-                m = {}
+            except Exception as e:     # listed all the same: it is there to be repaired
+                m = {"engine": "full", "description": f"its rice.toml cannot be read: {e}"}
             if rk.engine_of(m) != "full":     # LARP Lite rices (set aside) are not listed
                 continue
             frm = os.path.join(d, ".from")
@@ -121,7 +122,7 @@ def t_new(a):
     args = [RICE_CMD, "new", rid]
     if a.get("like"):
         args += ["--like", a["like"]]
-    r =subprocess.run(["bash", *args], capture_output=True, text=True)
+    r = subprocess.run(["bash", *args], capture_output=True, text=True)
     return (r.stdout + r.stderr).strip(), r.returncode == 0
 
 
@@ -264,7 +265,7 @@ def t_sha(a):
     return out_of(rk.main, ["sha", a.get("url", "")])
 
 
-S =lambda **p: {"type": "object", "properties": p, "required": [k for k in p if not p[k].pop("_opt", False)]}
+S = lambda **p: {"type": "object", "properties": p, "required": [k for k in p if not p[k].pop("_opt", False)]}
 STR = lambda desc, opt=False: {"type": "string", "description": desc, **({"_opt": True} if opt else {})}
 RICE = lambda: STR("rice id, e.g. my-rice")
 TOOLS = {

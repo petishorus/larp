@@ -4,9 +4,8 @@
 # Then:  & "$env:LOCALAPPDATA\Programs\LARP\LarpView.exe"                 (window)
 #        & "$env:LOCALAPPDATA\Programs\LARP\LarpView.exe" --bench bench.txt (measurements)
 # Options of the build: -Distro <WSL instance> (default Hypr-Test), -Shortcut (Start menu entry).
-# -Full: LARP (decisions 0014, 0015): "LARP.exe" for the instance LARP-Full-WSL, with the window of
-#   "LARP Full.exe" (box/windows/LarpFull.cs, made for the VM window, is compiled in for its start screen and
-#   window helpers), and a "LARP" shortcut with the LARP logo on the Desktop and in the Start menu.
+# -Full: LARP (decisions 0014, 0015): "LARP.exe" for an instance of the Box, with the start screen
+#   (StartScreen.cs) and a "LARP" shortcut with the LARP logo on the Desktop and in the Start menu.
 #   -Name "LARP Arch" -Port 50610: the window of another instance of the Box (its own exe, shortcut,
 #   log and Hyper-V socket port, so two windows can be open at once); the default one is "LARP", 50600.
 param([string]$Distro = "", [switch]$Shortcut, [switch]$Full, [string]$Name = "LARP", [int]$Port = 50600)
@@ -22,7 +21,7 @@ New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 $name = if ($Full) { $Name } else { "LarpView" }
 $log = if ($name -eq "LARP" -or -not $Full) { "wslview.log" } else { "wslview-$Distro.log" }
 $exe = Join-Path $outDir "$name.exe"
-Get-Process -Name $name -ErrorAction SilentlyContinue | ForEach-Object {
+Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | ForEach-Object {
     throw "$name is still running. Close it first:  Get-Process '$name' | Stop-Process"
 }
 
@@ -35,10 +34,8 @@ Set-Content -Path $info -Encoding UTF8 -Value @"
 namespace LarpView { static class BuildInfo { public const string Script = "$wslPath"; public const string Distro = "$Distro"; public const bool Full = $fullFlag; public const string Title = "$(if ($Full) { $name } else { 'LARP' })"; public const int Port = $Port; public const string Log = "$log"; } }
 "@
 
-# LarpFull.cs (the VM window) is always compiled in: the viewer uses its start screen and window
-# helpers. Its own Main is not used (/main).
 $src = Join-Path $PSScriptRoot "LarpView.cs"
-$fullSrc = Join-Path $repo "box\windows\LarpFull.cs"
+$startSrc = Join-Path $PSScriptRoot "StartScreen.cs"
 $icon = Join-Path $repo "assets\wsl-desktop.ico"
 $logo = Join-Path $repo "assets\larp.png"
 $wall = Join-Path $repo "assets\wallpapers\larp-jade-tide.jpg"
@@ -47,7 +44,7 @@ $cscArgs = @(
     "/out:$exe", "/win32icon:$icon", "/main:LarpView.Viewer",
     "/resource:$logo,Larp.logo.png", "/resource:$wall,Larp.wallpaper.jpg",
     "/reference:System.Windows.Forms.dll", "/reference:System.Drawing.dll",
-    $src, $fullSrc, $info
+    $src, $startSrc, $info
 )
 Write-Host "Building $exe"
 & $csc @cscArgs

@@ -1,3 +1,4 @@
+//@ pragma AppId larp-settings
 // LARP Settings — Ubuntu's Settings app, in Jade & Tide (record 0018). Opened by larp-settings
 // (the gear of the quick settings, the apps grid, the LARP menu); a process of its own that exists
 // only while the window is open. It reads the state with `larp-settings get` and changes it with
@@ -7,7 +8,6 @@
 //@ pragma AppId larp-settings
 import Quickshell
 import Quickshell.Io
-import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 
@@ -70,7 +70,7 @@ ShellRoot {
         Quickshell.execDetached([root.bin + "larp-settings", "set", key, String(value)])
         later.interval = wait || 500; later.restart()
     }
-    function run(cmd) { Quickshell.execDetached(["sh", "-c", cmd]) }
+    function run(cmd) { Quickshell.execDetached(["env", "-u", "QT_QUICK_BACKEND", "sh", "-c", cmd]) }   // that one is for this window only
     function windows(uri) { run("/mnt/c/Windows/explorer.exe " + uri) }   // a page of Windows' own Settings
 
     // --- building blocks (libadwaita's boxed lists, in Jade & Tide) -------------------------------
@@ -123,6 +123,21 @@ ShellRoot {
         }
     }
     component Row_: RowLayout { spacing: 10 }
+
+    // a picture with round corners and a line around it. Quickshell's ClippingRectangle needs a shader,
+    // and this window is drawn by the CPU (settings.sh): a ring in the color behind covers the corners
+    component Rounded: Rectangle {
+        id: rd
+        property color behind: Theme.surface
+        property color line: Theme.line
+        property int lineWidth: 1
+        default property alias content: rdIn.data
+        Item { id: rdIn; anchors.fill: parent; clip: true }
+        Rectangle { readonly property int w: Math.ceil(rd.radius * 0.45)
+                    anchors.fill: parent; anchors.margins: -w; radius: rd.radius + w
+                    color: "transparent"; border.width: w; border.color: rd.behind }
+        Rectangle { anchors.fill: parent; radius: rd.radius; color: "transparent"; border.width: rd.lineWidth; border.color: rd.line }
+    }
 
     component Toggle: Rectangle {
         id: tg
@@ -340,7 +355,7 @@ ShellRoot {
     Component { id: pAppearance; ColumnLayout { spacing: 22
         Group { title: Theme.t("Style", "Style"); note: Theme.t("Jade & Tide is a dark style: navy, jade and gold, in the desktop and in the apps (GTK 3, GTK 4, Qt, Firefox).", "Jade & Tide est un style sombre : bleu nuit, jade et or, sur le bureau et dans les applications (GTK 3, GTK 4, Qt, Firefox).")
             SRow { first: true; title: Theme.t("Look", "Look"); sub: Theme.t("A rice changes the whole look: bar, dock, colors, wallpaper", "Un rice change tout le look : barre, dock, couleurs, fond d'écran")
-                  Choice { options: root.rices.map(r => ({ label: r.label.split(",")[0], value: r.id })); current: root.s.rice || "base"
+                  Choice { Layout.maximumWidth: 340; options: root.rices.map(r => ({ label: r.label, value: r.id })); current: root.s.rice || "base"
                            onPicked: (v) => { if (v !== root.s.rice) root.set("rice", v, 6000) } } }
             SRow { visible: root.s.ricing !== "0"; title: Theme.t("Make your own look", "Faire ton propre look"); sub: Theme.t("Rices: the LARP menu, or rice new in a terminal", "Rices : l'appli Make a rice du dock, ou rice new dans un terminal"); clickable: true; onClicked: root.run(root.bin + "larp-menu rices")
                   Icon { code: 0xf105; color: Theme.dim } }
@@ -363,11 +378,11 @@ ShellRoot {
                     }
                     Repeater {
                         model: root.wallpapers
-                        delegate: ClippingRectangle {
+                        delegate: Rounded {
                             required property string modelData
                             readonly property bool sel: root.s.wallpaper_own === "1" && root.s.wallpaper === modelData
                             width: 150; height: 92; radius: 10; color: Theme.surface2
-                            border.width: sel ? 2 : 1; border.color: sel ? Theme.gold : Theme.line
+                            lineWidth: sel ? 2 : 1; line: sel ? Theme.gold : Theme.line
                             Image { anchors.fill: parent; source: "file://" + modelData
                                     fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 300; cache: false }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.set("wallpaper", modelData, 800) }
@@ -495,9 +510,9 @@ ShellRoot {
 
     Component { id: pAbout; ColumnLayout { spacing: 22
         // the key visual of LARP, its logo and its version
-        ClippingRectangle {
+        Rounded {
             Layout.fillWidth: true; implicitHeight: 168; radius: 16; color: Theme.surface
-            border.width: 1; border.color: Qt.rgba(0.84, 0.71, 0.42, 0.45)
+            behind: win.color; line: Qt.rgba(0.84, 0.71, 0.42, 0.45)
             Image { anchors.fill: parent; source: "file://" + root.art + "assets/wallpapers/larp-jade-tide.jpg"
                     fillMode: Image.PreserveAspectCrop; verticalAlignment: Image.AlignBottom; asynchronous: true; sourceSize.width: 1400 }
             Rectangle { anchors.fill: parent
@@ -506,7 +521,7 @@ ShellRoot {
             Row {
                 anchors { left: parent.left; leftMargin: 28; verticalCenter: parent.verticalCenter }
                 spacing: 20
-                Image { source: "file://" + root.art + "box/desktop/icons/larp.svg"; width: 84; height: 84; sourceSize: Qt.size(252, 252); anchors.verticalCenter: parent.verticalCenter }
+                Image { source: "file://" + root.art + "box/desktop/icons/larp.png"; width: 84; height: 84; smooth: true; mipmap: true; anchors.verticalCenter: parent.verticalCenter }
                 Column { anchors.verticalCenter: parent.verticalCenter; spacing: 3
                     Label { text: "LARP"; font.pixelSize: 32; font.weight: Font.Bold; color: Theme.bright }
                     Label { text: "Linux Aesthetic Rice Playground"; font.pixelSize: 13; color: Theme.text }
@@ -516,7 +531,7 @@ ShellRoot {
         Group {
             SRow { first: true; title: Theme.t("Device name", "Nom de l'appareil"); sub: root.s.host || "—" }
             SRow { title: Theme.t("System", "Système"); sub: (root.s.os || "") + Theme.t(" · packages of ", " · paquets du ") + (root.s.archive || "?") + " · " + (root.s.packages || "?") + Theme.t(" packages", " paquets") }
-            SRow { title: Theme.t("Desktop", "Bureau"); sub: "Hyprland " + (root.s.hyprland || "") + Theme.t(" · look: ", " · look : ") + (root.s.rice || "base") }
+            SRow { title: Theme.t("Desktop", "Bureau"); sub: "Hyprland " + (root.s.hyprland || "") + Theme.t(" · look: ", " · look : ") + (!root.s.rice || root.s.rice === "base" ? "Jade & Tide" : root.s.rice) }
             SRow { title: Theme.t("Kernel", "Noyau"); sub: root.s.kernel || "—" }
         }
         Group { title: Theme.t("Hardware", "Matériel")

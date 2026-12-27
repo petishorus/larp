@@ -3,6 +3,7 @@
 // It draws nothing and runs no timer; the menu exists only while open.
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import QtQuick
 
 PanelWindow {
@@ -38,7 +39,7 @@ PanelWindow {
         implicitHeight: body.implicitHeight + 12
         color: "transparent"
 
-        grabFocus: true     // as in DockMenu.qml
+        HyprlandFocusGrab { windows: [menu]; active: menu.backingWindowVisible; onCleared: menu.close() }   // as in DockMenu.qml
 
         readonly property var entries: [
             { label: Theme.t("Open a terminal", "Ouvrir un terminal"), icon: 0xf120, act: () => desk.run([desk.bin + "larp-run", "terminal"]) },

@@ -6,7 +6,9 @@
   assets/logo/larp-small.svg   the same for 32 px and less: bigger shapes, no hill, no shadow
   assets/logo/larp-mark.svg    the shapes alone, for a dark background
   assets/logo/larp-symbolic.svg  one colour (currentColor), for bars and menus
-  box/desktop/icons/larp*.svg  the emblem and the shapes alone, for the desktop; also in the base look's bar
+  box/desktop/icons/larp.png, larp-mark.svg  the emblem (a picture: Qt draws neither the clip nor the
+                               shadow of the SVG) and the shapes alone, for the desktop; the shapes are
+                               also in the base look's bar
   assets/larp.png              the emblem, 1024 px (docs, the installer, LARP.exe's start screen)
   assets/wsl-desktop.png/.ico  the app icon, 256 px and 16 to 256 (internal names kept, record 0010)
 
@@ -130,10 +132,11 @@ if __name__ == "__main__":
                        ("larp-symbolic", svg(f"  <g>\n    {shapes(True, 'currentColor')}\n  </g>", "", "132 112 760 760"))):
         with open(f"assets/logo/{name}.svg", "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
-    for src, dst in (("larp", "box/desktop/icons/larp.svg"), ("larp-mark", "box/desktop/icons/larp-mark.svg"),
+    for src, dst in (("larp-mark", "box/desktop/icons/larp-mark.svg"),
                      ("larp-mark", "box/desktop/base/assets/waybar/larp-mark.svg")):
         shutil.copyfile(f"assets/logo/{src}.svg", dst)
     render("assets/logo/larp.svg", S).save("assets/larp.png", optimize=True)
+    render("assets/logo/larp.svg", 256).save("box/desktop/icons/larp.png", optimize=True)
     icon(256).save("assets/wsl-desktop.png", optimize=True)
     ico = [icon(s) for s in SIZES]
     ico[-1].save("assets/wsl-desktop.ico", sizes=[(s, s) for s in SIZES], append_images=ico[:-1])
