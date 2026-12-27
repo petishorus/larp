@@ -30,10 +30,10 @@ Item {
 
     GridView {
         id: view
-        readonly property int cols: Math.max(1, Math.min(7, Math.floor(grid.width / 132)))
-        width: cols * 132
+        readonly property int cols: Math.max(1, Math.min(7, Math.floor(grid.width / 156)))
+        width: cols * 156
         anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-        cellWidth: 132; cellHeight: 122
+        cellWidth: 156; cellHeight: 144
         clip: true
         model: grid.shown
         currentIndex: 0
@@ -53,18 +53,18 @@ Item {
             }
             Image {
                 id: ic
-                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 16 }
-                width: 52; height: 52
-                sourceSize.width: 104; sourceSize.height: 104
+                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 18 }
+                width: 64; height: 64
+                sourceSize.width: 128; sourceSize.height: 128
                 source: Quickshell.iconPath(cellItem.modelData.icon, "application-x-executable")
                 asynchronous: true
             }
             Text {
-                anchors { top: ic.bottom; topMargin: 8; left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 10 }
+                anchors { top: ic.bottom; topMargin: 10; left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 10 }
                 horizontalAlignment: Text.AlignHCenter
                 text: cellItem.modelData.name
                 elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap
-                font.family: Theme.font; font.pixelSize: 12
+                font.family: Theme.font; font.pixelSize: 13
                 color: Pins.has(cellItem.modelData.id) ? Theme.sand : Theme.text
             }
             MouseArea {
