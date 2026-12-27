@@ -148,7 +148,7 @@ bm=~/.config/gtk-3.0/bookmarks; touch "$bm"
 add_bm() {
   [ -d "$1" ] || return 0
   local uri; uri=$(python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).as_uri())' "$1") || return 0
-  [ "$uri" = "file://$1" ] || sed -i "\\|^file://$1 $2\$|d" "$bm"   # written without it before 2.5.2
+  [ "$uri" = "file://$1" ] || sed -i "\\|^file://$1 $2\$|d" "$bm"   # written without it before 2.6.0
   grep -q "^$uri\( \|\$\)" "$bm" || echo "$uri $2" >> "$bm"
 }
 for d in Documents Downloads Pictures Music Videos; do add_bm "$HOME/$d" "$d"; done

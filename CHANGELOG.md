@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.0 — 2026-12-27
 
 - **A new look for LARP itself.** "Jade & Tide" keeps its colors and gets one scene, a moonlit sea between jade
   peaks: the wallpapers, the start screen, LARP Setup and the README are drawn from it. When LARP starts, the

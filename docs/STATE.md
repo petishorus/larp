@@ -4,9 +4,9 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`, the story so far `docs/HISTORY.md`, older notes `git log -p docs/STATE.md`.
 
-## 2026-12-27 — the look of LARP itself, everywhere
+## 2026-12-27 — 2.6.0: the look of LARP itself, everywhere
 
-**Done** (PR 8 to `next`, branch `claude/project-thread-t6jt96`), looked at in a throwaway instance in English and in French:
+**Done** (PR 8, released as 2.6.0 with the three official rices, the ricing fixes and the full check below), looked at in a throwaway instance in English and in French:
 - One scene, a vector logo, one icon family ([decision 0022](decisions/0022-one-scene-one-icon-family.md)): the desktop,
   the LARP menu, Settings, the start screen, LARP Setup, the banner, the social preview, the brand page.
 - Every screenshot and both demos taken again with the new look; `looks.webp` shows the four looks LARP comes with.
@@ -21,7 +21,7 @@ plan is `ROADMAP.md`, the story so far `docs/HISTORY.md`, older notes `git log -
 **Done** (PR to `next`, branch `claude/project-thread-0b26uq`; it contains the redesign of branch
 `claude/project-thread-t6jt96`). Everything was run with the real `LARP-Setup.exe` and `LARP.exe` on
 Windows 11, in a Windows profile of its own with an accent in its name (method: `docs/DEVELOPING.md`,
-*Test a whole installation*). The defects found and fixed are in `CHANGELOG.md`, *Unreleased*.
+*Test a whole installation*). The defects found and fixed are in `CHANGELOG.md`, 2.6.0.
 
 - **Tested, works:** a new install, an update with and without a backup, *Stop* in the middle of one, English / French,
   the start screen and its error page (*Retry*, *Close*); the desktop by real clicks and keys (dock, menus, Activities,

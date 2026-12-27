@@ -4,7 +4,7 @@ What comes next, in order. Each item links to the decision that explains it.
 
 ## Now
 
-Version 2.5.1 (2026-12-26) is on `main`. The owner's order (2026-12-06): rices with any AI first
+Version 2.6.0 (2026-12-27) is on `main`. The owner's order (2026-12-06): rices with any AI first
 (done), then the README (done), then the Box's guarantees. In between, testers' reports come first.
 
 - [ ] **Testers' reports and hand tests** — testers install LARP on their own PCs.
