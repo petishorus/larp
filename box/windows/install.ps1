@@ -332,7 +332,7 @@ $values = @{
     DisplayName = "LARP"; DisplayVersion = "$version"; Publisher = "LARP (Linux Aesthetic Rice Playground)"
     DisplayIcon = "$exe,0"; InstallLocation = $root; URLInfoAbout = "https://github.com/petishorus/larp"
     InstallDate = (Get-Date).ToString("yyyyMMdd")
-    UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$larp`" uninstall"
+    UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$larp`" uninstall -Pause"
 }
 foreach ($k in $values.Keys) { New-ItemProperty -Force -Path $key -Name $k -Value $values[$k] | Out-Null }
 foreach ($k in "NoModify", "NoRepair") { New-ItemProperty -Force -Path $key -Name $k -Value 1 -PropertyType DWord | Out-Null }

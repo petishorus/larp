@@ -11,15 +11,15 @@ plan is `ROADMAP.md`, the story so far `docs/HISTORY.md`, older notes `git log -
 Windows 11, in a Windows profile of its own with an accent in its name (method: `docs/DEVELOPING.md`,
 *Test a whole installation*). The defects found and fixed are in `CHANGELOG.md`, *Unreleased*.
 
-- **Tested, works:** a new install, an update with and without a backup, English / French, the start
-  screen and its error; the desktop by real clicks and keys (dock, menus, Activities, Alt+Tab, search,
-  Settings, file manager, terminal, notifications); Make a rice by hand; the three official rices;
-  `larp list / check / report / backup / restore / restore -As / ext / window`; the window reconnects.
-- **Fails:** `larp move`, twice: `ERROR_SHARING_VIOLATION`, the instance stays where it was. Only its message
-  was corrected; that `wsl --shutdown` is the way out is likely, not tested.
+- **Tested, works:** a new install, an update with and without a backup, *Stop* in the middle of one, English / French,
+  the start screen and its error page (*Retry*, *Close*); the desktop by real clicks and keys (dock, menus, Activities,
+  Alt+Tab, search, Settings, file manager, terminal, notifications); Make a rice by hand; the three official rices;
+  every `larp` command, `remove` and `uninstall` included; the window reconnects by itself.
+- **Tested in part:** `larp move` moves the instance and its backups when WSL does not hold the disk, and refuses
+  clearly when other distros run. The `wsl --shutdown` it does otherwise was not run: it would have stopped the owner's.
 - **Only read:** the CI workflows, the message sent when Windows or WSL is too old.
-- **Not tested:** `larp remove`, `larp uninstall`, *Stop* in LARP Setup during an update; Windows 10; a PC without WSL; a real AI account (claude.ai, ChatGPT, Gemini, Claude
-  Desktop on a Free plan); sleep and resume; touchpad gestures; an Intel GPU.
+- **Not tested:** Windows 10; a PC without WSL; a second real disk; a real AI account (claude.ai, ChatGPT, Gemini,
+  Claude Desktop on a Free plan); sleep and resume; touchpad gestures; an Intel GPU.
 
 **Left to the owner:** upload `docs/social-preview.jpg` in the repository's Settings, *Social preview*
 (GitHub has no command for it); merge Dependabot's PR 1 (GitHub Actions, its checks pass).

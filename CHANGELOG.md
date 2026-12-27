@@ -12,15 +12,16 @@
   the window, LARP Setup and the `larp` command could not start or find their files.
 - **LARP Setup**: choosing EN or FR no longer changes the language of a LARP already installed, unless
   you turn *LARP in English* on; it fits small screens; its texts say when an update makes no backup.
-- **When LARP cannot start, the window says why**: WSL's own message was cut at its first letter.
+- **When LARP cannot start, its window says why**, with *Retry* and *Close*, instead of a Windows message box that
+  closed it; WSL's own message is no longer cut at its first letter.
 - **File manager**: *Open a terminal here* opens LARP's terminal, and WSL's disks ("1.1 TB Volume",
   which asked for a password) are no longer listed.
 - **French**: the clock, the shortcuts, the menus, Make a rice's log and other texts still in English.
 - **`larp move` works on a LARP that has been used**: WSL keeps its disk until it stops whole, and the move failed.
   LARP now stops WSL first, after asking when your other distros are running.
-- When Linux cannot start, the LARP window says why, with *Retry* and *Close*, instead of a Windows message box that
-  closed it.
 - A backup that was stopped before its end no longer stays on the disk (1 to 3 GB): the next one clears it.
+- Uninstalling from Windows' Settings leaves its last message on screen, says where each backup is, and removes the
+  files LARP Setup had unpacked. A LARP installed on another disk gives WSL its swap file's usual place back.
 - `larp`: stopping an instance only closes LARP's own window, never another program called LARP.
 - Logs: the window's log no longer grows by 20 MB a day, Hyprland's is no longer in the home folder.
 - **Ricing**: a wrong package name no longer blocks the others; credits are checked picture by picture;
