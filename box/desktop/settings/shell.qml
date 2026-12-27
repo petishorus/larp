@@ -1,3 +1,4 @@
+//@ pragma AppId larp-settings
 // LARP Settings — Ubuntu's Settings app, in Jade & Tide (record 0018). Opened by larp-settings
 // (the gear of the quick settings, the apps grid, the LARP menu); a process of its own that exists
 // only while the window is open. It reads the state with `larp-settings get` and changes it with
@@ -67,7 +68,7 @@ ShellRoot {
         Quickshell.execDetached([root.bin + "larp-settings", "set", key, String(value)])
         later.interval = wait || 500; later.restart()
     }
-    function run(cmd) { Quickshell.execDetached(["sh", "-c", cmd]) }
+    function run(cmd) { Quickshell.execDetached(["env", "-u", "QT_QUICK_BACKEND", "sh", "-c", cmd]) }   // that one is for this window only
     function windows(uri) { run("/mnt/c/Windows/explorer.exe " + uri) }   // a page of Windows' own Settings
 
     // --- building blocks (libadwaita's boxed lists, in Jade & Tide) -------------------------------

@@ -80,6 +80,8 @@ FULL_CONF = {"waybar": ("config.jsonc", "config"), "quickshell": ("shell.qml",)}
 KNOWN_LOOK = {"gtk_theme", "icon_theme", "cursor_theme", "font", "mono_font"}
 KNOWN_TERM = {"font", "foreground", "background", "cursor", "palette", "opacity"}
 KNOWN_WIN = {"bar", "text", "accent"}
+IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp")
+MEDIA_EXT = IMAGE_EXT + (".svg", ".gif", ".ttf", ".otf")     # files someone made: [[credits]]
 LICENSES = {"MIT", "Apache-2.0", "GPL-2.0", "GPL-3.0", "GPL-3.0-or-later", "LGPL-3.0", "BSD-2-Clause",
             "BSD-3-Clause", "MPL-2.0", "CC0-1.0", "CC-BY-4.0", "OFL-1.1", "CC-BY-SA-4.0", "Unlicense", "ISC"}
 
@@ -104,28 +106,31 @@ def preview_of(rdir):
 
 
 def image_size(path):
-    """(width, height) of a PNG/JPEG/WebP without external libraries, or None."""
-    with open(path, "rb") as f:
-        head = f.read(32)
+    """(width, height) of a PNG / JPEG / WebP file, from its header; None if unknown."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(1 << 20)       # a photo's size comes after its EXIF data and color profile
         if head[:8] == b"\x89PNG\r\n\x1a\n":
             return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
         if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
-            f.seek(12); chunk = f.read(30)
-            if chunk[:4] == b"VP8X":
-                return 1 + int.from_bytes(chunk[12:15], "little"), 1 + int.from_bytes(chunk[15:18], "little")
-            if chunk[:4] == b"VP8 ":
-                return int.from_bytes(chunk[14:16], "little") & 0x3FFF, int.from_bytes(chunk[16:18], "little") & 0x3FFF
-            return None
+            if head[12:16] == b"VP8X":
+                return 1 + int.from_bytes(head[24:27], "little"), 1 + int.from_bytes(head[27:30], "little")
+            if head[12:16] == b"VP8 ":
+                return int.from_bytes(head[26:28], "little") & 0x3fff, int.from_bytes(head[28:30], "little") & 0x3fff
+            if head[12:16] == b"VP8L":
+                bits = int.from_bytes(head[21:25], "little")
+                return 1 + (bits & 0x3fff), 1 + (bits >> 14 & 0x3fff)
         if head[:2] == b"\xff\xd8":
-            f.seek(2)
-            while True:
-                m = f.read(2)
-                if len(m) < 2 or m[0] != 0xFF:
-                    return None
-                if m[1] in (0xC0, 0xC1, 0xC2):
-                    f.read(3); h = int.from_bytes(f.read(2), "big"); w = int.from_bytes(f.read(2), "big")
-                    return w, h
-                ln = int.from_bytes(f.read(2), "big"); f.seek(ln - 2, 1)
+            k = 2
+            while k + 9 < len(head):
+                if head[k] != 0xFF:
+                    k += 1; continue
+                mk, ln = head[k + 1], int.from_bytes(head[k + 2:k + 4], "big")
+                if 0xC0 <= mk <= 0xCF and mk not in (0xC4, 0xC8, 0xCC):
+                    return int.from_bytes(head[k + 7:k + 9], "big"), int.from_bytes(head[k + 5:k + 7], "big")
+                k += 2 + ln
+    except OSError:
+        pass
     return None
 
 
@@ -323,7 +328,7 @@ def check_hyprland(rdir, d, E, W):
         elif kind == "choice" and v not in arg:
             E(f"[hyprland] {k}: one of {', '.join(arg)}")
         elif kind == "command" and not (isinstance(v, str) and v.strip() and "\n" not in v):
-            E(f"[hyprland] {k}: the command to run, e.g. \"kitty\" or \"rofi -show drun\"")
+            E(f"[hyprland] {k}: the command to run, e.g. \"ghostty\" or \"rofi -show drun\"")
     lua = os.path.join(rdir, "assets", "hypr", "rice.lua")
     if os.path.isfile(lua):
         src = open(lua, encoding="utf-8", errors="replace").read()
@@ -345,7 +350,33 @@ def check_hyprland(rdir, d, E, W):
               "window size, clipboard and shortcuts working)")
 
 
-def check(rdir, quiet=False, draft=False):
+def rice_id(rdir):
+    """Its id, also when its rice.toml cannot be read (the folder's name)."""
+    try:
+        return load(rdir)["id"]
+    except (OSError, ValueError):
+        return os.path.basename(os.path.abspath(rdir))
+
+
+def uncredited(media, credits):
+    """The images and fonts of a rice that no [[credits]] names: `what` holds a file's path or name, or
+    its folder (assets/icons). With one file and one block, any words do ("My wallpaper")."""
+    whats = [str(c.get("what", "")).lower() for c in credits if isinstance(c, dict)]
+    if len(media) == 1 and whats:
+        return []
+    def named(rel):
+        low = rel.lower(); base = os.path.basename(low); stem = os.path.splitext(base)[0]
+        names = [base] + ([stem] if len(stem) > 3 else [])
+        d = os.path.dirname(low)
+        while "/" in d:                       # assets/icons/apps, then assets/icons (not assets alone)
+            names.append(d); d = os.path.dirname(d)
+        return any(re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", w) for n in names for w in whats)
+    return [m for m in media if not named(m)]
+
+
+def check(rdir, quiet=False, draft=False, share=False):
+    """share: the author's last check before sharing (rice check without --draft, the CI): a file
+    without credits is then an error; a rice already shared is not refused for it."""
     errs, warns = [], []
     E, W = errs.append, warns.append
     name = os.path.basename(os.path.abspath(rdir))
@@ -358,7 +389,7 @@ def check(rdir, quiet=False, draft=False):
     try:
         d = load(rdir)
     except Exception as e:
-        E(f"rice.toml is not valid TOML: {e}")
+        E(f"rice.toml cannot be read: {e}")
         return report(name, errs, warns, quiet)
 
     for k in d:
@@ -450,6 +481,9 @@ def check(rdir, quiet=False, draft=False):
     pac = pk.get("pacman", [])
     if not isinstance(pac, list) or not all(isinstance(x, str) and re.match(r"^[a-z0-9@_+][a-z0-9@._+-]*$", x) for x in pac):
         E("[packages] pacman: list of Arch package names")
+    elif miss := _pacman_missing(pac):       # (a shared rice installs without them, and says so)
+        (E if share or draft else W)("[packages] pacman: not in Arch's official repositories: " + ", ".join(miss)
+                                     + " (pacman -Ss <word> finds the right name)")
 
     for i, dl in enumerate(d.get("download", []), 1):
         tag = f"[[download]] #{i}"
@@ -464,7 +498,7 @@ def check(rdir, quiet=False, draft=False):
             E(f"{tag}: license of the downloaded file is required")
 
     credits = d.get("credits", [])
-    if not isinstance(credits, list):
+    if not isinstance(credits, list) or not all(isinstance(c, dict) for c in credits):
         E("credits: use [[credits]] blocks (what, author, license, source)")
         credits = []
     for i, c in enumerate(credits, 1):
@@ -487,7 +521,7 @@ def check(rdir, quiet=False, draft=False):
             E(f"{pv}: unreadable image")
         elif sz[0] < 960 or not (1.2 <= sz[0] / max(sz[1], 1) <= 2.4):
             E(f"{pv}: {sz[0]}x{sz[1]} — at least 960 px wide, landscape (screen-like)")
-    total, has_images = 0, False
+    total, media = 0, []
     for root, dirs, files in os.walk(rdir):
         dirs[:] = [x for x in dirs if x != ".git"]
         for f in files:
@@ -500,12 +534,15 @@ def check(rdir, quiet=False, draft=False):
                 E(f"{rel}: file type '{ext}' not allowed here (binaries and archives go in [[download]])")
             if n > MAX_FILE_BYTES:
                 E(f"{rel}: {n // 1024} KB, max {MAX_FILE_BYTES // 1024} KB per file (use [[download]] for big files)")
-            if rel.startswith("assets") and ext in (".jpg", ".jpeg", ".png", ".webp", ".svg", ".gif", ".ttf", ".otf"):
-                has_images = True
+            if rel.startswith("assets") and ext in MEDIA_EXT:
+                media.append(rel)
     if total > MAX_RICE_BYTES:
         E(f"rice is {total // 1024 // 1024} MB, max {MAX_RICE_BYTES // 1024 // 1024} MB (use [[download]] for big files)")
-    if has_images and not credits:
-        E("assets contain images/fonts: add [[credits]] (what, author, license, source) for each")
+    left = sorted(uncredited(media, credits))
+    if left:
+        shown = ", ".join(left[:5]) + (f"… ({len(left)} files)" if len(left) > 5 else "")
+        (E if share or not credits else W)(f"no [[credits]] for {shown}: a block each (what = its path or its folder, "
+                                           "author, license, source)")
 
     # Script
     sh = os.path.join(rdir, "apply.sh")
@@ -1258,7 +1295,7 @@ def _short_guide():
 def bundle(rdir, mode="full", extra=(), idea="", history=""):
     """The message for a chat. mode: full (everything), compact (short guide, rice.toml and the
     Hyprland file; other files listed, sent on request), update (the current state, same chat)."""
-    d = load(rdir); rid = d["id"]
+    rid = rice_id(rdir)      # also when rice.toml is broken: that is when the AI must see it
     if extra:   # rice ask <id> --file <path>…, or === NEED: … ===: only those
         out = []
         for rel in extra:
@@ -1345,9 +1382,11 @@ def bundle(rdir, mode="full", extra=(), idea="", history=""):
 
 
 def _pacman_missing(names):
+    """The names pacman does not know (packages, groups, what a package provides); [] without pacman."""
     if not names or not shutil.which("pacman"):
         return []
-    return [n for n in names if subprocess.run(["pacman", "-Si", n], capture_output=True).returncode != 0]
+    known = lambda *n: subprocess.run(["pacman", "-Spdd", "--print-format", "%n", "--", *n], capture_output=True).returncode == 0
+    return [] if known(*names) else [n for n in names if not known(n)]
 
 
 def strict_ok(rel, lines):
@@ -1530,7 +1569,7 @@ def take(rdir, text, backup_dir, as_path=None):
             shutil.copy2(dst, os.path.join(bdir, rel))
         else:
             os.makedirs(os.path.join(bdir), exist_ok=True)
-            open(os.path.join(bdir, ".created"), "a").write(rel + "\n")
+            open(os.path.join(bdir, ".created"), "a", encoding="utf-8").write(rel + "\n")
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         open(dst, "w", encoding="utf-8").write(content)
         if ext in (".sh", ".py"):
@@ -1543,17 +1582,9 @@ def take(rdir, text, backup_dir, as_path=None):
             print(f"   ! not deleted {rel}: not a file of the rice (or protected)"); continue
         os.makedirs(os.path.dirname(os.path.join(bdir, rel)), exist_ok=True)
         shutil.move(dst, os.path.join(bdir, rel)); done.append(rel); print(f"   - {rel} (deleted)")
-    rid = load(rdir)["id"]
+    rid = rice_id(rdir)
     if done:
         print(f"Done: {len(done)} file(s). Undo: rice take {rid} --undo")
-    try:
-        d = load(rdir)
-        miss = _pacman_missing(d.get("packages", {}).get("pacman", []))
-        if miss:
-            print("   x [packages] pacman: not in Arch's official repositories: " + ", ".join(miss)
-                  + " — tell the assistant (pacman -Ss <word> finds the right name)")
-    except Exception:
-        pass
     reapply = "apply.sh" in done
     if "rice.toml" in done:
         try:
@@ -1576,7 +1607,7 @@ def untake(rdir, backup_dir):
     last = os.path.join(backup_dir, steps[-1])
     created = os.path.join(last, ".created")
     if os.path.isfile(created):
-        for rel in open(created).read().split():
+        for rel in open(created, encoding="utf-8").read().splitlines():      # a name may hold spaces
             p = os.path.join(rdir, rel)
             if os.path.isfile(p):
                 os.remove(p); print(f"   - {rel}")
@@ -1587,35 +1618,6 @@ def untake(rdir, backup_dir):
             shutil.copy2(src, os.path.join(rdir, rel)); print(f"   ↺ {rel}")
     shutil.rmtree(last)
     print("Back to the files before the last rice take.")
-
-
-IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp")
-
-
-def image_size(path):
-    """(width, height) of a PNG / JPEG / WebP file, from its header; None if unknown."""
-    try:
-        with open(path, "rb") as f:
-            head = f.read(64 * 1024)
-        if head[:8] == b"\x89PNG\r\n\x1a\n":
-            return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
-        if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
-            if head[12:16] == b"VP8X":
-                return 1 + int.from_bytes(head[24:27], "little"), 1 + int.from_bytes(head[27:30], "little")
-            if head[12:16] == b"VP8 ":
-                return int.from_bytes(head[26:28], "little") & 0x3fff, int.from_bytes(head[28:30], "little") & 0x3fff
-        if head[:2] == b"\xff\xd8":
-            k = 2
-            while k + 9 < len(head):
-                if head[k] != 0xFF:
-                    k += 1; continue
-                mk, ln = head[k + 1], int.from_bytes(head[k + 2:k + 4], "big")
-                if 0xC0 <= mk <= 0xCF and mk not in (0xC4, 0xC8, 0xCC):
-                    return int.from_bytes(head[k + 7:k + 9], "big"), int.from_bytes(head[k + 5:k + 7], "big")
-                k += 2 + ln
-    except OSError:
-        pass
-    return None
 
 
 def font_family(path):
@@ -1760,7 +1762,7 @@ def main(a):
     cmd = a[0]
     if cmd == "check":
         draft = "--draft" in a
-        ok = all([check(r, draft=draft) for r in a[1:] if r != "--draft"])
+        ok = all([check(r, draft=draft, share=not draft) for r in a[1:] if r != "--draft"])
         sys.exit(0 if ok else 1)
     if cmd == "full-write":
         return full_write(a[1], a[2])
@@ -1820,4 +1822,7 @@ def main(a):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    try:
+        main(sys.argv[1:])
+    except tomllib.TOMLDecodeError as e:      # its line and column, not a traceback
+        die(f"rice.toml cannot be read: {e}")

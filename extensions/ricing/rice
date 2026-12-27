@@ -50,9 +50,22 @@ TEMPLATE="$WSLD_ROOT/rices/_template-full"
 
 # engine = "full" is what makes a rice a LARP one; without it, it is a LARP Lite rice (set aside,
 # legacy/lite), which this command does not apply any more (decision 0017, step 8)
-engine_of_dir() { python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1]+"/rice.toml","rb")).get("engine","lite"))' "$1" 2>/dev/null; }
+engine_of_dir() { # full, lite, or "broken <why>" when its rice.toml cannot be read
+  python3 -c '
+import sys, tomllib
+try:
+    print(tomllib.load(open(sys.argv[1] + "/rice.toml", "rb")).get("engine", "lite"))
+except ValueError as e:
+    print("broken", e)' "$1" 2>/dev/null
+}
 need_larp_rice() { # need_larp_rice <dir> <name>
-  [ "$(engine_of_dir "$1")" = full ] && return 0
+  local e; e=$(engine_of_dir "$1")
+  case "$e" in
+    full) return 0 ;;
+    broken*) echo "$2: its rice.toml cannot be read: ${e#broken }"
+      echo "Fix that line, or go back: rice take $2 --undo (the AI's last change), Make a rice › Versions."
+      exit 1 ;;
+  esac
   echo "$2 is a LARP Lite rice (no engine = \"full\" in its rice.toml): LARP Lite is set aside (legacy/lite)."
   echo "Start a LARP rice instead: rice new <name> --like base"
   exit 1
@@ -110,8 +123,8 @@ from_clipboard() {
 # file "Settings > Desktop app > Extensions > Edit config" opens). Prints one path per line.
 claude_configs() {
   local appdata local_app p
-  appdata=$(cd /mnt/c && cmd.exe /c "echo %APPDATA%" 2>/dev/null | tr -d '\r')
-  local_app=$(cd /mnt/c && cmd.exe /c "echo %LOCALAPPDATA%" 2>/dev/null | tr -d '\r')
+  appdata=$(cd /mnt/c && cmd.exe /u /c "echo %APPDATA%" 2>/dev/null | iconv -f UTF-16LE -t UTF-8 | tr -d '\r')
+  local_app=$(cd /mnt/c && cmd.exe /u /c "echo %LOCALAPPDATA%" 2>/dev/null | iconv -f UTF-16LE -t UTF-8 | tr -d '\r')
   [ -n "$appdata" ] && echo "$(wslpath "$appdata")/Claude/claude_desktop_config.json"
   [ -n "$local_app" ] || return 0
   for p in "$(wslpath "$local_app")"/Claude-Data/claude_* "$(wslpath "$local_app")"/Packages/Claude_*/LocalCache/Roaming/Claude; do
@@ -133,9 +146,12 @@ case "${1:-help}" in
     for d in "$USER_RICES"/*/ "$WSLD_ROOT"/rices/*/; do
       n=$(basename "$d"); case "$seen" in *" $n "*) continue ;; esac
       [ "${n#_}" = "$n" ] && [ -f "$d/rice.toml" ] || continue
-      [ "$(engine_of_dir "$d")" = full ] || continue     # LARP Lite rices are not listed
+      case "$(engine_of_dir "$d")" in
+        full) desc=$(python3 "$KIT" info "$d" 2>/dev/null | sed -n 2p | sed 's/^ *//') ;;
+        broken*) desc="(its rice.toml cannot be read: rice check $n)" ;;
+        *) continue ;;     # LARP Lite rices are not listed
+      esac
       seen="$seen$n "
-      desc=$(python3 "$KIT" info "$d" 2>/dev/null | sed -n 2p | sed 's/^ *//')
       printf '%s %-16s %s%s\n' "$([ "$cur" = "$n" ] && echo '*' || echo ' ')" "$n" "$desc" \
         "$(case "$d" in "$USER_RICES"*) echo '  [yours]' ;; esac)"
     done ;;

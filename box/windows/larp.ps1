@@ -42,6 +42,8 @@ $Home_ = Join-Path $env:LOCALAPPDATA "LARP"
 $BoxFile = Join-Path $Home_ "box.json"
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
 $wslRepo = "/mnt/" + $repo.Substring(0, 1).ToLower() + $repo.Substring(2).Replace([char]92, [char]47)
+# Scripts of $wslRepo are started with wsl -e, not --: no shell reads the path, so the folder of an
+# account named O'Neil or Tom&Jo works
 $Known = @("LARP-Full-WSL", "LARP-Arch")   # instances the Box adopts as they are (record 0010)
 
 function Say([string]$m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
@@ -111,6 +113,15 @@ function Get-Locale([string]$lang) {
     switch -Regex ($lang) { '^fr' { return "fr_FR.UTF-8" } '^en' { return "en_US.UTF-8" } '\.UTF-8$' { return $lang } }
     throw "Unknown -Language '$lang': fr or en."
 }
+# Names a fresh Arch Linux already uses (users and groups): not for a person (the same list in Setup.cs)
+$SystemUsers = "root bin daemon mail ftp http nobody dbus sys adm log wheel users audio video render input disk storage games network power lp kvm tty git" -split " "
+function Get-LinuxName([string]$windows) {
+    # A Linux name from the Windows one: "Jérôme Dupont" -> jeromedupont; nothing usable (Анна) -> larp
+    $u = $windows.Normalize([Text.NormalizationForm]::FormD).ToLowerInvariant() -creplace '[^a-z0-9_-]', '' -creplace '^[0-9-]+', ''
+    if ($u.Length -gt 32) { $u = $u.Substring(0, 32) }
+    if (-not $u -or $SystemUsers -contains $u) { return "larp" }
+    return $u
+}
 function Set-LarpLanguage([string]$lang) {
     # LARP's windows on Windows (LARP.exe, LARP Setup) read it: %LOCALAPPDATA%\LARP\language
     New-Item -ItemType Directory -Force $Home_ | Out-Null
@@ -125,7 +136,7 @@ function Stop-Instance([string]$n) {
 }
 
 function Test-Health([string]$n, [switch]$StartHyprland) {
-    $a = @("-d", $n, "--", "bash", "$wslRepo/box/linux/health.sh")
+    $a = @("-d", $n, "-e", "bash", "$wslRepo/box/linux/health.sh")
     if ($StartHyprland) { $a += "--start" }
     & wsl.exe @a | Out-Host
     return ($LASTEXITCODE -eq 0)
@@ -328,6 +339,23 @@ function Remove-Window([string]$w) {
     }
 }
 
+function Set-UserPath([string]$dir, [bool]$wanted, [string]$key = "Environment") {
+    # Add $dir to the user's PATH or take it away; $true if it changed. Written in the registry with
+    # its kind: [Environment]::SetEnvironmentVariable would replace the %USERPROFILE%\... of the other
+    # entries by what they are worth today.
+    $k = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($key)
+    try {
+        $old = [string]$k.GetValue("Path", "", [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+        $kind = if ($k.GetValueNames() -contains "Path") { $k.GetValueKind("Path") } else { [Microsoft.Win32.RegistryValueKind]::ExpandString }
+        $parts = @($old -split ';' | Where-Object { $_ })
+        if (($parts -contains $dir) -eq $wanted) { return $false }
+        $parts = if ($wanted) { $parts + $dir } else { @($parts | Where-Object { $_ -ne $dir }) }
+        $k.SetValue("Path", ($parts -join ';'), $kind)
+    } finally { $k.Close() }
+    [Environment]::SetEnvironmentVariable("LARP_PATH_CHANGED", $null, "User")   # tells Windows: new terminals see it
+    return $true
+}
+
 function Remove-Instance($box, $inst) {
     $n = $inst.name
     Stop-Instance $n
@@ -368,7 +396,7 @@ switch ($Command) {
             if (-not $b.good) { Confirm-Step "$($inst.name) was not healthy before the update. Update anyway?" }
         }
         Say "Update of $($inst.name): setup-wsl.sh"
-        $setup = @("-d", $inst.name, "--")
+        $setup = @("-d", $inst.name, "-e")
         if ($Language) { $setup += @("env", "LARP_LANGUAGE=$(Get-Locale $Language)"); Set-LarpLanguage $Language }
         & wsl.exe @setup bash "$wslRepo/distros/arch/setup-wsl.sh"
         $ok = ($LASTEXITCODE -eq 0)
@@ -447,8 +475,8 @@ switch ($Command) {
         $states = Get-WslStates
         $inst = $box.instances | Where-Object { $_.name -eq $n } | Select-Object -First 1
         if ($states.ContainsKey($n) -and -not $inst) { throw "$n exists in WSL but is not the Box's: choose another name." }
-        $u = if ($User) { $User } else { $env:USERNAME.ToLower() -replace '[^a-z0-9_-]', '' }
-        if ($u -notmatch '^[a-z_][a-z0-9_-]*$') { throw "Invalid Linux user name '$u': pass -User <name>." }
+        $u = if ($User) { $User } else { Get-LinuxName $env:USERNAME }
+        if (($u -cnotmatch '^[a-z_][a-z0-9_-]{0,31}$') -or ($SystemUsers -contains $u)) { throw "Invalid Linux user name '$u': pass -User <name>." }
         if ($states.ContainsKey($n) -and (Test-NoDisk $n)) {
             # Left by an install that failed half-way (e.g. virtualization off): registered, no disk.
             # Nothing is in it: unregister it and make it again.
@@ -505,13 +533,13 @@ switch ($Command) {
             Save-Box $box
         }
         Say "System and user ($u)"
-        $bootArgs = @("-d", $n, "-u", "root", "--", "bash", "$wslRepo/distros/arch/bootstrap-root.sh", $u)
+        $bootArgs = @("-d", $n, "-u", "root", "-e", "bash", "$wslRepo/distros/arch/bootstrap-root.sh", $u)
         if ($ArchiveDate) { $bootArgs += $ArchiveDate }
         & wsl.exe @bootArgs
         if ($LASTEXITCODE -ne 0) { throw "bootstrap-root.sh failed (see above). Try again: larp install $n" }
         & wsl.exe --terminate $n *> $null   # the default user and groups apply from the next start
         Say "Desktop (setup-wsl.sh, about 10 minutes the first time)"
-        $setup = @("-d", $n, "--")
+        $setup = @("-d", $n, "-e")
         if ($PSBoundParameters.ContainsKey("Extensions")) { $setup += @("env", "LARP_EXTENSIONS=$Extensions") }
         if ($Language) { $setup += @("env", "LARP_LANGUAGE=$(Get-Locale $Language)"); Set-LarpLanguage $Language }
         $setup += @("bash", "$wslRepo/distros/arch/setup-wsl.sh")
@@ -594,10 +622,7 @@ switch ($Command) {
         foreach ($i in @($box.instances)) { Say "Removing $($i.name)"; Remove-Instance $box $i }
         Remove-Window "LARP"
         $bin = Join-Path $Home_ "bin"
-        $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-        if ($userPath -and (($userPath -split ';') -contains $bin)) {
-            [Environment]::SetEnvironmentVariable("Path", ((@($userPath -split ';') | Where-Object { $_ -and $_ -ne $bin }) -join ';'), "User")
-        }
+        [void](Set-UserPath $bin $false)
         if (Test-Path $bin) { Remove-Item -Recurse -Force $bin }
         $progs = Join-Path $env:LOCALAPPDATA "Programs\LARP"
         if ((Test-Path $progs) -and -not (Get-ChildItem $progs)) { Remove-Item -Force $progs }
@@ -630,13 +655,14 @@ switch ($Command) {
         # larp.cmd calls this script; its folder goes on the user's PATH (the installer runs this)
         $bin = Join-Path $Home_ "bin"
         New-Item -ItemType Directory -Force $bin | Out-Null
-        $cmd = "@powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" %*`r`n"
-        [IO.File]::WriteAllText((Join-Path $bin "larp.cmd"), $cmd, (New-Object Text.ASCIIEncoding))
-        $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-        if (-not (($userPath -split ';') -contains $bin)) {
-            [Environment]::SetEnvironmentVariable("Path", (($userPath.TrimEnd(';') + ";" + $bin).TrimStart(';')), "User")
-            Write-Host "$bin added to your PATH: open a new terminal, then type larp list."
-        } else { Write-Host "larp is ready (open a new terminal if it is not found)." }
+        # The installed copy is found from larp.cmd's own folder: no account name (Jérôme) in the file,
+        # which cmd reads in the console's code page. A checkout elsewhere: its path, in that code page.
+        $me = [IO.Path]::GetFullPath($PSCommandPath)
+        if ($me.StartsWith("$Home_\", [StringComparison]::OrdinalIgnoreCase)) { $me = "%~dp0..\" + $me.Substring($Home_.Length + 1) }
+        $cmd = "@powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$me`" %*`r`n"
+        [IO.File]::WriteAllText((Join-Path $bin "larp.cmd"), $cmd, [Text.Encoding]::GetEncoding([Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage))
+        if (Set-UserPath $bin $true) { Write-Host "$bin added to your PATH: open a new terminal, then type larp list." }
+        else { Write-Host "larp is ready (open a new terminal if it is not found)." }
     }
 
     default {        $head = @(Get-Content $PSCommandPath -Encoding UTF8); $end = [array]::FindIndex($head, [Predicate[string]] { param($l) $l -notmatch '^#' }); $head[0..($end - 1)] | ForEach-Object { $_ -replace '^# ?', '' }

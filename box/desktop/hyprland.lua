@@ -13,7 +13,7 @@
 --    Super+Left/Right half of the screen · Super+Up maximize · Super+Down back / hide
 --    Super+G arrange the windows · Super+D show the desktop · Super+Tab, Alt+Tab next window
 --    Super+F11 full screen
---    Super+1…9 workspace · Super+Shift+1…9 move to workspace · Super+M last notification · Super+Shift+M leave
+--    Super+1…9 workspace · Super+Shift+1…9 move to workspace · Super+M notifications, calendar · Super+Shift+M leave
 --    Super+left/right mouse drag / resize · window edges: resize · Print: screenshot of a zone
 --    Super+C: clipboard history
 --  Windows are free by default, like on Windows: they open floating and centered, with a title bar

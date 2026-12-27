@@ -1,4 +1,4 @@
-/* Jade & Tide — the app launcher (Super+D, rofi): a grid of icons.
+/* Jade & Tide — the app launcher (Alt+F2, Super+R: rofi): a grid of icons.
  * The LARP menu has its own theme (box/desktop/menu.rasi); a rice may give assets/rofi/larp-menu.rasi. */
 configuration {
     modi: "drun,calc,emoji";               /* Ctrl+Tab: apps, calculator, emoji */

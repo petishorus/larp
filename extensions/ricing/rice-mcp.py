@@ -104,8 +104,8 @@ def t_list(a):
                 continue
             try:
                 m = rk.load(d)
-            except Exception:
-                m = {}
+            except Exception as e:     # listed all the same: it is there to be repaired
+                m = {"engine": "full", "description": f"its rice.toml cannot be read: {e}"}
             if rk.engine_of(m) != "full":     # LARP Lite rices (set aside) are not listed
                 continue
             frm = os.path.join(d, ".from")

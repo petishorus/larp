@@ -21,6 +21,7 @@ command -v inotifywait >/dev/null || { echo "Missing inotify-tools: sudo pacman 
 [ -f "$D/rice.toml" ] || { echo "No rice.toml in $D"; exit 1; }
 ID=$(basename "$D")
 FROM="${WSLD_DEV_FROM:-}"
+RICE_LOG="$HOME/.cache/wsl-desktop/rice.log"      # what rice log shows
 
 c() { printf '\033[1;36m[dev]\033[0m %s\n' "$*"; }
 
@@ -48,7 +49,11 @@ apply_toml() {
   if [ "$deps" != "$LAST_DEPS" ]; then
     LAST_DEPS=$deps
     c "packages, components or downloads changed: applying the whole rice…"
-    ( apply_full "$D" ) >/dev/null 2>&1 && c "rice applied" || c "rice apply failed: rice log"
+    mkdir -p "${RICE_LOG%/*}"; echo "=== rice dev $ID — $(date) ===" > "$RICE_LOG"
+    if ( apply_full "$D" ) >> "$RICE_LOG" 2>&1; then
+      if grep -qF '[!]' "$RICE_LOG"; then c "rice applied, but something is missing (rice log):"; else c "rice applied"; fi
+    else c "rice apply failed (rice log):"; fi
+    sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' "$RICE_LOG" | grep -E '^\[[!x]\]' | head -8
     return
   fi
   python3 "$KIT" full-write "$D" "$FULL" >/dev/null           # Hyprland reloads rice.lua by itself
