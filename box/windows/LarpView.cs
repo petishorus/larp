@@ -326,10 +326,9 @@ namespace LarpView
             lock (typeof(Viewer)) { if (log != null) { log.WriteLine(line); log.Flush(); } }
         }
 
-        // LARP (build-viewer.ps1 -Full, decisions 0014 and 0015): the window of "LARP Full.exe"
-        // (title, icon, start screen, title bar colors of the rice, size kept, F11 full screen)
-        // around this viewer. The start screen and the window helpers come from LarpFull.cs, which
-        // is compiled into the same exe.
+        // LARP (build-viewer.ps1 -Full, decisions 0014 and 0015): the app's own window (title, icon,
+        // start screen, title bar colors of the rice, size kept, F11 full screen) around this
+        // viewer. The start screen and the window helpers are in StartScreen.cs.
         public bool Full = BuildInfo.Full, Stats;
         Larp.StartScreen start;
         bool fullscreen;

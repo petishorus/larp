@@ -128,7 +128,7 @@ extension exists.
 
 ```
 box/
-  windows/          LARP.exe (LarpView.cs, LarpFull.cs window), the Box installer and manager
+  windows/          LARP.exe (LarpView.cs, StartScreen.cs), the Box installer and manager
   linux/            common layer: larp-stream, dxg-dmabuf-shim, aquamarine patch, bridge, session
   desktop/          base desktop: hyprland.lua, session/run/menu/windows/edges, plugins, base look
 distros/

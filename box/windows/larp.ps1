@@ -127,11 +127,17 @@ function Set-LarpLanguage([string]$lang) {
     New-Item -ItemType Directory -Force $Home_ | Out-Null
     Set-Content -Encoding ASCII (Join-Path $Home_ "language") $(if ($lang -match '^fr') { "fr" } else { "en" })
 }
+function Stop-Window([string[]]$names) {
+    # Close these windows of the Box: its own programs, not another program called LARP
+    $dir = Join-Path $env:LOCALAPPDATA "Programs\LARP\"
+    $win = @(Get-Process -Name $names -ErrorAction SilentlyContinue |
+             Where-Object { $_.Path -and $_.Path.StartsWith($dir, [StringComparison]::OrdinalIgnoreCase) })
+    if ($win) { $win | Stop-Process -Force; $win | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue }
+}
 function Stop-Instance([string]$n) {
     # The LARP window reconnects (and so restarts the instance): close it first (this instance's only)
     $names = @(Get-WindowName $n); if ($names[0] -eq "LARP") { $names += "LARP Full WSL" }
-    $win = Get-Process -Name $names -ErrorAction SilentlyContinue
-    if ($win) { $win | Stop-Process -Force; $win | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue }
+    Stop-Window $names
     & wsl.exe --terminate $n *> $null
 }
 
@@ -326,14 +332,13 @@ function New-Window($box, $inst) {
     Set-WindowOf $box $inst
     Save-Box $box
     $w = $inst.window
-    $open = Get-Process -Name $w -ErrorAction SilentlyContinue
-    if ($open) { $open | Stop-Process -Force; $open | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue }   # the build needs the file free
+    Stop-Window $w   # the build needs the file free
     $port = if ($inst.PSObject.Properties["port"]) { [int]$inst.port } else { 50600 }
     & (Join-Path $PSScriptRoot "build-viewer.ps1") -Full -Distro $inst.name -Name $w -Port $port
 }
 
 function Remove-Window([string]$w) {
-    Get-Process -Name $w -ErrorAction SilentlyContinue | Stop-Process -Force
+    Stop-Window $w
     foreach ($f in (Get-ShortcutFiles $w) + (Join-Path $env:LOCALAPPDATA "Programs\LARP\$w.exe")) {
         if (Test-Path $f) { Remove-Item -Force $f }
     }
@@ -466,7 +471,8 @@ switch ($Command) {
         Save-Box $box
         Say "Health of $target"
         if (-not (Test-Health $target)) { Warn "some checks failed after the restore" }
-        Write-Host "`n$target is back to $($b.date)."
+        if ($As) { Write-Host "`n$target is a copy of $($inst.name) as it was on $($b.date). Its window and icon: larp window $target" }
+        else { Write-Host "`n$target is back to $($b.date)." }
     }
 
     "install" {

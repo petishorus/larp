@@ -68,9 +68,8 @@ the same `box/desktop/` desktop and rices in an Arch instance of the Box (`LARP-
 installs, `LARP-Full-WSL` on the owner's PC, adopted as it is), set up by
 `larp install` (bootstrap-root.sh, then setup-wsl.sh, the WSL counterpart of
 `setup-arch.sh`: keep their "LARP tools and rices" sections in step), shown by `LARP.exe`
-(`build-viewer.ps1 -Full`, which compiles `LarpFull.cs` in for the window and puts the "LARP"
-shortcut on the Desktop and in the Start menu; `Larp.StartScreen.Title` is "LARP" there, "LARP
-Full" in the VM window). Apply the repository:
+(`build-viewer.ps1 -Full`: `LarpView.cs` and its start screen `StartScreen.cs`, plus the "LARP"
+shortcut on the Desktop and in the Start menu). Apply the repository:
 `wsl -d LARP-Full-WSL -- bash /mnt/c/.../distros/arch/setup-wsl.sh`. Look at the desktop
 without taking the user's focus: `grim -o LARP-1` inside the instance (with
 `HYPRLAND_INSTANCE_SIGNATURE`, `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY=wayland-1`). Packages are pinned
