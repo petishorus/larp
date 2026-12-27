@@ -1,12 +1,21 @@
 # Changelog
 
-## Unreleased
+## 2.6.0 — 2026-12-27
 
+- **A new look for LARP itself.** "Jade & Tide" keeps its colors and gets one scene, a moonlit sea between jade
+  peaks: the wallpapers, the start screen, LARP Setup and the README are drawn from it. When LARP starts, the
+  desktop appears in place of the same picture instead of replacing another one.
+- **A new logo**, readable at every size, in the bar, on the Windows icon and in LARP Setup.
+- **The LARP menu has its own icons**, one family where the color says what an entry is about. Settings has its
+  own too, and a *System* page.
+- **LARP Setup**: clearer pages, no more cut labels in French, links in LARP's colors, and a last page that says what
+  to do next.
+- **Windows' Start menu shows LARP only**, no longer a folder of 33 Linux apps that opened outside it. They are all
+  in LARP; `larp-start-menu show`, in LARP's terminal, brings them back.
+- **Activities** puts two windows side by side when they fit, and the apps grid has larger icons.
 - **Three official rices**, each with its own layout: **Porcelain** (light, floating islands and a
   dock), **Basalt** (near black, square corners, one taskbar) and **Vesper** (dunes at dusk, a
   floating rail and the time in the sky). `rice apply porcelain`, or *Change the look*.
-- **A new look for LARP itself**: a redrawn logo and three wallpapers, LARP Setup and the start screen
-  redrawn, one family of icons in the LARP menu, LARP's logo in the bar, a *System* page in Settings.
 - **Settings and Make a rice open at once** (0.3 s instead of 2 to 4 s).
 - **LARP works when your Windows user name has an accent or a special character** (Jérôme, O'Neil):
   the window, LARP Setup and the `larp` command could not start or find their files.

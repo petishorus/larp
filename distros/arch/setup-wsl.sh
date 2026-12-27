@@ -64,6 +64,9 @@ have=()
 for p in "${want[@]}"; do
   if pacman -Si "$p" >/dev/null 2>&1; then have+=("$p"); else warn "not in the repositories: $p"; fi
 done
+# Before them, a pacman hook: Windows' Start menu keeps LARP's own icon only (box/linux/start-menu.py)
+command -v python3 >/dev/null || sudo pacman -S --noconfirm --needed python >/dev/null
+sudo python3 "$BOX/start-menu.py" install --user "$USER" || warn "the Linux apps will show in Windows' Start menu"
 sudo pacman -S --noconfirm --needed "${have[@]}" || warn "some packages failed (see above)"
 sudo usermod -aG video,render "$USER"
 # Packages the base used to install and no longer needs (audit of 2026-12-05): removed once, unless
@@ -145,7 +148,7 @@ bm=~/.config/gtk-3.0/bookmarks; touch "$bm"
 add_bm() {
   [ -d "$1" ] || return 0
   local uri; uri=$(python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).as_uri())' "$1") || return 0
-  [ "$uri" = "file://$1" ] || sed -i "\\|^file://$1 $2\$|d" "$bm"   # written without it before 2.5.2
+  [ "$uri" = "file://$1" ] || sed -i "\\|^file://$1 $2\$|d" "$bm"   # written without it before 2.6.0
   grep -q "^$uri\( \|\$\)" "$bm" || echo "$uri $2" >> "$bm"
 }
 for d in Documents Downloads Pictures Music Videos; do add_bm "$HOME/$d" "$d"; done
@@ -185,6 +188,7 @@ install -m 755 "$W/box/desktop/windows.sh" ~/.local/bin/larp-windows
 install -m 755 "$W/box/desktop/plugins.sh" ~/.local/bin/larp-plugins
 install -m 755 "$W/box/desktop/edges.py" ~/.local/bin/larp-edges
 install -m 755 "$W/box/desktop/settings.sh" ~/.local/bin/larp-settings
+install -m 755 "$W/box/linux/start-menu.py" ~/.local/bin/larp-start-menu
 # 3D programs on the discrete GPU, the desktop on the integrated one (prime-run.sh)
 install -m 755 "$W/box/desktop/prime-run.sh" ~/.local/bin/prime-run
 # The WSL side of the window: larp-bridge talks to LarpView.exe through larp-stream (title bar
@@ -212,9 +216,9 @@ Keywords[fr]=paramètres;réglages;préférences;
 # D-Bus activation (that would start it outside the desktop's environment). A file of your own
 # there (without our line) is left alone.
 gd=~/.local/share/applications/com.mitchellh.ghostty.desktop
-if [ -f /usr/share/applications/com.mitchellh.ghostty.desktop ] && { [ ! -e "$gd" ] || grep -q '^# started through larp-terminal' "$gd"; }; then
+if [ -f /usr/share/applications/com.mitchellh.ghostty.desktop ] && { [ ! -e "$gd" ] || grep -q '^# started through larp-terminal\|^X-LARP-Kept=' "$gd"; }; then
     sed -e "s|^Exec=[^ ]*ghostty\( --gtk-single-instance=true\)\?|Exec=$HOME/.local/bin/larp-terminal|" \
-        -e '/^DBusActivatable=/d' -e '1a # started through larp-terminal by LARP' \
+        -e '/^DBusActivatable=/d' -e '/^NoDisplay=/d' -e '/^X-LARP-StartMenu=/d' -e '1a # started through larp-terminal by LARP' \
         /usr/share/applications/com.mitchellh.ghostty.desktop > "$gd"
 fi
 for app in foot foot-server footclient qv4l2 qvidcap xgps xgpsspeed cmake-gui rofi rofi-theme-selector \
@@ -224,6 +228,7 @@ for app in foot foot-server footclient qv4l2 qvidcap xgps xgpsspeed cmake-gui ro
     printf '[Desktop Entry]\nType=Application\nName=%s\nHidden=true\n# hidden from the launcher by LARP\n' "$app" \
         > ~/.local/share/applications/"$app.desktop"
 done
+~/.local/bin/larp-start-menu sync || warn "larp-start-menu failed: some apps may be missing from LARP's grid"
 if ~/.local/bin/larp-plugins current; then
     echo "title bars: already built for this Hyprland"
 else

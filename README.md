@@ -1,14 +1,14 @@
 <p align="center">
-  <img src="docs/banner.jpg" alt="LARP — Linux Aesthetic Rice Playground" width="100%">
+  <img src="docs/banner.webp" alt="LARP — Linux Aesthetic Rice Playground" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/petishorus/larp/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/petishorus/larp?label=release&color=5DBBA6"></a>
-  <a href="https://github.com/petishorus/larp/actions/workflows/checks.yml"><img alt="Automatic checks" src="https://img.shields.io/github/actions/workflow/status/petishorus/larp/checks.yml?branch=main&label=checks"></a>
-  <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-0078D4">
-  <img alt="Arch Linux" src="https://img.shields.io/badge/Arch%20Linux-1793D1?logo=archlinux&logoColor=white">
-  <img alt="Hyprland 0.57" src="https://img.shields.io/badge/Hyprland-0.57-58E1FF?logo=hyprland&logoColor=white">
-  <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-D7B46A"></a>
+  <a href="https://github.com/petishorus/larp/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/petishorus/larp?label=release&labelColor=121D47&color=3E9190"></a>
+  <a href="https://github.com/petishorus/larp/actions/workflows/checks.yml"><img alt="Automatic checks" src="https://img.shields.io/github/actions/workflow/status/petishorus/larp/checks.yml?branch=main&label=checks&labelColor=121D47"></a>
+  <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-3479D0?labelColor=121D47">
+  <img alt="Arch Linux" src="https://img.shields.io/badge/Arch%20Linux-121D47?logo=archlinux&logoColor=4CC6EE">
+  <img alt="Hyprland 0.57" src="https://img.shields.io/badge/Hyprland-0.57-3479D0?logo=hyprland&logoColor=4CC6EE&labelColor=121D47">
+  <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-9C7638?labelColor=121D47"></a>
 </p>
 
 <h3 align="center">A complete Linux desktop in a window on your Windows PC,<br>and an AI to give it any look you want.</h3>
@@ -23,7 +23,7 @@
   <a href="#how-it-works">How it works</a> ·
   <a href="#make-your-own-rice">Make a rice</a> ·
   <a href="#faq">FAQ</a> ·
-  <a href="README.fr.md">🇫🇷 En français</a>
+  <a href="README.fr.md">Français</a>
 </p>
 
 <p align="center">
@@ -97,12 +97,12 @@ LARP itself has two parts: **the Box** (the Linux it installs, its window, the d
 ## What you get
 
 <p align="center">
-  <img src="docs/screenshots/looks.jpg" alt="The same LARP desktop with two looks: Jade &amp; Tide, the default one, in blue and green, and an autumn evening in warm oranges" width="100%">
+  <img src="docs/screenshots/looks.webp" alt="The same LARP desktop with four looks: Jade &amp; Tide, a moonlit sea between jade peaks; Porcelain, white with cobalt ink and gold seams; Basalt, black stone with an ember line; Vesper, dunes at dusk" width="100%">
 </p>
-<p align="center"><sub>One desktop, two rices: <b>Jade &amp; Tide</b>, the default look, and the autumn evening of the demo.</sub></p>
+<p align="center"><sub>One desktop, four looks that come with LARP: <b>Jade &amp; Tide</b> (the default), <b>Porcelain</b>, <b>Basalt</b> and <b>Vesper</b>.</sub></p>
 
-- **A desktop ready to use:** dock, apps, quick settings, Firefox, files, a terminal, and a finished
-  look named **"Jade & Tide"**. In English or in French.
+- **A desktop ready to use:** dock, apps, quick settings, Firefox, files, a terminal, and four
+  finished looks, one click apart. In English or in French.
 - **Make a rice**, an app that guides you with the AI you already have, free plans included.
 - **A fluid window:** about 33 ms from key to screen in the terminal
   ([measures](docs/wsl-gpu/smoothness.md)).
@@ -112,12 +112,12 @@ LARP itself has two parts: **the Box** (the Linux it installs, its window, the d
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/activities.jpg" alt="Activities: the open windows and the four desktops"><br><sub><b>Activities</b> (Super): your windows and desktops, a search box</sub></td>
-    <td width="50%"><img src="docs/screenshots/apps.jpg" alt="The apps grid"><br><sub><b>Apps</b> (Super+A): everyday apps, already themed</sub></td>
+    <td width="50%"><img src="docs/screenshots/activities.webp" alt="Activities: the open windows and the four desktops"><br><sub><b>Activities</b> (Super): your windows and desktops, a search box</sub></td>
+    <td width="50%"><img src="docs/screenshots/apps.webp" alt="The apps grid"><br><sub><b>Apps</b> (Super+A): everyday apps, already themed</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/quick-settings.jpg" alt="Quick settings panel"><br><sub><b>Quick settings</b> (Super+S): sound, do not disturb, screenshot, clipboard…</sub></td>
-    <td width="50%"><img src="docs/screenshots/larp-menu.jpg" alt="The LARP menu"><br><sub><b>The LARP menu</b> (Super+Escape): everything in one place, <i>Make a rice</i> included</sub></td>
+    <td width="50%"><img src="docs/screenshots/quick-settings.webp" alt="Quick settings panel"><br><sub><b>Quick settings</b> (Super+S): sound, do not disturb, screenshot, clipboard…</sub></td>
+    <td width="50%"><img src="docs/screenshots/larp-menu.webp" alt="The LARP menu"><br><sub><b>The LARP menu</b> (Super+Escape): everything in one place, <i>Make a rice</i> included</sub></td>
   </tr>
 </table>
 
@@ -212,7 +212,7 @@ the keyboard layout Windows uses (AZERTY, QWERTY, QWERTZ…); Settings › Keybo
 ## Make your own rice
 
 <p align="center">
-  <img src="docs/screenshots/make-a-rice.jpg" alt="The Make a rice app: a rice named Autumn evening on the desktop, its picture, and the next step with an AI" width="80%">
+  <img src="docs/screenshots/make-a-rice.webp" alt="The Make a rice app on the Vesper desktop: the list of rices, the picture of Vesper, and the button Make my own from it" width="80%">
 </p>
 
 1. **Open Make a rice** in the dock (the rice bowl with a brush).

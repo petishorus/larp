@@ -4,7 +4,7 @@ What comes next, in order. Each item links to the decision that explains it.
 
 ## Now
 
-Version 2.5.1 (2026-12-26) is on `main`. The owner's order (2026-12-06): rices with any AI first
+Version 2.6.0 (2026-12-27) is on `main`. The owner's order (2026-12-06): rices with any AI first
 (done), then the README (done), then the Box's guarantees. In between, testers' reports come first.
 
 - [ ] **Testers' reports and hand tests** — testers install LARP on their own PCs.
@@ -45,6 +45,8 @@ Version 2.5.1 (2026-12-26) is on `main`. The owner's order (2026-12-06): rices w
 
 ## Done lately
 
+- [x] **The look of LARP itself** ([0022](docs/decisions/0022-one-scene-one-icon-family.md), 2026-12-27): one scene, a
+      vector logo and one icon family for the desktop, the start screen, LARP Setup and GitHub.
 - [x] **The base desktop with Ubuntu's ergonomics** ([0018](docs/decisions/0018-ubuntu-ergonomics.md)):
       dock and taskbar, Activities, apps grid, quick settings, Settings app (Region & Language,
       Appearance…), GNOME's Alt+Tab, date menu with notifications, search; final audit "go"

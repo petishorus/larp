@@ -3,7 +3,7 @@
 > was; its paths (`windows/`, `linux/`, `rices/`) are now under `legacy/lite/`.
 
 <p align="center">
-  <img src="../../docs/banner.jpg" alt="LARP — Linux Aesthetic Rice Playground" width="100%">
+  <img src="../../docs/banner.webp" alt="LARP — Linux Aesthetic Rice Playground" width="100%">
 </p>
 
 <p align="center">
