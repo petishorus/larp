@@ -4,7 +4,7 @@ What comes next, in order. Each item links to the decision that explains it.
 
 ## Now
 
-Version 2.5.1 (2026-12-26) is on `main`. The owner's order (2026-12-06): rices with any AI first
+Version 2.6.0 (2026-12-27) is on `main`. The owner's order (2026-12-06): rices with any AI first
 (done), then the README (done), then the Box's guarantees. In between, testers' reports come first.
 
 - [ ] **Testers' reports and hand tests** — testers install LARP on their own PCs.
@@ -12,8 +12,12 @@ Version 2.5.1 (2026-12-26) is on `main`. The owner's order (2026-12-06): rices w
             German, then by the owner)
       - [ ] a tester (2.4.1 → 2.4.2): minimize button doing nothing, not explained; their
             `larp report` after `larp update` if it still fails
-      - [ ] hand tests of 2.2–2.4: a full new install with `LARP-Setup.exe` (Windows 10 and 11),
-            panels in French, backup size (~3 GB) and an update without backup
+      - [x] `LARP-Setup.exe` from end to end on Windows 11, in French: a new install (4 min), an update
+            with a backup (3 min 30) and without (40 s), *Stop* in the middle of one, then report, backup,
+            restore, copy, move, remove and uninstall
+      - [ ] `larp move` of a LARP that has run: the `wsl --shutdown` it needs was never run for real (it stops
+            every distro of the PC); then the same towards a second disk
+      - [ ] the same on Windows 10, and on a PC where WSL is not installed yet
 - [ ] **Rices with any AI** → [0007](docs/decisions/0007-working-with-ai.md),
       [AI-RICING.md](docs/AI-RICING.md). Done: `rice chat` (web chats through the clipboard),
       `rice ai`, `rice connect --print`, `AGENTS.md`, the **Make a rice** app pinned to the dock
@@ -35,14 +39,14 @@ Version 2.5.1 (2026-12-26) is on `main`. The owner's order (2026-12-06): rices w
             clipboard, sleep
       - [ ] workspace slide ~78 images/s (Hyprland ~100 distinct images/s, then LZ4 + send);
             ~60 images/s on battery; fluid in Windows' "Balanced" power mode (the owner keeps it)
-      - [ ] night light: hyprsunset has no visible effect on WSL (output CTM not in the capture);
-            confirm by eye, then drop or replace the button → [TOOLS.md](docs/TOOLS.md)
       - [ ] window pictures of Activities slow on WSL (1–3 s)
       - [ ] touchpad gestures, a 1-hour run
       - [ ] Intel GPUs; a signed installer
 
 ## Done lately
 
+- [x] **The look of LARP itself** ([0022](docs/decisions/0022-one-scene-one-icon-family.md), 2026-12-27): one scene, a
+      vector logo and one icon family for the desktop, the start screen, LARP Setup and GitHub.
 - [x] **The base desktop with Ubuntu's ergonomics** ([0018](docs/decisions/0018-ubuntu-ergonomics.md)):
       dock and taskbar, Activities, apps grid, quick settings, Settings app (Region & Language,
       Appearance…), GNOME's Alt+Tab, date menu with notifications, search; final audit "go"

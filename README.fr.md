@@ -1,14 +1,14 @@
 <p align="center">
-  <img src="docs/banner.jpg" alt="LARP — Linux Aesthetic Rice Playground" width="100%">
+  <img src="docs/banner.webp" alt="LARP — Linux Aesthetic Rice Playground" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/petishorus/larp/releases/latest"><img alt="Dernière version" src="https://img.shields.io/github/v/release/petishorus/larp?label=version&color=5DBBA6"></a>
-  <a href="https://github.com/petishorus/larp/actions/workflows/checks.yml"><img alt="Contrôles automatiques" src="https://img.shields.io/github/actions/workflow/status/petishorus/larp/checks.yml?branch=main&label=contr%C3%B4les"></a>
-  <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-0078D4">
-  <img alt="Arch Linux" src="https://img.shields.io/badge/Arch%20Linux-1793D1?logo=archlinux&logoColor=white">
-  <img alt="Hyprland 0.57" src="https://img.shields.io/badge/Hyprland-0.57-58E1FF?logo=hyprland&logoColor=white">
-  <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-D7B46A"></a>
+  <a href="https://github.com/petishorus/larp/releases/latest"><img alt="Dernière version" src="https://img.shields.io/github/v/release/petishorus/larp?label=version&labelColor=121D47&color=3E9190"></a>
+  <a href="https://github.com/petishorus/larp/actions/workflows/checks.yml"><img alt="Contrôles automatiques" src="https://img.shields.io/github/actions/workflow/status/petishorus/larp/checks.yml?branch=main&label=contr%C3%B4les&labelColor=121D47"></a>
+  <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-3479D0?labelColor=121D47">
+  <img alt="Arch Linux" src="https://img.shields.io/badge/Arch%20Linux-121D47?logo=archlinux&logoColor=4CC6EE">
+  <img alt="Hyprland 0.57" src="https://img.shields.io/badge/Hyprland-0.57-3479D0?logo=hyprland&logoColor=4CC6EE&labelColor=121D47">
+  <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-9C7638?labelColor=121D47"></a>
 </p>
 
 <h3 align="center">Un bureau Linux complet dans une fenêtre de ton PC Windows,<br>et une IA pour lui donner le look que tu veux.</h3>
@@ -23,7 +23,7 @@
   <a href="#comment-ça-marche">Comment ça marche</a> ·
   <a href="#faire-un-rice">Faire un rice</a> ·
   <a href="#questions-fréquentes">FAQ</a> ·
-  <a href="README.md">🇬🇧 English</a>
+  <a href="README.md">English</a>
 </p>
 
 <p align="center">
@@ -98,12 +98,12 @@ sauvegardes) et des **extensions** qu'on ajoute ou retire. Le ricing est la prem
 ## Ce que tu as
 
 <p align="center">
-  <img src="docs/screenshots/fr/looks.jpg" alt="Le même bureau LARP avec deux looks : Jade &amp; Tide, celui d'origine, en bleu et vert, et un soir d'automne aux oranges chauds" width="100%">
+  <img src="docs/screenshots/fr/looks.webp" alt="Le même bureau LARP avec quatre looks : Jade &amp; Tide, une mer au clair de lune entre des pics de jade ; Porcelain, blanc à l'encre de cobalt et aux joints d'or ; Basalt, pierre noire et ligne de braise ; Vesper, des dunes au crépuscule" width="100%">
 </p>
-<p align="center"><sub>Un bureau, deux rices : <b>Jade &amp; Tide</b>, le look d'origine, et le soir d'automne de la démo.</sub></p>
+<p align="center"><sub>Un bureau, quatre looks fournis avec LARP : <b>Jade &amp; Tide</b> (celui d'origine), <b>Porcelain</b>, <b>Basalt</b> et <b>Vesper</b>.</sub></p>
 
-- **Un bureau prêt à l'emploi :** dock, applis, réglages rapides, Firefox, fichiers, terminal, et un
-  look fini nommé **« Jade & Tide »**. En français ou en anglais.
+- **Un bureau prêt à l'emploi :** dock, applis, réglages rapides, Firefox, fichiers, terminal, et
+  quatre looks finis, à un clic l'un de l'autre. En français ou en anglais.
 - **Make a rice**, une appli qui te guide avec l'IA que tu as déjà, offres gratuites comprises.
 - **Une fenêtre fluide :** environ 33 ms entre la touche et l'écran dans le terminal
   ([mesures](docs/wsl-gpu/smoothness.md)).
@@ -113,12 +113,12 @@ sauvegardes) et des **extensions** qu'on ajoute ou retire. Le ricing est la prem
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/fr/activities.jpg" alt="Activités : les fenêtres ouvertes et les quatre bureaux"><br><sub><b>Activités</b> (Super) : tes fenêtres et tes bureaux, une recherche</sub></td>
-    <td width="50%"><img src="docs/screenshots/fr/apps.jpg" alt="La grille d'applis"><br><sub><b>Applis</b> (Super+A) : les applis du quotidien, déjà au thème</sub></td>
+    <td width="50%"><img src="docs/screenshots/fr/activities.webp" alt="Activités : les fenêtres ouvertes et les quatre bureaux"><br><sub><b>Activités</b> (Super) : tes fenêtres et tes bureaux, une recherche</sub></td>
+    <td width="50%"><img src="docs/screenshots/fr/apps.webp" alt="La grille d'applis"><br><sub><b>Applis</b> (Super+A) : les applis du quotidien, déjà au thème</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/fr/quick-settings.jpg" alt="Les réglages rapides"><br><sub><b>Réglages rapides</b> (Super+S) : son, ne pas déranger, capture, presse-papiers…</sub></td>
-    <td width="50%"><img src="docs/screenshots/fr/larp-menu.jpg" alt="Le menu LARP"><br><sub><b>Le menu LARP</b> (Super+Échap) : tout au même endroit, <i>Make a rice</i> compris</sub></td>
+    <td width="50%"><img src="docs/screenshots/fr/quick-settings.webp" alt="Les réglages rapides"><br><sub><b>Réglages rapides</b> (Super+S) : son, ne pas déranger, capture, presse-papiers…</sub></td>
+    <td width="50%"><img src="docs/screenshots/fr/larp-menu.webp" alt="Le menu LARP"><br><sub><b>Le menu LARP</b> (Super+Échap) : tout au même endroit, <i>Make a rice</i> compris</sub></td>
   </tr>
 </table>
 
@@ -216,7 +216,7 @@ autre.
 ## Faire un rice
 
 <p align="center">
-  <img src="docs/screenshots/fr/make-a-rice.jpg" alt="L'appli Make a rice : un rice nommé Soir d'automne sur le bureau, son image, et l'étape suivante avec une IA" width="80%">
+  <img src="docs/screenshots/fr/make-a-rice.webp" alt="L'appli Make a rice sur le bureau Vesper : la liste des rices, l'image de Vesper, et le bouton En faire le mien" width="80%">
 </p>
 
 1. **Ouvre Make a rice** dans le dock (le bol de riz avec un pinceau).

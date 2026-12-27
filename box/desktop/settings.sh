@@ -12,6 +12,8 @@
 #  Nothing here runs while the window is closed.
 # =============================================================================
 set -u
+# The window alone is drawn by the CPU (see "open" below), not the programs started from it
+unset QT_QUICK_BACKEND
 FULL="$HOME/.config/wsl-desktop/full"
 ENV="$FULL/settings.env"
 LUA="$FULL/settings.lua"
@@ -112,7 +114,7 @@ get() {
   # the rices of the Ricing extension; without it, the Box's default look alone (decision 0017)
   if [ -x "$BIN/rice" ]; then
     echo "ricing=1"
-    "$BIN/rice" list 2>/dev/null | sed -n 's/^[* ] \([^ ]*\) *\(.*\)$/rices=\1\t\2/p'
+    "$BIN/rice" list --names 2>/dev/null | sed 's/^/rices=/'
   else
     echo "ricing=0"; printf 'rices=base\tJade & Tide\n'
   fi
@@ -137,8 +139,9 @@ get() {
   [ -s "$gpu" ] || { mkdir -p "${gpu%/*}"; GALLIUM_DRIVER=d3d12 eglinfo -B -p surfaceless 2>/dev/null \
       | sed -n 's/^OpenGL ES profile renderer: D3D12 (\(.*\))$/\1/p' | head -1 > "$gpu"; }
   echo "gpu=$(cat "$gpu" 2>/dev/null)"
-  echo "memory=$(free -h --si | awk '/^Mem:/ { print $3 " used of " $2 }')"
-  echo "disk=$(df -h / | awk 'NR == 2 { print $3 " used of " $2 }')"
+  local of="used of"; case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in fr*) of="utilisés sur" ;; esac
+  echo "memory=$(free -h --si | awk -v of="$of" '/^Mem:/ { print $3, of, $2 }')"
+  echo "disk=$(df -h / | awk -v of="$of" 'NR == 2 { print $3, of, $2 }')"
   echo "packages=$(pacman -Q 2>/dev/null | wc -l)"
   echo "host=$(uname -n)"
   echo "archive=$(cat /etc/larp-archive-date 2>/dev/null)"
@@ -168,11 +171,11 @@ set_() {
       locale -a 2>/dev/null | grep -qix "${value%%.*}.utf8" || { echo "language not generated: $value" >&2; return 1; }
       save language "$value"; printf 'LANG=%s\n' "$value" > "$HOME/.config/locale.conf"; write_lua
       # LARP's windows on Windows (LARP.exe, LARP Setup) follow it: %LOCALAPPDATA%\LARP\language
-      local wl; wl=$(cd /mnt/c 2>/dev/null && timeout 5 cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')
+      local wl; wl=$(cd /mnt/c 2>/dev/null && timeout 5 cmd.exe /u /c 'echo %LOCALAPPDATA%' 2>/dev/null | iconv -f UTF-16LE -t UTF-8 | tr -d '\r')
       if [ -n "$wl" ] && wl=$(wslpath -u "$wl" 2>/dev/null) && [ -d "$wl/LARP" ]; then
         case "$value" in fr*) echo fr ;; *) echo en ;; esac > "$wl/LARP/language" 2>/dev/null
       fi
-      hyprctl dispatch "hl.dsp.exec_cmd(\"$BIN/larp-session restart\")" >/dev/null 2>&1 ;;
+      hyprctl dispatch "hl.dsp.exec_cmd(\"$BIN/larp-session restart\")" >/dev/null 2>&1 || true ;;   # no desktop yet: at its start
     night_light|night_level)
       save "$key" "$value"; if [ "$(val night_light 0)" = 1 ]; then night on; else night off; fi ;;
     wallpaper)
@@ -196,6 +199,8 @@ case "${1:-open}" in
     page="${1:-}"; [ "$page" = open ] && page="${2:-}"
     # one window: a second call brings it to the front (and opens the page asked for)
     if ! qs ipc -p "$W/box/desktop/settings" call settings open "$page" >/dev/null 2>&1; then
-      LARP_SETTINGS_PAGE="$page" setsid qs -n -p "$W/box/desktop/settings" >/dev/null 2>&1 < /dev/null &
+      # Drawn by the CPU: there in 0.2 s. On the GPU, Mesa d3d12 takes 2 to 4 s to prepare each new
+      # window's shaders, and such a page scrolls no better there (measured, same picture).
+      QS_APP_ID=larp-settings LARP_SETTINGS_PAGE="$page" QT_QUICK_BACKEND=software setsid qs -n -p "$W/box/desktop/settings" >/dev/null 2>&1 < /dev/null &
     fi ;;
 esac

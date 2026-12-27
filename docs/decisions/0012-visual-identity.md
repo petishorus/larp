@@ -1,6 +1,7 @@
 # 0012 — Visual identity "Jade & Tide", drawn from code
 
-**Status:** accepted (1.5.0, 2026-11-28) — replaces the first LARP logo of the same release
+**Status:** accepted (1.5.0, 2026-11-28) — replaces the first LARP logo of the same release; its drawings were
+replaced by [0022](0022-one-scene-one-icon-family.md), the direction and the palette stay
 
 ## Context
 

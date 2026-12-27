@@ -1,10 +1,42 @@
 # Changelog
 
-## Unreleased
+## 2.6.0 — 2026-12-27
 
+- **A new look for LARP itself.** "Jade & Tide" keeps its colors and gets one scene, a moonlit sea between jade
+  peaks: the wallpapers, the start screen, LARP Setup and the README are drawn from it. When LARP starts, the
+  desktop appears in place of the same picture instead of replacing another one.
+- **A new logo**, readable at every size, in the bar, on the Windows icon and in LARP Setup.
+- **The LARP menu has its own icons**, one family where the color says what an entry is about. Settings has its
+  own too, and a *System* page.
+- **LARP Setup**: clearer pages, no more cut labels in French, links in LARP's colors, and a last page that says what
+  to do next.
+- **Windows' Start menu shows LARP only**, no longer a folder of 33 Linux apps that opened outside it. They are all
+  in LARP; `larp-start-menu show`, in LARP's terminal, brings them back.
+- **Activities** puts two windows side by side when they fit, and the apps grid has larger icons.
 - **Three official rices**, each with its own layout: **Porcelain** (light, floating islands and a
   dock), **Basalt** (near black, square corners, one taskbar) and **Vesper** (dunes at dusk, a
   floating rail and the time in the sky). `rice apply porcelain`, or *Change the look*.
+- **Settings and Make a rice open at once** (0.3 s instead of 2 to 4 s).
+- **LARP works when your Windows user name has an accent or a special character** (Jérôme, O'Neil):
+  the window, LARP Setup and the `larp` command could not start or find their files.
+- **LARP Setup**: choosing EN or FR no longer changes the language of a LARP already installed, unless
+  you turn *LARP in English* on; it fits small screens; its texts say when an update makes no backup.
+- **When LARP cannot start, its window says why**, with *Retry* and *Close*, instead of a Windows message box that
+  closed it; WSL's own message is no longer cut at its first letter.
+- **File manager**: *Open a terminal here* opens LARP's terminal, and WSL's disks ("1.1 TB Volume",
+  which asked for a password) are no longer listed.
+- **French**: the clock, the shortcuts, the menus, Make a rice's log and other texts still in English.
+- **`larp move` works on a LARP that has been used**: WSL keeps its disk until it stops whole, and the move failed.
+  LARP now stops WSL first, after asking when your other distros are running.
+- A backup that was stopped before its end no longer stays on the disk (1 to 3 GB): the next one clears it.
+- Uninstalling from Windows' Settings leaves its last message on screen, says where each backup is, and removes the
+  files LARP Setup had unpacked. A LARP installed on another disk gives WSL its swap file's usual place back.
+- `larp`: stopping an instance only closes LARP's own window, never another program called LARP.
+- Logs: the window's log no longer grows by 20 MB a day, Hyprland's is no longer in the home folder.
+- **Ricing**: a wrong package name no longer blocks the others; credits are checked picture by picture;
+  *Undo* keeps files with a space in their name; a `rice.toml` that cannot be read says so; a picture
+  with an accent in its name can be the wallpaper; a look applies in about 4 s instead of 8.
+- Settings › Appearance shows the name of each rice (`rice list --names`).
 - Quick settings: *Night light* no longer shows as on when it was never used.
 - **Make a rice installs shared rices.** *New rice › Or install a rice someone shared* never worked: it
   now shows what the rice installs and runs, then installs it when you accept. It takes a GitHub link
@@ -19,7 +51,8 @@
 - **Claude Desktop reads Quickshell files** (dock, Activities, quick settings) instead of rewriting them
   blind, and the chat's message says it can ask for them.
 - **eww builds again** (Rust 1.80 and newer refused one of its dependencies).
-- **Dock and desktop**: their right-click menu closes when you click elsewhere.
+- **Dock and desktop**: their right-click menu closes when you click elsewhere or press Escape, in the
+  official rices too.
 
 ## 2.5.1 — 2026-12-26
 

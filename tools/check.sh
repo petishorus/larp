@@ -179,6 +179,54 @@ PY
   if python3 extensions/ricing/ricekit.py install "$R/oldlite" "$T/inst" --yes >/dev/null 2>&1; then
     echo "  ✗ a LARP Lite rice installed"; exit 1
   fi
+  # credits: each picture needs its own. A warning while the rice is being made, an error to share it
+  cp -r "$R/fdemo" "$R/fcred"; sed -i 's/^id *=.*/id = "fcred"/' "$R/fcred/rice.toml"
+  cp "$R/fcred/assets/wallpapers/larp-tide.jpg" "$R/fcred/assets/wallpapers/from-the-web.jpg"
+  K="python3 extensions/ricing/ricekit.py"
+  $K check "$R/fcred" --draft > "$T/cred" || { cat "$T/cred"; exit 1; }
+  grep -q 'from-the-web.jpg' "$T/cred"
+  if $K check "$R/fcred" > "$T/cred"; then echo "  ✗ a picture without a credit can be shared"; exit 1; fi
+  grep -q 'from-the-web.jpg' "$T/cred"
+  # Make a rice: names and pictures with accents, quotes, spaces
+  A="bash extensions/ricing/app/app.sh"; mkdir -p "$HOME/.cache/wsl-desktop"
+  test "$($A new 'Café d'"'"'été "doré"' template)" = cafe-dete-dore
+  python3 - "$R/cafe-dete-dore/rice.toml" <<'PY'
+import sys, tomllib
+assert tomllib.load(open(sys.argv[1], "rb"))["name"] == 'Café d\'été "doré"'
+PY
+  cp "$R/fcred/assets/wallpapers/larp-tide.jpg" "$T/Été à la mer (2).jpg"
+  F=$($A add cafe-dete-dore "$T/Été à la mer (2).jpg"); test "$F" = "assets/wallpapers/Été-à-la-mer-2.jpg"
+  $A credit cafe-dete-dore "$F" "Zoé" "my own"; $A wallpaper cafe-dete-dore "$F"
+  $K check "$R/cafe-dete-dore" --draft > "$T/cafe" || { cat "$T/cafe"; exit 1; }
+  python3 - "$R/cafe-dete-dore/rice.toml" "$F" <<'PY'
+import sys, tomllib
+t = tomllib.load(open(sys.argv[1], "rb"))
+assert t["wallpaper"]["path"] == sys.argv[2] and any(c["what"] == sys.argv[2] and c["author"] == "Zoé" for c in t["credits"]), t
+PY
+  $A delete cafe-dete-dore; test ! -e "$R/cafe-dete-dore"
+  # undo takes back a new file whose name has spaces or accents
+  printf '=== FILE: assets/my café notes.txt ===\nhi\n=== END FILE ===\n' > "$T/ans"
+  bash extensions/ricing/rice take fcred "$T/ans" >/dev/null; test -f "$R/fcred/assets/my café notes.txt"
+  bash extensions/ricing/rice take fcred --undo >/dev/null; test ! -e "$R/fcred/assets/my café notes.txt"
+  # a rice.toml that cannot be read: every command says that, and undo still works
+  printf '=== FILE: rice.toml ===\nid = "fcred\n=== END FILE ===\n' > "$T/ans"
+  bash extensions/ricing/rice take fcred "$T/ans" >/dev/null 2>&1 || true
+  printf 'id = "fcred\n' > "$R/fcred/rice.toml"
+  bash extensions/ricing/rice list | grep fcred | grep -q "cannot be read"
+  for c in check apply; do
+    if bash extensions/ricing/rice $c fcred > "$T/broken" 2>&1; then echo "  ✗ rice $c took a broken rice.toml"; exit 1; fi
+    grep -q "cannot be read" "$T/broken" || { cat "$T/broken"; exit 1; }
+  done
+  if grep -q Traceback "$T/broken"; then cat "$T/broken"; exit 1; fi
+  $K bundle "$R/fcred" 2>&1 | grep -q 'id = "fcred'
+  rm -rf "$R/fcred"
+  # a wrong package name: the others are installed all the same, and it is told
+  mkdir -p "$T/pstub"; printf '#!/bin/sh\n[ "$1" = -T ] && exit 127\nfor a; do [ "$a" = no-such-pkg ] && exit 1; done\nexit 0\n' > "$T/pstub/pacman"; chmod +x "$T/pstub/pacman"
+  PATH="$T/pstub:$PATH" bash -c '
+    warn() { echo "[!] $*"; }; pacman_install() { echo "installs: $*"; }
+    eval "$(sed -n "/^rice_packages()/,/^}/p" box/desktop/look/look.sh)"
+    rice_packages cmatrix no-such-pkg cava && exit 1; rice_packages cmatrix' > "$T/pkgs"
+  grep -qx "installs: cmatrix cava" "$T/pkgs" && grep -q '^\[!\].*no-such-pkg' "$T/pkgs"
   bash extensions/ricing/rice new flike --like base >/dev/null
   python3 extensions/ricing/ricekit.py check "$R/flike" --draft >/dev/null || { python3 extensions/ricing/ricekit.py check "$R/flike" --draft; exit 1; }
   python3 extensions/ricing/ricekit.py full-write "$R/flike" "$T/fw" >/dev/null
@@ -227,6 +275,32 @@ PY
   [ -z "$bad" ] || { echo "  ✗ box/ uses the Ricing extension:"; echo "$bad"; exit 1; }
 )
 [ $? = 0 ] || fail "Box without extensions smoke test (rerun: bash -x tools/check.sh)"
+
+# Windows' Start menu (box/linux/start-menu.py): apps hidden from WSLg and kept in LARP, then back as they were
+(
+  set -e
+  M="$T/menu"; mkdir -p "$M/sys" "$M/own"
+  export LARP_APPS="$M/sys" LARP_OWN_APPS="$M/own" LARP_START_MENU="$M/choice"
+  printf '[Desktop Entry]\nType=Application\nName=One\nExec=one\n\n[Desktop Action new]\nName=New\nExec=one -n\n' > "$M/sys/one.desktop"
+  printf '[Desktop Entry]\nType=Application\nName=Two\nNoDisplay=false\nExec=two' > "$M/sys/two.desktop"   # no end of line
+  printf '[Desktop Entry]\nType=Application\nName=Term\nExec=term\nTerminal=true\n' > "$M/sys/term.desktop"
+  printf '[Desktop Entry]\nType=Application\nName=Mine\nExec=mine\n' > "$M/sys/mine.desktop"
+  printf '[Desktop Entry]\nName=My own\n' > "$M/own/mine.desktop"
+  sums() { (cd "$M/sys" && sha256sum *.desktop); }   # no diff in LARP's instance
+  before=$(sums); S="python3 box/linux/start-menu.py"
+  $S sync | grep -q "hide (3 apps only in LARP, 0 in"
+  $S sync | grep -q "hide (3 apps only in LARP, 0 in"      # twice: nothing more
+  test "$(grep -c '^NoDisplay=true' "$M/sys/one.desktop")" = 1
+  # the line is in the main group, not in the actions; the copy LARP reads has none
+  sed '/^\[Desktop Action/q' "$M/sys/one.desktop" | grep -q '^NoDisplay=true'
+  ! grep -q '^NoDisplay=true' "$M/own/one.desktop" && test ! -e "$M/own/term.desktop"   # a terminal app: WSLg leaves it out by itself
+  grep -q '^Name=My own' "$M/own/mine.desktop"
+  mv "$M/sys/two.desktop" "$M/two"; $S sync >/dev/null; test ! -e "$M/own/two.desktop"   # package removed
+  mv "$M/two" "$M/sys/two.desktop"
+  $S show | grep -q "show (0 apps only in LARP, 3 in"; $S sync | grep -q "show (0"        # the choice is kept
+  test "$(sums)" = "$before" && test "$(ls "$M/own" | grep -c 'desktop$')" = 1
+)
+[ $? = 0 ] || fail "Start menu smoke test (rerun: bash -x tools/check.sh)"
 
 
 # Extension contract v0 (decision 0017 § 6): every manifest is valid, and each extension installs,

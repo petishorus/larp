@@ -2,6 +2,7 @@
 // click with Ubuntu's desktop menu (a terminal, the files, the background, the displays, Settings).
 // It draws nothing and runs no timer; the menu exists only while open.
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 
@@ -38,7 +39,7 @@ PanelWindow {
         implicitHeight: body.implicitHeight + 12
         color: "transparent"
 
-        grabFocus: true     // as in DockMenu.qml
+        HyprlandFocusGrab { windows: [menu]; active: menu.backingWindowVisible; onCleared: menu.close() }   // as in DockMenu.qml
 
         readonly property var entries: [
             { label: Theme.t("Open a terminal", "Ouvrir un terminal"), icon: 0xf120, act: () => desk.run([desk.bin + "larp-run", "terminal"]) },

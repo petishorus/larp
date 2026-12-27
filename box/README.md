@@ -81,7 +81,7 @@ shows images/s in the title). The desktop takes the window's size, refresh rate 
 scaling (`LARP_SCALE=N` in the instance forces a scale); the clipboard (text) is shared with
 Windows; if the connection drops (WSL restarted), the window reconnects by itself. Inside, the `rice` command works (extension Ricing). Restart Hyprland:
 `wsl -d LARP-Full-WSL -- bash /mnt/c/.../box/linux/session.sh --full --restart --hyprland-only`.
-Logs: `%LOCALAPPDATA%\LARP\wslview.log` (window and larp-stream), `~/hyprland.log` in the
+Logs: `%LOCALAPPDATA%\LARP\wslview.log` (window and larp-stream), `~/.cache/wsl-desktop/hyprland.log` in the
 instance. Remove an instance: `larp remove <name>`; everything: `larp uninstall` (backups are kept).
 
 Measure (results: `docs/wsl-gpu/smoothness.md`): `LARP.exe --bench-full bench.txt` (key -> screen in

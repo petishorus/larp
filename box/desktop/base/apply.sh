@@ -171,7 +171,7 @@ fi
 hide_app() {
   local src="/usr/share/applications/$1" dst="$HOME/.local/share/applications/$1"
   [ -f "$src" ] || return 0
-  if [ -e "$dst" ] && ! grep -q '^X-LARP-Hidden=true' "$dst"; then return 0; fi
+  if [ -e "$dst" ] && ! grep -q '^X-LARP-\(Hidden\|Kept\)=true' "$dst"; then return 0; fi
   mkdir -p "${dst%/*}"
   sed '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true\nX-LARP-Hidden=true/' "$src" > "$dst"
 }

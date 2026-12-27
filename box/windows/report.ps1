@@ -84,7 +84,7 @@ echo "== GPU devices"; ls -l /dev/dxg /dev/dri 2>&1
 echo "== OpenGL"; timeout 20 glxinfo -B 2>&1 | head -25
 echo "== memory, disk"; free -h; df -h / /tmp
 echo "== LARP processes"; ps -eo pid,etime,stat,cmd | grep -Ei 'hypr|larp|quickshell|waybar|swaybg|session|ghostty|foot' | grep -v grep
-echo "== hyprland.log (last 200)"; tail -n 200 ~/hyprland.log 2>&1
+echo "== hyprland.log (last 200)"; tail -n 200 ~/.cache/wsl-desktop/hyprland.log 2>&1
 for f in ~/.cache/wsl-desktop/*.log ~/.cache/wsl-desktop/full/*.log; do [ -f "$f" ] && { echo "== $f (last 60)"; tail -n 60 "$f"; }; done
 echo "== health"; [ -f "$1/box/linux/health.sh" ] && timeout 90 bash "$1/box/linux/health.sh" 2>&1
 '@
@@ -92,7 +92,7 @@ $tmpSh = Join-Path $env:TEMP "larp-report.sh"
 [IO.File]::WriteAllText($tmpSh, ($sh -replace "`r", ""), (New-Object Text.UTF8Encoding $false))
 $wslTmp = "/mnt/" + $tmpSh.Substring(0, 1).ToLower() + $tmpSh.Substring(2).Replace([char]92, [char]47)
 Head "Inside $Distro"
-Run "wsl.exe" "-d $Distro -- bash `"$wslTmp`" `"$wslApp`"" 180
+Run "wsl.exe" "-d $Distro -e bash `"$wslTmp`" `"$wslApp`"" 180
 Remove-Item -Force $tmpSh -ErrorAction SilentlyContinue
 
 [IO.File]::WriteAllText($out, $sb.ToString(), (New-Object Text.UTF8Encoding $false))
