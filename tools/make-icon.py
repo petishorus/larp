@@ -1,135 +1,140 @@
 #!/usr/bin/env python3
-"""LARP — draws the logo (Jade & Tide identity, docs/BRAND.md): assets/larp.png (1024, docs) and the
-app icon assets/wsl-desktop.png (256) + assets/wsl-desktop.ico (16→256) used by the shortcuts, the
-window and the taskbar (internal file names kept, see docs/decisions/0010).
+"""LARP — the logo (Jade & Tide identity, docs/BRAND.md), drawn as vectors, then rendered:
 
-Emblem: a pearl "L" whose foot ends in a gold terminal cursor, a prompt ">" above it, on a tide →
-jade field crossed by the two ribbons of the identity, with a moon ring and a gold double frame.
-Each icon size is drawn at its own size, with less detail as it gets smaller (16 px stays a clean
-monogram). Usage: python3 tools/make-icon.py"""
+  assets/logo/larp.svg         the emblem: a pearl "L", a prompt ">", a gold cursor, on the tide,
+                               with a jade hill and its gold thread
+  assets/logo/larp-small.svg   the same for 32 px and less: bigger shapes, no hill, no shadow
+  assets/logo/larp-mark.svg    the shapes alone, for a dark background
+  assets/logo/larp-symbolic.svg  one colour (currentColor), for bars and menus
+  box/desktop/icons/larp*.svg  the emblem and the shapes alone, for the desktop; also in the base look's bar
+  assets/larp.png              the emblem, 1024 px (docs, the installer, LARP.exe's start screen)
+  assets/wsl-desktop.png/.ico  the app icon, 256 px and 16 to 256 (internal names kept, record 0010)
+
+Needs rsvg-convert (package librsvg) and Pillow. Usage: python3 tools/make-icon.py"""
+import io
 import os
-import sys
+import shutil
+import subprocess
 
-from PIL import Image, ImageDraw, ImageFilter
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from brand import (AZURE, CELADON, DENDRO, GOLD, GOLD_LIGHT, HYDRO, JADE, LAGOON, MINT, PEARL,  # noqa: E402
-                   PINE, ROYAL, SILVER, SPRAY, Scene, dots, hx, line, ribbon, ripples, rounded_mask, sparkle)
+from PIL import Image
 
 S = 1024
-RADIUS = 230
+SIZES = (16, 20, 24, 32, 40, 48, 64, 128, 256)
+
+GRADIENTS = """\
+    <linearGradient id="tide" x1=".1" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#1b3a94"/><stop offset=".42" stop-color="#2465b9"/>
+      <stop offset=".74" stop-color="#2c8c9c"/><stop offset="1" stop-color="#4db69c"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".22" cy=".06" r=".85">
+      <stop offset="0" stop-color="#8fdcff" stop-opacity=".42"/><stop offset="1" stop-color="#8fdcff" stop-opacity="0"/>
+    </radialGradient>
+"""
+SHAPES = """\
+    <linearGradient id="pearl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe5f1"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe9b0"/><stop offset="1" stop-color="#e0b258"/>
+    </linearGradient>
+    <linearGradient id="spray" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a4eeff"/><stop offset="1" stop-color="#b9f2d6"/>
+    </linearGradient>
+"""
+WAVES = """\
+    <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1b4fb4" stop-opacity=".9"/><stop offset="1" stop-color="#6fd3ea" stop-opacity=".75"/>
+    </linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1a6f80"/><stop offset=".6" stop-color="#4db69c"/><stop offset="1" stop-color="#a9dfbd"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".4" stop-color="#fff" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".14"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="16" stdDeviation="22" flood-color="#07103a" flood-opacity=".42"/>
+    </filter>
+"""
 
 
-def field(size):
-    """Background of the emblem, detail by size."""
-    k = size / S
-    sc = Scene(S, S, k=k, ss=4 if size < 128 else 2, seed=5)
-    sc.gradient([(0.0, hx("142C72")), (0.42, hx("2560B6")), (0.62, hx("2A7C93")), (1.0, hx("2A8C78"))], 50)
-    sc.radial(220, 160, 700, SPRAY, 0.30, power=2.0)
-    sc.radial(900, 960, 620, MINT, 0.22, power=2.0)
-    if size >= 48:
-        sc.radial(512, 1180, 520, PINE, 0.55, mode="over", power=1.6)
-        L = sc.new()
-        ribbon(sc, L, [(-60, 980), (250, 900), (520, 935), (800, 860), (1090, 880)], 150,
-               [ROYAL, AZURE, HYDRO, SPRAY], 235, twists=1.6, phase=0.3)
-        sc.put(L, glow=18 if size >= 128 else 0, gs=0.6)
-        L = sc.new()
-        ribbon(sc, L, [(-60, 880), (260, 960), (540, 880), (820, 940), (1090, 840)], 130,
-               [PINE, LAGOON, JADE, MINT, DENDRO], 235, twists=1.4, phase=1.2, sheen=CELADON)
-        sc.put(L, glow=18 if size >= 128 else 0, gs=0.6)
-    if size >= 128:
-        L = sc.new()
-        line(sc, L, [(-40, 930), (260, 930), (530, 905), (810, 900), (1080, 862)], GOLD_LIGHT, 5, 235)
-        sc.put(L, glow=6, gs=0.9)
-        L = sc.new()
-        ripples(sc, L, 640, 400, 300, 300, n=2, color=SPRAY, alpha=70, width=5, gap=1.18, arcs=False)
-        sc.put(L, glow=8, gs=0.5)
-        L = sc.new()
-        sparkle(sc, L, 830, 215, 62, GOLD_LIGHT)
-        sparkle(sc, L, 205, 330, 26, PEARL)
-        sparkle(sc, L, 880, 520, 20, PEARL)
-        dots(sc, L, 40, (60, 60, 980, 700), [PEARL, SPRAY, GOLD_LIGHT], 2, 7, 90, 220)
-        sc.put(L, glow=10, gs=0.9)
-    return sc.image(vignette=0.25 if size >= 128 else 0, grain=0.006 if size >= 128 else 0).convert("RGBA")
+def tile(m=0, r=232):
+    """A square with smooth ("continuous") corners, m px inside the edge."""
+    w = S - 2 * m
+    r = min(r, w / 2 / 1.5287)
+    corner = [(1.528665, 0), (1.088493, 0), (.868407, 0), (.669934, .065496), (.631494, .074911),
+              (.372824, .169059), (.169060, .372824), (.074911, .631494), (0, .868407), (0, 1.088493),
+              (0, 1.528665)]
+    turns = (lambda x, y: (m + w - x, m + y), lambda x, y: (m + w - y, m + w - x),
+             lambda x, y: (m + x, m + w - y), lambda x, y: (m + y, m + x))
+    out = []
+    for i, turn in enumerate(turns):
+        p = [f"{a:.1f} {b:.1f}" for a, b in (turn(x * r, y * r) for x, y in corner)]
+        out.append(f"{'L' if i else 'M'}{p[0]}C{p[1]} {p[2]} {p[3]}L{p[4]}C{p[5]} {p[6]} {p[7]}C{p[8]} {p[9]} {p[10]}")
+    return "".join(out) + "Z"
 
 
-def glyphs(size):
-    """The monogram, drawn 4x and reduced for clean edges."""
-    f = 4
-    Z = size * f
-    k = Z / S
-    img = Image.new("RGBA", (Z, Z), (0, 0, 0, 0))
-    r = int(46 * k)
-    L_boxes = [(300, 230, 440, 790), (300, 650, 560, 790)]
-    cur = (600, 650, 740, 790)
-    pts = [(560, 300), (700, 410), (560, 520)]
-    w = int(56 * k)
-    # shadow
-    sh = Image.new("RGBA", (Z, Z), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(sh)
-    for box in L_boxes + [cur]:
-        sd.rounded_rectangle(tuple(int((v + 16) * k) for v in box), r, fill=(4, 12, 36, 120))
-    sd.line([(int((x + 16) * k), int((y + 16) * k)) for x, y in pts], fill=(4, 12, 36, 120), width=w, joint="curve")
-    img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(max(1, int(20 * k)))))
-    # pearl L with a soft vertical sheen
-    m = Image.new("L", (Z, Z), 0)
-    md = ImageDraw.Draw(m)
-    for box in L_boxes:
-        md.rounded_rectangle(tuple(int(v * k) for v in box), r, fill=255)
-    grad = Image.linear_gradient("L").resize((Z, Z))
-    pearl = Image.composite(Image.new("RGBA", (Z, Z), SILVER + (255,)), Image.new("RGBA", (Z, Z), PEARL + (255,)), grad)
-    img.paste(pearl, (0, 0), m)
-    # gold cursor
-    m = Image.new("L", (Z, Z), 0)
-    ImageDraw.Draw(m).rounded_rectangle(tuple(int(v * k) for v in cur), r, fill=255)
-    gold = Image.composite(Image.new("RGBA", (Z, Z), GOLD + (255,)), Image.new("RGBA", (Z, Z), GOLD_LIGHT + (255,)), grad)
-    img.paste(gold, (0, 0), m)
-    # prompt >
-    d = ImageDraw.Draw(img)
-    d.line([(int(x * k), int(y * k)) for x, y in pts], fill=SPRAY + (255,), width=w, joint="curve")
-    for x, y in pts:
-        d.ellipse((int(x * k) - w // 2, int(y * k) - w // 2, int(x * k) + w // 2, int(y * k) + w // 2), fill=SPRAY + (255,))
-    return img.resize((size, size), Image.LANCZOS)
+def shapes(small=False, colour=None):
+    """The L, the prompt and the cursor. `small`: thicker, for 32 px and less."""
+    pearl, spray, gold = (colour,) * 3 if colour else ("url(#pearl)", "url(#spray)", "url(#gold)")
+    if small:
+        return (f'<path d="M192 184a36 36 0 0 1 36-36h88a36 36 0 0 1 36 36V676h148a36 36 0 0 1 36 36v88a36 36 0 0 1-36 36H256a64 64 0 0 1-64-64Z" fill="{pearl}"/>\n'
+                f'    <path d="M522 218L722 390L522 562" fill="none" stroke="{spray}" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>\n'
+                f'    <rect x="632" y="676" width="200" height="160" rx="36" fill="{gold}"/>')
+    return (f'<path d="M246 232a44 44 0 0 1 44-44h44a44 44 0 0 1 44 44V632h150a40 40 0 0 1 40 40v52a40 40 0 0 1-40 40H318a72 72 0 0 1-72-72Z" fill="{pearl}"/>\n'
+            f'    <path d="M524 252L694 396L524 540" fill="none" stroke="{spray}" stroke-width="96" stroke-linecap="round" stroke-linejoin="round"/>\n'
+            f'    <rect x="626" y="632" width="152" height="132" rx="40" fill="{gold}"/>')
 
 
-def frame(size):
-    f = 4
-    Z = size * f
-    k = Z / S
-    img = Image.new("RGBA", (Z, Z), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    m = int(30 * k)
-    d.rounded_rectangle((m, m, Z - 1 - m, Z - 1 - m), int((RADIUS - 26) * k), outline=GOLD + (210,), width=max(1, int(7 * k)))
-    m2 = int(52 * k)
-    d.rounded_rectangle((m2, m2, Z - 1 - m2, Z - 1 - m2), int((RADIUS - 46) * k), outline=GOLD_LIGHT + (110,), width=max(1, int(3 * k)))
-    # small diamonds at the middle of each side
-    for cx, cy in ((Z / 2, m), (Z / 2, Z - 1 - m), (m, Z / 2), (Z - 1 - m, Z / 2)):
-        s = 16 * k
-        d.polygon([(cx, cy - s), (cx + s, cy), (cx, cy + s), (cx - s, cy)], fill=GOLD_LIGHT + (255,))
-    return img.resize((size, size), Image.LANCZOS)
+def svg(body, defs="", box=f"0 0 {S} {S}", size=""):
+    head = f'<svg xmlns="http://www.w3.org/2000/svg"{size} viewBox="{box}">\n  <title>LARP</title>\n'
+    return head + (f"  <defs>\n{defs}  </defs>\n" if defs else "") + body + "\n</svg>\n"
 
 
-def logo(size=S):
-    img = field(size)
-    if size >= 128:
-        img.alpha_composite(frame(size))
-    elif size >= 32:
-        d = ImageDraw.Draw(img)
-        d.rounded_rectangle((0, 0, size - 1, size - 1), int(RADIUS * size / S), outline=GOLD + (200,), width=1)
-    img.alpha_composite(glyphs(size))
-    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    mask = rounded_mask((size * 4, size * 4), int(RADIUS * 4 * size / S)).resize((size, size), Image.LANCZOS)
-    out.paste(img, (0, 0), mask)
-    return out
+def emblem():
+    clip = f'    <clipPath id="tile"><path d="{tile()}"/></clipPath>\n'
+    hill = "M0 900C200 950 370 916 552 850S850 772 1024 838"
+    return svg(f"""\
+  <g clip-path="url(#tile)">
+    <rect width="{S}" height="{S}" fill="url(#tide)"/>
+    <rect width="{S}" height="{S}" fill="url(#light)"/>
+    <path d="M0 742C170 676 330 694 520 780S850 892 1024 770V1024H0Z" fill="url(#wave)"/>
+    <path d="{hill}V1024H0Z" fill="url(#hill)"/>
+    <path d="{hill}" fill="none" stroke="#ffe2a0" stroke-width="7" opacity=".85"/>
+  </g>
+  <path d="{tile(3, 230)}" fill="none" stroke="url(#rim)" stroke-width="6"/>
+  <g filter="url(#soft)">
+    {shapes()}
+  </g>""", GRADIENTS + SHAPES + WAVES + clip)
+
+
+def small():
+    return svg(f'  <path d="{tile(0, 220)}" fill="url(#tide)"/>\n  <path d="{tile(0, 220)}" fill="url(#light)"/>\n'
+               f'  <g>\n    {shapes(True)}\n  </g>', GRADIENTS + SHAPES)
+
+
+def render(path, size):
+    png = subprocess.run(["rsvg-convert", "-w", str(size), "-h", str(size), path], check=True, stdout=subprocess.PIPE).stdout
+    return Image.open(io.BytesIO(png)).convert("RGBA")
+
+
+def icon(size):
+    return render("assets/logo/larp-small.svg" if size <= 40 else "assets/logo/larp.svg", size)
 
 
 if __name__ == "__main__":
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    os.chdir(root)
-    # 256-color palette with dithering: ~130 KB instead of ~1.2 MB, no visible difference
-    logo().quantize(colors=256, method=Image.FASTOCTREE, dither=Image.FLOYDSTEINBERG).save("assets/larp.png", optimize=True)
-    logo(256).save("assets/wsl-desktop.png", optimize=True)
-    sizes = (16, 24, 32, 48, 64, 128, 256)
-    ico = [logo(s) for s in sizes]
-    ico[-1].save("assets/wsl-desktop.ico", sizes=[(s, s) for s in sizes], append_images=ico[:-1])
-    print("wrote assets/larp.png, assets/wsl-desktop.png, assets/wsl-desktop.ico")
+    os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    os.makedirs("assets/logo", exist_ok=True)
+    for name, text in (("larp", emblem()), ("larp-small", small()),
+                       ("larp-mark", svg(f"  <g>\n    {shapes()}\n  </g>", SHAPES, "200 164 624 624", ' width="96" height="96"')),
+                       ("larp-symbolic", svg(f"  <g>\n    {shapes(True, 'currentColor')}\n  </g>", "", "132 112 760 760"))):
+        with open(f"assets/logo/{name}.svg", "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+    for src, dst in (("larp", "box/desktop/icons/larp.svg"), ("larp-mark", "box/desktop/icons/larp-mark.svg"),
+                     ("larp-mark", "box/desktop/base/assets/waybar/larp-mark.svg")):
+        shutil.copyfile(f"assets/logo/{src}.svg", dst)
+    render("assets/logo/larp.svg", S).save("assets/larp.png", optimize=True)
+    icon(256).save("assets/wsl-desktop.png", optimize=True)
+    ico = [icon(s) for s in SIZES]
+    ico[-1].save("assets/wsl-desktop.ico", sizes=[(s, s) for s in SIZES], append_images=ico[:-1])
+    print("wrote assets/logo/*.svg, assets/larp.png, assets/wsl-desktop.png, assets/wsl-desktop.ico")
