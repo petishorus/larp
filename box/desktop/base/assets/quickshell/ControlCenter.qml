@@ -65,7 +65,7 @@ PanelWindow {
             if (/^\d+%$/.test(f[0])) panel.volume = parseInt(f[0])
             else if (f[0] === "Mute:") panel.muted = f[1] === "yes"
             else if (f[0].startsWith("dnd=")) panel.dnd = f[0] !== "dnd=0"
-            else if (f[0].startsWith("night=")) panel.nightLight = f[0] !== "night=0"
+            else if (f[0].startsWith("night=")) panel.nightLight = f[0] === "night=1"
             else if (f[0].startsWith("host=")) panel.host = f[0].slice(5)
             else if (f[0].startsWith("windows=")) panel.tiled = f[0] === "windows=tiled"
             else if (f[0] === "cpu") {
@@ -259,7 +259,7 @@ PanelWindow {
                 Repeater {
                     model: [
                         { icon: 0xf013, label: Theme.t("Settings", "Paramètres"), cmd: "~/.local/bin/larp-settings", tint: "gold" },
-                        { icon: 0xf303, label: Theme.t("LARP menu", "Menu LARP"), cmd: "~/.local/bin/larp-menu", tint: "gold" },
+                        { icon: 0, label: Theme.t("LARP menu", "Menu LARP"), cmd: "~/.local/bin/larp-menu", tint: "gold" },
                         { icon: 0xf011, label: Theme.t("Power", "Alimentation"), cmd: "~/.local/bin/larp-menu power", tint: "red" }
                     ]
                     delegate: Rectangle {
@@ -269,7 +269,9 @@ PanelWindow {
                         border.width: 1; border.color: Qt.rgba(0.23, 0.27, 0.47, 0.6)
                         Row {
                             anchors.centerIn: parent; spacing: 8
-                            Text { text: Theme.ic(modelData.icon); font.family: Theme.icons; font.pixelSize: 13
+                            Image { visible: modelData.icon === 0; source: "file://" + panel.home + "/.local/share/wsl-desktop/box/desktop/icons/larp-mark.svg"
+                                    width: 15; height: 15; sourceSize: Qt.size(45, 45); anchors.verticalCenter: parent.verticalCenter }
+                            Text { visible: modelData.icon !== 0; text: Theme.ic(modelData.icon); font.family: Theme.icons; font.pixelSize: 13
                                    color: modelData.tint === "red" ? Theme.red : Theme.gold; anchors.verticalCenter: parent.verticalCenter }
                             Text { text: modelData.label; font.family: Theme.font; font.pixelSize: 11; color: Theme.text; anchors.verticalCenter: parent.verticalCenter }
                         }

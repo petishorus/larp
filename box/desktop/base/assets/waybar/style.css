@@ -6,9 +6,9 @@ tooltip label { color: #d9dee9; }
 
 /* Activities: the LARP logo */
 /* 40 px wide from 6 px: centered over the dock below (52 px) */
-#custom-larp { font-size: 14px; min-width: 40px; padding: 0 1px 0 0; margin: 3px 2px 3px 6px; color: #0b1230; border-radius: 10px;
-  background: linear-gradient(135deg, #d7b46a, #5dbba6); }
-#custom-larp:hover { background: linear-gradient(135deg, #f2dca0, #a6dcbc); }
+#custom-larp { min-width: 40px; margin: 3px 2px 3px 6px; border-radius: 10px;
+  background: transparent url("larp-mark.svg") center / 18px 18px no-repeat; }
+#custom-larp:hover { background-color: rgba(76, 198, 238, 0.20); }
 
 /* desktops: four dots */
 #desktops { margin: 0 4px 0 6px; }
