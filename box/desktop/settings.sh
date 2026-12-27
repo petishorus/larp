@@ -196,6 +196,6 @@ case "${1:-open}" in
     page="${1:-}"; [ "$page" = open ] && page="${2:-}"
     # one window: a second call brings it to the front (and opens the page asked for)
     if ! qs ipc -p "$W/box/desktop/settings" call settings open "$page" >/dev/null 2>&1; then
-      LARP_SETTINGS_PAGE="$page" setsid qs -n -p "$W/box/desktop/settings" >/dev/null 2>&1 < /dev/null &
+      QS_APP_ID=larp-settings LARP_SETTINGS_PAGE="$page" setsid qs -n -p "$W/box/desktop/settings" >/dev/null 2>&1 < /dev/null &
     fi ;;
 esac

@@ -154,7 +154,7 @@ Item {
             // settings
             Group {
                 visible: res.settings.length > 0
-                title: Theme.t("Settings", "Paramètres"); icon: Quickshell.iconPath("preferences-system", "applications-system")
+                title: Theme.t("Settings", "Paramètres"); icon: Quickshell.iconPath("larp-settings", "preferences-system")
                 Repeater {
                     model: res.settings
                     delegate: Line {

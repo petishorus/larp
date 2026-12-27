@@ -155,7 +155,8 @@ install -m 755 "$BOX/bridge-wsl.sh" ~/.local/bin/larp-bridge
 rm -f ~/.local/bin/larp-autofit ~/.local/bin/larp-clipboard
 grep -q '.local/bin' ~/.bash_profile 2>/dev/null || echo '[ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH"' >> ~/.bash_profile
 grep -q '.local/bin' ~/.bashrc 2>/dev/null || echo '[ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
-mkdir -p ~/.local/share/applications
+mkdir -p ~/.local/share/applications ~/.local/share/icons/hicolor/scalable/apps
+cp "$W/box/desktop/icons/larp-settings.svg" ~/.local/share/icons/hicolor/scalable/apps/
 # Settings (Ubuntu's Settings app, box/desktop/settings/): in the apps grid and the launcher
 printf '[Desktop Entry]
 Type=Application
@@ -163,7 +164,7 @@ Name=Settings
 Name[fr]=Paramètres
 Comment=Sound, appearance, keyboard, mouse, night light, system
 Comment[fr]=Son, apparence, clavier, souris, éclairage nocturne, système
-Icon=org.gnome.Settings
+Icon=larp-settings
 Exec=%s/.local/bin/larp-settings
 Categories=Settings;System;
 Keywords=preferences;control;center;settings;

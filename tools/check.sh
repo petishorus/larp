@@ -129,6 +129,7 @@ sys.exit(f"  ✗ text files an AI cannot read: {missing}" if missing else 0)'
   printf '#!/bin/bash\necho "$*" >> "%s/term"\n' "$T/stub" > "$T/stub/ghostty"; printf '#!/bin/bash\n' > "$T/stub/notify-send"
   chmod +x "$T/stub"/*
   PATH="$T/stub:$PATH" bash extensions/ricing/make.sh
+  for _ in $(seq 25); do [ -s "$T/stub/term" ] && break; sleep 0.2; done   # the terminal starts in the background
   test -f "$R/make-test/rice.toml" && grep -q "rice dev make-test" "$T/stub/term"
   rm -rf "$R/make-test"
   # a new chat goes on from the earlier one (rice chat, key n)
