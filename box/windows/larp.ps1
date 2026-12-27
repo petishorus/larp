@@ -12,7 +12,8 @@
 #                [-User u] [-ArchiveDate YYYY/MM/DD] [-Extensions "ricing"]   its window;
 #                [-Location D:\LARP]  its disk in D:\LARP\<name>, its backups in D:\LARP\backups
 #   larp move    [name] -To D:\LARP  move an instance (and its backups) to another folder or disk
-#                                     (asks first; wsl --manage --move: nothing is reinstalled)
+#                                     (asks first; wsl --manage --move: nothing is reinstalled; WSL has to
+#                                     stop whole, it asks if your other distros are running)
 #   larp remove  name                 unregister an instance of the Box and its window (asks first;
 #                                     backups kept)
 #   larp window  [name]               build the instance's window (LARP.exe) and its shortcuts again
@@ -173,9 +174,12 @@ function New-Backup($box, $inst, [string]$reason) {
     if (-not $good) { Warn "some checks failed: the backup is kept, but not counted as a good state" }
     $dir = Get-BackupDir $box $inst
     New-Item -ItemType Directory -Force $dir | Out-Null
+    # A backup is a .part until it is complete: one that was stopped (window closed, Stop in LARP
+    # Setup) is cleared here, instead of taking 1 to 3 GB for ever
+    Get-ChildItem -LiteralPath $dir -Filter "*.part" -File | Remove-Item -Force -ErrorAction SilentlyContinue
     Assert-FreeSpace $dir (1.2 * (Get-InstanceDiskBytes $n)) "the backup"
     $stamp = (Get-Date).ToString("yyyyMMdd-HHmmss")
-    $file = Join-Path $dir "$stamp.tar.gz"
+    $file = Join-Path $dir "$stamp.tar.gz"; $part = Join-Path $dir "$stamp.part"
     Say "Backup of $n ($reason) -> $file"
     # Lighter: what can be downloaded again does not go in it (pacman's packages, aquamarine's sources)
     & wsl.exe -d $n -u root -- sh -c 'rm -rf /var/cache/pacman/pkg/* /home/*/.cache/larp-aquamarine; journalctl --vacuum-size=64M >/dev/null 2>&1; true' *> $null
@@ -183,16 +187,17 @@ function New-Backup($box, $inst, [string]$reason) {
     # A tar, not a .vhdx: the WSL VM keeps a stopped instance's disk attached, so --format vhd fails
     # (ERROR_SHARING_VIOLATION) until wsl --shutdown, which would stop the owner's other distros too.
     # Compressed (WSL 2.4 and later; wsl --import reads it as it is); a plain .tar if that fails.
-    & wsl.exe --export $n $file --format tar.gz | Out-Host
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $file)) {
-        Remove-Item -Force $file -ErrorAction SilentlyContinue
+    & wsl.exe --export $n $part --format tar.gz | Out-Host
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $part)) {
+        Remove-Item -Force $part -ErrorAction SilentlyContinue
         $file = Join-Path $dir "$stamp.tar"
         Write-Host "  (compressed export refused: a plain .tar)"
-        & wsl.exe --export $n $file | Out-Host
+        & wsl.exe --export $n $part | Out-Host
     }
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $file)) { throw "wsl --export failed: no backup made." }
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $part)) { throw "wsl --export failed: no backup made." }
     Write-Host "  sha256…"
-    $hash = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLower()
+    $hash = (Get-FileHash -Algorithm SHA256 $part).Hash.ToLower()
+    Move-Item -Force $part $file
     $b = [pscustomobject]@{ date = (Now); file = $file; bytes = (Get-Item $file).Length; sha256 = $hash; reason = $reason; good = $good }
     $inst.backups = @($inst.backups) + $b
     Save-Box $box
@@ -207,6 +212,31 @@ function Get-InstanceBase([string]$n) {
         if ($p.DistributionName -eq $n -and $p.BasePath) { return ($p.BasePath -replace '^\\\\\?\\', '') }
     }
     return ""
+}
+
+function Test-DiskHeld([string]$n) {
+    # True while WSL keeps the instance's disk attached: from its first start, even once it is stopped,
+    # until WSL stops whole
+    $v = Join-Path (Get-InstanceBase $n) "ext4.vhdx"
+    if (-not (Test-Path -LiteralPath $v)) { return $false }
+    try { [IO.File]::Open($v, "Open", "ReadWrite", "None").Close(); return $false } catch { return $true }
+}
+
+function Clear-DiskHold([string]$n) {
+    # Before wsl --manage --move, which fails with ERROR_SHARING_VIOLATION on a held disk. WSL has no
+    # command to let go of one: it stops whole, after a question if other distros are running
+    if (-not (Test-DiskHeld $n)) { return }
+    $states = Get-WslStates
+    $others = @($states.Keys | Where-Object { $_ -ne $n -and $states[$_] -eq "Running" } | Sort-Object)
+    if ($others.Count) {
+        $why = "WSL holds the disk of $n until it stops whole, which also stops $($others -join ', ')."
+        if ($Yes) { throw "$why Nothing was moved: save your work there, run wsl --shutdown, then the same larp move." }
+        Confirm-Step "$why Save your work there first. Stop WSL now?"
+    }
+    Say "Stopping WSL, which holds the disk of $n (wsl --shutdown)"
+    & wsl.exe --shutdown | Out-Host
+    for ($i = 0; $i -lt 40 -and (Test-DiskHeld $n); $i++) { Start-Sleep -Milliseconds 500 }
+    if (Test-DiskHeld $n) { throw "The disk of $n is still in use: nothing was moved. Restart Windows, then the same larp move before you open LARP." }
 }
 
 function Test-NoDisk([string]$n) {
@@ -581,9 +611,10 @@ switch ($Command) {
         Confirm-Step ("Move {0} ({1:N1} GB) to {2}, and its {3} backup(s) ({4:N1} GB) to {5}? The LARP window closes; it takes a few minutes." -f $n, ($bytes / 1GB), $dir, $olds.Count, ($bbytes / 1GB), (Join-Path (Join-Path $loc "backups") $n))
         Say "Moving $n to $dir"
         Stop-Instance $n
+        Clear-DiskHold $n
         New-Item -ItemType Directory -Force $loc | Out-Null   # WSL makes $dir itself
         & wsl.exe --manage $n --move $dir | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw "wsl --manage $n --move failed: $n stays where it was ($base). If WSL says above that the file is used (ERROR_SHARING_VIOLATION), it still holds the disk: save your work in your other distros, run wsl --shutdown, then larp move again. If it does not know --move, it is older than 2.4: wsl --update." }
+        if ($LASTEXITCODE -ne 0) { throw "wsl --manage $n --move failed: $n stays where it was ($base). WSL says why above; if it does not know --move, it is older than 2.4: wsl --update." }
         $was = Get-InstanceLocation $inst
         $inst | Add-Member -Force NoteProperty location $loc
         Save-Box $box

@@ -102,6 +102,7 @@ namespace Larp
         public string Status = "Starting";
         public string Title = "LARP";   // the name drawn under the logo
         public string Error;          // null: normal mode
+        public string Detail = "";    // under the buttons of an error: what Linux said, where the log is
         readonly Stopwatch clock = Stopwatch.StartNew();
         readonly System.Windows.Forms.Timer anim = new System.Windows.Forms.Timer();
         public readonly Button Retry = new SoftButton { Primary = true }, Close = new SoftButton();
@@ -146,7 +147,7 @@ namespace Larp
         }
 
         public void SetStatus(string status) { Status = status; Error = null; ShowButtons(false); Invalidate(); }
-        public void SetError(string error) { Error = error; ShowButtons(true); Invalidate(); }
+        public void SetError(string error, string detail) { Error = error; Detail = detail; ShowButtons(true); Invalidate(); }
 
         void ShowButtons(bool on)
         {
@@ -154,10 +155,12 @@ namespace Larp
             if (on) { anim.Stop(); LayoutButtons(); } else anim.Start();
         }
 
+        const int ErrorUp = 84;       // an error has more to say: everything moves up to leave room under the buttons
+
         void LayoutButtons()
         {
             float s = UiScale;
-            int bw = (int)(120 * s), bh = (int)(36 * s), gap = (int)(14 * s), y = Height / 2 + (int)(150 * s);
+            int bw = (int)(120 * s), bh = (int)(36 * s), gap = (int)(14 * s), y = Height / 2 + (int)((130 - ErrorUp) * s);
             Retry.Font = Close.Font = new Font("Segoe UI Semibold", 14 * s, FontStyle.Regular, GraphicsUnit.Pixel);
             Retry.SetBounds(Width / 2 - bw - gap / 2, y, bw, bh);
             Close.SetBounds(Width / 2 + gap / 2, y, bw, bh);
@@ -219,7 +222,7 @@ namespace Larp
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             float s = UiScale;
             g.TextRenderingHint = s < 1.25f ? TextRenderingHint.AntiAliasGridFit : TextRenderingHint.AntiAlias;
-            int cx = Width / 2, cy = Height / 2;
+            int cx = Width / 2, cy = Height / 2 - (Error != null ? (int)(ErrorUp * s) : 0);
 
             int ls = (int)(128 * s);
             var logoRect = new Rectangle(cx - ls / 2, cy - (int)(128 * s), ls, ls);
@@ -248,6 +251,19 @@ namespace Larp
                 {
                     using (var brush = new SolidBrush(Silver))
                         g.DrawString(Error, font, brush, new RectangleF(cx - 260 * s, cy + 76 * s, 520 * s, 70 * s), center);
+                    using (var small = new Font("Segoe UI", 12 * s, FontStyle.Regular, GraphicsUnit.Pixel))
+                    using (var brush = new SolidBrush(Color.FromArgb(205, Silver)))
+                    using (var fit = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord })
+                    using (var panel = new SolidBrush(Color.FromArgb(150, Ink)))
+                    {
+                        float w = Math.Min(660 * s, Width - 60 * s), top = cy + 190 * s;
+                        float h = Math.Min(g.MeasureString(Detail, small, new SizeF(w, 4000), fit).Height, Height - top - 34 * s);
+                        if (h > 0)
+                        {
+                            FillRound(g, panel, Rectangle.Round(new RectangleF(cx - w / 2 - 16 * s, top - 11 * s, w + 32 * s, h + 22 * s)), (int)(20 * s));
+                            g.DrawString(Detail, small, brush, new RectangleF(cx - w / 2, top, w, h), fit);
+                        }
+                    }
                     return;
                 }
                 using (var brush = new SolidBrush(Silver))
@@ -274,13 +290,16 @@ namespace Larp
                 }
         }
 
-        static void FillRound(Graphics g, Brush b, Rectangle r)
+        static void FillRound(Graphics g, Brush b, Rectangle r) { FillRound(g, b, r, r.Height); }
+        static void FillRound(Graphics g, Brush b, Rectangle r, int d)
         {
-            int d = Math.Max(1, r.Height);
+            d = Math.Max(1, Math.Min(d, r.Height));
             using (var p = new GraphicsPath())
             {
-                p.AddArc(r.Left, r.Top, d, d, 90, 180);
-                p.AddArc(r.Right - d, r.Top, d, d, 270, 180);
+                p.AddArc(r.Left, r.Top, d, d, 180, 90);
+                p.AddArc(r.Right - d, r.Top, d, d, 270, 90);
+                p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+                p.AddArc(r.Left, r.Bottom - d, d, d, 90, 90);
                 p.CloseFigure();
                 g.FillPath(b, p);
             }

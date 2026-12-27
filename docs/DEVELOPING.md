@@ -101,7 +101,7 @@ by itself when the connection drops (`Lost` / `Reconnect` in `LarpView.cs`).
 sha256, reason and whether the instance was healthy when it was made); backups go to
 `%LOCALAPPDATA%\LARP\backups\<instance>\`, or `<location>\backups\<instance>\` when the
 instance has a `location` in `box.json` (`install -Location D:\LARP` = `wsl --install --location
-D:\LARP\<name>`; `move -To` = `wsl --manage <name> --move`, then its backup files follow, and the `.wslconfig` swap file if it was in the old location (`Move-SwapFile`); the
+D:\LARP\<name>`; `move -To` = `wsl --manage <name> --move`, after `wsl --shutdown` when WSL holds the disk (`Clear-DiskHold`: from an instance's first start until WSL stops whole, even once the instance is stopped), then its backup files follow, and the `.wslconfig` swap file if it was in the old location (`Move-SwapFile`); the
 instance's real folder is WSL's `BasePath` in `HKCU\…\Lxss`, shown by `larp list`). Space checks
 use `IO.DriveInfo` of the target (`Assert-FreeSpace`); `Resolve-Location` refuses network paths
 and non-NTFS disks, and turns a bare `D:` into `D:\LARP`. `LARP-Full-WSL` and `LARP-Arch` are adopted as they
@@ -111,7 +111,7 @@ output LARP-1); on success the `keep` newest good backups stay (1 by default: th
 the update). `restore` checks the sha256, saves the current state, unregisters and imports into
 `%LOCALAPPDATA%\LARP\instances\<name>`, or `<location>\<name>` (the Linux user comes back from `/etc/wsl.conf`). Test a
 restore with `-As <throwaway name>`, then `larp remove <it>`: the owner's instance is not touched.
-Pitfalls: backups are `.tar.gz` (`wsl --export --format tar.gz`, 1.5 to 3 GB, 2 to 3 minutes), not `.vhdx`: the WSL VM keeps a
+Pitfalls: backups are `.tar.gz` (`wsl --export --format tar.gz`, 1.5 to 3 GB, 2 to 3 minutes; `.part` until complete, cleared by the next backup), not `.vhdx`: the WSL VM keeps a
 stopped instance's disk attached, so `--format vhd` fails with `ERROR_SHARING_VIOLATION` until a
 `wsl --shutdown`, which would stop the owner's other distros; the LARP window must be closed
 before a backup (it reconnects, and so restarts the instance): `Stop-Instance` does it.
