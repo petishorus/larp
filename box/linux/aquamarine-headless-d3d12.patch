@@ -5,7 +5,7 @@ diff --git a/src/allocator/GBM.cpp b/src/allocator/GBM.cpp
  
      uint64_t modifier = DRM_FORMAT_MOD_INVALID;
  
-+    // LARP probe: Mesa d3d12 (WSL) only allocates implicit-modifier RENDERING buffers.
++    // Nakaniwa probe: Mesa d3d12 (WSL) only allocates implicit-modifier RENDERING buffers.
 +    if (getenv("AQ_HEADLESS_RENDER_NODE")) {
 +        explicitModifiers.clear();
 +        flags = GBM_BO_USE_RENDERING;
@@ -22,7 +22,7 @@ diff --git a/src/backend/Headless.cpp b/src/backend/Headless.cpp
      state->consume(snapshot);
      needsFrame = false;
 -    events.present.emit(IOutput::SPresentEvent{.presented = true});
-+    // LARP: give the refresh period and a sequence number, as a real output does. Clients pace
++    // Nakaniwa: give the refresh period and a sequence number, as a real output does. Clients pace
 +    // themselves on it (wp_presentation): with 0, GTK (Ghostty) assumes 60 Hz on a 120 Hz screen.
 +    int64_t refreshmHz = 60000;
 +    if (state->state().mode)
@@ -41,8 +41,8 @@ diff --git a/src/backend/Headless.cpp b/src/backend/Headless.cpp
      return {makeShared<SPollFD>(timers.timerfd.get(), [this]() { dispatchTimers(); })};
  }
  
-+// LARP probe: let the headless backend render on a GPU render node (WSL: d3d12 via renderD128).
-+static int larpRenderNode() {
++// Nakaniwa probe: let the headless backend render on a GPU render node (WSL: d3d12 via renderD128).
++static int nakaniwaRenderNode() {
 +    static int fd = -2;
 +    if (fd == -2) {
 +        const char* n = getenv("AQ_HEADLESS_RENDER_NODE");
@@ -53,12 +53,12 @@ diff --git a/src/backend/Headless.cpp b/src/backend/Headless.cpp
 +
  int Aquamarine::CHeadlessBackend::drmFD() {
 -    return -1;
-+    return larpRenderNode();
++    return nakaniwaRenderNode();
  }
  
  int Aquamarine::CHeadlessBackend::drmRenderNodeFD() {
 -    return -1;
-+    return larpRenderNode();
++    return nakaniwaRenderNode();
  }
  
  bool Aquamarine::CHeadlessBackend::dispatchEvents() {

@@ -19,13 +19,13 @@ PanelWindow {
     // flush with the left edge, from the bar to the bottom, as on Ubuntu
     implicitWidth: 52
     color: "transparent"
-    WlrLayershell.namespace: "larp-dock"
+    WlrLayershell.namespace: "naka-dock"
     WlrLayershell.layer: WlrLayer.Top
 
     readonly property int cell: 46
-    readonly property var ignored: ["larp-calendar", "LARP Calendar"]
+    readonly property var ignored: ["naka-calendar", "Nakaniwa Calendar"]
 
-    // the windows hidden by LARP (minimize button, Super+H, a click on the active app): dim dots
+    // the windows hidden by Nakaniwa (minimize button, Super+H, a click on the active app): dim dots
     readonly property var hidden: Hyprland.toplevels.values
         .filter(t => t.workspace && t.workspace.name === "special:hidden" && t.wayland).map(t => t.wayland)
 

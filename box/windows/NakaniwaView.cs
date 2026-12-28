@@ -1,17 +1,17 @@
-// LarpView: the Windows half of the LARP WSL viewer prototype (docs/wsl-gpu/viewer.md).
+// NakaniwaView: the Windows half of the Nakaniwa WSL viewer prototype (docs/wsl-gpu/viewer.md).
 //
 // Shows a Hyprland output that runs headless on the GPU inside WSL, and sends the keyboard and
-// mouse back. The Linux half is larp-stream (box/linux/larp-stream.c), started through
+// mouse back. The Linux half is naka-stream (box/linux/naka-stream.c), started through
 // wsl.exe by this program (session.sh).
 //
-//   transport  Hyper-V sockets (AF_HYPERV): this program listens on the WSL VM, larp-stream
+//   transport  Hyper-V sockets (AF_HYPERV): this program listens on the WSL VM, naka-stream
 //              connects to the host over vsock (the other direction needs administrator rights).
 //              One control connection (input, size) and N data connections (frame stripes).
 //   display    Direct3D 11, flip-model swap chain, maximum frame latency 1. Stripes (LZ4 or raw
 //              BGRA) are decoded by one thread per connection and uploaded into a persistent
 //              texture that is copied to the back buffer and presented at once (sync interval 0).
 //   keyboard   low-level hook while the window is in front: Windows scan codes become Linux key
-//              codes, so the layout is applied on the Linux side: the window tells larp-stream
+//              codes, so the layout is applied on the Linux side: the window tells naka-stream
 //              which one Windows uses (AZERTY, QWERTY…, as xkb names), at start, when it comes back
 //              in front and when Windows changes it; the Windows key goes to Hyprland, not to the
 //              Start menu; AltGr's fake Left Ctrl is dropped.
@@ -33,7 +33,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace LarpView
+namespace NakaniwaView
 {
     // ---- Hyper-V socket endpoint ------------------------------------------------------------------
     class HvEndPoint : EndPoint
@@ -305,8 +305,8 @@ namespace LarpView
         public uint RefreshMhzValue { get { return refreshMhz; } }
         volatile int pendingW, pendingH;           // back buffer size wanted by the UI
         readonly AutoResetEvent wake = new AutoResetEvent(false);
-        // Reconnection: each connection of larp-stream is a generation; losing it (WSL restarted,
-        // Hyprland or larp-stream gone, the PC woke up without the VM) starts everything again.
+        // Reconnection: each connection of naka-stream is a generation; losing it (WSL restarted,
+        // Hyprland or naka-stream gone, the PC woke up without the VM) starts everything again.
         volatile int gen;
         int reconnecting;
         readonly ManualResetEvent stopRender = new ManualResetEvent(false);
@@ -326,11 +326,11 @@ namespace LarpView
             lock (typeof(Viewer)) { if (log != null) { log.WriteLine(line); log.Flush(); } }
         }
 
-        // LARP (build-viewer.ps1 -Full, decisions 0014 and 0015): the app's own window (title, icon,
+        // Nakaniwa (build-viewer.ps1 -Full, decisions 0014 and 0015): the app's own window (title, icon,
         // start screen, title bar colors of the rice, size kept, F11 full screen) around this
         // viewer. The start screen and the window helpers are in StartScreen.cs.
         public bool Full = BuildInfo.Full, Stats;
-        Larp.StartScreen start;
+        Nakaniwa.StartScreen start;
         bool fullscreen;
         Rectangle normalBounds;
         FormWindowState normalState;
@@ -339,7 +339,7 @@ namespace LarpView
 
         public Viewer()
         {
-            Text = "LARP - WSL GPU viewer (prototype)";
+            Text = "Nakaniwa - WSL GPU viewer (prototype)";
             BackColor = Color.Black;
             SetStyle(ControlStyles.Opaque | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true);
             KeyPreview = false;
@@ -406,12 +406,12 @@ namespace LarpView
                 }
                 catch { }
             }
-            start = new Larp.StartScreen { Dock = DockStyle.Fill, Title = BuildInfo.Title };
+            start = new Nakaniwa.StartScreen { Dock = DockStyle.Fill, Title = BuildInfo.Title };
             start.Close.Click += delegate { Close(); };
             start.Retry.Click += delegate { Application.Restart(); };
             Controls.Add(start);
             start.BringToFront();
-            start.SetStatus(Larp.Words.S("Starting Linux", "Démarrage de Linux"));
+            start.SetStatus(Nakaniwa.Words.S("Starting Linux", "Démarrage de Linux"));
         }
 
         void SaveWindow()
@@ -429,10 +429,10 @@ namespace LarpView
         void TitleColours()
         {
             if (!Full || !IsHandleCreated) return;
-            Larp.N.Dwm(Handle, 20, 1);            // dark mode
-            Larp.N.Dwm(Handle, 35, titleBar);     // caption
-            Larp.N.Dwm(Handle, 36, titleText);    // text
-            Larp.N.Dwm(Handle, 34, titleAccent);  // border
+            Nakaniwa.N.Dwm(Handle, 20, 1);            // dark mode
+            Nakaniwa.N.Dwm(Handle, 35, titleBar);     // caption
+            Nakaniwa.N.Dwm(Handle, 36, titleText);    // text
+            Nakaniwa.N.Dwm(Handle, 34, titleAccent);  // border
         }
 
         static int ColorRef(string hex)
@@ -447,12 +447,12 @@ namespace LarpView
             try { BeginInvoke((Action)(() => { if (start.Visible) start.SetStatus(s); })); } catch { }
         }
 
-        // A notice from Linux (larp-bridge through larp-stream), on the UI thread.
+        // A notice from Linux (naka-bridge through naka-stream), on the UI thread.
         void OnNote(string line)
         {
             Log("notice: " + line);
             if (line == "fullscreen") { if (Full) ToggleFullscreen(); return; }
-            if (line == "quit") { Close(); return; }   // the power menu of the desktop (larp-menu power)
+            if (line == "quit") { Close(); return; }   // the power menu of the desktop (naka-menu power)
             if (line.StartsWith("frame "))
             {
                 string[] c = line.Substring(6).Split(' ');
@@ -471,17 +471,17 @@ namespace LarpView
                 normalState = WindowState;
                 if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
                 normalBounds = Bounds;
-                long st = Larp.N.Style(Handle);
-                Larp.N.SetWindowLongPtr(Handle, Larp.N.GWL_STYLE, new IntPtr(st & ~(Larp.N.WS_CAPTION | Larp.N.WS_THICKFRAME)));
+                long st = Nakaniwa.N.Style(Handle);
+                Nakaniwa.N.SetWindowLongPtr(Handle, Nakaniwa.N.GWL_STYLE, new IntPtr(st & ~(Nakaniwa.N.WS_CAPTION | Nakaniwa.N.WS_THICKFRAME)));
                 Rectangle b = Screen.FromControl(this).Bounds;
-                Larp.N.SetWindowPos(Handle, IntPtr.Zero, b.X, b.Y, b.Width, b.Height, Larp.N.SWP_FRAMECHANGED | Larp.N.SWP_NOZORDER);
+                Nakaniwa.N.SetWindowPos(Handle, IntPtr.Zero, b.X, b.Y, b.Width, b.Height, Nakaniwa.N.SWP_FRAMECHANGED | Nakaniwa.N.SWP_NOZORDER);
                 fullscreen = true;
             }
             else
             {
-                long st = Larp.N.Style(Handle);
-                Larp.N.SetWindowLongPtr(Handle, Larp.N.GWL_STYLE, new IntPtr(st | Larp.N.WS_CAPTION | Larp.N.WS_THICKFRAME));
-                Larp.N.SetWindowPos(Handle, IntPtr.Zero, normalBounds.X, normalBounds.Y, normalBounds.Width, normalBounds.Height, Larp.N.SWP_FRAMECHANGED | Larp.N.SWP_NOZORDER);
+                long st = Nakaniwa.N.Style(Handle);
+                Nakaniwa.N.SetWindowLongPtr(Handle, Nakaniwa.N.GWL_STYLE, new IntPtr(st | Nakaniwa.N.WS_CAPTION | Nakaniwa.N.WS_THICKFRAME));
+                Nakaniwa.N.SetWindowPos(Handle, IntPtr.Zero, normalBounds.X, normalBounds.Y, normalBounds.Width, normalBounds.Height, Nakaniwa.N.SWP_FRAMECHANGED | Nakaniwa.N.SWP_NOZORDER);
                 if (normalState == FormWindowState.Maximized) WindowState = FormWindowState.Maximized;
                 fullscreen = false;
                 TitleColours();
@@ -507,7 +507,7 @@ namespace LarpView
                         UseShellExecute = false, CreateNoWindow = true,
                         RedirectStandardError = true, RedirectStandardOutput = true,
                         StandardErrorEncoding = Encoding.UTF8, StandardOutputEncoding = Encoding.UTF8,
-                        // (WSL holds this folder while the instance runs: not the one LARP.exe was started in)
+                        // (WSL holds this folder while the instance runs: not the one Nakaniwa.exe was started in)
                         WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                     };
                     psi.EnvironmentVariables["WSL_UTF8"] = "1";   // wsl.exe's own errors, else in UTF-16
@@ -522,7 +522,7 @@ namespace LarpView
             catch (Exception ex) { Fail(ex.Message); }
         }
 
-        // session.sh ends with exec larp-stream: if wsl.exe ends before the first frame, Linux gave up
+        // session.sh ends with exec naka-stream: if wsl.exe ends before the first frame, Linux gave up
         // (e.g. Hyprland did not start). Say so with Linux's last lines, instead of loading forever.
         void WatchEarlyExit(Process p, int g)
         {
@@ -540,13 +540,13 @@ namespace LarpView
                         last.Add(l.Length > 160 ? l.Substring(0, 160) + "..." : l);
                     }
                 string sb = string.Join("\n", last.GetRange(Math.Max(0, last.Count - 4), Math.Min(4, last.Count))) + "\n";
-                Fail(Larp.Words.S("Linux stopped before the desktop appeared.", "Linux s'est arrêté avant l'apparition du bureau.") + "\n\n" + sb +
-                     Larp.Words.S("In a terminal, larp check and larp report tell more.", "Dans un terminal, larp check et larp report en disent plus."));
+                Fail(Nakaniwa.Words.S("Linux stopped before the desktop appeared.", "Linux s'est arrêté avant l'apparition du bureau.") + "\n\n" + sb +
+                     Nakaniwa.Words.S("In a terminal, naka check and naka report tell more.", "Dans un terminal, naka check et naka report en disent plus."));
             }) { IsBackground = true, Name = "wsl-exit" }.Start();
         }
 
-        // larp-stream's figures come every second: all of them in the first minute, with --stats and in
-        // a bench; then one a minute, so that LARP can stay open for days without its log (and this
+        // naka-stream's figures come every second: all of them in the first minute, with --stats and in
+        // a bench; then one a minute, so that Nakaniwa can stay open for days without its log (and this
         // list) growing all along.
         readonly Stopwatch linuxClock = Stopwatch.StartNew();
         long lastFigures;
@@ -641,7 +641,7 @@ namespace LarpView
             sentW = w; sentH = h; sentMhz = refreshMhz; sentDpi = dpi;
             sentLayout = null;
             BeginInvoke((Action)(() => { SendLocks(); SendLayout(); ClipToLinux(true); }));   // UI thread: keyboard state, layout, clipboard
-            Status(Larp.Words.S("Starting the desktop", "Démarrage du bureau"));
+            Status(Nakaniwa.Words.S("Starting the desktop", "Démarrage du bureau"));
             int g = gen;
             var t = new Thread(() => ReadControl(g)) { IsBackground = true, Name = "control" };
             t.Start();
@@ -708,7 +708,7 @@ namespace LarpView
                 BeginInvoke((Action)(() =>
                 {
                     Array.Clear(keysDown, 0, keysDown.Length);
-                    if (start != null) { start.Visible = true; start.BringToFront(); start.SetStatus(Larp.Words.S("Reconnecting to Linux", "Reconnexion à Linux")); }
+                    if (start != null) { start.Visible = true; start.BringToFront(); start.SetStatus(Nakaniwa.Words.S("Reconnecting to Linux", "Reconnexion à Linux")); }
                 }));
             }
             catch { }
@@ -737,7 +737,7 @@ namespace LarpView
                 if (firstFrame || gen != myGen) return;
                 Thread.Sleep(100);
             }
-            if (!closing && !firstFrame) Fail(Larp.Words.S("could not reconnect to Linux", "impossible de se reconnecter à Linux"));
+            if (!closing && !firstFrame) Fail(Nakaniwa.Words.S("could not reconnect to Linux", "impossible de se reconnecter à Linux"));
         }
 
         public void Fail(string msg)
@@ -749,7 +749,7 @@ namespace LarpView
             {
                 BeginInvoke((Action)(() =>
                 {
-                    string where = Larp.Words.S("Log: ", "Journal : ") + LogPath();
+                    string where = Nakaniwa.Words.S("Log: ", "Journal : ") + LogPath();
                     if (start != null && BenchOut == null)
                     {
                         // the start screen says it, with Retry and Close
@@ -758,7 +758,7 @@ namespace LarpView
                         start.Visible = true; start.BringToFront();
                         return;
                     }
-                    if (BenchOut == null) MessageBox.Show(this, msg + "\n\n" + where, "LARP", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    if (BenchOut == null) MessageBox.Show(this, msg + "\n\n" + where, "Nakaniwa", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     Close();
                 }));
             }
@@ -901,7 +901,7 @@ namespace LarpView
             if (statTicks != 0)
             {
                 double sec = (t - statTicks) / (double)Stopwatch.Frequency;
-                Text = string.Format((Full ? BuildInfo.Title : "LARP - WSL GPU viewer (prototype)") + "  -  {0:F0} images/s, {1:F1} MB/s",
+                Text = string.Format((Full ? BuildInfo.Title : "Nakaniwa - WSL GPU viewer (prototype)") + "  -  {0:F0} images/s, {1:F1} MB/s",
                     (f - statFrames) / sec, (b - statBytes) / sec / 1e6);
             }
             statTicks = t; statFrames = f; statBytes = b;
@@ -993,7 +993,7 @@ namespace LarpView
                 if ((k.flags & 0x10) == 0 || k.scanCode != 0)      // not a synthetic key without scan code
                 {
                     if ((k.scanCode & 0x200) != 0) return (IntPtr)1;  // AltGr's fake Left Ctrl
-                    // Alt+Tab goes to LARP's window switcher (owner, 2026-12-06); Ctrl+Alt+Tab stays
+                    // Alt+Tab goes to Nakaniwa's window switcher (owner, 2026-12-06); Ctrl+Alt+Tab stays
                     // Windows', to leave the window with the keyboard
                     if (k.vkCode == 0x09 && alt && (keysDown[29] || keysDown[97])) return CallNextHookEx(hook, code, wParam, lParam);
                     if (k.vkCode == 0x14 || k.vkCode == 0x90)         // Caps Lock, Num Lock: see SendLocks
@@ -1067,7 +1067,7 @@ namespace LarpView
             return 96;
         }
         // Hyprland needs a whole logical size (pixels / scale): with the scale rounded to 0.25 as
-        // larp-stream does, round the size down to a multiple that makes it so (and even).
+        // naka-stream does, round the size down to a multiple that makes it so (and even).
         int Align(int v)
         {
             int q = Math.Max(4, (int)Math.Round(dpi / 24.0)), g = q, b = 4;
@@ -1118,7 +1118,7 @@ namespace LarpView
         public void RestoreLocks() { try { BeginInvoke((Action)SendLocks); } catch { } }
 
         // The keyboard layout: Windows' active one (this thread's: Windows switches it with the
-        // window in front), as xkb "layout\tvariant" for larp-stream. The Settings app of LARP can
+        // window in front), as xkb "layout\tvariant" for naka-stream. The Settings app of Nakaniwa can
         // choose another one, which wins on the Linux side.
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetKeyboardLayoutName(StringBuilder klid);
         string sentLayout;
@@ -1130,7 +1130,7 @@ namespace LarpView
             if (x == sentLayout || ctrl == null) return;
             sentLayout = x;
             Log("keyboard " + sb + " -> xkb " + x.Replace('\t', ' '));
-            // the text in the message's four numbers (16 bytes, no payload: an older larp-stream
+            // the text in the message's four numbers (16 bytes, no payload: an older naka-stream
             // only logs an unknown message)
             var b = new byte[16];
             Encoding.ASCII.GetBytes(x, 0, Math.Min(x.Length, 16), b, 0);
@@ -1176,7 +1176,7 @@ namespace LarpView
         }
 
         // Clipboard shared with Windows (text): Windows -> Linux at connection and on each change,
-        // Linux -> Windows from larp-stream's wl-paste --watch. A text equal to the last one, either
+        // Linux -> Windows from naka-stream's wl-paste --watch. A text equal to the last one, either
         // way, is dropped, so nothing loops.
         [DllImport("user32.dll")] static extern bool AddClipboardFormatListener(IntPtr hwnd);
         string lastClip;
@@ -1250,7 +1250,7 @@ namespace LarpView
 
         // ---------- entry ----------
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
-        public static string LogPath() { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LARP", BuildInfo.Log); }
+        public static string LogPath() { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nakaniwa", BuildInfo.Log); }
 
         [STAThread]
         static int Main(string[] args)
@@ -1279,9 +1279,9 @@ namespace LarpView
                 else if (a == "--full") v.Full = true;
                 else if (a == "--prototype") v.Full = false;
                 else if (a == "--stats") v.Stats = true;
-                else { MessageBox.Show("usage: LarpView [--distro D] [--script S] [--port P] [--streams N] [--size WxH] [--bench FILE] [--no-launch] [--full|--prototype] [--stats]", "LARP viewer"); return 2; }
+                else { MessageBox.Show("usage: NakaniwaView [--distro D] [--script S] [--port P] [--streams N] [--size WxH] [--bench FILE] [--no-launch] [--full|--prototype] [--stats]", "Nakaniwa viewer"); return 2; }
             }
-            Log("LarpView " + string.Join(" ", args));
+            Log("NakaniwaView " + string.Join(" ", args));
             Application.Run(v);
             return 0;
         }
@@ -1474,8 +1474,8 @@ namespace LarpView
                 (Interlocked.Read(ref v.St.FramesDone) - f0) / sec, perSec[0], perSec[perSec.Count - 1], (v.BytesReceived() - b0) / sec / 1e6, cpu);
         }
 
-        // CPU of Hyprland, larp-stream and wayvnc over 5 s (top), printed by the Linux side as "CPU" lines.
-        const string TopCmd = "sleep 1; top -b -d 5 -n 2 -p $(pgrep -d, -x 'Hyprland|larp-stream|wayvnc') | awk '/^top -/{n++} n==2 && $1 ~ /^[0-9]+$/ {print \"CPU \" $12 \" \" $9 \"%\"}'";
+        // CPU of Hyprland, naka-stream and wayvnc over 5 s (top), printed by the Linux side as "CPU" lines.
+        const string TopCmd = "sleep 1; top -b -d 5 -n 2 -p $(pgrep -d, -x 'Hyprland|naka-stream|wayvnc') | awk '/^top -/{n++} n==2 && $1 ~ /^[0-9]+$/ {print \"CPU \" $12 \" \" $9 \"%\"}'";
         static string LinuxCpu(Viewer v, int fromLine)
         {
             var sb = new StringBuilder();
@@ -1516,7 +1516,7 @@ namespace LarpView
             var r = new StringBuilder();
             try
             {
-                r.AppendLine("LARP WSL GPU viewer - bench " + DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
+                r.AppendLine("Nakaniwa WSL GPU viewer - bench " + DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
                 r.AppendLine("viewer: " + v.DesktopW + "x" + v.DesktopH + " at " + (v.RefreshMhzValue / 1000.0) + " Hz, " + v.Streams + " data connections");
                 Thread.Sleep(3000);
                 v.RunInWsl("pkill -x weston-simple-e; hyprctl dispatch workspace 1; hyprctl dispatch focuswindow class:foot");
@@ -1570,7 +1570,7 @@ namespace LarpView
                 r.Append(VncSection(v));
 
                 r.AppendLine();
-                r.AppendLine("Linux side (larp-stream, last lines):");
+                r.AppendLine("Linux side (naka-stream, last lines):");
                 lock (v.LinuxLines)
                 {
                     int from = Math.Max(0, v.LinuxLines.Count - 30);
@@ -1584,7 +1584,7 @@ namespace LarpView
             v.BeginInvoke((Action)(() => v.Close()));
         }
 
-        // --bench-full FILE: the LARP desktop (decision 0015, rice and scale as the owner sees them):
+        // --bench-full FILE: the Nakaniwa desktop (decision 0015, rice and scale as the owner sees them):
         // key -> screen in the terminal, images/s and frame pacing for the usual cases, and
         // key -> screen with a GL animation next to the terminal.
         const string Term = "com.mitchellh.ghostty";
@@ -1594,10 +1594,10 @@ namespace LarpView
             var r = new StringBuilder();
             try
             {
-                r.AppendLine("LARP - bench of the desktop " + DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
+                r.AppendLine("Nakaniwa - bench of the desktop " + DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
                 r.AppendLine("window: " + v.DesktopW + "x" + v.DesktopH + " at " + (v.RefreshMhzValue / 1000.0) + " Hz, " + v.Streams + " data connections");
                 Thread.Sleep(4000);
-                v.RunInWsl("pkill -f [g]lmark2-es2-wayland; pkill -f \"[c]lass=larp.bench.term\"; hyprctl dispatch \"hl.dsp.focus({ workspace = 1 })\" >/dev/null; " +
+                v.RunInWsl("pkill -f [g]lmark2-es2-wayland; pkill -f \"[c]lass=nakaniwa.bench.term\"; hyprctl dispatch \"hl.dsp.focus({ workspace = 1 })\" >/dev/null; " +
                            "hyprctl clients -j | grep -q '\"class\": \"" + Term + "\"' || { ghostty >/dev/null 2>&1 & sleep 1.5; }; " +
                            Focus(Term));
                 Thread.Sleep(3000);
@@ -1606,10 +1606,10 @@ namespace LarpView
                 r.AppendLine("1. Key typed in the terminal (Ghostty) -> first screen update, idle desktop");
                 r.Append(Latency(v, 40));
                 r.AppendLine("   the same in foot (a terminal drawn by the CPU), for reference:");
-                v.RunInWsl("foot --app-id larp-bench-foot >/dev/null 2>&1 & sleep 1.5; " + Focus("larp-bench-foot"));
+                v.RunInWsl("foot --app-id naka-bench-foot >/dev/null 2>&1 & sleep 1.5; " + Focus("naka-bench-foot"));
                 Thread.Sleep(3000);
                 r.Append(Latency(v, 25));
-                v.RunInWsl("pkill -f '[a]pp-id larp-bench-foot'; sleep 0.5; " + Focus(Term));
+                v.RunInWsl("pkill -f '[a]pp-id naka-bench-foot'; sleep 0.5; " + Focus(Term));
                 Thread.Sleep(1500);
 
                 r.AppendLine();
@@ -1623,7 +1623,7 @@ namespace LarpView
                 r.AppendLine("2. Images/s and pacing (intervals between presented frames; stutter = more than 1.5 refresh periods, gaps over 50 ms not counted)");
                 Section(v, r, "idle desktop", null, null, 5);
                 Section(v, r, "glmark2 window", "glmark2-es2-wayland -s 800x600 --run-forever -b build >/dev/null 2>&1", "pkill -f [g]lmark2-es2-wayland", 8);
-                Section(v, r, "Ghostty, ~400 lines/s", "ghostty --class=larp.bench.term -e sh -c 'i=0; while :; do i=$((i+1)); echo line $i; sleep 0.002; done'", "pkill -f \"[c]lass=larp.bench.term\"", 8);
+                Section(v, r, "Ghostty, ~400 lines/s", "ghostty --class=nakaniwa.bench.term -e sh -c 'i=0; while :; do i=$((i+1)); echo line $i; sleep 0.002; done'", "pkill -f \"[c]lass=nakaniwa.bench.term\"", 8);
                 Section(v, r, "workspace slide loop", "for i in $(seq 14); do hyprctl dispatch \"hl.dsp.focus({ workspace = 2 })\" >/dev/null; sleep 0.35; hyprctl dispatch \"hl.dsp.focus({ workspace = 1 })\" >/dev/null; sleep 0.35; done", "hyprctl dispatch \"hl.dsp.focus({ workspace = 1 })\" >/dev/null", 8);
                 Thread.Sleep(1500);
 
@@ -1680,7 +1680,7 @@ namespace LarpView
         // at Windows' (about 45). Then the keypad with Num Lock on, and "a" with Caps Lock on and off.
         static string KeysCheck(Viewer v)
         {
-            v.RunInWsl("rm -f /tmp/larp-keys.txt; foot --app-id larp-bench-keys sh -c 'cat > /tmp/larp-keys.txt' >/dev/null 2>&1 & sleep 1.5; " + Focus("larp-bench-keys"));
+            v.RunInWsl("rm -f /tmp/naka-keys.txt; foot --app-id naka-bench-keys sh -c 'cat > /tmp/naka-keys.txt' >/dev/null 2>&1 & sleep 1.5; " + Focus("naka-bench-keys"));
             Thread.Sleep(3000);
             Action<int> tap = k => { v.SendInput(1, k, 1); v.SendInput(1, k, 0); Thread.Sleep(40); };
             var sw = Stopwatch.StartNew();
@@ -1698,7 +1698,7 @@ namespace LarpView
             Thread.Sleep(300);
             v.RestoreLocks();
             int from = LinuxMark(v);
-            v.RunInWsl("python3 -c 'l=open(\"/tmp/larp-keys.txt\").read().split(\"\\n\")\nprint(\"KEYS\", len(l[0]), repr(l[1]) if len(l) > 1 else \"-\")'; pkill -f '[a]pp-id larp-bench-keys'");
+            v.RunInWsl("python3 -c 'l=open(\"/tmp/naka-keys.txt\").read().split(\"\\n\")\nprint(\"KEYS\", len(l[0]), repr(l[1]) if len(l) > 1 else \"-\")'; pkill -f '[a]pp-id naka-bench-keys'");
             for (int t = 0; t < 60; t++)
             {
                 Thread.Sleep(50);
@@ -1728,9 +1728,9 @@ namespace LarpView
             r.Append(LinuxCpu(v, mark));
             lock (v.LinuxLines)
                 for (int i = v.LinuxLines.Count - 1; i >= mark; i--)
-                    if (v.LinuxLines[i].Contains("larp-stream:") && v.LinuxLines[i].Contains("frames/s"))
+                    if (v.LinuxLines[i].Contains("naka-stream:") && v.LinuxLines[i].Contains("frames/s"))
                     {
-                        r.AppendLine("    last Linux stats: " + v.LinuxLines[i].Substring(v.LinuxLines[i].IndexOf("larp-stream:") + 13));
+                        r.AppendLine("    last Linux stats: " + v.LinuxLines[i].Substring(v.LinuxLines[i].IndexOf("naka-stream:") + 13));
                         break;
                     }
             if (stop != null) { v.RunInWsl(stop); Thread.Sleep(1200); }
@@ -1760,7 +1760,7 @@ namespace LarpView
         static bool WatchWindow(Viewer v, string cls)
         {
             int from = LinuxMark(v);
-            v.RunInWsl("hyprctl -j clients > /tmp/larp-c.json; hyprctl -j monitors > /tmp/larp-m.json; python3 -c 'import json\ns=json.load(open(\"/tmp/larp-m.json\"))[0][\"scale\"]\nfor c in json.load(open(\"/tmp/larp-c.json\")):\n  if c[\"class\"]==\"" + cls + "\" and c[\"focusHistoryID\"]==0: print(\"WATCH\", *[round(x*s) for x in c[\"at\"]+c[\"size\"]]); break'");
+            v.RunInWsl("hyprctl -j clients > /tmp/naka-c.json; hyprctl -j monitors > /tmp/naka-m.json; python3 -c 'import json\ns=json.load(open(\"/tmp/naka-m.json\"))[0][\"scale\"]\nfor c in json.load(open(\"/tmp/naka-c.json\")):\n  if c[\"class\"]==\"" + cls + "\" and c[\"focusHistoryID\"]==0: print(\"WATCH\", *[round(x*s) for x in c[\"at\"]+c[\"size\"]]); break'");
             for (int t = 0; t < 40; t++)
             {
                 Thread.Sleep(50);
@@ -1800,18 +1800,18 @@ namespace LarpView
             foreach (int k in new[] { 39, 50, 51, 52, 53 }) tap(k);   // m , ; : !
         }
 
-        // 5. The same through wayvnc on the same Hyprland, larp-stream paused meanwhile.
+        // 5. The same through wayvnc on the same Hyprland, naka-stream paused meanwhile.
         static string VncSection(Viewer v)
         {
             var r = new StringBuilder();
             int fps = v.VncFps > 0 ? v.VncFps : (int)Math.Round(v.RefreshMhzValue / 1000.0);
-            r.AppendLine("5. VNC on the same Hyprland: wayvnc --max-fps=" + fps + ", raw encoding, TCP to WSL's localhost; larp-stream paused");
+            r.AppendLine("5. VNC on the same Hyprland: wayvnc --max-fps=" + fps + ", raw encoding, TCP to WSL's localhost; naka-stream paused");
             VncProbe vnc = null;
             v.SendInput(8, 1);
             try
             {
                 // As in the feasibility study: wayvnc without GALLIUM_DRIVER (it would pick d3d12 GBM buffers).
-                v.RunInWsl("pkill -x wayvnc; sleep 0.3; env -u GALLIUM_DRIVER wayvnc --max-fps=" + fps + " -o LARP-1 0.0.0.0 5900");
+                v.RunInWsl("pkill -x wayvnc; sleep 0.3; env -u GALLIUM_DRIVER wayvnc --max-fps=" + fps + " -o NAKA-1 0.0.0.0 5900");
                 for (int t = 0; t < 20 && vnc == null; t++)
                 {
                     Thread.Sleep(500);

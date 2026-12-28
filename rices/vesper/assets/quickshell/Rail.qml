@@ -21,7 +21,7 @@ PanelWindow {
     margins { top: 14; bottom: 14; left: 14 }
     implicitWidth: 62
     color: "transparent"
-    WlrLayershell.namespace: "larp-dock"
+    WlrLayershell.namespace: "naka-dock"
     WlrLayershell.layer: WlrLayer.Top
 
     readonly property string bin: Quickshell.env("HOME") + "/.local/bin/"
@@ -39,7 +39,7 @@ PanelWindow {
         Column {
             anchors { top: parent.top; topMargin: 8; horizontalCenter: parent.horizontalCenter }
             spacing: 14
-            // Activities: the LARP logo, a small sun
+            // Activities: the Nakaniwa logo, a small sun
             Rectangle {
                 width: 46; height: 46; radius: 23
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -50,7 +50,7 @@ PanelWindow {
                 Text { anchors.centerIn: parent; text: Theme.ic(0xf303); font.family: Theme.icons; font.pixelSize: 19; color: Theme.textOnAccent }
                 MouseArea { id: la; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            onClicked: (e) => e.button === Qt.RightButton ? rail.run([rail.bin + "larp-menu"]) : rail.showOverview() }
+                            onClicked: (e) => e.button === Qt.RightButton ? rail.run([rail.bin + "naka-menu"]) : rail.showOverview() }
             }
             // the desktops: the current one is a small bar of light
             Column {
@@ -74,7 +74,7 @@ PanelWindow {
                         }
                         MouseArea { id: wa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                    onClicked: (e) => rail.run([rail.bin + "larp-windows", e.button === Qt.RightButton ? "ws-send" : "ws-go", String(ws.number)]) }
+                                    onClicked: (e) => rail.run([rail.bin + "naka-windows", e.button === Qt.RightButton ? "ws-send" : "ws-go", String(ws.number)]) }
                     }
                 }
             }
@@ -104,7 +104,7 @@ PanelWindow {
                 icon: 0xf1de
                 onClicked: rail.showControl()
                 onMiddleClicked: rail.run(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"])
-                onRightClicked: rail.run([rail.bin + "larp-menu", "power"])
+                onRightClicked: rail.run([rail.bin + "naka-menu", "power"])
                 onWheeled: (up) => rail.run(["pactl", "set-sink-volume", "@DEFAULT_SINK@", up ? "+5%" : "-5%"])
             }
             Item {

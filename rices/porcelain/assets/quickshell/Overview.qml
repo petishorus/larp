@@ -22,7 +22,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Normal        // between the bar and the dock, which stay usable
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.namespace: "larp-overview"
+    WlrLayershell.namespace: "naka-overview"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     property string query: ""
@@ -153,7 +153,7 @@ PanelWindow {
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                 onClicked: ov.go("hl.dsp.focus({ workspace = " + wsThumb.modelData + " })") }
                     DropArea {
-                        id: drop; anchors.fill: parent; keys: ["larp-window"]
+                        id: drop; anchors.fill: parent; keys: ["naka-window"]
                         onDropped: (d) => {
                             const t = d.source.toplevel
                             ov.go("hl.dsp.window.move({ workspace = " + wsThumb.modelData + ", follow = false, window = \"address:0x" + String(t.address).replace(/^0x/, "") + "\" })")
@@ -239,7 +239,7 @@ PanelWindow {
     }
     Process {
         running: true
-        command: ["sh", "-c", ". ~/.config/wsl-desktop/full/wallpaper.conf 2>/dev/null; printf %s \"$WP\""]
+        command: ["sh", "-c", ". ~/.config/nakaniwa/full/wallpaper.conf 2>/dev/null; printf %s \"$WP\""]
         stdout: StdioCollector { onStreamFinished: wall.path = this.text ? "file://" + this.text : "" }
     }
 }

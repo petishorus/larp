@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LARP — ricekit: reads, checks, installs and presents rices (format v2, engine = "full").
+"""Nakaniwa — ricekit: reads, checks, installs and presents rices (format v2, engine = "full").
 
 Used by the `rice` command and by the CI. Standard library only (Python 3.11+).
 
@@ -58,10 +58,10 @@ ALLOWED_EXT = {".jpg", ".jpeg", ".png", ".webp", ".svg", ".gif", ".toml", ".md",
 KNOWN_TOP = {"schema", "id", "name", "version", "author", "description", "license", "tags", "homepage",
              "engine", "look", "wallpaper", "window", "terminal", "packages", "download", "credits", "requires",
              "eww", "hyprland"}
-# engine = "full" marks a LARP rice; without it, a rice is a LARP Lite one (set aside in legacy/lite,
+# engine = "full" marks a Nakaniwa rice; without it, a rice is a LARP Lite one (set aside in legacy/lite,
 # decision 0017): checked as an error, never applied
 LITE_RICE = ("engine = \"full\" is missing: this is a LARP Lite rice (set aside, legacy/lite). "
-             "A LARP rice starts from: rice new <name> --like base")
+             "A Nakaniwa rice starts from: rice new <name> --like base")
 LITE_LOOK = {"title_font", "workspaces", "buttons"}
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
 # [hyprland]: key -> (kind, bounds or choices)
@@ -91,7 +91,7 @@ def die(msg, code=1):
     sys.exit(code)
 
 
-# This file lives in extensions/ricing/; the LARP root (repository or installed copy) is two up.
+# This file lives in extensions/ricing/; the Nakaniwa root (repository or installed copy) is two up.
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 # The components a rice can require belong to the Box's look engine
@@ -339,14 +339,14 @@ def check_hyprland(rdir, d, E, W):
                 E("assets/hypr/rice.lua: " + r.stderr.strip().replace(lua, "rice.lua"))
         code = _strip(src, "--")
         if re.search(r"\bhl\.monitor\s*\(", code):
-            E("assets/hypr/rice.lua: hl.monitor is LARP's (the screen follows the LARP window): remove it")
+            E("assets/hypr/rice.lua: hl.monitor is Nakaniwa's (the screen follows the Nakaniwa window): remove it")
         if re.search(r"\bkb_layout\b", code):
             W("assets/hypr/rice.lua: the keyboard layout is the user's setting, not the rice's: remove kb_layout")
-        if re.search(r"larp-(autofit|bridge|clipboard)", code):
-            E("assets/hypr/rice.lua: LARP's helpers are started by LARP: do not start or stop them")
+        if re.search(r"naka-(autofit|bridge|clipboard)", code):
+            E("assets/hypr/rice.lua: Nakaniwa's helpers are started by Nakaniwa: do not start or stop them")
     for other in ("hyprland.lua", "hyprland.conf"):
         if os.path.isfile(os.path.join(rdir, "assets", "hypr", other)):
-            W(f"assets/hypr/{other} is not loaded: LARP loads assets/hypr/rice.lua (its base keeps the "
+            W(f"assets/hypr/{other} is not loaded: Nakaniwa loads assets/hypr/rice.lua (its base keeps the "
               "window size, clipboard and shortcuts working)")
 
 
@@ -476,7 +476,7 @@ def check(rdir, quiet=False, draft=False, share=False):
     pk = d.get("packages", {})
     for k in pk:
         if k == "apt":
-            E("[packages] apt was LARP Lite's (Ubuntu): LARP runs Arch Linux, use pacman = [...] (official Arch packages)")
+            E("[packages] apt was LARP Lite's (Ubuntu): Nakaniwa runs Arch Linux, use pacman = [...] (official Arch packages)")
         elif k != "pacman":
             W(f"[packages] unknown key '{k}' (pacman = [...], official Arch packages)")
     pac = pk.get("pacman", [])
@@ -590,14 +590,14 @@ def sha256(path):
 def fetch(rdir, dest_root):
     """Downloads [[download]] files (cached by sha256), checks them, extracts archives under dest_root."""
     d = load(rdir)
-    cache = os.path.expanduser("~/.cache/wsl-desktop/downloads"); os.makedirs(cache, exist_ok=True)
+    cache = os.path.expanduser("~/.cache/nakaniwa/downloads"); os.makedirs(cache, exist_ok=True)
     for dl in d.get("download", []):
         url, want = dl["url"], dl["sha256"]
         cached = os.path.join(cache, want)
         if not (os.path.isfile(cached) and sha256(cached) == want):
             print(f"    downloading {url}")
             tmp = cached + ".part"
-            req = urllib.request.Request(url, headers={"User-Agent": "wsl-desktop-rice"})
+            req = urllib.request.Request(url, headers={"User-Agent": "nakaniwa-rice"})
             with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as f:
                 shutil.copyfileobj(r, f)
             got = sha256(tmp)
@@ -683,7 +683,7 @@ RUNS_RE = re.compile(r"\b(exec|exec-if|exec-once|on-click[\w-]*|on-scroll[\w-]*|
 
 def code_of(rdir):
     """What a rice can run: ({kind: [files]}, [(file, line number, why, line)]). The files that are
-    LARP's own (same content as in the base look) are listed, their lines are not."""
+    Nakaniwa's own (same content as in the base look) are listed, their lines are not."""
     base = os.path.join(os.path.dirname(os.path.dirname(_LOOK)), "desktop", "base")
     kinds, flags = {}, []
     for root, dirs, names in os.walk(rdir):
@@ -835,7 +835,7 @@ def resolve_source(src, work):
     found = sorted(os.path.dirname(os.path.join(r, "rice.toml")) for r, _, fs in os.walk(cand) if "rice.toml" in fs)
     if not found:
         die("No rice.toml found there.")
-    if len(found) > 1:      # a repository of rices: not its templates, nor what is not a LARP rice
+    if len(found) > 1:      # a repository of rices: not its templates, nor what is not a Nakaniwa rice
         def usable(f):
             try:
                 d = tomllib.load(open(os.path.join(f, "rice.toml"), "rb"))
@@ -846,7 +846,7 @@ def resolve_source(src, work):
     return found
 
 
-VERSIONS = "~/.local/share/wsl-desktop-rices/versions"     # the copies Make a rice keeps, and restores
+VERSIONS = "~/.local/share/nakaniwa-rices/versions"     # the copies Make a rice keeps, and restores
 
 
 def same_source(a, b):
@@ -1042,7 +1042,7 @@ def export(rdir, dst):
     gi = os.path.join(dst, ".gitignore")
     if not os.path.exists(gi):
         with open(gi, "w") as f:
-            f.write("# LARP rice\n.source\n.from\n*.part\n*~\n")
+            f.write("# Nakaniwa rice\n.source\n.from\n*.part\n*~\n")
     repo = github_of(dst)
     src = repo or "<your-github-name>/<this-repo>"
     readme = os.path.join(dst, "README.md")
@@ -1050,8 +1050,8 @@ def export(rdir, dst):
         name = d.get("name", rid)
         with open(readme, "w", encoding="utf-8") as f:
             f.write(f"# {name}\n\n{d.get('description', '')}\n\n![{name}](preview.jpg)\n\n"
-                    f"A rice for [LARP](https://github.com/petishorus/larp), by {d.get('author', '?')}.\n\n"
-                    f"## Install\n\nIn a terminal of LARP:\n\n```bash\nrice install {src}\nrice apply {rid}\n```\n\n"
+                    f"A rice for [Nakaniwa](https://github.com/petishorus/nakaniwa), by {d.get('author', '?')}.\n\n"
+                    f"## Install\n\nIn a terminal of Nakaniwa:\n\n```bash\nrice install {src}\nrice apply {rid}\n```\n\n"
                     f"Update later with `rice update {rid}`. Private repository: you need access to it, and to be "
                     f"signed in to GitHub in Git for Windows.\n")
     print(f"Exported '{rid}' to {dst}")
@@ -1141,15 +1141,15 @@ SEARCH_RE = re.compile(r"^\s*<{5,}\s*SEARCH\s*$")
 SPLIT_RE = re.compile(r"^\s*={5,}\s*$")
 REPLACE_RE = re.compile(r"^\s*>{5,}\s*REPLACE\s*$")
 
-ASK_RULES = """You are helping me make a rice (a complete look) for LARP: Hyprland 0.57 (Lua config, Wayland)
+ASK_RULES = """You are helping me make a rice (a complete look) for Nakaniwa: Hyprland 0.57 (Lua config, Wayland)
 on Arch Linux in WSL, shown as a Windows app, with waybar, quickshell, eww (Wayland), rofi, fuzzel,
-mako, swaync… The rice has engine = "full"; LARP keeps a protected base (screen size, clipboard,
+mako, swaync… The rice has engine = "full"; Nakaniwa keeps a protected base (screen size, clipboard,
 keyboard, base shortcuts) and loads the rice's [hyprland] settings and assets/hypr/rice.lua.
 You have NO access to my computer: what you need is in this message (rules, documentation, facts
 about my system, recent logs, my rice's files) or one request away (below). You cannot see my
 screen: ask me for a screenshot, I paste it.
 
-HOW TO ANSWER — a LARP tool applies your answer as soon as I copy it, so follow this format exactly.
+HOW TO ANSWER — a Nakaniwa tool applies your answer as soon as I copy it, so follow this format exactly.
 Put every block INSIDE A CODE BLOCK (three backticks) IN THE MESSAGE ITSELF: outside of one, the chat
 app rewrites the text (indentation lost, backticks added) and the file breaks. Do NOT use artifacts,
 canvas or any side panel (I copy the message, not the panel); if your app puts code there anyway,
@@ -1176,7 +1176,7 @@ keep the === lines inside it too.
 - You need something you do not have: one line each, then stop and wait (the tool copies the
   answer and I paste it to you):
     === NEED: assets/quickshell/Bar.qml ===   a file of my rice listed as "not sent"
-    === NEED: guide ===                       the full LARP documentation
+    === NEED: guide ===                       the full Nakaniwa documentation
     === NEED: screenshot ===                  a screenshot of my desktop now
     === NEED: logs ===                        `rice check`, Hyprland errors, the bar's / widgets' logs
     === NEED: pacman papirus ===              official Arch packages matching words (no AUR)
@@ -1242,7 +1242,7 @@ def _logs():
         r = subprocess.run(["hyprctl", "configerrors"], capture_output=True, text=True)
         errs = r.stdout.strip()
         out.append("Hyprland config errors:\n" + (errs if errs and "no errors" not in errs.lower() else "(none)"))
-        run = os.path.expanduser("~/.cache/wsl-desktop/full")
+        run = os.path.expanduser("~/.cache/nakaniwa/full")
         if os.path.isdir(run):
             for f in sorted(os.listdir(run)):
                 if f.endswith(".log"):
@@ -1250,7 +1250,7 @@ def _logs():
                     bad = [l for l in lines if re.search(r"error|warn|fail|cannot|not found", l, re.I)]
                     if bad:
                         out.append(f"{f[:-4]} (rice program) log, problems:\n" + "\n".join(bad[-15:]))
-    lg = os.path.expanduser("~/.cache/wsl-desktop/rice.log")
+    lg = os.path.expanduser("~/.cache/nakaniwa/rice.log")
     if os.path.isfile(lg):
         lines = open(lg, encoding="utf-8", errors="replace").read().splitlines()
         bad = [l for l in lines if re.search(r"\[!\]|error|fail|warn|not found", l, re.I)]
@@ -1271,11 +1271,11 @@ def _doc(name):
 
 
 def _guide():
-    """The full LARP documentation for a chat (what `=== NEED: guide ===` sends)."""
+    """The full Nakaniwa documentation for a chat (what `=== NEED: guide ===` sends)."""
     out = [re.split(r"\n## (?=Sharing your rice)", _doc("docs/RICES.md"))[0],
            "Components (requires = [...]):\n" + _doc("box/desktop/look/components/README.md")]
     for ex in ("box/desktop/base/rice.toml", "box/desktop/base/assets/hypr/rice.lua"):
-        out.append(f"EXAMPLE — the default look of LARP, {ex}:\n" + _doc(ex))
+        out.append(f"EXAMPLE — the default look of Nakaniwa, {ex}:\n" + _doc(ex))
     out.append("apply.sh helpers (from extensions/ricing/lib.sh): autostart <name> <command> (a program started "
                "with the desktop), set_wallpaper <image|folder> [minutes], shell_rc <<'EOF' … EOF (prompt), "
                "link_config <component> \"$HERE\", managed <path>, pacman_install <pkg…>, say, warn; "
@@ -1303,7 +1303,7 @@ def bundle(rdir, mode="full", extra=(), idea="", history=""):
             fp = os.path.join(rdir, rel)
             low = rel.lower()
             if low in ("guide", "documentation", "docs"):
-                out.append("=== FULL LARP DOCUMENTATION ===\n" + _guide())
+                out.append("=== FULL Nakaniwa DOCUMENTATION ===\n" + _guide())
             elif low in ("logs", "log", "errors", "check"):
                 buf = __import__("io").StringIO()
                 with __import__("contextlib").redirect_stdout(buf):
@@ -1319,7 +1319,7 @@ def bundle(rdir, mode="full", extra=(), idea="", history=""):
                 try:
                     import hashlib as _h
                     h = _h.sha256()
-                    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "larp"}), timeout=60) as r:
+                    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "nakaniwa"}), timeout=60) as r:
                         for chunk in iter(lambda: r.read(1 << 16), b""):
                             h.update(chunk)
                     out.append(f"=== sha256 of {url} ===\n{h.hexdigest()}")
@@ -1669,7 +1669,7 @@ def get(rdir, url, dest):
             die(f"Bigger than {limit // 1024 // 1024} MB.")
         data = open(local, "rb").read()
     else:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (wsl-desktop)"})
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (nakaniwa)"})
         with urllib.request.urlopen(req, timeout=60) as r:
             for chunk in iter(lambda: r.read(1 << 16), b""):
                 data += chunk
@@ -1696,7 +1696,7 @@ def get(rdir, url, dest):
 
 
 def mcp_entry(distro, user, script):
-    """How a Windows MCP client starts the LARP server: through wsl.exe, in this instance."""
+    """How a Windows MCP client starts the Nakaniwa server: through wsl.exe, in this instance."""
     return {"command": "wsl.exe", "args": ["-d", distro, "-u", user, "--", "python3", script]}
 
 
@@ -1705,24 +1705,25 @@ def connect_print(distro, user, script):
     e = mcp_entry(distro, user, script)
     print("Most MCP apps (LM Studio: Program > Install > Edit mcp.json · Cursor: Settings > MCP · Windsurf,")
     print("Cline, Continue, Claude Desktop…) take this in their mcpServers (keep the servers already there):\n")
-    print(json.dumps({"mcpServers": {"larp": e}}, indent=2))
+    print(json.dumps({"mcpServers": {"nakaniwa": e}}, indent=2))
     print("\nVS Code (Copilot agent mode: Ctrl+Shift+P > MCP: Open User Configuration) uses \"servers\":\n")
-    print(json.dumps({"servers": {"larp": dict(type="stdio", **e)}}, indent=2))
-    print("\nClaude Code on Windows (in a Windows terminal, not in LARP):\n")
-    print("  claude mcp add --scope user larp -- " + " ".join([e["command"]] + e["args"]))
-    print("\nThen tell the AI: \"Use the larp tools: start with guide, then make me a rice …\".")
+    print(json.dumps({"servers": {"nakaniwa": dict(type="stdio", **e)}}, indent=2))
+    print("\nClaude Code on Windows (in a Windows terminal, not in Nakaniwa):\n")
+    print("  claude mcp add --scope user nakaniwa -- " + " ".join([e["command"]] + e["args"]))
+    print("\nThen tell the AI: \"Use the nakaniwa tools: start with guide, then make me a rice …\".")
     print("Small local models (7-14B) often break files with these tools: prefer a big model, or rice ask.")
 
 
 def connect_status(distro, *configs):
-    """rice ai: is Claude Desktop there, and is its larp entry this instance? Prints one word."""
+    """rice ai: is Claude Desktop there, and is its nakaniwa entry this instance? Prints one word."""
     found = False
     for cfg in configs:
         if not os.path.isdir(os.path.dirname(cfg)):
             continue
         found = True
         try:
-            args = json.load(open(cfg, encoding="utf-8-sig")).get("mcpServers", {}).get("larp", {}).get("args", [])
+            servers = json.load(open(cfg, encoding="utf-8-sig")).get("mcpServers", {})
+            args = (servers.get("nakaniwa") or servers.get("larp") or {}).get("args", [])   # larp: before 3.0.0
         except (OSError, ValueError, AttributeError):
             continue
         if args[:2] == ["-d", distro]:
@@ -1731,7 +1732,7 @@ def connect_status(distro, *configs):
 
 
 def connect(distro, user, script, *configs):
-    """Add the LARP MCP server to Claude Desktop's config files (other servers kept)."""
+    """Add the Nakaniwa MCP server to Claude Desktop's config files (other servers kept)."""
     entry = mcp_entry(distro, user, script)
     done = []
     for cfg in configs:
@@ -1748,7 +1749,8 @@ def connect(distro, user, script, *configs):
             shutil.copy2(cfg, cfg + ".bak")
         servers = data.setdefault("mcpServers", {})
         servers.pop("wsl-desktop", None)          # name before 1.5
-        servers["larp"] = entry
+        servers.pop("larp", None)                 # name before 3.0.0
+        servers["nakaniwa"] = entry
         with open(cfg, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
         done.append(cfg)
@@ -1799,7 +1801,7 @@ def main(a):
         return get(a[1], a[2], a[3])
     if cmd == "sha":
         import hashlib as _h
-        req = urllib.request.Request(a[1], headers={"User-Agent": "larp"})
+        req = urllib.request.Request(a[1], headers={"User-Agent": "nakaniwa"})
         h = _h.sha256()
         with urllib.request.urlopen(req, timeout=60) as r:
             for chunk in iter(lambda: r.read(1 << 16), b""):
@@ -1811,7 +1813,7 @@ def main(a):
         as_path = a[a.index("--as") + 1] if "--as" in a else None
         rest = [x for i, x in enumerate(a[3:], 3) if x != "--as" and a[i - 1] != "--as"]
         return take(a[1], open(rest[0], encoding="utf-8", errors="replace").read() if rest else sys.stdin.read(), a[2], as_path)
-    if cmd == "report":       # rice chat: what LARP says now (check, logs), for the chat
+    if cmd == "report":       # rice chat: what Nakaniwa says now (check, logs), for the chat
         import io, contextlib
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):

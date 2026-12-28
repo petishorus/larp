@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# LARP — Hyprland probe 1/4 (experimental). Why: docs/decisions/0008-hyprland-on-wsl.md
+# Nakaniwa — Hyprland probe 1/4 (experimental). Why: docs/decisions/0008-hyprland-on-wsl.md
 # Run inside a FRESH, throwaway Ubuntu 26.04 WSL instance (never your daily distro):
 #   bash tools/hyprland/probe1.sh
 # It installs hyprland + kitty + mesa-utils, then tries to start Hyprland nested

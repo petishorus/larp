@@ -1,7 +1,7 @@
 name: upstream
 
-# LARP rides on fast-moving projects (Arch rolling release, Hyprland, aquamarine, Quickshell, Mesa).
-# This workflow builds LARP's Linux side on the pinned Arch (what users get) and on today's Arch
+# Nakaniwa rides on fast-moving projects (Arch rolling release, Hyprland, aquamarine, Quickshell, Mesa).
+# This workflow builds Nakaniwa's Linux side on the pinned Arch (what users get) and on today's Arch
 # (what the next pin will look like), and keeps one issue labelled "upstream" up to date with what
 # changed and what broke. What to do with it: docs/MAINTENANCE.md.
 
@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 60
-    # today's Arch breaking is a warning for the next pin, not a broken LARP
+    # today's Arch breaking is a warning for the next pin, not a broken Nakaniwa
     continue-on-error: ${{ matrix.mode == 'latest' }}
     strategy:
       fail-fast: false
@@ -99,10 +99,10 @@ jobs:
               git config user.name "github-actions[bot]"
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
               git switch -C "$branch" origin/next
-              sed -i "s|^LARP_ARCHIVE_DATE=.*|LARP_ARCHIVE_DATE=$day|; s|^LARP_HYPRLAND=.*|LARP_HYPRLAND=$hv|" distros/arch/pins.env
+              sed -i "s|^NAKA_ARCHIVE_DATE=.*|NAKA_ARCHIVE_DATE=$day|; s|^NAKA_HYPRLAND=.*|NAKA_HYPRLAND=$hv|" distros/arch/pins.env
               git commit -qam "Move the Arch pin to $day (Hyprland $hv)" && git push -qf origin "$branch"
             fi
-            pin=$(git show "origin/$branch:distros/arch/pins.env" 2>/dev/null | sed -n 's/^LARP_ARCHIVE_DATE=//p')
+            pin=$(git show "origin/$branch:distros/arch/pins.env" 2>/dev/null | sed -n 's/^NAKA_ARCHIVE_DATE=//p')
             if [ -n "$pin" ]; then
               if [ "$open" = 0 ]; then link="[Open its pull request to next]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/next...$branch?expand=1)"
               else link="Its pull request is open"; fi

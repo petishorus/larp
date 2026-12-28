@@ -2,13 +2,13 @@ schema      = 2
 id          = "base"
 name        = "Jade & Tide"
 version     = "1.0.0"
-author      = "LARP"
-description = "The default look of LARP: navy glass, jade and gold, blur and soft animations"
+author      = "Nakaniwa"
+description = "The default look of Nakaniwa: navy glass, jade and gold, blur and soft animations"
 license     = "MIT"
 tags        = ["default", "dark", "blue", "gold"]
 engine      = "full"
 
-# Built into the Box: "larp-look base" applies it (no extension needed), "rice reset" too with Ricing.
+# Built into the Box: "naka-look base" applies it (no extension needed), "rice reset" too with Ricing.
 # Start your own from it: rice new my-rice --like base
 requires = ["waybar", "mako", "rofi", "quickshell"]   # quickshell: the control center (assets/quickshell)
 

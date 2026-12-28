@@ -47,19 +47,19 @@ jobs:
             else { Write-Host "OK  $($_.Name)" }
           }
           if ($bad) { exit 1 }
-      - name: Build LARP-Setup.exe (box/windows/Setup.cs, with LARP inside)
+      - name: Build Nakaniwa-Setup.exe (box/windows/Setup.cs, with Nakaniwa inside)
         shell: powershell
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File box\windows\build-setup.ps1 -Payload -Out dist\LARP-Setup.exe
-      - name: install.ps1 -Probe answers what LARP Setup shows (changes nothing)
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File box\windows\build-setup.ps1 -Payload -Out dist\Nakaniwa-Setup.exe
+      - name: install.ps1 -Probe answers what Nakaniwa Setup shows (changes nothing)
         shell: powershell
         run: |
-          $env:LARP_SETUP_GUI = "1"
+          $env:NAKA_SETUP_GUI = "1"
           $out = powershell -NoProfile -ExecutionPolicy Bypass -File box\windows\install.ps1 -Probe
           $out | ForEach-Object { Write-Host $_ }
           if (-not ($out -match '^@@probe mode (install|update)$')) { Write-Host "::error::install.ps1 -Probe printed no mode"; exit 1 }
       - name: Keep the installer for testing (Actions > this run > Artifacts)
         uses: actions/upload-artifact@v4
         with:
-          name: LARP-Setup
-          path: dist/LARP-Setup.exe
+          name: Nakaniwa-Setup
+          path: dist/Nakaniwa-Setup.exe
           retention-days: 14

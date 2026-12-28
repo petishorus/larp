@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LARP visual identity "Jade & Tide": palette, fonts and a small procedural renderer shared by
+"""Nakaniwa visual identity "Jade & Tide": palette, fonts and a small procedural renderer shared by
 the brand tools (make-icon.py, make-banner.py, make-wallpaper.py, make-board.py).
 
 Everything is drawn from code (no external image), so the art is ours and can be regenerated at

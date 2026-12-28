@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""LARP — the README's screenshots, all framed the same way: rounded, transparent corners, a hairline
+"""Nakaniwa — the README's screenshots, all framed the same way: rounded, transparent corners, a hairline
 edge, 1920 px wide (docs/screenshots/*.webp, French ones in fr/).
 
-Take the pictures in LARP with `grim -o LARP-1 <name>.png` on a 16:10 screen (2560x1600, scale 1.6):
+Take the pictures in Nakaniwa with `grim -o NAKA-1 <name>.png` on a 16:10 screen (2560x1600, scale 1.6):
 the same terminal and file manager in each, no personal name on them. Then:
   python3 tools/make-shots.py <folder of the PNG> <en|fr>
-Names it looks for: activities, apps, quick-settings, larp-menu, make-a-rice; and base, porcelain,
+Names it looks for: activities, apps, quick-settings, naka-menu, make-a-rice; and base, porcelain,
 basalt, vesper for looks.webp (one desktop, four looks; also in the social preview)."""
 import os
 import sys
@@ -13,7 +13,7 @@ import sys
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SHOTS = ("activities", "apps", "quick-settings", "larp-menu", "make-a-rice")
+SHOTS = ("activities", "apps", "quick-settings", "naka-menu", "make-a-rice")
 LOOKS = ("base", "porcelain", "basalt", "vesper")
 
 

@@ -1,17 +1,17 @@
 name: Broken after an update
-description: LARP worked, then stopped after `larp update`, a Windows or WSL update
+description: Nakaniwa worked, then stopped after `naka update`, a Windows or WSL update
 labels: [bug, upstream]
 body:
   - type: markdown
     attributes:
       value: |
-        First, get your LARP back: `larp restore` puts the instance back as it was before the last
-        `larp update` (the backup is made for that). Then tell us what broke, so it can be fixed.
+        First, get your Nakaniwa back: `naka restore` puts the instance back as it was before the last
+        `naka update` (the backup is made for that). Then tell us what broke, so it can be fixed.
   - type: dropdown
     attributes:
       label: What was updated?
       options:
-        - larp update (LARP itself)
+        - naka update (Nakaniwa itself)
         - Windows Update
         - WSL (wsl --update)
         - GPU driver
@@ -24,10 +24,10 @@ body:
     validations: { required: true }
   - type: textarea
     attributes:
-      label: larp check
-      description: "Output of `larp check` in a Windows terminal."
+      label: naka check
+      description: "Output of `naka check` in a Windows terminal."
       render: text
   - type: input
     attributes:
       label: Versions
-      description: "`wsl --version` (first two lines), and in LARP: `cat /etc/larp-archive-date ~/.config/wsl-desktop/installed`"
+      description: "`wsl --version` (first two lines), and in Nakaniwa: `cat /etc/naka-archive-date ~/.config/nakaniwa/installed`"

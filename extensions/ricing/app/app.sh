@@ -1,41 +1,41 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  Make a rice — the app (rice make, the dock, the apps grid, the LARP menu). A Quickshell window
-#  (this folder's shell.qml, Jade & Tide) over this script, as larp-settings does:
+#  Make a rice — the app (rice make, the dock, the apps grid, the Nakaniwa menu). A Quickshell window
+#  (this folder's shell.qml, Jade & Tide) over this script, as naka-settings does:
 #    app.sh [open] [<rice>]       open the window (or bring it back), on that rice
 #    app.sh get                   the state as JSON: rices, versions, live mode, the active one
 #    app.sh desk                  Claude Desktop: connected | not-connected | absent | unknown
 #    app.sh <action> …            what the buttons do (below); their output goes to the activity
-#                                 log (~/.cache/wsl-desktop/make-a-rice.log) the window shows
+#                                 log (~/.cache/nakaniwa/make-a-rice.log) the window shows
 #  Without Quickshell, rice make falls back to the rofi dialogs (make.sh). The Python side (state,
 #  pictures, credits, wallpaper) is apptool.py.
-#  A session = the rice and the AI the user started with (~/.cache/wsl-desktop/make-a-rice.session).
+#  A session = the rice and the AI the user started with (~/.cache/nakaniwa/make-a-rice.session).
 #  With a chat in the browser, rice chat runs without a terminal (RICE_CHAT_APP): the window shows
 #  its YOUR TURN box, and its buttons send it keys (app.sh chat <key> [answers…]).
 #  Images: app.sh pictures lists the newest images of Windows (Pictures, Downloads, Desktop); add,
 #  add-many and paste put them into the rice (ricekit get), credit writes its [[credits]], wallpaper uses it.
-#  Versions: a copy of the rice's files (tar.gz) in ~/.local/share/wsl-desktop-rices/versions/<id>,
+#  Versions: a copy of the rice's files (tar.gz) in ~/.local/share/nakaniwa-rices/versions/<id>,
 #  saved on demand, when a rice is made, before each AI session and before a restore.
 # =============================================================================
 set -u
 # The window alone is drawn by the CPU (open_window), not the programs started from it
 unset QT_QUICK_BACKEND
-export WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
-HERE="$WSLD_ROOT/extensions/ricing/app"
-RICE="$WSLD_ROOT/extensions/ricing/rice"
-USER_RICES="$HOME/.config/wsl-desktop/rices"
-VERSIONS="$HOME/.local/share/wsl-desktop-rices/versions"
-CACHE="$HOME/.cache/wsl-desktop"
+export NAKA_ROOT="${NAKA_ROOT:-$HOME/.local/share/nakaniwa}"
+HERE="$NAKA_ROOT/extensions/ricing/app"
+RICE="$NAKA_ROOT/extensions/ricing/rice"
+USER_RICES="$HOME/.config/nakaniwa/rices"
+VERSIONS="$HOME/.local/share/nakaniwa-rices/versions"
+CACHE="$HOME/.cache/nakaniwa"
 LOG="$CACHE/make-a-rice.log"
-PREFS="$HOME/.config/wsl-desktop/make-a-rice.env"
+PREFS="$HOME/.config/nakaniwa/make-a-rice.env"
 SESSION="$CACHE/make-a-rice.session"       # "<id> <ai>": the AI session in progress
 PREV="$CACHE/make-a-rice.prev"             # the look on the desktop before the session (I'm done › back to it)
 CHAT="$CACHE/make-a-rice-chat"             # rice chat driven by the app (RICE_CHAT_APP)
 TOOL="$HERE/apptool.py"
-KIT="$WSLD_ROOT/extensions/ricing/ricekit.py"
+KIT="$NAKA_ROOT/extensions/ricing/ricekit.py"
 STAGE="$CACHE/make-a-rice-install"          # a shared rice, fetched and checked, waiting for the user's yes
 mkdir -p "$CACHE" "$USER_RICES"
-export LARP_LOG="$LOG"
+export NAKA_LOG="$LOG"
 
 say() { notify-send -a "Make a rice" "$1" "${2:-}" 2>/dev/null || true; }
 log() { printf '%s\n' "$*" >> "$LOG"; }
@@ -52,7 +52,7 @@ set_pref() { mkdir -p "${PREFS%/*}"; touch "$PREFS"; grep -v "^$1=" "$PREFS" > "
 
 term() { # term <title> <command>: a terminal window running it, which stays open at the end
   local cmd="$2; echo; read -r -p '$(T "Press Enter to close this window." "Appuie sur Entrée pour fermer cette fenêtre.")' _"
-  if [ -x "$HOME/.local/bin/larp-run" ]; then setsid "$HOME/.local/bin/larp-run" terminal --title="$1" -e bash -lc "$cmd" >/dev/null 2>&1 < /dev/null &
+  if [ -x "$HOME/.local/bin/naka-run" ]; then setsid "$HOME/.local/bin/naka-run" terminal --title="$1" -e bash -lc "$cmd" >/dev/null 2>&1 < /dev/null &
   elif command -v ghostty >/dev/null; then setsid ghostty --title="$1" -e bash -lc "$cmd" >/dev/null 2>&1 < /dev/null &
   else setsid foot --title "$1" bash -lc "$cmd" >/dev/null 2>&1 < /dev/null & fi
 }
@@ -63,7 +63,7 @@ to_windows_clipboard() { # text of stdin into the Windows clipboard
   local r=$?; rm -f "$f"; return $r
 }
 
-lang() { # fr or en: the user's choice, else like rice chat (LARP's LANG, Windows' language or formats)
+lang() { # fr or en: the user's choice, else like rice chat (Nakaniwa's LANG, Windows' language or formats)
   local l; l=$(pref lang); [ -n "$l" ] || l=$(pref lang_auto)
   if [ -z "$l" ]; then
     case "${LANG:-}" in fr*) l=fr ;; esac
@@ -107,7 +107,7 @@ live_on() { # live_on <id>
   [ -n "$(dev_pids "$d")" ] && return 0
   live_off_all
   log ""; log "── $(date +%H:%M:%S)  $(T "Live preview of $1: every saved change shows at once" "Aperçu en direct de $1 : chaque changement enregistré s'affiche tout de suite")"
-  setsid bash -c "bash '$WSLD_ROOT/extensions/ricing/dev.sh' '$d' 2>&1 | sed -u 's/\x1b\[[0-9;?]*[A-Za-z]//g; /is up to date -- skipping\$/d' >> '$LOG'" >/dev/null 2>&1 < /dev/null &
+  setsid bash -c "bash '$NAKA_ROOT/extensions/ricing/dev.sh' '$d' 2>&1 | sed -u 's/\x1b\[[0-9;?]*[A-Za-z]//g; /is up to date -- skipping\$/d' >> '$LOG'" >/dev/null 2>&1 < /dev/null &
 }
 live_off() { local d p; d=$(own_dir "$1") || return 1
   for p in $(dev_pids "$d"); do kill_tree "$p"; done
@@ -141,16 +141,16 @@ get() {
   for p in $(pgrep -af "extensions/ricing/dev.sh " 2>/dev/null | sed -n 's|.*extensions/ricing/dev.sh ||p'); do live="$live$(basename "$p") "; done
   [ -f "$CHAT/pid" ] && kill -0 "$(cut -d' ' -f1 "$CHAT/pid")" 2>/dev/null && chat=1
   [ $chat = 1 ] || rm -f "$CHAT/todo" "$CHAT/images" "$CHAT/pid"
-  python3 "$TOOL" get "$WSLD_ROOT" "$USER_RICES" "$VERSIONS" "$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base)" \
-    "$live" "$(pref ai)" "$(cat "$WSLD_ROOT/VERSION" 2>/dev/null)" "$(lang)" "$(cat "$SESSION" 2>/dev/null)" "$chat" "$CHAT" "$(cat "$PREV" 2>/dev/null)"
+  python3 "$TOOL" get "$NAKA_ROOT" "$USER_RICES" "$VERSIONS" "$(cat "$HOME/.config/nakaniwa/current" 2>/dev/null || echo base)" \
+    "$live" "$(pref ai)" "$(cat "$NAKA_ROOT/VERSION" 2>/dev/null)" "$(lang)" "$(cat "$SESSION" 2>/dev/null)" "$chat" "$CHAT" "$(cat "$PREV" 2>/dev/null)"
 }
 
 open_window() {
   local id="${1:-}"
-  command -v qs >/dev/null || exec bash "$WSLD_ROOT/extensions/ricing/make.sh"
+  command -v qs >/dev/null || exec bash "$NAKA_ROOT/extensions/ricing/make.sh"
   if ! qs ipc -p "$HERE" call makerice open "$id" >/dev/null 2>&1; then
     # drawn by the CPU, as Settings: there in 0.3 s instead of 2 to 4 s (box/desktop/settings.sh)
-    QS_APP_ID=larp-make-rice LARP_MAKE_RICE="$id" QT_QUICK_BACKEND=software setsid qs -n -p "$HERE" >/dev/null 2>&1 < /dev/null &
+    QS_APP_ID=naka-make-rice NAKA_MAKE_RICE="$id" QT_QUICK_BACKEND=software setsid qs -n -p "$HERE" >/dev/null 2>&1 < /dev/null &
   fi
 }
 
@@ -162,7 +162,7 @@ start() { # start <id> <ai> [idea]
   [ -f "$CACHE/make-a-rice.new-$id" ] && { new=1; rm -f "$CACHE/make-a-rice.new-$id"; }
   save_version "$id" "$(T "Before the AI session of" "Avant la session IA du") $(date '+%d/%m %H:%M')"
   stop_session
-  local cur; cur=$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base)
+  local cur; cur=$(cat "$HOME/.config/nakaniwa/current" 2>/dev/null || echo base)
   [ "$cur" = "$id" ] && [ -s "$PREV" ] || echo "$cur" > "$PREV"
   echo "$id $ai" > "$SESSION"
   case "$ai" in
@@ -171,17 +171,17 @@ start() { # start <id> <ai> [idea]
       log ""; log "── $(date +%H:%M:%S)  $(T "$id with a chat in the browser: the steps show in Make a rice" "$id avec un chat dans le navigateur : les étapes s'affichent dans Make a rice")"
       mkdir -p "$CHAT"; rm -f "$CHAT/todo" "$CHAT/images"
       local args=("$d"); [ -n "$idea" ] && args+=("$idea"); args+=("--$(lang_cached)")
-      RICE_CHAT_APP="$CHAT" setsid bash -c 'bash "$0" "$@" 2>&1 | sed -u "s/\x1b\[[0-9;?]*[A-Za-z]//g; /is up to date -- skipping\$/d" >> "$LARP_LOG"' \
-        "$WSLD_ROOT/extensions/ricing/chat.sh" "${args[@]}" >/dev/null 2>&1 < /dev/null &
+      RICE_CHAT_APP="$CHAT" setsid bash -c 'bash "$0" "$@" 2>&1 | sed -u "s/\x1b\[[0-9;?]*[A-Za-z]//g; /is up to date -- skipping\$/d" >> "$NAKA_LOG"' \
+        "$NAKA_ROOT/extensions/ricing/chat.sh" "${args[@]}" >/dev/null 2>&1 < /dev/null &
       # its first YOUR TURN box: the first message is in the clipboard, then the chat's page opens
       local _i; for _i in $(seq 1 80); do [ -s "$CHAT/todo" ] && break; sleep 0.25; done
       chat_page "$ai" ;;
     desktop)
       if [ "$("$RICE" connect --status 2>/dev/null)" != connected ]; then
-        run_logged "$(T "Connecting Claude Desktop to LARP" "Connexion de Claude Desktop à LARP")" "$RICE" connect
+        run_logged "$(T "Connecting Claude Desktop to Nakaniwa" "Connexion de Claude Desktop à Nakaniwa")" "$RICE" connect
       fi
-      if [ $new = 1 ]; then s="Use larp: I made the rice $id (a copy of a LARP look); make it what I describe. ${idea:-Ask me what I want.}"
-      else s="Use larp: go on with my rice $id (read its files first). ${idea:-Ask me what to do next.}"; fi
+      if [ $new = 1 ]; then s="Use nakaniwa: I made the rice $id (a copy of a Nakaniwa look); make it what I describe. ${idea:-Ask me what I want.}"
+      else s="Use nakaniwa: go on with my rice $id (read its files first). ${idea:-Ask me what to do next.}"; fi
       live_on "$id"
       printf '%s\n' "$s" > "$CACHE/make-a-rice.first.txt"
       if printf '%s\n' "$s" | to_windows_clipboard; then
@@ -209,7 +209,7 @@ chat_page() {
 esac; }
 stop_session() { # the chat process (and its live preview), the session file
   local p=""; [ -f "$CHAT/pid" ] && p=$(cut -d' ' -f1 "$CHAT/pid")
-  [ -n "$p" ] && { kill_tree "$p"; (cd /mnt/c && powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { \$_.CommandLine -like '*LarpChat*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force }" >/dev/null 2>&1); }
+  [ -n "$p" ] && { kill_tree "$p"; (cd /mnt/c && powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { \$_.CommandLine -like '*NakaniwaChat*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force }" >/dev/null 2>&1); }
   rm -f "$CHAT/todo" "$CHAT/images" "$CHAT/pid" "$SESSION"
 }
 chat_key() { # chat_key <key> [answers…]: one line into rice chat's FIFO
@@ -229,7 +229,7 @@ win_home() { # the Windows user folder, as a Linux path (cached)
 asset_dest() { case "${1,,}" in *.ttf|*.otf) echo assets/fonts/ ;; *.svg) echo assets/icons/ ;; *) echo assets/wallpapers/ ;; esac; }
 add_asset() { # add_asset <id> <file or https link> [dest]: prints the path in the rice
   local d out; d=$(own_dir "$1") || return 1; d=$(edit_dir "$d")
-  out=$(python3 "$WSLD_ROOT/extensions/ricing/ricekit.py" get "$d" "$2" "${3:-$(asset_dest "$2")}" 2>&1)
+  out=$(python3 "$NAKA_ROOT/extensions/ricing/ricekit.py" get "$d" "$2" "${3:-$(asset_dest "$2")}" 2>&1)
   if grep -q '^Saved ' <<< "$out"; then
     log "── $(date +%H:%M:%S)  $(head -1 <<< "$out")"
     sed -n 's/^Saved \([^ ]*\) .*/\1/p' <<< "$out" | head -1
@@ -239,10 +239,10 @@ browse_assets() { # browse_assets <id>: the Windows file picker (Pictures first,
   # (UTF-8 out of PowerShell: "Capture d'écran.png" would not be found with the console's code page)
   local list f ok=1
   list=$(cd /mnt/c && powershell.exe -NoProfile -STA -Command "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms
-    Add-Type -Namespace LarpPick -Name W -MemberDefinition \"[DllImport(\`\"user32.dll\`\")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport(\`\"user32.dll\`\")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);\"
+    Add-Type -Namespace NakaniwaPick -Name W -MemberDefinition \"[DllImport(\`\"user32.dll\`\")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport(\`\"user32.dll\`\")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);\"
     \$o = New-Object Windows.Forms.Form; \$o.TopMost = \$true; \$o.ShowInTaskbar = \$false; \$o.Opacity = 0; \$o.Show()
-    [LarpPick.W]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [LarpPick.W]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
-    [void][LarpPick.W]::SetForegroundWindow(\$o.Handle); \$o.Activate()
+    [NakaniwaPick.W]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [NakaniwaPick.W]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+    [void][NakaniwaPick.W]::SetForegroundWindow(\$o.Handle); \$o.Activate()
     \$d = New-Object Windows.Forms.OpenFileDialog; \$d.Multiselect = \$true; \$d.Title = '$(T "Pictures and fonts for your rice" "Images et polices pour ton rice")'
     \$d.Filter = '$(T "Pictures and fonts" "Images et polices")|*.jpg;*.jpeg;*.png;*.webp;*.gif;*.svg;*.ttf;*.otf|$(T "All files" "Tous les fichiers")|*.*'
     \$d.InitialDirectory = [Environment]::GetFolderPath('MyPictures')
@@ -311,11 +311,11 @@ case "$act" in
   reset) live_off_all; run_logged "$(T "Back to the default look (Jade & Tide)" "Retour au look par défaut (Jade & Tide)")" "$RICE" reset ;;
   live) if [ "${2:-on}" = on ]; then live_on "${1:-}"; else live_off "${1:-}"; fi ;;
   start) start "${1:-}" "${2:-claude}" "${3:-}" ;;
-  connect) run_logged "$(T "Connecting Claude Desktop to LARP" "Connexion de Claude Desktop à LARP")" "$RICE" connect ;;
+  connect) run_logged "$(T "Connecting Claude Desktop to Nakaniwa" "Connexion de Claude Desktop à Nakaniwa")" "$RICE" connect ;;
   stop) # stop [back]: end the session; back = put the look of before it on the desktop again
     stop_session; live_off_all; log "── $(date +%H:%M:%S)  $(T "Session ended" "Session terminée")"
     p=$(cat "$PREV" 2>/dev/null); rm -f "$PREV"
-    if [ "${1:-}" = back ] && [ -n "$p" ] && [ "$p" != "$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null || echo base)" ]; then
+    if [ "${1:-}" = back ] && [ -n "$p" ] && [ "$p" != "$(cat "$HOME/.config/nakaniwa/current" 2>/dev/null || echo base)" ]; then
       if [ "$p" = base ]; then run_logged "$(T "Back to the default look (Jade & Tide)" "Retour au look par défaut (Jade & Tide)")" "$RICE" reset
       else run_logged "$(T "Back to" "Retour à") $p" "$RICE" apply "$p"; fi
     fi ;;
@@ -336,14 +336,14 @@ case "$act" in
     python3 "$TOOL" wallpaper "$d/rice.toml" "${2:-}" 2>> "$LOG" || { log "   $(T "rice.toml could not be changed" "rice.toml n'a pas pu être modifié")"; exit 1; }
     log "── $(date +%H:%M:%S)  $(T "Wallpaper of" "Fond d'écran de") $1 : ${2:-}"
     # chosen here on purpose: the one from Settings › Appearance no longer hides it
-    if [ -f "$HOME/.config/wsl-desktop/full/user-wallpaper.conf" ]; then rm -f "$HOME/.config/wsl-desktop/full/user-wallpaper.conf"
+    if [ -f "$HOME/.config/nakaniwa/full/user-wallpaper.conf" ]; then rm -f "$HOME/.config/nakaniwa/full/user-wallpaper.conf"
       log "   $(T "Your wallpaper from Settings no longer replaces the rices' ones" "Ton fond d'écran des Paramètres ne remplace plus ceux des rices")"; fi
     # on the desktop without the live preview: shown now
-    if [ "$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null)" = "$1" ] && [ -z "$(dev_pids "$USER_RICES/$1")" ]; then
+    if [ "$(cat "$HOME/.config/nakaniwa/current" 2>/dev/null)" = "$1" ] && [ -z "$(dev_pids "$USER_RICES/$1")" ]; then
       run_logged "$(T "Apply" "Appliquer") $1" "$RICE" apply "$1"; fi ;;
   rice-wallpaper) # the rices' own wallpapers again (forget the one chosen in Settings › Appearance)
-    rm -f "$HOME/.config/wsl-desktop/full/user-wallpaper.conf"
-    bash "$WSLD_ROOT/box/desktop/session.sh" wallpaper >/dev/null 2>&1
+    rm -f "$HOME/.config/nakaniwa/full/user-wallpaper.conf"
+    bash "$NAKA_ROOT/box/desktop/session.sh" wallpaper >/dev/null 2>&1
     log "── $(date +%H:%M:%S)  $(T "The desktop shows the rice's own wallpaper again" "Le bureau affiche à nouveau le fond d'écran du rice")" ;;
   remove-asset) d=$(own_dir "${1:-}") || exit 1; d=$(edit_dir "$d")
     case "${2:-}" in assets/*) ;; *) exit 1 ;; esac; [[ "$2" == *..* ]] && exit 1
@@ -380,18 +380,18 @@ case "$act" in
     save_version "$1" "$(T "Before it was deleted" "Avant sa suppression")"
     rm -rf "${USER_RICES:?}/$1"
     log "── $(date +%H:%M:%S)  $(T "Deleted $1 (a copy stays in its versions: make a rice with the same name to find them)" "$1 est supprimé (une copie reste dans ses versions : refais un rice du même nom pour les retrouver)")"
-    if [ "$(cat "$HOME/.config/wsl-desktop/current" 2>/dev/null)" = "$1" ]; then run_logged "$(T "Back to the default look" "Retour au look par défaut")" "$RICE" reset; fi ;;
+    if [ "$(cat "$HOME/.config/nakaniwa/current" 2>/dev/null)" = "$1" ]; then run_logged "$(T "Back to the default look" "Retour au look par défaut")" "$RICE" reset; fi ;;
   folder) # folder <rice folder> (from get: yours, built in or base)
-    d="${1:-}"; case "$d" in "$USER_RICES"/*|"$WSLD_ROOT"/*|/mnt/*) ;; *) exit 1 ;; esac
+    d="${1:-}"; case "$d" in "$USER_RICES"/*|"$NAKA_ROOT"/*|/mnt/*) ;; *) exit 1 ;; esac
     [ -d "$d" ] && windows_open "$(wslpath -w "$d")" ;;
   code) d=$(own_dir "${1:-}") || exit 1; setsid code "$(edit_dir "$d")" >/dev/null 2>&1 < /dev/null & ;;
-  export) # a copy in Documents\LARP rices\<id> on Windows, then that folder opens
+  export) # a copy in Documents\Nakaniwa rices\<id> on Windows, then that folder opens
     d=$(own_dir "${1:-}") || exit 1
     docs=$(cd /mnt/c && powershell.exe -NoProfile -Command "[Console]::OutputEncoding = [Text.Encoding]::UTF8; [Environment]::GetFolderPath('MyDocuments')" 2>/dev/null | tr -d '\r')
     [ -n "$docs" ] || { log "$(T "Could not find your Documents folder on Windows" "Ton dossier Documents de Windows est introuvable")"; exit 1; }
-    dst="$(wslpath -u "$docs")/LARP rices/$1"
-    run_logged "$(T "Export $1 to" "Copie de $1 dans") $docs\\LARP rices\\$1" "$RICE" export "$1" "$dst" && windows_open "$(wslpath -w "$dst")" ;;
-  guide) f="$WSLD_ROOT/docs/AI-RICING.md"; [ "${1:-}" = fr ] && f="$WSLD_ROOT/docs/AI-RICING.fr.md"
+    dst="$(wslpath -u "$docs")/Nakaniwa rices/$1"
+    run_logged "$(T "Export $1 to" "Copie de $1 dans") $docs\\Nakaniwa rices\\$1" "$RICE" export "$1" "$dst" && windows_open "$(wslpath -w "$dst")" ;;
+  guide) f="$NAKA_ROOT/docs/AI-RICING.md"; [ "${1:-}" = fr ] && f="$NAKA_ROOT/docs/AI-RICING.fr.md"
     windows_open "$(wslpath -w "$f")" ;;
   log-clear) : > "$LOG" ;;
   *) echo "app.sh: unknown action '$act'" >&2; exit 1 ;;

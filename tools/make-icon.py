@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""LARP — the logo (Jade & Tide identity, docs/BRAND.md), drawn as vectors, then rendered:
+"""Nakaniwa — the logo (Jade & Tide identity, docs/BRAND.md), drawn as vectors, then rendered:
 
-  assets/logo/larp.svg         the emblem: a pearl "L", a prompt ">", a gold cursor, on the tide,
+  assets/logo/nakaniwa.svg         the emblem: a pearl "L", a prompt ">", a gold cursor, on the tide,
                                with a jade hill and its gold thread
-  assets/logo/larp-small.svg   the same for 32 px and less: bigger shapes, no hill, no shadow
-  assets/logo/larp-mark.svg    the shapes alone, for a dark background
-  assets/logo/larp-symbolic.svg  one colour (currentColor), for bars and menus
-  box/desktop/icons/larp.png, larp-mark.svg  the emblem (a picture: Qt draws neither the clip nor the
+  assets/logo/naka-small.svg   the same for 32 px and less: bigger shapes, no hill, no shadow
+  assets/logo/naka-mark.svg    the shapes alone, for a dark background
+  assets/logo/naka-symbolic.svg  one colour (currentColor), for bars and menus
+  box/desktop/icons/nakaniwa.png, naka-mark.svg  the emblem (a picture: Qt draws neither the clip nor the
                                shadow of the SVG) and the shapes alone, for the desktop; the shapes are
                                also in the base look's bar
-  assets/larp.png              the emblem, 1024 px (docs, the installer, LARP.exe's start screen)
-  assets/wsl-desktop.png/.ico  the app icon, 256 px and 16 to 256 (internal names kept, record 0010)
+  assets/nakaniwa.png              the emblem, 1024 px (docs, the installer, Nakaniwa.exe's start screen)
+  assets/nakaniwa-icon.png/.ico  the app icon, 256 px and 16 to 256
 
 Needs rsvg-convert (package librsvg) and Pillow. Usage: python3 tools/make-icon.py"""
 import io
@@ -89,7 +89,7 @@ def shapes(small=False, colour=None):
 
 
 def svg(body, defs="", box=f"0 0 {S} {S}", size=""):
-    head = f'<svg xmlns="http://www.w3.org/2000/svg"{size} viewBox="{box}">\n  <title>LARP</title>\n'
+    head = f'<svg xmlns="http://www.w3.org/2000/svg"{size} viewBox="{box}">\n  <title>Nakaniwa</title>\n'
     return head + (f"  <defs>\n{defs}  </defs>\n" if defs else "") + body + "\n</svg>\n"
 
 
@@ -121,23 +121,23 @@ def render(path, size):
 
 
 def icon(size):
-    return render("assets/logo/larp-small.svg" if size <= 40 else "assets/logo/larp.svg", size)
+    return render("assets/logo/naka-small.svg" if size <= 40 else "assets/logo/nakaniwa.svg", size)
 
 
 if __name__ == "__main__":
     os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     os.makedirs("assets/logo", exist_ok=True)
-    for name, text in (("larp", emblem()), ("larp-small", small()),
-                       ("larp-mark", svg(f"  <g>\n    {shapes()}\n  </g>", SHAPES, "200 164 624 624", ' width="96" height="96"')),
-                       ("larp-symbolic", svg(f"  <g>\n    {shapes(True, 'currentColor')}\n  </g>", "", "132 112 760 760"))):
+    for name, text in (("nakaniwa", emblem()), ("naka-small", small()),
+                       ("naka-mark", svg(f"  <g>\n    {shapes()}\n  </g>", SHAPES, "200 164 624 624", ' width="96" height="96"')),
+                       ("naka-symbolic", svg(f"  <g>\n    {shapes(True, 'currentColor')}\n  </g>", "", "132 112 760 760"))):
         with open(f"assets/logo/{name}.svg", "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
-    for src, dst in (("larp-mark", "box/desktop/icons/larp-mark.svg"),
-                     ("larp-mark", "box/desktop/base/assets/waybar/larp-mark.svg")):
+    for src, dst in (("naka-mark", "box/desktop/icons/naka-mark.svg"),
+                     ("naka-mark", "box/desktop/base/assets/waybar/naka-mark.svg")):
         shutil.copyfile(f"assets/logo/{src}.svg", dst)
-    render("assets/logo/larp.svg", S).save("assets/larp.png", optimize=True)
-    render("assets/logo/larp.svg", 256).save("box/desktop/icons/larp.png", optimize=True)
-    icon(256).save("assets/wsl-desktop.png", optimize=True)
+    render("assets/logo/nakaniwa.svg", S).save("assets/nakaniwa.png", optimize=True)
+    render("assets/logo/nakaniwa.svg", 256).save("box/desktop/icons/nakaniwa.png", optimize=True)
+    icon(256).save("assets/nakaniwa-icon.png", optimize=True)
     ico = [icon(s) for s in SIZES]
-    ico[-1].save("assets/wsl-desktop.ico", sizes=[(s, s) for s in SIZES], append_images=ico[:-1])
-    print("wrote assets/logo/*.svg, assets/larp.png, assets/wsl-desktop.png, assets/wsl-desktop.ico")
+    ico[-1].save("assets/nakaniwa-icon.ico", sizes=[(s, s) for s in SIZES], append_images=ico[:-1])
+    print("wrote assets/logo/*.svg, assets/nakaniwa.png, assets/nakaniwa-icon.png, assets/nakaniwa-icon.ico")

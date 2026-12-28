@@ -7,7 +7,7 @@
 #    - watches the clipboard: when you copy the AI's answer, its files are written and checked at
 #      once; what the AI asked for (files, the full guide, a screenshot) or the report of a
 #      problem is put in the clipboard, ready to paste back with Ctrl+V;
-#    - says ONE thing to do at a time, in a "Your turn" box, in French when Windows (or LARP) is
+#    - says ONE thing to do at a time, in a "Your turn" box, in French when Windows (or Nakaniwa) is
 #      in French (--fr / --en, or RICE_LANG=fr|en, to choose);
 #    - an image copied (a file in the Explorer, "Copy image" in a browser): key i adds it to the
 #      rice's wallpapers and asks, here, what to do with it and who made it;
@@ -22,21 +22,21 @@
 # =============================================================================
 set -uo pipefail
 D="$1"; shift                       # the rice folder in the instance
-WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
+NAKA_ROOT="${NAKA_ROOT:-$HOME/.local/share/nakaniwa}"
 # shellcheck disable=SC1091
-. "$WSLD_ROOT/extensions/ricing/lib.sh"
+. "$NAKA_ROOT/extensions/ricing/lib.sh"
 MODE=--compact; IDEA=(); LANG_OPT="${RICE_LANG:-}"
 for a in "$@"; do case "$a" in --full) MODE="" ;; --fr) LANG_OPT=fr ;; --en) LANG_OPT=en ;; *) IDEA+=("$a") ;; esac; done
 ID=$(basename "$D")
 E="$D"; [ -f "$D/.from" ] && [ -d "$(cat "$D/.from")" ] && E=$(cat "$D/.from")   # where files are written
-CACHE="$HOME/.cache/wsl-desktop"; mkdir -p "$CACHE"
+CACHE="$HOME/.cache/nakaniwa"; mkdir -p "$CACHE"
 BK="$CACHE/take-backup/$(basename "$E")"
 OUT="$CACHE/chat-$ID.txt"; ANS="$CACHE/chat-$ID.answer.txt"
 HIST="$CACHE/chat-$ID.history.txt"   # one line per answer: what was done, for a new chat (key n)
 
-command -v powershell.exe >/dev/null 2>&1 || { echo "rice chat needs the Windows clipboard (run it in the LARP instance). Instead: rice ask $ID / rice take $ID"; exit 1; }
+command -v powershell.exe >/dev/null 2>&1 || { echo "rice chat needs the Windows clipboard (run it in the Nakaniwa instance). Instead: rice ask $ID / rice take $ID"; exit 1; }
 
-# --- language: French when asked, when LARP is in French, or when Windows (language or formats) is
+# --- language: French when asked, when Nakaniwa is in French, or when Windows (language or formats) is
 if [ -z "$LANG_OPT" ]; then
   case "${LANG:-}" in fr*) LANG_OPT=fr ;; esac
   # Windows' display language, or its formats (a French speaker with an English Windows)
@@ -107,18 +107,18 @@ to_clip() { # to_clip <file>: text to the clipboard
 WINTMP=$(wslpath "$(cd /mnt/c 2>/dev/null && cmd.exe /u /c 'echo %TEMP%' 2>/dev/null | iconv -f UTF-16LE -t UTF-8 | tr -d '\r')" 2>/dev/null)
 [ -d "$WINTMP" ] || WINTMP=$CACHE
 SKIP_UNTIL=0     # our own screenshot comes back from the clipboard watcher: not an image to add
-shot_to_clip() { # a screenshot of the LARP desktop, as an image in the clipboard
-  local i f="$WINTMP/larp-chat-shot.png"
-  hypr_env || { bad "$(T "LARP's desktop is not running: open LARP first." "Le bureau de LARP n'est pas ouvert : ouvre LARP d'abord.")"; return 1; }
+shot_to_clip() { # a screenshot of the Nakaniwa desktop, as an image in the clipboard
+  local i f="$WINTMP/naka-chat-shot.png"
+  hypr_env || { bad "$(T "Nakaniwa's desktop is not running: open Nakaniwa first." "Le bureau de Nakaniwa n'est pas ouvert : ouvre Nakaniwa d'abord.")"; return 1; }
   command -v grim >/dev/null || { bad "grim is missing: sudo pacman -S grim"; return 1; }
-  for i in 3 2 1; do printf '\r\033[1;36m[chat]\033[0m %s %s… ' "$(T "screenshot of LARP in" "capture de LARP dans")" "$i"; sleep 1; done; echo
+  for i in 3 2 1; do printf '\r\033[1;36m[chat]\033[0m %s %s… ' "$(T "screenshot of Nakaniwa in" "capture de Nakaniwa dans")" "$i"; sleep 1; done; echo
   grim "$f" 2>/dev/null || { bad "$(T "grim could not take the screenshot." "grim n'a pas pu faire la capture.")"; return 1; }
   SKIP_UNTIL=$((SECONDS + 8))
   powershell.exe -NoProfile -STA -Command "Add-Type -AssemblyName System.Windows.Forms, System.Drawing; \
     \$i = [System.Drawing.Image]::FromFile('$(wslpath -w "$f")'); [System.Windows.Forms.Clipboard]::SetImage(\$i); \$i.Dispose()" >/dev/null 2>&1 \
     || { bad "$(T "Could not put the image in the clipboard: attach this file in the chat:" "Impossible de copier l'image : joins ce fichier dans le chat :") $(wslpath -w "$f")"; return 1; }
   SKIP_UNTIL=$((SECONDS + 8))
-  ok "$(T "Screenshot of LARP copied." "Capture de LARP copiée.")"
+  ok "$(T "Screenshot of Nakaniwa copied." "Capture de Nakaniwa copiée.")"
   todo "1. $PASTE" \
        "   $(T "Before Enter, say what you like and what is wrong." "Avant Entrée, dis ce qui te plaît et ce qui ne va pas.")" \
        "2. $COPY"
@@ -138,8 +138,8 @@ first_message() { # first_message [--update | --new]
   [ "${1:-}" = --new ] && set --
   RICE_IDEA="${IDEA[*]:-}" RICE_HISTORY="$hist" python3 "$KIT" bundle "$E" ${1:-$MODE} > "$OUT" || return 1
 }
-report() { # report [<x lines>]: what LARP says now, for the chat
-  { echo "Report from LARP for the rice $ID — please fix what is wrong (same answer format)."
+report() { # report [<x lines>]: what Nakaniwa says now, for the chat
+  { echo "Report from Nakaniwa for the rice $ID — please fix what is wrong (same answer format)."
     [ -n "${1:-}" ] && printf '\nWhat the tool said about your last answer:\n%s\n' "$1"
     python3 "$KIT" report "$E"; } > "$CACHE/chat-$ID.report.txt"
   send "$(T "A report of the problems, for the AI," "Un rapport des problèmes, pour l'IA,")" "$CACHE/chat-$ID.report.txt"
@@ -179,7 +179,7 @@ handle_answer() {
     if grep -q "^Next: run  rice apply" <<< "$out" && [ -z "$DEV_PID" ]; then
       c "$(T "This change needs the rice applied: $(K a Apply Appliquer)." "Ce changement demande d'appliquer le rice : $(K a Apply Appliquer).")"
     fi
-    if grep -q "Done:" <<< "$out"; then ok "$(T "Done: look at LARP." "C'est fait : regarde LARP.")"
+    if grep -q "Done:" <<< "$out"; then ok "$(T "Done: look at Nakaniwa." "C'est fait : regarde Nakaniwa.")"
     else ok "$(T "Nothing changed: the files were already like that." "Rien n'a changé : les fichiers étaient déjà comme ça.")"; fi
     todo "$(T "Tell the AI in the chat what you see or what to change next, then Enter." \
               "Dis à l'IA, dans le chat, ce que tu vois ou ce qu'il faut changer, puis Entrée.")" \
@@ -204,11 +204,11 @@ handle_answer() {
 DEV_PID=""
 start_dev() {
   if pgrep -f "extensions/ricing/dev.sh $D\$" >/dev/null 2>&1; then c "$(T "rice dev $ID is already running: changes show at once." "rice dev $ID tourne déjà : les changements s'affichent tout de suite.")"; return; fi
-  if ! hypr_env; then bad "$(T "LARP's desktop is not running: open LARP to see the changes live (then: rice dev $ID)." "Le bureau de LARP n'est pas ouvert : ouvre-le pour voir les changements (puis : rice dev $ID).")"; return; fi
+  if ! hypr_env; then bad "$(T "Nakaniwa's desktop is not running: open Nakaniwa to see the changes live (then: rice dev $ID)." "Le bureau de Nakaniwa n'est pas ouvert : ouvre-le pour voir les changements (puis : rice dev $ID).")"; return; fi
   local from=""; [ "$E" != "$D" ] && from=$E
-  WSLD_DEV_FROM="$from" setsid bash "$WSLD_ROOT/extensions/ricing/dev.sh" "$D" > "$CACHE/chat-$ID.dev.log" 2>&1 &
+  NAKA_DEV_FROM="$from" setsid bash "$NAKA_ROOT/extensions/ricing/dev.sh" "$D" > "$CACHE/chat-$ID.dev.log" 2>&1 &
   DEV_PID=$!
-  c "$(T "Every change will show on LARP at once (rice dev)." "Chaque changement s'affichera tout de suite sur LARP (rice dev).")"
+  c "$(T "Every change will show on Nakaniwa at once (rice dev)." "Chaque changement s'affichera tout de suite sur Nakaniwa (rice dev).")"
 }
 WATCH_PID=""
 cleanup() {
@@ -216,7 +216,7 @@ cleanup() {
   [ -n "$DEV_PID" ] && kill -- -"$DEV_PID" 2>/dev/null
   [ -n "${WATCH_PID:-}" ] && kill "$WATCH_PID" 2>/dev/null
   # the Windows side of the watcher only notices at the next clipboard change: stop it now
-  [ -n "${WATCH_PID:-}" ] && (cd /mnt/c && powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { \$_.CommandLine -like '*LarpChat*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force }" >/dev/null 2>&1)
+  [ -n "${WATCH_PID:-}" ] && (cd /mnt/c && powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { \$_.CommandLine -like '*NakaniwaChat*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force }" >/dev/null 2>&1)
   [ $TTY = 1 ] && stty echo 2>/dev/null
 }
 trap cleanup EXIT
@@ -228,7 +228,7 @@ keys_short() {
 }
 keys() {
   if [ $FR = 1 ]; then cat <<'K'
-  s  une capture de LARP à coller dans le chat
+  s  une capture de Nakaniwa à coller dans le chat
   i  ajoute au rice l'image que tu as copiée (Ctrl+C sur un fichier, ou « Copier l'image » dans le navigateur)
   n  un message pour une NOUVELLE conversation (garde ce qui a été fait) : quand le chat ralentit ou oublie les règles
   u  annule la dernière réponse de l'IA
@@ -239,7 +239,7 @@ keys() {
   q  quitter
 K
   else cat <<'K'
-  s  a screenshot of LARP to paste in the chat
+  s  a screenshot of Nakaniwa to paste in the chat
   i  add the image you copied to the rice (Ctrl+C on a file, or "Copy image" in a browser)
   n  a message for a NEW chat (keeps what was done): when the chat gets slow or forgets the rules
   u  undo the AI's last answer
@@ -260,7 +260,7 @@ add_images() { # key i: the images copied last go into assets/wallpapers/, then 
                                        "Aucune image copiée. Copie-en une d'abord : Ctrl+C sur un fichier image dans l'Explorateur, ou clic droit › Copier l'image dans le navigateur.")"; return; }
   local f out saved=() name what who
   for f in "${IMGS[@]}"; do
-    name=""; case "$f" in *larp-chat-image-*) name="pasted-$(date +%Y%m%d-%H%M%S)-$RANDOM.png" ;; esac
+    name=""; case "$f" in *naka-chat-image-*) name="pasted-$(date +%Y%m%d-%H%M%S)-$RANDOM.png" ;; esac
     out=$(python3 "$KIT" get "$E" "$f" "assets/wallpapers/$name" 2>&1)
     if grep -q '^Saved ' <<< "$out"; then
       saved+=("$(sed -n 's/^Saved \(.*\)\.$/\1/p' <<< "$out" | head -n 1)"); ok "$(head -n 1 <<< "$out")"
@@ -326,17 +326,17 @@ IDEA=()      # a new chat later (key n) says what to do next itself
 # F (files copied in the Explorer, | separated) or I (an image, saved as a PNG), then base64
 coproc WATCH { powershell.exe -NoProfile -STA -Command '
   Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-  Add-Type -Namespace LarpChat -Name Clip -MemberDefinition "[DllImport(`"user32.dll`")] public static extern uint GetClipboardSequenceNumber();"
+  Add-Type -Namespace NakaniwaChat -Name Clip -MemberDefinition "[DllImport(`"user32.dll`")] public static extern uint GetClipboardSequenceNumber();"
   function Out64($k, $s) { [Console]::Out.WriteLine($k + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($s))); [Console]::Out.Flush() }
   $seq = 0; $n = 0
   while ($true) {
-    $s = [LarpChat.Clip]::GetClipboardSequenceNumber()
+    $s = [NakaniwaChat.Clip]::GetClipboardSequenceNumber()
     if ($s -ne $seq) {
       try {
         if ([Windows.Forms.Clipboard]::ContainsFileDropList()) {
           Out64 "F" ((@([Windows.Forms.Clipboard]::GetFileDropList()) -join "|"))
         } elseif ([Windows.Forms.Clipboard]::ContainsImage()) {
-          $n++; $p = Join-Path $env:TEMP ("larp-chat-image-" + $n + ".png")
+          $n++; $p = Join-Path $env:TEMP ("naka-chat-image-" + $n + ".png")
           $i = [Windows.Forms.Clipboard]::GetImage(); $i.Save($p, [Drawing.Imaging.ImageFormat]::Png); $i.Dispose()
           Out64 "I" $p
         } elseif ([Windows.Forms.Clipboard]::ContainsText()) {
@@ -365,7 +365,7 @@ while true; do
       [ ${#IMGS[@]} -gt 0 ] && { echo; c "${#IMGS[@]} $(T "image(s) copied: $(K i 'Add to the rice' 'Ajouter au rice') to add them." "image(s) copiée(s) : $(K i 'Add to the rice' 'Ajouter au rice') pour les ajouter.")"; }
       continue
     fi
-    head -c 200 "$ANS.new" | grep -qE '^(You are helping me make a rice|Update for the rice|Here are the files you asked for|Report from LARP|I added images to the rice)' && continue
+    head -c 200 "$ANS.new" | grep -qE '^(You are helping me make a rice|Update for the rice|Here are the files you asked for|Report from Nakaniwa|I added images to the rice)' && continue
     if grep -qiE '(\\?=){2,}[[:space:]]*(FILE|EDIT|DELETE|NEED|GET)[[:space:]]*:' "$ANS.new"; then
       mv "$ANS.new" "$ANS"; handle_answer
     elif { [ "$(grep -c '^ *```' "$ANS.new")" -ge 2 ] && [ "$(wc -c < "$ANS.new")" -gt 300 ]; } || looks_code "$ANS.new"; then
@@ -389,7 +389,7 @@ while true; do
       r|R) report ;;
       u|U) python3 "$KIT" take "$E" "$BK" --undo
            c "$(T "Tell the AI in the chat that you undid its last answer." "Dis à l'IA, dans le chat, que tu as annulé sa dernière réponse.")" ;;
-      a|A) bash "$WSLD_ROOT/extensions/ricing/rice" apply "$ID" ;;
+      a|A) bash "$NAKA_ROOT/extensions/ricing/rice" apply "$ID" ;;
       f|F) first_message --update && send "$(T "The current state of the rice" "L'état actuel du rice")" "$OUT" ;;
       c|C) if [ -n "$LAST_SENT" ] && to_clip "$LAST_SENT"; then ok "$(T "Copied again." "Copié à nouveau.")"
            else bad "$(T "Nothing to copy again." "Rien à recopier.")"; fi ;;

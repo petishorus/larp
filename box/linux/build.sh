@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Build larp-stream (the Linux half of the WSL viewer prototype) and dxg-dmabuf-shim.so (preloaded
-# into Hyprland) into ~/.cache/larp-stream.
+# Build naka-stream (the Linux half of the WSL viewer prototype) and dxg-dmabuf-shim.so (preloaded
+# into Hyprland) into ~/.cache/naka-stream.
 # Run inside the test instance (Hypr-Test), as the normal user:
 #   bash box/linux/build.sh
 # Needs: gcc pkg-config wayland-scanner libwayland-dev libxkbcommon-dev liblz4-dev libgbm-dev wayland-protocols curl
 #   sudo apt install gcc pkg-config libwayland-bin libwayland-dev libxkbcommon-dev liblz4-dev libgbm-dev wayland-protocols curl
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-out="$HOME/.cache/larp-stream"
+out="$HOME/.cache/naka-stream"
 mkdir -p "$out"
 cd "$out"
 
@@ -32,7 +32,7 @@ for p in wlr-screencopy-unstable-v1 wlr-virtual-pointer-unstable-v1 virtual-keyb
 done
 
 # shellcheck disable=SC2046
-gcc -std=gnu11 -O2 -Wall -Wno-unused-parameter -I. -o larp-stream "$here/larp-stream.c" "${srcs[@]}" \
+gcc -std=gnu11 -O2 -Wall -Wno-unused-parameter -I. -o naka-stream "$here/naka-stream.c" "${srcs[@]}" \
   $(pkg-config --cflags --libs wayland-client xkbcommon liblz4 gbm) -lpthread
 gcc -shared -fPIC -O2 -o dxg-dmabuf-shim.so "$here/dxg-dmabuf-shim.c" -ldl
-echo "built $out/larp-stream and $out/dxg-dmabuf-shim.so"
+echo "built $out/naka-stream and $out/dxg-dmabuf-shim.so"

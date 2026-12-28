@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# LARP — larp-terminal [ghostty args…]: start Ghostty so that it opens on any PC, and say why when
-# it does not. larp-run terminal, the dock's Ghostty icon and the LARP menu go through it.
-#   larp-terminal [args…]     Ghostty, in the way that works on this PC (see "modes" below)
-#   larp-terminal --report    a readable report for a bug report (also saved as
-#                             LARP-terminal-report.txt in the Windows user folder)
-#   larp-terminal --reset     forget the mode found for this PC (try the GPU again)
-#   larp-terminal --test      try every mode on this PC now and say which works (for a bug report)
-#   larp-terminal --use MODE  always use that mode on this PC (gpu, gpu-compat, software, foot)
-# Why: Ghostty draws with OpenGL 4.3 or newer. In LARP, Mesa reaches the PC's GPU through
+# Nakaniwa — naka-terminal [ghostty args…]: start Ghostty so that it opens on any PC, and say why when
+# it does not. naka-run terminal, the dock's Ghostty icon and the Nakaniwa menu go through it.
+#   naka-terminal [args…]     Ghostty, in the way that works on this PC (see "modes" below)
+#   naka-terminal --report    a readable report for a bug report (also saved as
+#                             Nakaniwa-terminal-report.txt in the Windows user folder)
+#   naka-terminal --reset     forget the mode found for this PC (try the GPU again)
+#   naka-terminal --test      try every mode on this PC now and say which works (for a bug report)
+#   naka-terminal --use MODE  always use that mode on this PC (gpu, gpu-compat, software, foot)
+# Why: Ghostty draws with OpenGL 4.3 or newer. In Nakaniwa, Mesa reaches the PC's GPU through
 # Direct3D 12 (d3d12), and the OpenGL version it offers depends on the GPU and its Windows driver:
 # Hyprland needs much less (OpenGL ES 3), so the desktop can show while Ghostty cannot draw and
 # quits at once. Modes, chosen once per PC (cached with the versions they were found with):
@@ -21,12 +21,12 @@
 #             Ghostty quit at once (or failed to draw) on the GPU. Programs started in that
 #             terminal still get the GPU (Ghostty's env= puts GALLIUM_DRIVER back)
 #   foot      foot (dressed like the rice's Ghostty): when Ghostty quits at once in both
-# Each start, Ghostty's messages go to ~/.cache/wsl-desktop/terminal.log (the last 400 lines kept).
+# Each start, Ghostty's messages go to ~/.cache/nakaniwa/terminal.log (the last 400 lines kept).
 set -u
 # French or English, as Settings › Region & Language (LANG): t "English" "Français"
 case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in fr*) FR=1 ;; *) FR="" ;; esac
 t() { if [ -n "$FR" ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
-CACHE="$HOME/.cache/wsl-desktop"
+CACHE="$HOME/.cache/nakaniwa"
 LOG="$CACHE/terminal.log"
 MODE_FILE="$CACHE/terminal-mode"
 FORCED_FILE="$CACHE/terminal-mode-forced"
@@ -93,46 +93,46 @@ key() {
 }
 log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG"; }
 trim_log() { [ "$(wc -l < "$LOG" 2>/dev/null || echo 0)" -gt 600 ] && { tail -400 "$LOG" > "$LOG.new"; mv "$LOG.new" "$LOG"; }; return 0; }
-notify() { notify-send -a LARP -i utilities-terminal "$1" "$2" >/dev/null 2>&1 || true; }
+notify() { notify-send -a Nakaniwa -i utilities-terminal "$1" "$2" >/dev/null 2>&1 || true; }
 
 report() {
   local d3d soft winhome out
   d3d=$(gl_core d3d12); soft=$(gl_core llvmpipe)
   {
-    echo "LARP terminal report — $(date '+%F %T')"
-    echo "LARP $(cat "$HOME/.local/share/wsl-desktop/VERSION" 2>/dev/null || echo '?'), packages of $(cat /etc/larp-archive-date 2>/dev/null || echo '?'), kernel $(uname -r)"
+    echo "Nakaniwa terminal report — $(date '+%F %T')"
+    echo "Nakaniwa $(cat "$HOME/.local/share/nakaniwa/VERSION" 2>/dev/null || echo '?'), packages of $(cat /etc/naka-archive-date 2>/dev/null || echo '?'), kernel $(uname -r)"
     echo "ghostty: $(pacman -Q ghostty 2>/dev/null || echo 'not installed')   foot: $(pacman -Q foot 2>/dev/null || echo 'not installed')   mesa: $(pacman -Q mesa 2>/dev/null | awk '{print $2}')"
     echo "GPU (d3d12): $(gl_renderer d3d12 || true)   OpenGL core: ${d3d:-none}   (Ghostty needs 4.3)"
     ge43 "$d3d" || echo "  OpenGL 4.3 extensions d3d12 lacks: $(missing43)   → 4.3 can be forced for Ghostty: $(compat_ok "$d3d" && echo yes || echo no)"
     echo "CPU drawing (llvmpipe): OpenGL core ${soft:-none}"
-    echo "GPU chosen in LARP: $(cat "$HOME/.config/wsl-desktop/full/gpu" 2>/dev/null || echo "Windows' choice")"
+    echo "GPU chosen in Nakaniwa: $(cat "$HOME/.config/nakaniwa/full/gpu" 2>/dev/null || echo "Windows' choice")"
     echo "mode: $(cut -d' ' -f1 "$MODE_FILE" 2>/dev/null || echo 'not found yet')   ($(cut -d' ' -f2- "$MODE_FILE" 2>/dev/null))$([ -s "$FORCED_FILE" ] && echo "   forced: $(cat "$FORCED_FILE")")$([ -s "$FALLBACK_FILE" ] && echo "   after a failed start, at $(date -d "@$(cut -d' ' -f1 "$FALLBACK_FILE")" '+%F %T' 2>/dev/null)")"
     echo "shell: $(getent passwd "$(id -un)" | cut -d: -f7)   groups: $(id -nG)"
     echo "/dev/dri: $(ls -l /dev/dri 2>/dev/null | awk 'NR > 1 { printf "%s %s %s:%s; ", $NF, $1, $3, $4 }')"
     echo "Hyprland running: $(hyprctl instances -j 2>/dev/null | grep -c '"instance"')   locale: $(cat /etc/locale.conf 2>/dev/null)"
     echo "shell start test: $(timeout 10 bash -lic 'echo ok' 2>&1 < /dev/null | tail -3 | tr '\n' ' ')"
     echo
-    echo "--- the last starts (~/.cache/wsl-desktop/terminal.log) ---"
-    tail -80 "$LOG" 2>/dev/null || echo "(no log: the terminal was never started through larp-terminal)"
+    echo "--- the last starts (~/.cache/nakaniwa/terminal.log) ---"
+    tail -80 "$LOG" 2>/dev/null || echo "(no log: the terminal was never started through naka-terminal)"
     echo
-    echo "--- Ghostty in the Hyprland log (~/.cache/wsl-desktop/hyprland.log) ---"
-    grep -i 'ghostty' "$HOME/.cache/wsl-desktop/hyprland.log" 2>/dev/null | tail -10
+    echo "--- Ghostty in the Hyprland log (~/.cache/nakaniwa/hyprland.log) ---"
+    grep -i 'ghostty' "$HOME/.cache/nakaniwa/hyprland.log" 2>/dev/null | tail -10
   } > "$CACHE/terminal-report.txt" 2>&1
   cat "$CACHE/terminal-report.txt"
   winhome=$(cd /mnt/c 2>/dev/null && wslpath -u "$(timeout 5 cmd.exe /u /c 'echo %USERPROFILE%' 2>/dev/null < /dev/null | iconv -f UTF-16LE -t UTF-8 | tr -d '\r')" 2>/dev/null)
   if [ -n "$winhome" ] && [ -d "$winhome" ]; then
-    out="$winhome/LARP-terminal-report.txt"
+    out="$winhome/Nakaniwa-terminal-report.txt"
     cp "$CACHE/terminal-report.txt" "$out" 2>/dev/null && { winout=$(wslpath -w "$out"); echo; echo "Saved for Windows: $winout"; }
   fi
 }
 
 case "${1:-}" in
   --report) report; exit 0 ;;
-  --reset) rm -f "$MODE_FILE" "$FORCED_FILE" "$FALLBACK_FILE"; echo "larp-terminal: the mode will be found again at the next start"; exit 0 ;;
+  --reset) rm -f "$MODE_FILE" "$FORCED_FILE" "$FALLBACK_FILE"; echo "naka-terminal: the mode will be found again at the next start"; exit 0 ;;
   --use)
     case " $MODES " in
-      *" ${2:-?} "*) echo "$2" > "$FORCED_FILE"; echo "larp-terminal: $2 from now on (larp-terminal --reset to choose again)"; exit 0 ;;
-      *) echo "usage: larp-terminal --use <$(echo "$MODES" | tr ' ' '|')>" >&2; exit 2 ;;
+      *" ${2:-?} "*) echo "$2" > "$FORCED_FILE"; echo "naka-terminal: $2 from now on (naka-terminal --reset to choose again)"; exit 0 ;;
+      *) echo "usage: naka-terminal --use <$(echo "$MODES" | tr ' ' '|')>" >&2; exit 2 ;;
     esac ;;
 esac
 
@@ -199,7 +199,7 @@ start() {
   return 0
 }
 
-# larp-terminal --test: each mode, in a window of its own for about 4 s, then the report
+# naka-terminal --test: each mode, in a window of its own for about 4 s, then the report
 run_test() {
   local v m
   v=$(gl_core d3d12)
@@ -208,7 +208,7 @@ run_test() {
   echo "With 4.3 forced: $(MESA_GL_VERSION_OVERRIDE=4.3 gl_core d3d12)"
   echo "Three short Ghostty windows will open and close: do not type in them."
   for m in gpu gpu-compat software; do
-    if start "$m" --gtk-single-instance=false --title="LARP terminal test: $m"; then
+    if start "$m" --gtk-single-instance=false --title="Nakaniwa terminal test: $m"; then
       sleep 1; kill "$START_PID" 2>/dev/null
       log "test: $m works"; echo "  $m: works"
     else
@@ -225,7 +225,7 @@ trim_log
 [ "${1:-}" = --test ] && { run_test; exit 0; }
 command -v ghostty >/dev/null || { log "ghostty is not installed"; run_foot "$@"; }
 k=$(key)
-mode=$(cat "$FORCED_FILE" 2>/dev/null)   # larp-terminal --use
+mode=$(cat "$FORCED_FILE" 2>/dev/null)   # naka-terminal --use
 case " $MODES " in *" $mode "*) ;; *) mode="" ;; esac
 if [ -n "$mode" ]; then :
 elif [ -f "$MODE_FILE" ] && [ "$(cut -d' ' -f2- "$MODE_FILE")" = "$k" ]; then
@@ -251,7 +251,7 @@ if [ -z "$mode" ]; then
   [ "$mode" = software ] && notify "$(t "Terminal drawn by the CPU" "Terminal dessiné par le processeur")" \
     "$(t "This PC's graphics driver offers OpenGL ${v:-none} to Linux, Ghostty needs 4.3: it is drawn by the CPU instead. Updating the GPU driver on Windows may help." \
          "Le pilote graphique de ce PC offre OpenGL ${v:-none} à Linux, Ghostty a besoin de 4.3 : il est dessiné par le processeur. Mettre à jour le pilote graphique dans Windows peut aider.")
-$(t Details Détails) : larp-terminal --report"
+$(t Details Détails) : naka-terminal --report"
 fi
 # remember <mode> [fallback]: the mode for the next starts; "fallback" when the normal one failed.
 # A start in a mode that is itself a fallback (STILL_FALLBACK) keeps its first time and session.
@@ -272,7 +272,7 @@ case "$mode" in
     if start software "$@"; then
       remember software fallback
       notify "$(t "Terminal drawn by the CPU" "Terminal dessiné par le processeur")" "$(t "Ghostty quit at once on the GPU, so it is drawn by the CPU on this PC." "Ghostty s'est fermé tout de suite sur la carte graphique : il est dessiné par le processeur sur ce PC.")
-$(t Details Détails) : larp-terminal --report"
+$(t Details Détails) : naka-terminal --report"
       exit 0
     fi ;;
   software)
@@ -280,5 +280,5 @@ $(t Details Détails) : larp-terminal --report"
 esac
 remember foot fallback
 notify "$(t "Terminal: foot instead of Ghostty" "Terminal : foot au lieu de Ghostty")" "$(t "Ghostty quit at once on this PC, foot opens instead." "Ghostty s'est fermé tout de suite sur ce PC : foot s'ouvre à sa place.")
-$(t Details Détails) : larp-terminal --report ($(t "Ghostty is tried again in 30 min or at the next LARP start" "Ghostty sera réessayé dans 30 min ou au prochain démarrage de LARP"))"
+$(t Details Détails) : naka-terminal --report ($(t "Ghostty is tried again in 30 min or at the next Nakaniwa start" "Ghostty sera réessayé dans 30 min ou au prochain démarrage de Nakaniwa"))"
 run_foot "$@"

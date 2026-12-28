@@ -50,13 +50,13 @@ python3 extensions/ricing/ricekit.py gallery --check >/dev/null || fail "README 
 python3 extensions/ricing/ricekit.py check box/desktop/base --draft >/dev/null || { python3 extensions/ricing/ricekit.py check box/desktop/base --draft; ok=0; }
 
 # Smoke test of the shared rice commands (new, check, install, update, export, remove, take, MCP)
-# on LARP's engine (engine = "full"), without a desktop
+# on Nakaniwa's engine (engine = "full"), without a desktop
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 # (each block runs with set -e: "( … ) || fail" would switch it off inside)
 (
   set -e
-  export HOME="$T/home" WSLD_ROOT="$PWD"; mkdir -p "$HOME/.config/wsl-desktop"
-  R="$HOME/.config/wsl-desktop/rices"
+  export HOME="$T/home" NAKA_ROOT="$PWD"; mkdir -p "$HOME/.config/nakaniwa"
+  R="$HOME/.config/nakaniwa/rices"
   bash extensions/ricing/rice new demo >/dev/null
   grep -q 'id *= *"demo"' "$R/demo/rice.toml"
   bash extensions/ricing/rice list | grep -q demo
@@ -79,7 +79,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   echo edited > "$R/demo-2/edited.txt"
   python3 extensions/ricing/ricekit.py install "$T/other" "$R" --yes >/dev/null
   test ! -e "$R/demo-3" && test ! -e "$R/demo-2/edited.txt"
-  tar -tzf "$HOME"/.local/share/wsl-desktop-rices/versions/demo-2/*.tar.gz | grep -q edited.txt
+  tar -tzf "$HOME"/.local/share/nakaniwa-rices/versions/demo-2/*.tar.gz | grep -q edited.txt
   # Make a rice has no terminal to answer in: stage says what the rice runs, install-staged installs it
   printf 'os.execute("id")\n' >> "$T/other/assets/hypr/rice.lua"; printf '#!/bin/bash\ncurl x "\033[2K"\n' > "$T/other/apply.sh"
   bash extensions/ricing/app/app.sh stage "$T/other" < /dev/null > "$T/stage.json"
@@ -117,13 +117,13 @@ sys.exit(f"  ✗ text files an AI cannot read: {missing}" if missing else 0)'
   bash extensions/ricing/rice take demo --undo >/dev/null; test ! -e "$R/demo/notes.txt"
   # rice chat's answers: EDIT (search / replace, spaces ignored), NEED, an answer cut off
   python3 extensions/ricing/ricekit.py bundle "$R/demo" --compact | grep -q "SHORT GUIDE"
-  python3 extensions/ricing/ricekit.py bundle "$R/demo" --file guide | grep -q "FULL LARP DOCUMENTATION"
+  python3 extensions/ricing/ricekit.py bundle "$R/demo" --file guide | grep -q "FULL Nakaniwa DOCUMENTATION"
   python3 extensions/ricing/ricekit.py bundle "$R/demo" --file logs | grep -q "RECENT LOGS"
   printf '=== FILE: notes.txt ===\n```\na  =  1\nb = 2\n```\n=== END FILE ===\n' > "$T/ans"
   bash extensions/ricing/rice take demo "$T/ans" >/dev/null
   printf '=== EDIT: notes.txt ===\n```\n<<<<<<< SEARCH\na = 1\n=======\na = 3\n>>>>>>> REPLACE\n```\n=== END EDIT ===\n=== NEED: rice.toml ===\n' > "$T/ans"
   bash extensions/ricing/rice take demo "$T/ans" >/dev/null
-  grep -qx "a = 3" "$R/demo/notes.txt" && grep -qx "rice.toml" "$HOME/.cache/wsl-desktop/take-backup/demo.needs"
+  grep -qx "a = 3" "$R/demo/notes.txt" && grep -qx "rice.toml" "$HOME/.cache/nakaniwa/take-backup/demo.needs"
   printf '=== FILE: notes.txt ===\n```\ncut\n' > "$T/ans"
   if bash extensions/ricing/rice take demo "$T/ans" >/dev/null 2>&1; then echo "  ✗ an answer cut off was taken"; exit 1; fi
   grep -qx "a = 3" "$R/demo/notes.txt"
@@ -159,20 +159,20 @@ open(sys.argv[1], "wb").write(b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">I
   python3 - "$T/mcp.out" <<'PY'
 import json, sys
 r = {m["id"]: m["result"] for m in map(json.loads, open(sys.argv[1]))}
-assert r[1]["serverInfo"]["name"] == "larp" and len(r[2]["tools"]) >= 10 and any(t["name"] == "screenshot" for t in r[2]["tools"])
+assert r[1]["serverInfo"]["name"] == "nakaniwa" and len(r[2]["tools"]) >= 10 and any(t["name"] == "screenshot" for t in r[2]["tools"])
 assert not r[3]["isError"] and r[4]["isError"] and not r[5]["isError"]
 PY
   test ! -e "$R/demo/notes.txt"
 )
 [ $? = 0 ] || fail "rice command smoke test (rerun: bash -x tools/check.sh)"
 
-# LARP's engine (engine = "full"): new, --like base, full-write, refusals, MCP guide, without a desktop
+# Nakaniwa's engine (engine = "full"): new, --like base, full-write, refusals, MCP guide, without a desktop
 (
   set -e
-  export HOME="$T/full" WSLD_ROOT="$PWD"; mkdir -p "$HOME/.config/wsl-desktop"
-  R="$HOME/.config/wsl-desktop/rices"
+  export HOME="$T/full" NAKA_ROOT="$PWD"; mkdir -p "$HOME/.config/nakaniwa"
+  R="$HOME/.config/nakaniwa/rices"
   bash extensions/ricing/rice new fdemo >/dev/null
-  grep -q 'engine *= *"full"' "$R/fdemo/rice.toml" && test -f "$R/fdemo/assets/wallpapers/larp-tide.jpg"
+  grep -q 'engine *= *"full"' "$R/fdemo/rice.toml" && test -f "$R/fdemo/assets/wallpapers/naka-tide.jpg"
   python3 extensions/ricing/ricekit.py check "$R/fdemo" --draft >/dev/null || { python3 extensions/ricing/ricekit.py check "$R/fdemo" --draft; exit 1; }
   bash extensions/ricing/rice list | grep -q fdemo
   # a LARP Lite rice (no engine = "full", set aside by decision 0017): not listed, not applied, not installed
@@ -187,20 +187,20 @@ PY
   fi
   # credits: each picture needs its own. A warning while the rice is being made, an error to share it
   cp -r "$R/fdemo" "$R/fcred"; sed -i 's/^id *=.*/id = "fcred"/' "$R/fcred/rice.toml"
-  cp "$R/fcred/assets/wallpapers/larp-tide.jpg" "$R/fcred/assets/wallpapers/from-the-web.jpg"
+  cp "$R/fcred/assets/wallpapers/naka-tide.jpg" "$R/fcred/assets/wallpapers/from-the-web.jpg"
   K="python3 extensions/ricing/ricekit.py"
   $K check "$R/fcred" --draft > "$T/cred" || { cat "$T/cred"; exit 1; }
   grep -q 'from-the-web.jpg' "$T/cred"
   if $K check "$R/fcred" > "$T/cred"; then echo "  ✗ a picture without a credit can be shared"; exit 1; fi
   grep -q 'from-the-web.jpg' "$T/cred"
   # Make a rice: names and pictures with accents, quotes, spaces
-  A="bash extensions/ricing/app/app.sh"; mkdir -p "$HOME/.cache/wsl-desktop"
+  A="bash extensions/ricing/app/app.sh"; mkdir -p "$HOME/.cache/nakaniwa"
   test "$($A new 'Café d'"'"'été "doré"' template)" = cafe-dete-dore
   python3 - "$R/cafe-dete-dore/rice.toml" <<'PY'
 import sys, tomllib
 assert tomllib.load(open(sys.argv[1], "rb"))["name"] == 'Café d\'été "doré"'
 PY
-  cp "$R/fcred/assets/wallpapers/larp-tide.jpg" "$T/Été à la mer (2).jpg"
+  cp "$R/fcred/assets/wallpapers/naka-tide.jpg" "$T/Été à la mer (2).jpg"
   F=$($A add cafe-dete-dore "$T/Été à la mer (2).jpg"); test "$F" = "assets/wallpapers/Été-à-la-mer-2.jpg"
   $A credit cafe-dete-dore "$F" "Zoé" "my own"; $A wallpaper cafe-dete-dore "$F"
   $K check "$R/cafe-dete-dore" --draft > "$T/cafe" || { cat "$T/cafe"; exit 1; }
@@ -244,7 +244,7 @@ PY
   if python3 extensions/ricing/ricekit.py check "$T/bad" --draft >/dev/null; then echo "  ✗ apt accepted in a rice"; exit 1; fi
   printf 'hl.monitor({ output = "" })\n' > "$T/bad/assets/hypr/rice.lua"; sed -i 's/^apt = .*/pacman = []/' "$T/bad/rice.toml"
   if python3 extensions/ricing/ricekit.py check "$T/bad" --draft >/dev/null; then echo "  ✗ hl.monitor accepted in a rice"; exit 1; fi
-  python3 extensions/ricing/ricekit.py bundle "$R/fdemo" | grep -q "for LARP: Hyprland"
+  python3 extensions/ricing/ricekit.py bundle "$R/fdemo" | grep -q "for Nakaniwa: Hyprland"
   printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
     '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
     '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"guide","arguments":{}}}' | python3 extensions/ricing/rice-mcp.py > "$T/mcpf.out"
@@ -252,14 +252,14 @@ PY
 import json, sys
 r = {m["id"]: m["result"] for m in map(json.loads, open(sys.argv[1]))}
 names = {t["name"] for t in r[2]["tools"]}
-assert r[1]["serverInfo"]["name"] == "larp" and "pacman" in names and not names & {"apt", "kit_update"}
+assert r[1]["serverInfo"]["name"] == "nakaniwa" and "pacman" in names and not names & {"apt", "kit_update"}
 assert "protected base" in r[3]["content"][0]["text"]
 PY
 )
-[ $? = 0 ] || fail "LARP engine smoke test (rerun: bash -x tools/check.sh)"
+[ $? = 0 ] || fail "Nakaniwa engine smoke test (rerun: bash -x tools/check.sh)"
 
 # The Box alone (decision 0017, step 4): the default look applies with no extension installed,
-# in a temporary HOME, from a copy of LARP without extensions/ (packages and Hyprland stubbed)
+# in a temporary HOME, from a copy of Nakaniwa without extensions/ (packages and Hyprland stubbed)
 (
   set -e
   B="$T/box"; mkdir -p "$B/root/assets" "$B/stub" "$B/home"
@@ -268,12 +268,12 @@ PY
   printf '#!/bin/sh\nexit 1\n' > "$B/stub/hyprctl"   # no desktop running
   printf '#!/bin/sh\n[ "$1" = -u ] && { echo 1000; exit 0; }\nexec %s "$@"\n' "$(command -v id)" > "$B/stub/id"
   chmod +x "$B"/stub/*
-  HOME="$B/home" WSLD_ROOT="$B/root" PATH="$B/stub:$PATH" bash box/desktop/look/larp-look.sh base > "$B/out" 2>&1 \
+  HOME="$B/home" NAKA_ROOT="$B/root" PATH="$B/stub:$PATH" bash box/desktop/look/naka-look.sh base > "$B/out" 2>&1 \
     || { cat "$B/out"; exit 1; }
-  F="$B/home/.config/wsl-desktop/full"
-  test "$(cat "$B/home/.config/wsl-desktop/current")" = base
+  F="$B/home/.config/nakaniwa/full"
+  test "$(cat "$B/home/.config/nakaniwa/current")" = base
   grep -q 'gaps_out = 14' "$F/rice.lua" && test "$(cat "$F/frame.conf")" = "#0b1230 #d9dee9 #d7b46a"
-  grep -q '^waybar' "$F/session.list" && grep -q '^quickshell' "$F/session.list" && grep -q larp-jade-tide "$F/wallpaper.conf"
+  grep -q '^waybar' "$F/session.list" && grep -q '^quickshell' "$F/session.list" && grep -q naka-jade-tide "$F/wallpaper.conf"
   test -f "$B/home/.config/gtk-4.0/gtk.css"
   # nothing in box/ reaches into extensions/ but look.sh's guarded [[download]] (rices only)
   bad=$(grep -rn 'extensions/' box --include='*.sh' --include='*.lua' --include='*.qml' --include='*.py' \
@@ -282,28 +282,54 @@ PY
 )
 [ $? = 0 ] || fail "Box without extensions smoke test (rerun: bash -x tools/check.sh)"
 
-# Windows' Start menu (box/linux/start-menu.py): apps hidden from WSLg and kept in LARP, then back as they were
+# An instance made by LARP, converted (box/linux/from-larp.sh, decision 0024), in a temporary HOME
+F=$(mktemp -d)
+(
+  set -e
+  export HOME="$F" NAKA_TEST=1
+  mkdir -p "$F"/.local/{bin,share/{wsl-desktop/box,applications}} "$F"/.config/{wsl-desktop/{full,rices/mine},ghostty} "$F"/.cache/wsl-desktop "$F/Pictures"
+  echo mine > "$F/.config/wsl-desktop/current"; echo 'cmd = "larp-run files"' > "$F/.config/wsl-desktop/rices/mine/rice.toml"
+  printf 'WP=%s\n' "$F/.local/share/wsl-desktop/assets/wallpapers/larp-tide.jpg" > "$F/.config/wsl-desktop/full/wallpaper.conf"
+  printf 'larp-make-rice\nfirefox\n' > "$F/.config/wsl-desktop/full/dock-pins"
+  printf -- '-- mine\n-- larp-settings: begin\n_G.larp_animations = false\n-- larp-settings: end\n' > "$F/.config/wsl-desktop/full/settings.lua"
+  echo '. "$HOME/.config/wsl-desktop/shell.sh"' > "$F/.bashrc"
+  printf '[Desktop Entry]\nX-LARP-Kept=true\n' > "$F/.local/share/applications/a.desktop"
+  touch "$F"/.local/bin/{larp-menu,larp-of-mine} "$F/Pictures/larp.jpg"
+  bash box/linux/from-larp.sh >/dev/null
+  touch "$F/.local/bin/naka-menu"; bash box/linux/from-larp.sh --links; bash box/linux/from-larp.sh >/dev/null   # twice: nothing more
+  C="$F/.config/nakaniwa"
+  test "$(cat "$C/current")" = mine && test "$(cat "$F/.config/wsl-desktop/current")" = mine
+  grep -q 'larp-run files' "$C/rices/mine/rice.toml"      # a rice is its author's: not edited
+  grep -q '/nakaniwa/assets/wallpapers/naka-tide.jpg' "$C/full/wallpaper.conf"
+  grep -qx naka-make-rice "$C/full/dock-pins" && grep -qx firefox "$C/full/dock-pins"
+  grep -q '^-- naka-settings: begin' "$C/full/settings.lua" && grep -q '_G.naka_animations' "$C/full/settings.lua"
+  grep -q nakaniwa/shell.sh "$F/.bashrc" && grep -qx X-Nakaniwa-Kept=true "$F/.local/share/applications/a.desktop"
+  test "$(readlink "$F/.local/bin/larp-menu")" = naka-menu && test -f "$F/.local/bin/larp-of-mine" && test -e "$F/Pictures/nakaniwa.jpg"
+) || fail "conversion of a LARP instance (box/linux/from-larp.sh)"
+rm -rf "$F"
+
+# Windows' Start menu (box/linux/start-menu.py): apps hidden from WSLg and kept in Nakaniwa, then back as they were
 (
   set -e
   M="$T/menu"; mkdir -p "$M/sys" "$M/own"
-  export LARP_APPS="$M/sys" LARP_OWN_APPS="$M/own" LARP_START_MENU="$M/choice"
+  export NAKA_APPS="$M/sys" NAKA_OWN_APPS="$M/own" NAKA_START_MENU="$M/choice"
   printf '[Desktop Entry]\nType=Application\nName=One\nExec=one\n\n[Desktop Action new]\nName=New\nExec=one -n\n' > "$M/sys/one.desktop"
   printf '[Desktop Entry]\nType=Application\nName=Two\nNoDisplay=false\nExec=two' > "$M/sys/two.desktop"   # no end of line
   printf '[Desktop Entry]\nType=Application\nName=Term\nExec=term\nTerminal=true\n' > "$M/sys/term.desktop"
   printf '[Desktop Entry]\nType=Application\nName=Mine\nExec=mine\n' > "$M/sys/mine.desktop"
   printf '[Desktop Entry]\nName=My own\n' > "$M/own/mine.desktop"
-  sums() { (cd "$M/sys" && sha256sum *.desktop); }   # no diff in LARP's instance
+  sums() { (cd "$M/sys" && sha256sum *.desktop); }   # no diff in Nakaniwa's instance
   before=$(sums); S="python3 box/linux/start-menu.py"
-  $S sync | grep -q "hide (3 apps only in LARP, 0 in"
-  $S sync | grep -q "hide (3 apps only in LARP, 0 in"      # twice: nothing more
+  $S sync | grep -q "hide (3 apps only in Nakaniwa, 0 in"
+  $S sync | grep -q "hide (3 apps only in Nakaniwa, 0 in"      # twice: nothing more
   test "$(grep -c '^NoDisplay=true' "$M/sys/one.desktop")" = 1
-  # the line is in the main group, not in the actions; the copy LARP reads has none
+  # the line is in the main group, not in the actions; the copy Nakaniwa reads has none
   sed '/^\[Desktop Action/q' "$M/sys/one.desktop" | grep -q '^NoDisplay=true'
   ! grep -q '^NoDisplay=true' "$M/own/one.desktop" && test ! -e "$M/own/term.desktop"   # a terminal app: WSLg leaves it out by itself
   grep -q '^Name=My own' "$M/own/mine.desktop"
   mv "$M/sys/two.desktop" "$M/two"; $S sync >/dev/null; test ! -e "$M/own/two.desktop"   # package removed
   mv "$M/two" "$M/sys/two.desktop"
-  $S show | grep -q "show (0 apps only in LARP, 3 in"; $S sync | grep -q "show (0"        # the choice is kept
+  $S show | grep -q "show (0 apps only in Nakaniwa, 3 in"; $S sync | grep -q "show (0"        # the choice is kept
   test "$(sums)" = "$before" && test "$(ls "$M/own" | grep -c 'desktop$')" = 1
 )
 [ $? = 0 ] || fail "Start menu smoke test (rerun: bash -x tools/check.sh)"
@@ -313,34 +339,34 @@ PY
 # passes its check.sh and removes cleanly (nothing it provides left) in a temporary HOME
 (
   set -e
-  E="$T/ext"; mkdir -p "$E/home/.config/wsl-desktop"
-  export HOME="$E/home" WSLD_ROOT="$PWD" LARP_DISTRO=arch; unset LARP_EXTENSIONS
-  X="python3 box/linux/larp-ext.py"
+  E="$T/ext"; mkdir -p "$E/home/.config/nakaniwa"
+  export HOME="$E/home" NAKA_ROOT="$PWD" NAKA_DISTRO=arch; unset NAKA_EXTENSIONS
+  X="python3 box/linux/naka-ext.py"
   $X list > "$E/list" 2>&1 || { cat "$E/list"; exit 1; }
   for d in extensions/*/; do
     n=$(basename "$d"); grep -q "^  $n " "$E/list" || { echo "  ✗ $n: no valid extension.toml"; cat "$E/list"; exit 1; }
     $X install "$n" > "$E/out" 2>&1 || { cat "$E/out"; exit 1; }
-    grep -qx "$n" "$HOME/.config/wsl-desktop/extensions"
+    grep -qx "$n" "$HOME/.config/nakaniwa/extensions"
     $X check "$n" > "$E/out" 2>&1 || { cat "$E/out"; exit 1; }
     $X remove "$n" > "$E/out" 2>&1 || { cat "$E/out"; exit 1; }
-    ! grep -qx "$n" "$HOME/.config/wsl-desktop/extensions"
+    ! grep -qx "$n" "$HOME/.config/nakaniwa/extensions"
   done
   test ! -e "$HOME/.local/bin/rice"
-  # sync: a fresh instance gets the default ones, a removal is kept, LARP_EXTENSIONS="" empties
-  rm "$HOME/.config/wsl-desktop/extensions"
+  # sync: a fresh instance gets the default ones, a removal is kept, NAKA_EXTENSIONS="" empties
+  rm "$HOME/.config/nakaniwa/extensions"
   $X sync --fresh >/dev/null && test -L "$HOME/.local/bin/rice"
   $X remove ricing >/dev/null && $X sync >/dev/null && test ! -e "$HOME/.local/bin/rice"
-  $X install ricing >/dev/null && LARP_EXTENSIONS="" $X sync >/dev/null && test ! -e "$HOME/.local/bin/rice"
+  $X install ricing >/dev/null && NAKA_EXTENSIONS="" $X sync >/dev/null && test ! -e "$HOME/.local/bin/rice"
   # an instance from before the state file: what is in place counts as installed
-  $X install ricing >/dev/null; rm "$HOME/.config/wsl-desktop/extensions"
+  $X install ricing >/dev/null; rm "$HOME/.config/nakaniwa/extensions"
   $X list > "$E/list"; grep -q '^  ricing .* installed' "$E/list"
   # refusals: a distro it is not made for, a manifest from another contract
   $X remove ricing >/dev/null
-  if LARP_DISTRO=ubuntu $X install ricing >/dev/null 2>&1; then
+  if NAKA_DISTRO=ubuntu $X install ricing >/dev/null 2>&1; then
     echo "  ✗ ricing installed on a distro it does not support"; exit 1
   fi
   mkdir -p "$E/exts"; cp -r extensions/ricing "$E/exts/"; sed -i 's/^contract = 0/contract = 9/' "$E/exts/ricing/extension.toml"
-  LARP_EXT_DIR="$E/exts" $X list > "$E/list" 2>&1 || true
+  NAKA_EXT_DIR="$E/exts" $X list > "$E/list" 2>&1 || true
   if grep -q '^  ricing ' "$E/list"; then echo "  ✗ a manifest of another contract accepted"; exit 1; fi
 )
 [ $? = 0 ] || fail "extension contract smoke test (rerun: bash -x tools/check.sh)"

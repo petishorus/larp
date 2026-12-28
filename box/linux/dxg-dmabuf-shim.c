@@ -5,7 +5,7 @@
  * drmCloseBufferHandle(). In WSL the GBM buffers of Mesa d3d12 are not kernel dma-bufs but
  * dxgkrnl shared resources (anon_inode:dxgresource), so the vgem render node refuses them and
  * Hyprland fails the buffer, although its renderer (EGL on d3d12) imports them fine
- * (docs/wsl-gpu/feasibility.md, step 2). larp-stream needs that: it asks Hyprland to copy the
+ * (docs/wsl-gpu/feasibility.md, step 2). naka-stream needs that: it asks Hyprland to copy the
  * screen into such a buffer on the GPU, instead of a slow glReadPixels into shared memory.
  *
  * This preload library lets the check pass for dxgresource fds only, with a fake handle that
@@ -53,16 +53,16 @@ int drmPrimeFDToHandle(int fd, int prime_fd, uint32_t *handle) {
  * only calls glFlush() and then, at once, the "rendering done" callback, which sends the
  * screencopy "ready" event (relying on the kernel's implicit sync of dma-bufs). In WSL the
  * buffers are dxgkrnl resources shared between two D3D12 devices, with no implicit sync: when
- * larp-stream reads the buffer back, Hyprland's copy may still be running, and parts of the image
+ * naka-stream reads the buffer back, Hyprland's copy may still be running, and parts of the image
  * are those of the previous capture (measured with an animation on screen: 234 captures in 300,
- * larp-stream --probe-sync; docs/wsl-gpu/smoothness.md). That shows on screen as patches of an
+ * naka-stream --probe-sync; docs/wsl-gpu/smoothness.md). That shows on screen as patches of an
  * older image for one frame. Turning that glFlush into glFinish() makes "ready" true.
- * LARP_SYNC=0 in Hyprland's environment turns it off. */
+ * NAKA_SYNC=0 in Hyprland's environment turns it off. */
 void glFlush(void) {
     static void (*real_flush)(void), (*real_finish)(void);
     static int finish = -1;
     if (finish < 0) {
-        const char *e = getenv("LARP_SYNC");
+        const char *e = getenv("NAKA_SYNC");
         finish = !(e && e[0] == '0');
         real_flush = (void (*)(void))dlsym(RTLD_NEXT, "glFlush");
         real_finish = (void (*)(void))dlsym(RTLD_NEXT, "glFinish");

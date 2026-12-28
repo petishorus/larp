@@ -5,7 +5,7 @@ import Quickshell
 
 Singleton {
     id: theme
-    // LARP's words follow the language of Settings › Region & Language (LANG): French or English
+    // Nakaniwa's words follow the language of Settings › Region & Language (LANG): French or English
     readonly property bool fr: Qt.locale().name.startsWith("fr")
     function t(en, fr) { return theme.fr ? fr : en }
     readonly property color bg: "#0e0f11"

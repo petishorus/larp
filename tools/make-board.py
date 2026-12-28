@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LARP — draws docs/brand-board.jpg: one page that shows the whole "Jade & Tide" identity (key
+"""Nakaniwa — draws docs/brand-board.jpg: one page that shows the whole "Jade & Tide" identity (key
 visual, logo, icons, wallpapers, palette, type, terminal). Run make-icon.py, make-menu-icons.py and
 make-wallpaper.py (and its panorama) first. Usage: python3 tools/make-board.py [output]"""
 import io
@@ -62,13 +62,13 @@ def main():
     b = Board()
     full = W - 2 * M
     # the key visual, over the whole width
-    pano = Image.open(A("assets", "larp-panorama.jpg")).convert("RGB")
+    pano = Image.open(A("assets", "naka-panorama.jpg")).convert("RGB")
     b.img.paste(pano, (0, 0))
     fade = Image.new("L", (1, 160))
     fade.putdata([int(255 * (i / 159) ** 1.6) for i in range(160)])
     b.img.paste(Image.new("RGB", (W, 160), INK), (0, 560), fade.resize((W, 160)))
     b.d.text((M - 6, 150), "Jade & Tide", font=font("Bold", 150, display=True), fill=PEARL)
-    b.d.text((M, 340), "The identity of LARP: night tide, jade mist, a thread of gold", font=font("Medium", 40, display=True), fill=SPRAY)
+    b.d.text((M, 340), "The identity of Nakaniwa: night tide, jade mist, a thread of gold", font=font("Medium", 40, display=True), fill=SPRAY)
 
     # the logo
     y = 770
@@ -76,13 +76,13 @@ def main():
     y += 80
     side = 560
     b.card(M, y, side, side, NIGHT)
-    b.put(svg(A("assets", "logo", "larp.svg"), 400), M + 80, y + 80)
+    b.put(svg(A("assets", "logo", "nakaniwa.svg"), 400), M + 80, y + 80)
     x = M + side + GAP
     w = full - side - GAP
     b.card(x, y, w, 260)
     px = x + 50
     for s in (128, 96, 64, 48, 40, 32, 24, 20, 16):
-        im = svg(A("assets", "logo", "larp-small.svg" if s <= 40 else "larp.svg"), s)
+        im = svg(A("assets", "logo", "naka-small.svg" if s <= 40 else "nakaniwa.svg"), s)
         b.put(im, px, y + 172 - s)
         b.text(px + s / 2, y + 196, str(s), 22, anchor="ma")
         px += s + 62
@@ -90,13 +90,13 @@ def main():
     b.text(x + w - 50, y + 96, "at 40 px and less", 26, SILVER, anchor="ra")
     hw = (w - GAP) // 2
     b.card(x, y + 300, hw, 260, (6, 10, 28))
-    b.put(svg(A("assets", "logo", "larp-mark.svg"), 170), x + 60, y + 345)
+    b.put(svg(A("assets", "logo", "naka-mark.svg"), 170), x + 60, y + 345)
     b.text(x + 270, y + 384, "The mark", 32, PEARL, "SemiBold")
     b.text(x + 270, y + 430, "in bars and buttons,", 26)
     b.text(x + 270, y + 464, "on a dark background", 26)
     x2 = x + hw + GAP
     b.card(x2, y + 300, hw, 260, (238, 243, 248), line=(238, 243, 248))
-    sym = svg(A("assets", "logo", "larp-symbolic.svg"), 170)
+    sym = svg(A("assets", "logo", "naka-symbolic.svg"), 170)
     ink = Image.new("RGBA", sym.size, NIGHT + (255,))
     ink.putalpha(sym.getchannel("A"))
     b.put(ink, x2 + 60, y + 345)
@@ -112,7 +112,7 @@ def main():
     ph = pw * 10 // 16
     for i, (f, n) in enumerate((("jade-tide", "Jade & Tide, the default"), ("tide", "Tide"), ("jade", "Jade"))):
         px = M + i * (pw + GAP)
-        b.picture(Image.open(A("assets", "wallpapers", "larp-%s.jpg" % f)), px, y, pw, ph)
+        b.picture(Image.open(A("assets", "wallpapers", "naka-%s.jpg" % f)), px, y, pw, ph)
         b.text(px + 4, y + ph + 16, n, 26, SILVER)
 
     # palette
@@ -154,7 +154,7 @@ def main():
     x = M + hw + GAP
     b.card(x, y, hw, h, (13, 19, 48))
     m, ly = mono(32), y + 48
-    for parts in ([("larp@larp", "#5dbba6"), (" ~ ", "#8a97b3"), ("❯ ", "#d7b46a"), ("rice list", "#d9dee9")],
+    for parts in ([("nakaniwa@nakaniwa", "#5dbba6"), (" ~ ", "#8a97b3"), ("❯ ", "#d7b46a"), ("rice list", "#d9dee9")],
                   [("* base        ", "#a9f0f4"), ("Jade & Tide", "#8a97b3")],
                   [("  porcelain   ", "#d9dee9"), ("white glaze, cobalt ink", "#8a97b3")],
                   [("  vesper      ", "#d9dee9"), ("dunes at dusk", "#8a97b3")]):
@@ -168,7 +168,7 @@ def main():
         px, py = x + 50 + (i % 8) * (sw + 14), y + h - 130 + (i // 8) * 46
         b.d.rounded_rectangle((px, py, px + sw, py + 34), 10, fill=hx(c))
     y += h + 60
-    b.text(M, y, "Every picture here is drawn by the scripts of tools/, under LARP's license (MIT).", 26)
+    b.text(M, y, "Every picture here is drawn by the scripts of tools/, under Nakaniwa's license (MIT).", 26)
     img = b.img.crop((0, 0, W, y + 90))
     img.save(OUT, quality=90, optimize=True, progressive=True)
     print("wrote", OUT, img.size)

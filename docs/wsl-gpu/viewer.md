@@ -8,7 +8,7 @@ showing a GPU-rendered Hyprland that runs in WSL?
 
 ## Summary
 
-| | LARP viewer (vsock) | VNC, same Hyprland, re-measured today |
+| | Nakaniwa viewer (vsock) | VNC, same Hyprland, re-measured today |
 |---|---|---|
 | Images/s, fullscreen GL animation | **115** (screen at 120 Hz) | 49–56 updates/s |
 | Images/s, windowed GL animation | **116** | 50–52 |
@@ -16,7 +16,7 @@ showing a GPU-rendered Hyprland that runs in WSL?
 | Key → frame **presented** (idle desktop) | **median 22.8 ms** (min 16, p95 27) | key → update *received*: median 42–48 ms |
 | Key → frame presented, GL animation next to it | **median 19.2 ms** | — |
 | Idle desktop | **0 images/s, 0 % CPU** | — |
-| CPU at full rate (one core = 100 %) | larp-stream 53 %, Hyprland 32 %, viewer 31 % | wayvnc 21 %, Hyprland 23 % |
+| CPU at full rate (one core = 100 %) | naka-stream 53 %, Hyprland 32 %, viewer 31 % | wayvnc 21 %, Hyprland 23 % |
 | Wire | 41 MB/s (damage + LZ4) | 42–47 MB/s (raw) |
 
 The viewer follows the screen's refresh rate (115–117 of 120 images/s) and is twice as fast as
@@ -38,27 +38,27 @@ study's VNC figure** — and the study's figure did not include a viewer's decod
 ```
  WSL (Hypr-Test)                                         Windows
  ┌──────────────────────────────────────────┐            ┌──────────────────────────────┐
- │ Hyprland 0.53 headless, d3d12 GPU        │            │ LarpView.exe (C#, D3D11)     │
+ │ Hyprland 0.53 headless, d3d12 GPU        │            │ NakaniwaView.exe (C#, D3D11)     │
  │  (patched aquamarine + dxg-dmabuf-shim)  │            │  listens on AF_HYPERV, VmId  │
  │        ▲ screencopy      ▲ virtual kbd,  │  control   │  of the WSL VM, port 50600   │
  │        │ into GBM bo     │ virtual ptr   │ ◄────────► │  hello: size, refresh rate   │
- │ larp-stream ─ diff ─ LZ4 ─ 4 stripes ────┼──────────► │  4 receive threads, LZ4      │
+ │ naka-stream ─ diff ─ LZ4 ─ 4 stripes ────┼──────────► │  4 receive threads, LZ4      │
  │  (C, wayland-client)                     │  4 data    │  decode, UpdateSubresource,  │
  └──────────────────────────────────────────┘  vsock     │  Present, keyboard hook      │
                                                          └──────────────────────────────┘
 ```
 
-1. **Start.** `LarpView.exe` listens on AF_HYPERV (address family 34) with the VmId of the WSL
+1. **Start.** `NakaniwaView.exe` listens on AF_HYPERV (address family 34) with the VmId of the WSL
    utility VM (read from `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\HostComputeService\
    VolatileStore\ComputeSystem`) and service id `{port:x8}-facb-11e6-bd58-64006a7986d3`, then runs
    `wsl.exe -d Hypr-Test -- bash box/linux/session.sh --port 50600`. Linux connects to the host
    (CID 2): **guest → host needs no admin rights**; host → guest timed out.
 2. **Session.** `session.sh` starts Hyprland headless on the GPU if needed, creates output
-   `LARP-1` and runs `larp-stream`. The viewer's hello carries its size and the screen's refresh
-   rate; larp-stream sets the monitor to `WxH@Hz` (`hyprctl keyword monitor`). A window resize sends
+   `NAKA-1` and runs `naka-stream`. The viewer's hello carries its size and the screen's refresh
+   rate; naka-stream sets the monitor to `WxH@Hz` (`hyprctl keyword monitor`). A window resize sends
    a new size.
 3. **Capture.** `wlr-screencopy` v3 into a GBM buffer (`GBM_BO_USE_RENDERING`, d3d12, offered to
-   Hyprland through `zwp_linux_dmabuf_v1`): Hyprland copies on the GPU, larp-stream reads it back
+   Hyprland through `zwp_linux_dmabuf_v1`): Hyprland copies on the GPU, naka-stream reads it back
    with `gbm_bo_map` (~1.5–2 ms at 1080p). Three buffers: one being captured, one waiting, one
    being sent; the next capture is asked for before the previous one is processed.
 4. **Pacing.** (Since [smoothness.md](smoothness.md) the default is to wait for damage; the hybrid mode
@@ -94,7 +94,7 @@ the handle check when the renderer can import the buffer) or in the WSL kernel d
 ## Measurements
 
 Machine: see the study (AMD Radeon 890M, Windows 11 26200, WSL 3.0.5, Hyprland 0.53.3), screen
-1920×1080 at 120 Hz. Measured by `LarpView.exe --bench FILE`, which drives Linux itself through
+1920×1080 at 120 Hz. Measured by `NakaniwaView.exe --bench FILE`, which drives Linux itself through
 the control connection (keys sent through the same path as a real key press, `weston-simple-egl`
 started and stopped, `top` for Linux CPU).
 
@@ -102,18 +102,18 @@ started and stopped, `top` for Linux CPU).
   `Present` call of the first frame that changes (section 3: the first frame that changes the
   terminal's rectangle). Each sample waits for the screen to be idle first.
 - **Images/s** = frames presented per second over 5 s, plus the worst and best second.
-- **VNC** = larp-stream paused, `wayvnc --max-fps=N -o LARP-1` on the same Hyprland, a raw-encoding
+- **VNC** = naka-stream paused, `wayvnc --max-fps=N -o NAKA-1` on the same Hyprland, a raw-encoding
   RFB 3.8 client in the viewer connecting to `127.0.0.1:5900`; key → first framebuffer update
   received (no decoding or display counted, as in the study).
 
-| Mode of larp-stream | Images/s (fullscreen GL) | Key → presented, idle | Idle cost |
+| Mode of naka-stream | Images/s (fullscreen GL) | Key → presented, idle | Idle cost |
 |---|---|---|---|
 | **hybrid (default)** | **115** | **22.8 ms** | none |
 | `--poll` (always plain copy) | 117 | 21.3 ms | Hyprland renders 120 images/s with nothing changing |
 | `--damage` (always wait for damage) | ~100 | 26.8 ms | none |
 | first version (wl_shm, one capture at a time) | ~50 | 44 ms | — |
 
-Where the ~22 ms go (larp-stream's own stats, idle desktop): ~20 ms from the key event to a frame
+Where the ~22 ms go (naka-stream's own stats, idle desktop): ~20 ms from the key event to a frame
 ready in Linux (foot reacting, Hyprland rendering at the next 120 Hz tick, the copy, the readback),
 then ~0.5 ms diff + compress, ~1 ms vsock, ~0.3 ms decode, up to one Windows frame to present.
 Hyprland itself is the main part: it renders a key press at its next frame, and the headless
@@ -132,7 +132,7 @@ virtual keyboard; foot showed exactly that.
   render (Hyprland renders on input instead of at the next tick), or zero-copy sharing of the
   d3d12 texture with Windows (the frame is a `dxgresource` already: in theory a shared NT handle
   could be opened by D3D11 on Windows with no copy at all — not tried).
-- **CPU:** larp-stream ~53 % of one core at 115 images/s (readback, diff, LZ4). Fine for a
+- **CPU:** naka-stream ~53 % of one core at 115 images/s (readback, diff, LZ4). Fine for a
   prototype; a GPU diff or the zero-copy path would remove most of it.
 - **The shim** must be preloaded into Hyprland; a real build needs the fix upstream or a patched
   Hyprland, like the patched aquamarine.

@@ -1,33 +1,33 @@
-﻿# larp: LARP from a Windows terminal, its WSL instances and their backups (the Box).
-#   larp list                         the Box's instances, their state and backups
-#   larp check   [name] [-Start]      health of an instance (box/linux/health.sh)
-#   larp backup  [name]               stop the instance, export it (.tar.gz, package caches emptied
+﻿# nakaniwa: Nakaniwa from a Windows terminal, its WSL instances and their backups (the Box).
+#   naka list                         the Box's instances, their state and backups
+#   naka check   [name] [-Start]      health of an instance (box/linux/health.sh)
+#   naka backup  [name]               stop the instance, export it (.tar.gz, package caches emptied
 #                                     first: about 2-3 GB) and record its sha256
-#   larp update  [name] [-NoBackup]   backup, then apply the repository (setup-wsl.sh), then check;
+#   naka update  [name] [-NoBackup]   backup, then apply the repository (setup-wsl.sh), then check;
 #                                     the backup is kept as the way back (-NoBackup: none, at your risk)
-#                [-Language fr|en]    also set LARP's language (Settings > Region & Language)
-#   larp restore [name] [-From file]  put the last good backup back (asks first; the current state
+#                [-Language fr|en]    also set Nakaniwa's language (Settings > Region & Language)
+#   naka restore [name] [-From file]  put the last good backup back (asks first; the current state
 #                [-As newname]        is saved before); -As imports it as a new instance instead
-#   larp install [name]               create an Arch instance (default LARP-Arch), own it, give it
+#   naka install [name]               create an Arch instance (default Nakaniwa-Arch), own it, give it
 #                [-User u] [-ArchiveDate YYYY/MM/DD] [-Extensions "ricing"]   its window;
-#                [-Location D:\LARP]  its disk in D:\LARP\<name>, its backups in D:\LARP\backups
-#   larp move    [name] -To D:\LARP  move an instance (and its backups) to another folder or disk
+#                [-Location D:\Nakaniwa]  its disk in D:\Nakaniwa\<name>, its backups in D:\Nakaniwa\backups
+#   naka move    [name] -To D:\Nakaniwa  move an instance (and its backups) to another folder or disk
 #                                     (asks first; wsl --manage --move: nothing is reinstalled; WSL has to
 #                                     stop whole, it asks if your other distros are running)
-#   larp remove  name                 unregister an instance of the Box and its window (asks first;
+#   naka remove  name                 unregister an instance of the Box and its window (asks first;
 #                                     backups kept)
-#   larp window  [name]               build the instance's window (LARP.exe) and its shortcuts again
-#   larp report  [name]               LARP-report.txt on the Desktop: what is needed to see why LARP
+#   naka window  [name]               build the instance's window (Nakaniwa.exe) and its shortcuts again
+#   naka report  [name]               Nakaniwa-report.txt on the Desktop: what is needed to see why Nakaniwa
 #                                     does not start (Windows, WSL, the window's log, Linux's logs)
-#   larp ext list|check [name]        the extensions of an instance (larp-ext inside it)
-#   larp ext install|remove ext [name]  add or take away an extension (e.g. ricing)
-#   larp path                         make `larp` a command: %LOCALAPPDATA%\LARP\bin\larp.cmd, on your PATH
-#   larp uninstall                    remove LARP from Windows: every instance of the Box, windows,
-#                                     shortcuts, `larp`, the installed copy (asks first; backups kept)
+#   naka ext list|check [name]        the extensions of an instance (naka-ext inside it)
+#   naka ext install|remove ext [name]  add or take away an extension (e.g. ricing)
+#   naka path                         make `naka` a command: %LOCALAPPDATA%\Nakaniwa\bin\naka.cmd, on your PATH
+#   naka uninstall                    remove Nakaniwa from Windows: every instance of the Box, windows,
+#                                     shortcuts, `naka`, the installed copy (asks first; backups kept)
 # [name] defaults to the Box's default instance (the first one: LARP-Full-WSL adopted as it is, or
-# LARP-Arch). -Yes answers the questions. Only instances listed in %LOCALAPPDATA%\LARP\box.json are
-# ever touched: your other distros (e.g. Ubuntu) never are. State: %LOCALAPPDATA%\LARP\;
-# backups there too, or next to the instance when it has a location (-Location, larp move).
+# Nakaniwa-Arch). -Yes answers the questions. Only instances listed in %LOCALAPPDATA%\Nakaniwa\box.json are
+# ever touched: your other distros (e.g. Ubuntu) never are. State: %LOCALAPPDATA%\Nakaniwa\;
+# backups there too, or next to the instance when it has a location (-Location, naka move).
 # The one-click installer (install.ps1) runs install / update, window, path.
 param(
     [Parameter(Position = 0)][string]$Command = "help",
@@ -48,16 +48,17 @@ trap {
     [Console]::ForegroundColor = "Red"; [Console]::Error.WriteLine($_.Exception.Message); [Console]::ResetColor()
     exit 1
 }
-$Home_ = Join-Path $env:LOCALAPPDATA "LARP"
+$Home_ = Join-Path $env:LOCALAPPDATA "Nakaniwa"
 $BoxFile = Join-Path $Home_ "box.json"
+. (Join-Path $PSScriptRoot "from-larp.ps1")   # what LARP (its name until 2.6.0) left on this PC
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
 $wslRepo = "/mnt/" + $repo.Substring(0, 1).ToLower() + $repo.Substring(2).Replace([char]92, [char]47)
 # Scripts of $wslRepo are started with wsl -e, not --: no shell reads the path, so the folder of an
 # account named O'Neil or Tom&Jo works
-$Known = @("LARP-Full-WSL", "LARP-Arch")   # instances the Box adopts as they are (record 0010)
+$Known = @("LARP-Full-WSL", "LARP-Arch", "Nakaniwa-Arch")   # instances the Box adopts as they are
 
 function Say([string]$m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
-function Mark([string]$m) { if ($env:LARP_SETUP_GUI) { Write-Host "@@$m" } }   # read by LARP-Setup.exe (Setup.cs)
+function Mark([string]$m) { if ($env:NAKA_SETUP_GUI) { Write-Host "@@$m" } }   # read by Nakaniwa-Setup.exe (Setup.cs)
 function Warn([string]$m) { Write-Host "  ! $m" -ForegroundColor Yellow }
 function Now { (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss") }
 
@@ -72,11 +73,12 @@ function Get-WslStates {
 
 function Read-Box {
     $box = $null
+    Copy-LarpBox $Home_
     if (Test-Path $BoxFile) { $box = Get-Content $BoxFile -Raw -Encoding UTF8 | ConvertFrom-Json }
     if (-not $box) { $box = [pscustomobject]@{ version = 1; backupDir = (Join-Path $Home_ "backups"); keep = 1; instances = @() } }
     $box.instances = @($box.instances | Where-Object { $_ })
     foreach ($i in $box.instances) { $i.backups = @($i.backups | Where-Object { $_ }) }
-    # Adopt the LARP instances made before the Box existed
+    # Adopt the Nakaniwa instances made before the Box existed
     $states = Get-WslStates
     foreach ($n in $Known) {
         if ($states.ContainsKey($n) -and -not ($box.instances | Where-Object { $_.name -eq $n })) {
@@ -97,10 +99,10 @@ function Save-Box($box) {
 function Get-Instance($box, [string]$n) {
     if (-not $n) {
         $n = @($box.instances | ForEach-Object { $_.name }) | Select-Object -First 1
-        if (-not $n) { throw "The Box has no instance yet: larp install." }
+        if (-not $n) { throw "The Box has no instance yet: naka install." }
     }
     $i = $box.instances | Where-Object { $_.name -eq $n } | Select-Object -First 1
-    if (-not $i) { throw "'$n' is not an instance of the Box (larp list). The Box never touches other WSL distros." }
+    if (-not $i) { throw "'$n' is not an instance of the Box (naka list). The Box never touches other WSL distros." }
     return $i
 }
 
@@ -111,11 +113,11 @@ function Confirm-Step([string]$question) {
 }
 
 function Get-WindowName([string]$n) {
-    # The window of an instance: "LARP" for the default one (instances from before the installer
-    # have no record of it), "LARP <short name>" for the others (larp install)
+    # The window of an instance: "Nakaniwa" for the default one (instances from before the installer
+    # have no record of it), "Nakaniwa <short name>" for the others (naka install)
     $i = $script:box.instances | Where-Object { $_.name -eq $n } | Select-Object -First 1
     if ($i -and $i.PSObject.Properties["window"] -and $i.window) { return $i.window }
-    return "LARP"
+    return "Nakaniwa"
 }
 
 function Get-Locale([string]$lang) {
@@ -126,33 +128,37 @@ function Get-Locale([string]$lang) {
 # Names a fresh Arch Linux already uses (users and groups): not for a person (the same list in Setup.cs)
 $SystemUsers = "root bin daemon mail ftp http nobody dbus sys adm log wheel users audio video render input disk storage games network power lp kvm tty git" -split " "
 function Get-LinuxName([string]$windows) {
-    # A Linux name from the Windows one: "Jérôme Dupont" -> jeromedupont; nothing usable (Анна) -> larp
+    # A Linux name from the Windows one: "Jérôme Dupont" -> jeromedupont; nothing usable (Анна) -> nakaniwa
     $u = $windows.Normalize([Text.NormalizationForm]::FormD).ToLowerInvariant() -creplace '[^a-z0-9_-]', '' -creplace '^[0-9-]+', ''
     if ($u.Length -gt 32) { $u = $u.Substring(0, 32) }
-    if (-not $u -or $SystemUsers -contains $u) { return "larp" }
+    if (-not $u -or $SystemUsers -contains $u) { return "nakaniwa" }
     return $u
 }
-function Set-LarpLanguage([string]$lang) {
-    # LARP's windows on Windows (LARP.exe, LARP Setup) read it: %LOCALAPPDATA%\LARP\language
+function Set-NakaLanguage([string]$lang) {
+    # Nakaniwa's windows on Windows (Nakaniwa.exe, Nakaniwa Setup) read it: %LOCALAPPDATA%\Nakaniwa\language
     New-Item -ItemType Directory -Force $Home_ | Out-Null
     Set-Content -Encoding ASCII (Join-Path $Home_ "language") $(if ($lang -match '^fr') { "fr" } else { "en" })
 }
 function Stop-Window([string[]]$names) {
-    # Close these windows of the Box: its own programs, not another program called LARP
-    $dir = Join-Path $env:LOCALAPPDATA "Programs\LARP\"
+    # Close these windows of the Box: its own programs, not another program called Nakaniwa
+    $dir = Join-Path $env:LOCALAPPDATA "Programs\Nakaniwa\"
+    $names = @($names) + @($names | ForEach-Object { Get-LarpName $_ })
     $win = @(Get-Process -Name $names -ErrorAction SilentlyContinue |
-             Where-Object { $_.Path -and $_.Path.StartsWith($dir, [StringComparison]::OrdinalIgnoreCase) })
+             Where-Object { $_.Path -and ($_.Path.StartsWith($dir, [StringComparison]::OrdinalIgnoreCase) -or
+                                          $_.Path.StartsWith("$LarpPrograms\", [StringComparison]::OrdinalIgnoreCase)) })
     if ($win) { $win | Stop-Process -Force; $win | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue }
 }
 function Stop-Instance([string]$n) {
-    # The LARP window reconnects (and so restarts the instance): close it first (this instance's only)
-    $names = @(Get-WindowName $n); if ($names[0] -eq "LARP") { $names += "LARP Full WSL" }
+    # The Nakaniwa window reconnects (and so restarts the instance): close it first (this instance's only)
+    $names = @(Get-WindowName $n); if ($names[0] -eq "Nakaniwa") { $names += "LARP Full WSL" }
     Stop-Window $names
     & wsl.exe --terminate $n *> $null
 }
 
 function Test-Health([string]$n, [switch]$StartHyprland) {
     $a = @("-d", $n, "-e", "bash", "$wslRepo/box/linux/health.sh")
+    # Still LARP inside: its own check, this one looks for the new names
+    if (Test-LarpInside $n) { $a = @("-d", $n, "--cd", "~", "-e", "bash", ".local/share/wsl-desktop/box/linux/health.sh") }
     if ($StartHyprland) { $a += "--start" }
     & wsl.exe @a | Out-Host
     return ($LASTEXITCODE -eq 0)
@@ -177,13 +183,13 @@ function Remove-OldBackups($box, $inst) {
 function New-Backup($box, $inst, [string]$reason) {
     $n = $inst.name
     $states = Get-WslStates
-    if ($states[$n] -eq "Running") { Confirm-Step "$n is running: it will be stopped and the LARP window closed (save your work in it). Continue?" }
+    if ($states[$n] -eq "Running") { Confirm-Step "$n is running: it will be stopped and the Nakaniwa window closed (save your work in it). Continue?" }
     Say "Health of $n before the backup"
     $good = Test-Health $n
     if (-not $good) { Warn "some checks failed: the backup is kept, but not counted as a good state" }
     $dir = Get-BackupDir $box $inst
     New-Item -ItemType Directory -Force $dir | Out-Null
-    # A backup is a .part until it is complete: one that was stopped (window closed, Stop in LARP
+    # A backup is a .part until it is complete: one that was stopped (window closed, Stop in Nakaniwa
     # Setup) is cleared here, instead of taking 1 to 3 GB for ever
     Get-ChildItem -LiteralPath $dir -Filter "*.part" -File | Remove-Item -Force -ErrorAction SilentlyContinue
     Assert-FreeSpace $dir (1.2 * (Get-InstanceDiskBytes $n)) "the backup"
@@ -191,7 +197,7 @@ function New-Backup($box, $inst, [string]$reason) {
     $file = Join-Path $dir "$stamp.tar.gz"; $part = Join-Path $dir "$stamp.part"
     Say "Backup of $n ($reason) -> $file"
     # Lighter: what can be downloaded again does not go in it (pacman's packages, aquamarine's sources)
-    & wsl.exe -d $n -u root -- sh -c 'rm -rf /var/cache/pacman/pkg/* /home/*/.cache/larp-aquamarine; journalctl --vacuum-size=64M >/dev/null 2>&1; true' *> $null
+    & wsl.exe -d $n -u root -- sh -c 'rm -rf /var/cache/pacman/pkg/* /home/*/.cache/naka-aquamarine /home/*/.cache/larp-aquamarine; journalctl --vacuum-size=64M >/dev/null 2>&1; true' *> $null
     Stop-Instance $n
     # A tar, not a .vhdx: the WSL VM keeps a stopped instance's disk attached, so --format vhd fails
     # (ERROR_SHARING_VIOLATION) until wsl --shutdown, which would stop the owner's other distros too.
@@ -239,13 +245,13 @@ function Clear-DiskHold([string]$n) {
     $others = @($states.Keys | Where-Object { $_ -ne $n -and $states[$_] -eq "Running" } | Sort-Object)
     if ($others.Count) {
         $why = "WSL holds the disk of $n until it stops whole, which also stops $($others -join ', ')."
-        if ($Yes) { throw "$why Nothing was moved: save your work there, run wsl --shutdown, then the same larp move." }
+        if ($Yes) { throw "$why Nothing was moved: save your work there, run wsl --shutdown, then the same naka move." }
         Confirm-Step "$why Save your work there first. Stop WSL now?"
     }
     Say "Stopping WSL, which holds the disk of $n (wsl --shutdown)"
     & wsl.exe --shutdown | Out-Host
     for ($i = 0; $i -lt 40 -and (Test-DiskHeld $n); $i++) { Start-Sleep -Milliseconds 500 }
-    if (Test-DiskHeld $n) { throw "The disk of $n is still in use: nothing was moved. Restart Windows, then the same larp move before you open LARP." }
+    if (Test-DiskHeld $n) { throw "The disk of $n is still in use: nothing was moved. Restart Windows, then the same naka move before you open Nakaniwa." }
 }
 
 function Test-NoDisk([string]$n) {
@@ -270,7 +276,7 @@ function Get-InstanceDiskBytes([string]$n) {
 }
 
 function Get-InstanceLocation($inst) {
-    # The folder chosen for an instance (larp install -Location, larp move -To), or "" for the default
+    # The folder chosen for an instance (naka install -Location, naka move -To), or "" for the default
     if ($inst.PSObject.Properties["location"] -and $inst.location) { return $inst.location }
     return ""
 }
@@ -315,14 +321,14 @@ function Move-SwapFile([string]$from, [string]$to) {
 }
 
 function Resolve-Location([string]$p) {
-    # A folder on a local disk, as a full path: D:\LARP (not a network share, not a drive root alone)
-    if ($p -match '^[A-Za-z]:\\?$') { $p = $p.Substring(0, 2) + "\LARP" }   # D: -> D:\LARP, not the drive's root
-    if ($p -match '^\\\\') { throw "$p is a network path: WSL needs a local disk (D:\LARP for example)." }
+    # A folder on a local disk, as a full path: D:\Nakaniwa (not a network share, not a drive root alone)
+    if ($p -match '^[A-Za-z]:\\?$') { $p = $p.Substring(0, 2) + "\Nakaniwa" }   # D: -> D:\Nakaniwa, not the drive's root
+    if ($p -match '^\\\\') { throw "$p is a network path: WSL needs a local disk (D:\Nakaniwa for example)." }
     $full = [IO.Path]::GetFullPath($p).TrimEnd('\')
     $root = [IO.Path]::GetPathRoot($full)
     try { $di = New-Object IO.DriveInfo $root } catch { throw "No drive $root." }
     if (-not $di.IsReady) { throw "The drive $root is not ready." }
-    if ($di.DriveType -ne [IO.DriveType]::Fixed) { Warn "$root is not a fixed disk ($($di.DriveType)): LARP will not start while it is unplugged." }
+    if ($di.DriveType -ne [IO.DriveType]::Fixed) { Warn "$root is not a fixed disk ($($di.DriveType)): Nakaniwa will not start while it is unplugged." }
     if ($di.DriveFormat -ne "NTFS") { throw "$root is $($di.DriveFormat): WSL needs an NTFS disk." }
     return $full
 }
@@ -330,7 +336,7 @@ function Resolve-Location([string]$p) {
 function Show-List($box) {
     $states = Get-WslStates
     Say "Instances of the Box ($BoxFile)"
-    if (-not $box.instances.Count) { Write-Host "  none (larp install)" }
+    if (-not $box.instances.Count) { Write-Host "  none (naka install)" }
     foreach ($i in $box.instances) {
         $st = $states[$i.name]; if (-not $st) { $st = "missing from WSL" }
         Write-Host ("  {0,-16} {1,-6} {2,-10} {3}, since {4}" -f $i.name, $i.distro, $st, $i.origin, $i.since)
@@ -348,15 +354,15 @@ function Show-List($box) {
 }
 
 function Set-WindowOf($box, $inst) {
-    # The first instance with a window gets "LARP" and the port 50600; the others "LARP <name>"
-    # (LARP-Arch -> "LARP Arch") and their own port, so their windows can be open at the same time
+    # The first instance with a window gets "Nakaniwa" and the port 50600; the others "Nakaniwa <name>"
+    # (Nakaniwa-Arch -> "Nakaniwa Arch") and their own port, so their windows can be open at the same time
     if ($inst.PSObject.Properties["window"] -and $inst.window) { return }
     $others = @($box.instances | Where-Object { $_.name -ne $inst.name })
     $taken = @($others | ForEach-Object { Get-WindowName $_.name })
     $ports = @($others | Where-Object { $_.PSObject.Properties["port"] } | ForEach-Object { [int]$_.port })
-    if ($taken -notcontains "LARP") { $w = "LARP"; $p = 50600 }
+    if ($taken -notcontains "Nakaniwa") { $w = "Nakaniwa"; $p = 50600 }
     else {
-        $w = "LARP " + ($inst.name -replace '^LARP-', '')
+        $w = "Nakaniwa " + ($inst.name -replace '^(Nakaniwa|LARP)-', '')
         $p = 50610; while (($ports -contains $p) -or $p -eq 50600) { $p += 10 }
     }
     $inst | Add-Member -Force NoteProperty window $w
@@ -369,17 +375,20 @@ function Get-ShortcutFiles([string]$w) {
 }
 
 function New-Window($box, $inst) {
+    if (Test-LarpInside $inst.name) { throw "$($inst.name) is still LARP inside: naka update $($inst.name) first." }
     Set-WindowOf $box $inst
     Save-Box $box
     $w = $inst.window
     Stop-Window $w   # the build needs the file free
     $port = if ($inst.PSObject.Properties["port"]) { [int]$inst.port } else { 50600 }
     & (Join-Path $PSScriptRoot "build-viewer.ps1") -Full -Distro $inst.name -Name $w -Port $port
+    Remove-LarpWindow (Get-LarpName $w)
+    Remove-LarpRest   # its programs and its command, once no window of LARP is left
 }
 
 function Remove-Window([string]$w) {
     Stop-Window $w
-    foreach ($f in (Get-ShortcutFiles $w) + (Join-Path $env:LOCALAPPDATA "Programs\LARP\$w.exe")) {
+    foreach ($f in (Get-ShortcutFiles $w) + (Join-Path $env:LOCALAPPDATA "Programs\Nakaniwa\$w.exe")) {
         if (Test-Path $f) { Remove-Item -Force $f }
     }
 }
@@ -397,7 +406,7 @@ function Set-UserPath([string]$dir, [bool]$wanted, [string]$key = "Environment")
         $parts = if ($wanted) { $parts + $dir } else { @($parts | Where-Object { $_ -ne $dir }) }
         $k.SetValue("Path", ($parts -join ';'), $kind)
     } finally { $k.Close() }
-    [Environment]::SetEnvironmentVariable("LARP_PATH_CHANGED", $null, "User")   # tells Windows: new terminals see it
+    [Environment]::SetEnvironmentVariable("NAKA_PATH_CHANGED", $null, "User")   # tells Windows: new terminals see it
     return $true
 }
 
@@ -409,8 +418,9 @@ function Remove-Instance($box, $inst) {
         if ($LASTEXITCODE -ne 0) { throw "wsl --unregister $n failed." }
     }
     $dir = Join-Path (Join-Path $Home_ "instances") $n
-    if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+    foreach ($d in $dir, (Join-Path $LarpHome "instances\$n")) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
     Remove-Window (Get-WindowName $n)
+    Remove-LarpWindow (Get-LarpName (Get-WindowName $n))
     $box.instances = @($box.instances | Where-Object { $_.name -ne $n })
     Save-Box $box
 }
@@ -429,20 +439,21 @@ switch ($Command) {
         $inst = Get-Instance $box $Name
         $b = New-Backup $box $inst "by hand"
         if ($b.good) { Remove-OldBackups $box $inst; Save-Box $box }
-        Write-Host "`nBackup made. The LARP icon opens LARP again."
+        Write-Host "`nBackup made. The Nakaniwa icon opens Nakaniwa again."
     }
 
     "update" {
         $inst = Get-Instance $box $Name
         $b = $null
-        if ($NoBackup) { Warn "no backup before this update (-NoBackup): larp restore can only put back an older one" }
+        if ($NoBackup) { Warn "no backup before this update (-NoBackup): naka restore can only put back an older one" }
         else {
             $b = New-Backup $box $inst "before update"
             if (-not $b.good) { Confirm-Step "$($inst.name) was not healthy before the update. Update anyway?" }
         }
+        if (Test-LarpInside $inst.name) { Stop-Instance $inst.name }   # nothing of LARP runs while it is converted
         Say "Update of $($inst.name): setup-wsl.sh"
         $setup = @("-d", $inst.name, "-e")
-        if ($Language) { $setup += @("env", "LARP_LANGUAGE=$(Get-Locale $Language)"); Set-LarpLanguage $Language }
+        if ($Language) { $setup += @("env", "NAKA_LANGUAGE=$(Get-Locale $Language)"); Set-NakaLanguage $Language }
         & wsl.exe @setup bash "$wslRepo/distros/arch/setup-wsl.sh"
         $ok = ($LASTEXITCODE -eq 0)
         if ($ok) {
@@ -451,16 +462,16 @@ switch ($Command) {
         }
         if (-not $ok) {
             if ($b) {
-                Write-Host "`nThe update failed. Your LARP from before it is saved in $($b.file)." -ForegroundColor Red
-                Write-Host "Put it back with:  larp restore $($inst.name)"
-            } else { Write-Host "`nThe update failed (no backup was made before it). Try again: larp update $($inst.name)" -ForegroundColor Red }
+                Write-Host "`nThe update failed. Your Nakaniwa from before it is saved in $($b.file)." -ForegroundColor Red
+                Write-Host "Put it back with:  naka restore $($inst.name)"
+            } else { Write-Host "`nThe update failed (no backup was made before it). Try again: naka update $($inst.name)" -ForegroundColor Red }
             Mark "fail update"
             exit 1
         }
         $inst.lastUpdate = (Now)
         if ($b) { Remove-OldBackups $box $inst }
         Save-Box $box
-        if ($b) { Write-Host ("`nUpdate done. The backup from before it ({0:N1} GB, {1}) stays as the way back (larp restore)." -f ($b.bytes / 1GB), $b.file) }
+        if ($b) { Write-Host ("`nUpdate done. The backup from before it ({0:N1} GB, {1}) stays as the way back (naka restore)." -f ($b.bytes / 1GB), $b.file) }
         else { Write-Host "`nUpdate done." }
     }
 
@@ -472,7 +483,7 @@ switch ($Command) {
             if (-not $b) { throw "$From is not a backup of $($inst.name) recorded in box.json." }
         } else {
             $b = $inst.backups | Where-Object { $_.good } | Sort-Object date -Descending | Select-Object -First 1
-            if (-not $b) { throw "$($inst.name) has no good backup (larp list)." }
+            if (-not $b) { throw "$($inst.name) has no good backup (naka list)." }
         }
         if (-not (Test-Path $b.file)) { throw "The backup file is missing: $($b.file)" }
         Say "Checking the backup of $($b.date) (sha256)"
@@ -511,12 +522,13 @@ switch ($Command) {
         Save-Box $box
         Say "Health of $target"
         if (-not (Test-Health $target)) { Warn "some checks failed after the restore" }
-        if ($As) { Write-Host "`n$target is a copy of $($inst.name) as it was on $($b.date). Its window and icon: larp window $target" }
+        if (Test-LarpInside $target) { Warn "this backup is from LARP, before it was called Nakaniwa: run naka update $target, then naka window $target" }
+        if ($As) { Write-Host "`n$target is a copy of $($inst.name) as it was on $($b.date). Its window and icon: naka window $target" }
         else { Write-Host "`n$target is back to $($b.date)." }
     }
 
     "install" {
-        $n = if ($Name) { $Name } else { "LARP-Arch" }
+        $n = if ($Name) { $Name } else { "Nakaniwa-Arch" }
         if ($n -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw "Invalid instance name '$n'." }
         $states = Get-WslStates
         $inst = $box.instances | Where-Object { $_.name -eq $n } | Select-Object -First 1
@@ -536,8 +548,8 @@ switch ($Command) {
         if ($Location -and -not $states.ContainsKey($n)) {
             $loc = Resolve-Location $Location
             if (Test-Path (Join-Path (Join-Path $loc $n) "ext4.vhdx")) { throw "$loc\$n\ext4.vhdx exists already: choose another folder or name." }
-            Assert-FreeSpace $loc 12GB "a new LARP (about 10 GB)"
-        } elseif ($Location) { Warn "$n exists already: -Location is ignored (larp move $n -To $Location moves it)." }
+            Assert-FreeSpace $loc 12GB "a new Nakaniwa (about 10 GB)"
+        } elseif ($Location) { Warn "$n exists already: -Location is ignored (naka move $n -To $Location moves it)." }
         if (-not $states.ContainsKey($n)) {
             Say "Creating the WSL instance $n (Arch Linux)"
             $wslArgs = @("--install", "archlinux", "--name", $n, "--no-launch")
@@ -555,7 +567,7 @@ switch ($Command) {
                 # WSL turned on a Windows feature it needs (Virtual Machine Platform): Windows must restart.
                 # 3010 = ERROR_SUCCESS_REBOOT_REQUIRED; the text is in the language of Windows.
                 if ($code -eq 3010 -or (($said -join " ") -match 'restart|reboot|red.{1,3}marr|neustart|riavvi|reinici')) {
-                    Write-Host "`nWindows must restart to finish turning on WSL. Restart Windows, then run Install LARP again: it goes on from here." -ForegroundColor Yellow
+                    Write-Host "`nWindows must restart to finish turning on WSL. Restart Windows, then run Install Nakaniwa again: it goes on from here." -ForegroundColor Yellow
                     Mark "need restart"
                     exit 3010
                 }
@@ -565,7 +577,7 @@ switch ($Command) {
                     Write-Host "  2. Task Manager > Performance > CPU must say 'Virtualization: Enabled'. If it says Disabled,"
                     Write-Host "     turn it on in the BIOS/UEFI (restart, then F2/Del/F10): 'SVM Mode' on AMD, 'Intel VT-x' or"
                     Write-Host "     'Virtualization Technology' on Intel. Help: https://aka.ms/enablevirtualization"
-                    Write-Host "  3. Run Install LARP again: it goes on from here."
+                    Write-Host "  3. Run Install Nakaniwa again: it goes on from here."
                     Mark "fail virtualization"
                     exit 3010
                 }
@@ -573,7 +585,7 @@ switch ($Command) {
             }
         }
         if (-not $inst) {
-            # Owned from now on, so a failure below can be cleaned with larp remove
+            # Owned from now on, so a failure below can be cleaned with naka remove
             $inst = [pscustomobject]@{ name = $n; distro = "arch"; since = (Now); origin = "installed"; lastUpdate = $null; backups = @(); location = $loc }
             $box.instances = @($box.instances) + $inst
             Save-Box $box
@@ -582,17 +594,17 @@ switch ($Command) {
         $bootArgs = @("-d", $n, "-u", "root", "-e", "bash", "$wslRepo/distros/arch/bootstrap-root.sh", $u)
         if ($ArchiveDate) { $bootArgs += $ArchiveDate }
         & wsl.exe @bootArgs
-        if ($LASTEXITCODE -ne 0) { throw "bootstrap-root.sh failed (see above). Try again: larp install $n" }
+        if ($LASTEXITCODE -ne 0) { throw "bootstrap-root.sh failed (see above). Try again: naka install $n" }
         & wsl.exe --terminate $n *> $null   # the default user and groups apply from the next start
         Say "Desktop (setup-wsl.sh, about 10 minutes the first time)"
         $setup = @("-d", $n, "-e")
-        if ($PSBoundParameters.ContainsKey("Extensions")) { $setup += @("env", "LARP_EXTENSIONS=$Extensions") }
-        if ($Language) { $setup += @("env", "LARP_LANGUAGE=$(Get-Locale $Language)"); Set-LarpLanguage $Language }
+        if ($PSBoundParameters.ContainsKey("Extensions")) { $setup += @("env", "NAKA_EXTENSIONS=$Extensions") }
+        if ($Language) { $setup += @("env", "NAKA_LANGUAGE=$(Get-Locale $Language)"); Set-NakaLanguage $Language }
         $setup += @("bash", "$wslRepo/distros/arch/setup-wsl.sh")
         & wsl.exe @setup
-        if ($LASTEXITCODE -ne 0) { throw "setup-wsl.sh failed (see above). Try again: larp install $n" }
+        if ($LASTEXITCODE -ne 0) { throw "setup-wsl.sh failed (see above). Try again: naka install $n" }
         Say "Health of $n"
-        if (-not (Test-Health $n -StartHyprland)) { Warn "some checks failed (larp check $n)" }
+        if (-not (Test-Health $n -StartHyprland)) { Warn "some checks failed (naka check $n)" }
         $inst.lastUpdate = (Now)
         Save-Box $box
         Say "Window"
@@ -602,8 +614,8 @@ switch ($Command) {
     "move" {
         $inst = Get-Instance $box $Name
         $n = $inst.name
-        if (-not $To) { throw "Say where: larp move $n -To D:\LARP (the instance goes to D:\LARP\$n, its backups to D:\LARP\backups\$n)." }
-        if (-not (Get-WslStates).ContainsKey($n)) { throw "$n is missing from WSL (larp list)." }
+        if (-not $To) { throw "Say where: naka move $n -To D:\Nakaniwa (the instance goes to D:\Nakaniwa\$n, its backups to D:\Nakaniwa\backups\$n)." }
+        if (-not (Get-WslStates).ContainsKey($n)) { throw "$n is missing from WSL (naka list)." }
         $loc = Resolve-Location $To
         $dir = Join-Path $loc $n
         $base = Get-InstanceBase $n
@@ -618,7 +630,7 @@ switch ($Command) {
         $bbytes = 0; foreach ($b in $olds) { $bbytes += $b.bytes }
         $sameDrive = $base -and ([IO.Path]::GetPathRoot($base) -eq [IO.Path]::GetPathRoot($dir))
         if (-not $sameDrive) { Assert-FreeSpace $loc (1.1 * ($bytes + $bbytes) + 1GB) ("{0} and its backups" -f $n) }
-        Confirm-Step ("Move {0} ({1:N1} GB) to {2}, and its {3} backup(s) ({4:N1} GB) to {5}? The LARP window closes; it takes a few minutes." -f $n, ($bytes / 1GB), $dir, $olds.Count, ($bbytes / 1GB), (Join-Path (Join-Path $loc "backups") $n))
+        Confirm-Step ("Move {0} ({1:N1} GB) to {2}, and its {3} backup(s) ({4:N1} GB) to {5}? The Nakaniwa window closes; it takes a few minutes." -f $n, ($bytes / 1GB), $dir, $olds.Count, ($bbytes / 1GB), (Join-Path (Join-Path $loc "backups") $n))
         Say "Moving $n to $dir"
         Stop-Instance $n
         Clear-DiskHold $n
@@ -643,11 +655,11 @@ switch ($Command) {
                 Save-Box $box   # after each file: box.json always says where every backup is
             }
         }
-        Write-Host "`n$n is now in $dir. The LARP icon opens it as before."
+        Write-Host "`n$n is now in $dir. The Nakaniwa icon opens it as before."
     }
 
     "remove" {
-        if (-not $Name) { throw "Name the instance to remove: larp remove <name>." }
+        if (-not $Name) { throw "Name the instance to remove: naka remove <name>." }
         $inst = Get-Instance $box $Name
         Confirm-Step "Unregister $Name? Everything in it is deleted (its backups are kept)."
         Remove-Instance $box $inst
@@ -668,7 +680,7 @@ switch ($Command) {
     "uninstall" {
         $names = @($box.instances | ForEach-Object { $_.name })
         $what = if ($names.Count) { "the instances $($names -join ', ') are unregistered and everything in them deleted" } else { "no instance to remove" }
-        Confirm-Step "Remove LARP from Windows? $what; the windows, shortcuts and the larp command go too. Backups are kept. Continue?"
+        Confirm-Step "Remove Nakaniwa from Windows? $what; the windows, shortcuts and the naka command go too. Backups are kept. Continue?"
         $kept = @($box.instances | ForEach-Object { $_.backups } | Where-Object { $_.file -and (Test-Path $_.file) } | ForEach-Object { Split-Path $_.file } | Select-Object -Unique)
         try {
             foreach ($i in @($box.instances)) {
@@ -682,60 +694,65 @@ switch ($Command) {
             if (-not $Pause) { throw }
             Write-Host "$_" -ForegroundColor Red; [void](Read-Host "Press Enter to close"); exit 1
         }
-        Remove-Window "LARP"
+        Remove-Window "Nakaniwa"
+        Remove-LarpWindow "LARP"
+        Remove-LarpRest
         $bin = Join-Path $Home_ "bin"
         [void](Set-UserPath $bin $false)
         if (Test-Path $bin) { Remove-Item -Recurse -Force $bin }
-        $progs = Join-Path $env:LOCALAPPDATA "Programs\LARP"
+        $progs = Join-Path $env:LOCALAPPDATA "Programs\Nakaniwa"
         foreach ($d in $progs, (Join-Path $Home_ "instances")) { if ((Test-Path $d) -and -not (Get-ChildItem -Force $d)) { Remove-Item -Force $d } }
-        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $Home_ "setup")     # what LARP Setup unpacked
-        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\LARP"
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $Home_ "setup")     # what Nakaniwa Setup unpacked
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nakaniwa"
         $app = Join-Path $Home_ "app"
         if ($repo -eq [IO.Path]::GetFullPath($app)) {
             # This script runs from the installed copy: delete it once PowerShell has let it go
             Start-Process -WindowStyle Hidden cmd.exe -ArgumentList "/c", "ping -n 4 127.0.0.1 >nul & rmdir /s /q `"$app`""
         }
-        Write-Host "`nLARP removed. Kept, to delete by hand when you no longer want them:"
+        Write-Host "`nNakaniwa removed. Kept, to delete by hand when you no longer want them:"
         foreach ($d in $kept) { Write-Host "  backups: $d" }
         Write-Host "  logs and settings: $Home_"
         if ($Pause) { [void](Read-Host "Press Enter to close") }
     }
 
     "ext" {
-        # larp ext list|check [instance]; larp ext install|remove <extension> [instance]
+        # naka ext list|check [instance]; naka ext install|remove <extension> [instance]
         $sub = $Name
         if ($sub -in @("install", "remove")) {
-            if (-not $Arg2) { throw "Name the extension: larp ext $sub <extension> [instance] (larp ext list)." }
+            if (-not $Arg2) { throw "Name the extension: naka ext $sub <extension> [instance] (naka ext list)." }
             $exts = @($Arg2); $inst = Get-Instance $box $Arg3
         } elseif ($sub -in @("list", "check")) {
             $exts = @(); $inst = Get-Instance $box $Arg2
-        } else { throw "larp ext list | check | install <extension> | remove <extension>  [instance]" }
-        if (-not ((Get-WslStates).ContainsKey($inst.name))) { throw "$($inst.name) is missing from WSL (larp list)." }
+        } else { throw "naka ext list | check | install <extension> | remove <extension>  [instance]" }
+        if (-not ((Get-WslStates).ContainsKey($inst.name))) { throw "$($inst.name) is missing from WSL (naka list)." }
         Say "Extensions of $($inst.name): $sub $($exts -join ' ')"
-        & wsl.exe -d $inst.name --cd "~" -- ./.local/bin/larp-ext $sub @exts
-        if ($LASTEXITCODE -eq 127) { throw "larp-ext is not in $($inst.name) yet: larp update $($inst.name) first." }
+        & wsl.exe -d $inst.name --cd "~" -- ./.local/bin/naka-ext $sub @exts
+        if ($LASTEXITCODE -eq 127) { throw "naka-ext is not in $($inst.name) yet: naka update $($inst.name) first." }
         if ($LASTEXITCODE -ne 0) { exit 1 }
     }
 
     "path" {
-        # larp.cmd calls this script; its folder goes on the user's PATH (the installer runs this)
+        # naka.cmd calls this script; its folder goes on the user's PATH (the installer runs this)
         $bin = Join-Path $Home_ "bin"
         New-Item -ItemType Directory -Force $bin | Out-Null
-        # The installed copy is found from larp.cmd's own folder: no account name (Jérôme) in the file,
+        # The installed copy is found from naka.cmd's own folder: no account name (Jérôme) in the file,
         # which cmd reads in the console's code page. A checkout elsewhere: its path, in that code page.
         $me = [IO.Path]::GetFullPath($PSCommandPath)
         if ($me.StartsWith("$Home_\", [StringComparison]::OrdinalIgnoreCase)) { $me = "%~dp0..\" + $me.Substring($Home_.Length + 1) }
         $cmd = "@powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$me`" %*`r`n"
-        [IO.File]::WriteAllText((Join-Path $bin "larp.cmd"), $cmd, [Text.Encoding]::GetEncoding([Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage))
-        if (Set-UserPath $bin $true) { Write-Host "$bin added to your PATH: open a new terminal, then type larp list." }
-        else { Write-Host "larp is ready (open a new terminal if it is not found)." }
+        # nakaniwa is the same command in full, larp its name until 2.6.0
+        foreach ($c in "naka", "nakaniwa", "larp") {
+            [IO.File]::WriteAllText((Join-Path $bin "$c.cmd"), $cmd, [Text.Encoding]::GetEncoding([Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage))
+        }
+        if (Set-UserPath $bin $true) { Write-Host "$bin added to your PATH: open a new terminal, then type naka list." }
+        else { Write-Host "nakaniwa is ready (open a new terminal if it is not found)." }
     }
 
     default {
-        if ($Command -notin @("help", "-h", "--help", "/?")) { throw "larp has no command '$Command': larp help lists them." }
+        if ($Command -notin @("help", "-h", "--help", "/?")) { throw "nakaniwa has no command '$Command': naka help lists them." }
         $head = @(Get-Content $PSCommandPath -Encoding UTF8); $end = [array]::FindIndex($head, [Predicate[string]] { param($l) $l -notmatch '^#' }); $head[0..($end - 1)] | ForEach-Object { $_ -replace '^# ?', '' }
     }
 }
-# Success: callers (install.ps1, larp.cmd) read the exit code, and the last wsl.exe call may have
+# Success: callers (install.ps1, naka.cmd) read the exit code, and the last wsl.exe call may have
 # failed harmlessly (wsl -l -v exits non-zero on a PC without any WSL distro yet)
 exit 0

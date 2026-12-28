@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LARP — larp-edges: drop a window on a screen edge, like on Windows (protected base).
+"""Nakaniwa — naka-edges: drop a window on a screen edge, like on Windows (protected base).
 
 Drag a window (by its title bar, or Super + left mouse) and release the button with the pointer on
 the left or right edge of the screen: the window takes that half; on the top edge: maximized.
@@ -9,8 +9,8 @@ While the window is held on an edge, a frame shows where it will go (the rice's 
 Hyprland cannot tell its config when a drag ends (the title bars keep their clicks), so this
 small daemon reads the left button of the mouse straight from the input devices (the user is in
 the "input" group, read only, nothing is grabbed) and asks hyprctl where the window and the
-pointer are. On WSL there is no mouse under /dev/input: larp-stream, which feeds the Windows
-window's clicks to Hyprland, writes the left button into a FIFO ($XDG_RUNTIME_DIR/larp-buttons)
+pointer are. On WSL there is no mouse under /dev/input: naka-stream, which feeds the Windows
+window's clicks to Hyprland, writes the left button into a FIFO ($XDG_RUNTIME_DIR/naka-buttons)
 instead. Started by the base at the start of Hyprland; one copy per session (a lock).
 """
 import glob
@@ -27,12 +27,12 @@ EVENT = struct.Struct("llHHi")     # struct input_event: time (2 longs), type, c
 EV_KEY, BTN_LEFT = 1, 0x110
 EDGE = 32                          # px from the edge of the screen that count as "on the edge"
 POLL = 0.05                        # s between two looks at a drag, for the preview
-SNAP = os.path.expanduser("~/.local/bin/larp-windows")
-LOG = os.path.expanduser("~/.cache/wsl-desktop/full/edges.log")
+SNAP = os.path.expanduser("~/.local/bin/naka-windows")
+LOG = os.path.expanduser("~/.cache/nakaniwa/full/edges.log")
 
 
 def log(*what):
-    """What it saw and did (the last 300 lines): ~/.cache/wsl-desktop/full/edges.log"""
+    """What it saw and did (the last 300 lines): ~/.cache/nakaniwa/full/edges.log"""
     try:
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
         lines = open(LOG, encoding="utf-8").read().splitlines()[-299:] if os.path.exists(LOG) else []
@@ -142,10 +142,10 @@ def preview(side, screen):
 def main():
     # One copy: a new Hyprland (Super+M) starts a new one, which replaces the old one (the old one
     # would keep talking to the Hyprland that is gone)
-    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "larp-edges.pid")
+    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "naka-edges.pid")
     try:
         old = int(open(path).read().strip() or 0)
-        if old and old != os.getpid() and "larp-edges" in open(f"/proc/{old}/cmdline").read():
+        if old and old != os.getpid() and "naka-edges" in open(f"/proc/{old}/cmdline").read():
             os.kill(old, 15)
     except (OSError, ValueError):
         pass
@@ -161,17 +161,17 @@ def main():
         except OSError as e:
             log(f"{path}: {e}")
     if not fds:
-        # LARP on WSL: no mouse under /dev/input, the clicks come from the Windows window through
-        # larp-stream, which writes "1" / "0" for the left button into this FIFO
-        fifo = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "larp-buttons")
+        # Nakaniwa on WSL: no mouse under /dev/input, the clicks come from the Windows window through
+        # naka-stream, which writes "1" / "0" for the left button into this FIFO
+        fifo = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "naka-buttons")
         try:
             if os.path.exists(fifo) and not stat.S_ISFIFO(os.stat(fifo).st_mode):
                 os.remove(fifo)
             if not os.path.exists(fifo):
                 os.mkfifo(fifo, 0o600)
-            # O_RDWR: the FIFO never reports end-of-file when larp-stream closes it after a click
+            # O_RDWR: the FIFO never reports end-of-file when naka-stream closes it after a click
             fds.append(os.open(fifo, os.O_RDWR | os.O_NONBLOCK))
-            log("no mouse under /dev/input: listening to larp-stream on", fifo)
+            log("no mouse under /dev/input: listening to naka-stream on", fifo)
         except OSError as e:
             log(f"{fifo}: {e}")
     if not fds:

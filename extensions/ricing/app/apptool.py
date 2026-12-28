@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Make a rice — the Python side of app.sh (stdlib only).
-  apptool.py get <root> <user rices> <versions> <current> <live ids> <ai> <larp> <lang> <session> <chat 0|1> <chat dir>
+  apptool.py get <root> <user rices> <versions> <current> <live ids> <ai> <nakaniwa> <lang> <session> <chat 0|1> <chat dir>
   apptool.py pictures <Windows home>           the 60 newest images of Pictures, Downloads, Desktop…
   apptool.py credit <rice.toml> <what> <author> <license> [source]   its [[credits]] block (replaced)
   apptool.py uncredit <rice.toml> <what>       remove that [[credits]] block
@@ -49,7 +49,7 @@ def rice(d, kind, root, versions, current, live):
     wpath = str(t.get("wallpaper", {}).get("path", ""))
     wp = first_image(e, wpath)
     if not wp and kind == "base":
-        wp = os.path.join(root, "assets/wallpapers/larp-jade-tide.jpg")
+        wp = os.path.join(root, "assets/wallpapers/naka-jade-tide.jpg")
     border = t.get("hyprland", {}).get("active_border", [])
     colors = border if isinstance(border, list) else [border]
     vers, assets = [], []
@@ -93,13 +93,13 @@ def rice(d, kind, root, versions, current, live):
     }
 
 
-def get(root, user, versions, current, live, ai, larp, lang, session, chat, chatdir, prev=""):
+def get(root, user, versions, current, live, ai, nakaniwa, lang, session, chat, chatdir, prev=""):
     live = live.split()
     out = []
     b = rice(os.path.join(root, "box/desktop/base"), "base", root, versions, current, live)
     if b:
         b["name"] = "Jade & Tide"
-        b["description"] = b["description"] or "The default look of LARP"
+        b["description"] = b["description"] or "The default look of Nakaniwa"
         out.append(b)
     seen = {"base"}
     for base, kind in ((user, "yours"), (os.path.join(root, "rices"), "bundled")):
@@ -123,13 +123,13 @@ def get(root, user, versions, current, live, ai, larp, lang, session, chat, chat
     path = os.environ.get("PATH", "").split(":")
     has = lambda c: any(os.access(os.path.join(p, c), os.X_OK) for p in path)
     print(json.dumps({
-        "rices": out, "current": current, "ai": ai, "larp": larp, "lang": lang,
+        "rices": out, "current": current, "ai": ai, "nakaniwa": nakaniwa, "lang": lang,
         "session": {"id": sid, "ai": sai.strip(), "chat": chat == "1",
                     "todo": lines("todo") if chat == "1" else [], "images": lines("images") if chat == "1" else [],
                     "prev": prev.strip()} if sid else None,
         "code": has("code"), "claude": has("claude"),
         # a wallpaper chosen in Settings › Appearance: it wins over every rice's own
-        "userWallpaper": os.path.isfile(os.path.expanduser("~/.config/wsl-desktop/full/user-wallpaper.conf"))}))
+        "userWallpaper": os.path.isfile(os.path.expanduser("~/.config/nakaniwa/full/user-wallpaper.conf"))}))
 
 
 def pictures(home):

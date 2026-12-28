@@ -6,7 +6,7 @@ be justified, questioned, or revisited with the facts that led to it.
 
 | # | Decision | Status |
 |---|---|---|
-| [0001](0001-purpose-and-name.md) | Purpose of the project and its name: LARP — Linux Aesthetic Rice Playground | accepted |
+| [0001](0001-purpose-and-name.md) | Purpose of the project and its name: LARP — Linux Aesthetic Rice Playground | accepted — the name superseded by [0024](0024-nakaniwa.md) |
 | [0002](0002-lite-engine-wsl-xephyr-x11.md) | LARP Lite: XFCE on X11, in a dedicated WSL instance, shown by WSLg through Xephyr | accepted — set aside by [0017](0017-box-and-extensions.md) |
 | [0003](0003-rice-format.md) | Rice format v2: `rice.toml` first, `apply.sh` for the rest, checked by `rice check` | accepted |
 | [0004](0004-sharing-rices.md) | Each rice lives in its own GitHub repository (private allowed) | accepted |
@@ -15,7 +15,7 @@ be justified, questioned, or revisited with the facts that led to it.
 | [0007](0007-working-with-ai.md) | Making rices with any AI: `rice connect` (MCP), `rice ask`/`take`, rice `CLAUDE.md` | accepted |
 | [0008](0008-hyprland-on-wsl.md) | Hyprland and GPU-based tools cannot run properly in WSL (investigation) | accepted — superseded in part by [0014](0014-hyprland-gpu-in-wsl.md) |
 | [0009](0009-larp-full-vm.md) | LARP Full: a VMware virtual machine made to feel like a Windows app | proposed — prototype: niri fluid, Hyprland stalls; no longer the main path ([0015](0015-larp-on-wsl.md)); set aside by [0017](0017-box-and-extensions.md) |
-| [0010](0010-visible-and-internal-names.md) | Rename what users see, keep internal names (`wsl-desktop` paths, `rice`) | accepted |
+| [0010](0010-visible-and-internal-names.md) | Rename what users see, keep internal names (`wsl-desktop` paths, `rice`) | superseded by [0024](0024-nakaniwa.md) |
 | [0011](0011-ubuntu-26-04.md) | Move LARP Lite to Ubuntu 26.04 LTS | superseded by [0017](0017-box-and-extensions.md) |
 | [0012](0012-visual-identity.md) | Visual identity "Jade & Tide", drawn from code | accepted |
 | [0013](0013-rices-on-larp-full.md) | Rices on LARP Full: same format with `engine = "full"`, a protected Hyprland base, the same commands in the VM | accepted |
@@ -29,6 +29,9 @@ be justified, questioned, or revisited with the facts that led to it.
 | [0021](0021-french-and-english.md) | LARP in French and in English (one setting: Region & Language; LARP Setup chooses it for a new LARP); lighter backups (`.tar.gz`, caches emptied) that an update can skip | accepted |
 | [0022](0022-one-scene-one-icon-family.md) | "Jade & Tide" drawn again: one scene behind the desktop, the start screen, LARP Setup and GitHub, a vector logo, one icon family for LARP's own entries | accepted |
 | [0023](0023-start-menu.md) | Windows' Start menu shows LARP, not its 33 Linux apps (`larp-start-menu show` brings them back) | in place, to be confirmed by the owner |
+| [0024](0024-nakaniwa.md) | LARP becomes Nakaniwa, everywhere: visible and internal names, instances converted by the update, the old names kept as links for older rices | accepted |
+
+Records before 0024 call the project LARP, its name until 2.6.0.
 
 The story in order is in [docs/HISTORY.md](../HISTORY.md); what comes next in
 [ROADMAP.md](../../ROADMAP.md).

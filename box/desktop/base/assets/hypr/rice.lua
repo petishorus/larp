@@ -1,5 +1,5 @@
--- Jade & Tide (the default look of LARP): what [hyprland] in rice.toml does not cover.
--- Loaded after LARP's protected base: no hl.monitor, no kb_layout, no base shortcut here.
+-- Jade & Tide (the default look of Nakaniwa): what [hyprland] in rice.toml does not cover.
+-- Loaded after Nakaniwa's protected base: no hl.monitor, no kb_layout, no base shortcut here.
 hl.config({
     decoration = { rounding_power = 2, blur = { vibrancy = 0.2 }, shadow = { range = 24, render_power = 3 } },
     dwindle = { preserve_split = true },
@@ -14,4 +14,4 @@ hl.animation({ leaf = "fade",       enabled = true, speed = 4,   bezier = "tide"
 hl.animation({ leaf = "workspaces", enabled = true, speed = 4,   bezier = "tide", style = "slide" })
 
 -- The window switcher of the shell (Switcher.qml) takes Alt+Tab (hyprland.lua)
-_G.larp_switcher = true
+_G.naka_switcher = true

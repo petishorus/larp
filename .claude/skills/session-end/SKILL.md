@@ -1,6 +1,6 @@
 ---
 name: session-end
-description: End a LARP work session cleanly so the next session (Claude Code or a chat) can pick up at once - update docs/STATE.md and ROADMAP.md, check, commit. Use when the owner says the session is over, or before /clear after a finished task.
+description: End a Nakaniwa work session cleanly so the next session (Claude Code or a chat) can pick up at once - update docs/STATE.md and ROADMAP.md, check, commit. Use when the owner says the session is over, or before /clear after a finished task.
 ---
 
 # End of session

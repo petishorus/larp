@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# LARP maintenance (docs/MAINTENANCE.md): does LARP still build on Arch Linux?
+# Nakaniwa maintenance (docs/MAINTENANCE.md): does Nakaniwa still build on Arch Linux?
 # Runs as root in a throwaway Arch Linux (the CI's archlinux container, or `docker run --rm -it
-# -v "$PWD":/larp -w /larp archlinux:base-devel bash tools/arch-build.sh latest`). Never on your
-# LARP instance: it changes the system's packages.
+# -v "$PWD":/nakaniwa -w /nakaniwa archlinux:base-devel bash tools/arch-build.sh latest`). Never on your
+# Nakaniwa instance: it changes the system's packages.
 #   pinned  the packages of the archive date of distros/arch/pins.env (what users get)
 #   latest  today's Arch (what the next pin will look like: an early warning)
 # Checks: every package the base asks for exists; the Hyprland version (pinned only); the
-# aquamarine patch applies and builds; larp-stream and dxg-dmabuf-shim build; hyprbars builds for
+# aquamarine patch applies and builds; naka-stream and dxg-dmabuf-shim build; hyprbars builds for
 # that Hyprland; the Lua config parses. Writes arch-<mode>.md (report) and arch-<mode>.versions
 # (name version, for the upstream watch) in $OUT (default: ./out). Exit 1 if a check failed.
 set -u
@@ -28,15 +28,15 @@ result() {   # result <ok|fail|warn> <check> [detail]
   printf '%s %s %s\n' "$icon" "$2" "${3:-}"
 }
 
-if [ "$mode" = pinned ]; then title="Arch pinned to $LARP_ARCHIVE_DATE"; else title="Arch of today ($(date -u +%Y-%m-%d))"; fi
+if [ "$mode" = pinned ]; then title="Arch pinned to $NAKA_ARCHIVE_DATE"; else title="Arch of today ($(date -u +%Y-%m-%d))"; fi
 printf '### %s\n\n| | Check | Detail |\n|---|---|---|\n' "$title" > "$report"
 
 # Containers: pacman's download sandbox can fail without Landlock; checks are not needed here.
 grep -q '^DisableSandbox' /etc/pacman.conf || sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
 sed -i 's/^#\?ParallelDownloads.*/ParallelDownloads = 8/' /etc/pacman.conf
 if [ "$mode" = pinned ]; then
-  printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$LARP_ARCHIVE_DATE" > /etc/pacman.d/mirrorlist
-  log "System to the archive of $LARP_ARCHIVE_DATE"
+  printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$NAKA_ARCHIVE_DATE" > /etc/pacman.d/mirrorlist
+  log "System to the archive of $NAKA_ARCHIVE_DATE"
   pacman -Syyuu --noconfirm >"$work/sync.log" 2>&1 || { tail -30 "$work/sync.log"; result fail "pacman -Syyuu on the archive" "see the job log"; exit 1; }
 else
   log "System to today's Arch"
@@ -70,8 +70,8 @@ for p in hyprland aquamarine hyprutils hyprlang hyprgraphics hyprcursor quickshe
 done
 hv=$(ver hyprland); aqv=$(ver aquamarine)
 if [ "$mode" = pinned ]; then
-  if [ "$hv" = "$LARP_HYPRLAND" ]; then result ok "Hyprland of the pin" "$hv"
-  else result fail "Hyprland of the pin" "the archive gives $hv, pins.env says $LARP_HYPRLAND"; fi
+  if [ "$hv" = "$NAKA_HYPRLAND" ]; then result ok "Hyprland of the pin" "$hv"
+  else result fail "Hyprland of the pin" "the archive gives $hv, pins.env says $NAKA_HYPRLAND"; fi
 else
   result ok "versions" "Hyprland $hv, aquamarine $aqv, Quickshell $(ver quickshell), Mesa $(ver mesa)"
 fi
@@ -87,9 +87,9 @@ if git -c advice.detachedHead=false clone -q --depth 1 -b "v$aqv" https://github
   else cat "$work/aq.log"; result fail "aquamarine patch applies" "v$aqv: rebase the patch"; fi
 else cat "$work/aq.log"; result fail "aquamarine source" "no tag v$aqv on github.com/hyprwm/aquamarine"; fi
 
-log "larp-stream and dxg-dmabuf-shim"
-if HOME="$work/home" bash "$REPO/box/linux/build.sh" >"$work/stream.log" 2>&1; then result ok "larp-stream and the shim build"
-else tail -40 "$work/stream.log"; result fail "larp-stream and the shim build" "see the job log"; fi
+log "naka-stream and dxg-dmabuf-shim"
+if HOME="$work/home" bash "$REPO/box/linux/build.sh" >"$work/stream.log" 2>&1; then result ok "naka-stream and the shim build"
+else tail -40 "$work/stream.log"; result fail "naka-stream and the shim build" "see the job log"; fi
 
 log "hyprbars for Hyprland $hv (as box/desktop/plugins.sh does)"
 src=""
@@ -97,7 +97,7 @@ for t in "v$hv" "v${hv%.*}.0" main; do
   rm -rf "$work/hp"
   git clone -q --depth 1 -b "$t" https://github.com/hyprwm/hyprland-plugins "$work/hp" >/dev/null 2>&1 && { src=$t; break; }
 done
-# LARP's fixes to the source, exactly as larp-plugins applies them
+# Nakaniwa's fixes to the source, exactly as naka-plugins applies them
 [ -n "$src" ] && SRC="$work/hp" bash -c 'eval "$(sed -n "/^patch_src()/,/^}/p" "$1")"; patch_src' _ "$REPO/box/desktop/plugins.sh"
 if [ -z "$src" ]; then result fail "hyprbars" "hyprland-plugins could not be downloaded"
 elif (cd "$work/hp/hyprbars" && make all) >"$work/hb.log" 2>&1; then

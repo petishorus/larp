@@ -1,10 +1,10 @@
-﻿# LARP report: gathers what is needed to see why LARP does not start, into one text file on the
-# Desktop (LARP-report.txt), to send to whoever helps you. It only reads: nothing is changed.
-#   larp report [name]   (or: powershell -ExecutionPolicy Bypass -File box\windows\report.ps1 [-Distro n])
+﻿# Nakaniwa report: gathers what is needed to see why Nakaniwa does not start, into one text file on the
+# Desktop (Nakaniwa-report.txt), to send to whoever helps you. It only reads: nothing is changed.
+#   naka report [name]   (or: powershell -ExecutionPolicy Bypass -File box\windows\report.ps1 [-Distro n])
 param([string]$Distro = "")
 $ErrorActionPreference = "Continue"
-$out = Join-Path ([Environment]::GetFolderPath("Desktop")) "LARP-report.txt"
-$Home_ = Join-Path $env:LOCALAPPDATA "LARP"
+$out = Join-Path ([Environment]::GetFolderPath("Desktop")) "Nakaniwa-report.txt"
+$Home_ = Join-Path $env:LOCALAPPDATA "Nakaniwa"
 $sb = New-Object Text.StringBuilder
 function Add([string]$t) { [void]$sb.AppendLine($t) }
 function Head([string]$t) { Add ""; Add "===== $t ====="; Write-Host "  $t" }
@@ -22,7 +22,7 @@ function Run([string]$exe, [string]$a, [int]$sec = 60) {
     finally { Remove-Item -Force $o, $e -ErrorAction SilentlyContinue }
 }
 
-Write-Host "LARP report -> $out"
+Write-Host "Nakaniwa report -> $out"
 Head "Date"; Add (Get-Date).ToString("s")
 Head "Windows"
 try {
@@ -49,7 +49,7 @@ if (Test-Path $boxFile) { Add (Get-Content $boxFile -Raw) } else { Add "(none)" 
 if (-not $Distro -and (Test-Path $boxFile)) {
     try { $Distro = @((Get-Content $boxFile -Raw | ConvertFrom-Json).instances | Where-Object { $_ } | ForEach-Object { $_.name })[0] } catch { }
 }
-if (-not $Distro) { $Distro = "LARP-Arch" }
+if (-not $Distro) { $Distro = "Nakaniwa-Arch" }
 Add "Instance looked at: $Distro"
 Head "Instance folder (WSL registry)"
 foreach ($k in Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss -ErrorAction SilentlyContinue) {
@@ -60,19 +60,19 @@ foreach ($k in Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxs
     $size = if (Test-Path $f) { "{0:N1} GB" -f ((Get-Item $f).Length / 1GB) } else { "MISSING" }
     Add "$($p.DistributionName): version $($p.Version), $f ($size)"
 }
-Head "LARP windows running"
-Get-Process | Where-Object { $_.Name -like "LARP*" } | ForEach-Object { Add "$($_.Name) pid $($_.Id), started $($_.StartTime)" }
+Head "Nakaniwa windows running"
+Get-Process | Where-Object { $_.Name -like "Nakaniwa*" } | ForEach-Object { Add "$($_.Name) pid $($_.Id), started $($_.StartTime)" }
 foreach ($log in Get-ChildItem $Home_ -Filter "wslview*.log" -ErrorAction SilentlyContinue) {
     Head "$($log.Name) (last 250 lines, $($log.LastWriteTime))"
     Add ((Get-Content $log.FullName -Tail 250) -join "`r`n")
 }
 foreach ($log in Get-ChildItem $Home_ -Filter "install*.log" -ErrorAction SilentlyContinue) {
-    # LARP Setup's log (install.log, the run before it: install.prev.log)
+    # Nakaniwa Setup's log (install.log, the run before it: install.prev.log)
     Head "$($log.Name) (last 300 lines, $($log.LastWriteTime))"
     Add ((Get-Content $log.FullName -Tail 300 -Encoding UTF8) -join "`r`n")
 }
 if (Test-Path $app) {
-    Head "Installed LARP"; Add "$app, version $(Get-Content (Join-Path $app 'VERSION') -ErrorAction SilentlyContinue)"
+    Head "Installed Nakaniwa"; Add "$app, version $(Get-Content (Join-Path $app 'VERSION') -ErrorAction SilentlyContinue)"
 }
 
 # Inside Linux (read only; each part has a time limit)
@@ -83,12 +83,12 @@ echo "== user"; id
 echo "== GPU devices"; ls -l /dev/dxg /dev/dri 2>&1
 echo "== OpenGL"; timeout 20 glxinfo -B 2>&1 | head -25
 echo "== memory, disk"; free -h; df -h / /tmp
-echo "== LARP processes"; ps -eo pid,etime,stat,cmd | grep -Ei 'hypr|larp|quickshell|waybar|swaybg|session|ghostty|foot' | grep -v grep
-echo "== hyprland.log (last 200)"; tail -n 200 ~/.cache/wsl-desktop/hyprland.log 2>&1
-for f in ~/.cache/wsl-desktop/*.log ~/.cache/wsl-desktop/full/*.log; do [ -f "$f" ] && { echo "== $f (last 60)"; tail -n 60 "$f"; }; done
+echo "== Nakaniwa processes"; ps -eo pid,etime,stat,cmd | grep -Ei 'hypr|nakaniwa|quickshell|waybar|swaybg|session|ghostty|foot' | grep -v grep
+echo "== hyprland.log (last 200)"; tail -n 200 ~/.cache/nakaniwa/hyprland.log 2>&1
+for f in ~/.cache/nakaniwa/*.log ~/.cache/nakaniwa/full/*.log; do [ -f "$f" ] && { echo "== $f (last 60)"; tail -n 60 "$f"; }; done
 echo "== health"; [ -f "$1/box/linux/health.sh" ] && timeout 90 bash "$1/box/linux/health.sh" 2>&1
 '@
-$tmpSh = Join-Path $env:TEMP "larp-report.sh"
+$tmpSh = Join-Path $env:TEMP "naka-report.sh"
 [IO.File]::WriteAllText($tmpSh, ($sh -replace "`r", ""), (New-Object Text.UTF8Encoding $false))
 $wslTmp = "/mnt/" + $tmpSh.Substring(0, 1).ToLower() + $tmpSh.Substring(2).Replace([char]92, [char]47)
 Head "Inside $Distro"

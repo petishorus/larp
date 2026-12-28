@@ -1,26 +1,27 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 # =============================================================================
-#  LARP — box/desktop/look/look.sh: the Box's look engine (decision 0017, step 4)
+#  Nakaniwa — box/desktop/look/look.sh: the Box's look engine (decision 0017, step 4)
 #  Applies a look folder (rice.toml + assets/ + apply.sh): the default look "Jade & Tide"
-#  (box/desktop/base, through larp-look) without any extension, and every rice of the Ricing
+#  (box/desktop/base, through naka-look) without any extension, and every rice of the Ricing
 #  extension (`rice apply`, which sources this file through extensions/ricing/lib.sh). Also the
 #  helpers a look's apply.sh may use. The protected base (~/.config/hypr/hyprland.lua, from
-#  box/desktop/hyprland.lua) loads what is written here: ~/.config/wsl-desktop/full/{rice.lua,
-#  settings.lua}; the look's programs (bar, wallpaper, notifications…) are started by larp-session
+#  box/desktop/hyprland.lua) loads what is written here: ~/.config/nakaniwa/full/{rice.lua,
+#  settings.lua}; the look's programs (bar, wallpaper, notifications…) are started by naka-session
 #  from session.list. See decisions 0013 and 0017.
 # =============================================================================
 
-WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
-LOOK="$WSLD_ROOT/box/desktop/look"
+NAKA_ROOT="${NAKA_ROOT:-$HOME/.local/share/nakaniwa}"
+export WSLD_ROOT="$NAKA_ROOT"   # its name before 3.0.0, for the apply.sh of older rices (decision 0024)
+LOOK="$NAKA_ROOT/box/desktop/look"
 LOOKKIT="$LOOK/lookkit.py"                            # rice.toml -> settings (the Box's own)
-RICEKIT="$WSLD_ROOT/extensions/ricing/ricekit.py"     # [[download]] only (the Ricing extension)
+RICEKIT="$NAKA_ROOT/extensions/ricing/ricekit.py"     # [[download]] only (the Ricing extension)
 CFG="$HOME/.config"
 BIN="$HOME/.local/bin"
-STATE="$CFG/wsl-desktop"
+STATE="$CFG/nakaniwa"
 FULL="$STATE/full"
 MANIFEST="$STATE/managed.list"
-CACHE="$HOME/.cache/wsl-desktop"
+CACHE="$HOME/.cache/nakaniwa"
 mkdir -p "$BIN" "$STATE" "$FULL" "$CACHE" "$CFG/gtk-3.0" "$CFG/gtk-4.0"
 touch "$MANIFEST"
 
@@ -31,9 +32,9 @@ die()  { printf '\033[1;31m[x] %s\033[0m\n' "$*" >&2; exit 1; }
 # The Hyprland session of this user, also from an SSH terminal (one desktop in the VM).
 hypr_env() {
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-  # Found from outside the desktop (a wsl.exe shell): say so to larp-session, which must then have
+  # Found from outside the desktop (a wsl.exe shell): say so to naka-session, which must then have
   # Hyprland start the look's programs, with Hyprland's environment (QT_QPA_PLATFORMTHEME…)
-  [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || export LARP_OUTSIDE=1
+  [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || export NAKA_OUTSIDE=1
   local sig="" s
   for sig in $(ls -t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null); do   # old folders stay after a restart
     HYPRLAND_INSTANCE_SIGNATURE=$sig hyprctl version >/dev/null 2>&1 && break
@@ -95,8 +96,8 @@ link_config() {
   local src="$2/assets/$1" dst="$CFG/${3:-$1}"
   [ -d "$src" ] || return 0
   if [ -e "$dst" ] && [ ! -L "$dst" ]; then
-    rm -rf "$dst.larp-old"; mv "$dst" "$dst.larp-old"
-    warn "$dst was yours: kept as $dst.larp-old"
+    rm -rf "$dst.naka-old"; mv "$dst" "$dst.naka-old"
+    warn "$dst was yours: kept as $dst.naka-old"
   fi
   ln -sfn "$(cd "$src" && pwd)" "$dst"; managed "$dst"
 }
@@ -104,7 +105,7 @@ link_config() {
 # rice_fonts <folder>…: the fonts of a rice (assets/fonts, its downloads too) for every program, as
 # long as the rice is on.
 rice_fonts() {
-  local dst="$HOME/.local/share/fonts/larp-rice" d had=0
+  local dst="$HOME/.local/share/fonts/naka-rice" d had=0
   [ -d "$dst" ] && had=1
   rm -rf "$dst"
   for d in "$@"; do
@@ -126,7 +127,7 @@ gtk_settings() {
     [ -n "$font" ] && gsettings set org.gnome.desktop.interface font-name "$font" 2>/dev/null
     [ -n "$mono" ] && gsettings set org.gnome.desktop.interface monospace-font-name "$mono" 2>/dev/null
     gsettings set org.gnome.desktop.interface color-scheme prefer-dark 2>/dev/null
-    gsettings set org.gnome.desktop.wm.preferences button-layout 'appmenu:' 2>/dev/null   # buttons: LARP's title bars
+    gsettings set org.gnome.desktop.wm.preferences button-layout 'appmenu:' 2>/dev/null   # buttons: Nakaniwa's title bars
   fi
   for f in "$CFG/gtk-3.0/settings.ini" "$CFG/gtk-4.0/settings.ini"; do
     {
@@ -136,7 +137,7 @@ gtk_settings() {
       [ -n "$cursor" ] && echo "gtk-cursor-theme-name=$cursor"
       [ -n "$font" ] && echo "gtk-font-name=$font"
       echo "gtk-application-prefer-dark-theme=1"
-      echo "gtk-decoration-layout=menu:"   # no buttons in the apps: LARP's title bars have them
+      echo "gtk-decoration-layout=menu:"   # no buttons in the apps: Nakaniwa's title bars have them
     } > "$f"
   done
   if [ -n "$cursor" ]; then
@@ -159,12 +160,12 @@ rice_end() {
   if hypr_env; then
     say "Reloading the desktop"
     hyprctl reload >/dev/null 2>&1 || true
-    bash "$WSLD_ROOT/box/desktop/session.sh" restart
+    bash "$NAKA_ROOT/box/desktop/session.sh" restart
     pkill -USR1 -x kitty 2>/dev/null || true          # kitty rereads its config
     pkill -USR2 -x ghostty 2>/dev/null || true        # ghostty too
-    if [ -s "$FULL/frame.conf" ] && [ -x "$BIN/larp-bridge" ]; then
+    if [ -s "$FULL/frame.conf" ] && [ -x "$BIN/naka-bridge" ]; then
       # shellcheck disable=SC2046
-      "$BIN/larp-bridge" notify frame $(cat "$FULL/frame.conf") >/dev/null 2>&1 || true
+      "$BIN/naka-bridge" notify frame $(cat "$FULL/frame.conf") >/dev/null 2>&1 || true
     fi
     say "Look '$(cat "$STATE/current")' applied."
   else
@@ -176,7 +177,7 @@ apply_full() {
   local d="$1" R_ID R_NAME R_GTK R_ICONS R_CURSOR R_FONT R_MONO R_TITLE_FONT R_WORKSPACES R_BUTTONS \
         R_WALLPAPER R_WP_INTERVAL R_HAS_DOWNLOADS R_EWW_OPEN R_ENGINE R_APT R_REQUIRES R_PACMAN c
   eval "$(python3 "$LOOKKIT" env "$d")" || die "rice.toml could not be read (run: rice check $d)"
-  [ "$R_ENGINE" = full ] || die "'$R_ID' is an old LARP Lite rice (set aside): LARP rices have engine = \"full\"."
+  [ "$R_ENGINE" = full ] || die "'$R_ID' is an old LARP Lite rice (set aside): Nakaniwa rices have engine = \"full\"."
   rice_begin "$R_ID"
   local RD="$STATE/rice-data/$R_ID"          # assets and downloads, removed on the next rice
   rm -rf "$RD"; mkdir -p "$RD"; managed "$RD"

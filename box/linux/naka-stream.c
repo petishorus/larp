@@ -1,6 +1,6 @@
-// larp-stream: the Linux half of the LARP WSL viewer prototype.
+// naka-stream: the Linux half of the Nakaniwa WSL viewer prototype.
 //
-// Streams one Hyprland output to the Windows viewer (LarpView.exe) over vsock, and feeds the
+// Streams one Hyprland output to the Windows viewer (NakaniwaView.exe) over vsock, and feeds the
 // viewer's keyboard and mouse back into Hyprland.
 //
 //   capture   wlr-screencopy (v3) into wl_shm buffers, with the cursor drawn in; a new capture is
@@ -16,9 +16,9 @@
 //             own kb_layout does not apply to a virtual keyboard: this keymap is the only one.
 //
 // The viewer listens (a Hyper-V socket on the WSL VM); this program connects to the host, CID 2.
-// Wire format: see the structs below; LarpView.cs has the same ones. Little-endian everywhere.
+// Wire format: see the structs below; NakaniwaView.cs has the same ones. Little-endian everywhere.
 //
-// Usage: larp-stream [--port N] [--output NAME] [--layout fr] [--variant ""]
+// Usage: naka-stream [--port N] [--output NAME] [--layout fr] [--variant ""]
 //   --layout/--variant: the layout until the viewer tells Windows' (an older viewer never does)
 // Environment: WAYLAND_DISPLAY and HYPRLAND_INSTANCE_SIGNATURE of the Hyprland to stream
 // (session.sh sets them). Statistics go to stderr once per second.
@@ -73,7 +73,7 @@ struct viewer_hello {  // viewer -> here, once, on the control connection
 enum { IN_KEY = 1, IN_MOTION = 2, IN_BUTTON = 3, IN_WHEEL = 4, IN_RESIZE = 5, IN_RUN = 6,
        IN_RELEASE_ALL = 7, IN_PAUSE = 8, IN_LOCKS = 9, IN_CLIP = 10, IN_LAYOUT = 11 };
 // IN_LAYOUT: a..d hold 16 bytes of text, NUL-padded: Windows' layout as xkb "layout\tvariant"
-// (LarpView maps the Windows layout id; layouts in several groups, "us,ru", type in the last one).
+// (NakaniwaView maps the Windows layout id; layouts in several groups, "us,ru", type in the last one).
 // IN_CLIP: a = length of the Windows clipboard's text (UTF-8) that follows; 0: no text.
 // IN_RESIZE: a = width, b = height, c = refresh (mHz), d = Windows DPI (0: unchanged).
 // IN_LOCKS: a = Caps Lock on, b = Num Lock on (Windows' state, which the lock keys keep).
@@ -106,7 +106,7 @@ static uint64_t now_ns(void) {
 static uint32_t now_ms(void) { return (uint32_t)(now_ns() / 1000000ull); }
 
 static void die(const char *m) {
-    fprintf(stderr, "larp-stream: %s (%s)\n", m, strerror(errno));
+    fprintf(stderr, "naka-stream: %s (%s)\n", m, strerror(errno));
     exit(1);
 }
 
@@ -147,7 +147,7 @@ static int vsock_connect(unsigned port) {
         close(fd);
         usleep(100000);
     }
-    die("cannot reach the viewer on vsock (is LarpView.exe listening?)");
+    die("cannot reach the viewer on vsock (is NakaniwaView.exe listening?)");
     return -1;
 }
 
@@ -244,8 +244,8 @@ static struct {
     int paused;                    // no captures (IN_PAUSE)
     unsigned st_keys;
 
-    // LARP (--lua): the monitor is set in Lua and kept for config reloads; notices from
-    // larp-bridge (title bar colors, full screen) come through a FIFO and go to the window
+    // Nakaniwa (--lua): the monitor is set in Lua and kept for config reloads; notices from
+    // naka-bridge (title bar colors, full screen) come through a FIFO and go to the window
     int lua;
     const char *scale;             // --scale: a number, or "auto" (the window's Windows DPI / 96)
     uint32_t dpi;                  // the window's DPI, from the viewer (0: not sent)
@@ -256,13 +256,13 @@ static struct {
     size_t clip_len, clip_cap;
     char note[1024];
     size_t note_len;
-} S = {.scale = "1", .notefd = -1, .clipfd = -1, .pending_buf = -1, .sending_buf = -1, .use_dmabuf = 1, .ctrl = -1, .port = 50600, .want_output = "LARP-1"};
+} S = {.scale = "1", .notefd = -1, .clipfd = -1, .pending_buf = -1, .sending_buf = -1, .use_dmabuf = 1, .ctrl = -1, .port = 50600, .want_output = "NAKA-1"};
 
 // Capture mode: 0 = hybrid (plain copies while active, wait for damage when idle: --hybrid), 1 =
 // always plain copies (--poll), 2 = always wait for damage (default, --damage).
 // Damage is the default since Hyprland 0.57: there a plain copy damages the whole monitor, so each
 // one costs a full repaint (blur included) on the GPU that the applications share. Measured on the
-// LARP desktop (docs/wsl-gpu/smoothness.md): key -> screen in Ghostty 44 -> 34 ms, glmark2 110 ->
+// Nakaniwa desktop (docs/wsl-gpu/smoothness.md): key -> screen in Ghostty 44 -> 34 ms, glmark2 110 ->
 // 117 images/s with stutters 10 % -> 2 %. The hybrid mode was the prototype's (Hyprland 0.53).
 static int capture_mode = 2;
 #define ACTIVE_NS 500000000ull  // "active": input or a changed frame in the last 500 ms
@@ -362,7 +362,7 @@ static int shm_alloc(struct shmbuf *b, int w, int h, int stride, uint32_t format
     if (b->buf && !b->bo && b->w == w && b->h == h && b->stride == stride && b->format == format) return 0;
     buf_free(b);
     b->size = (size_t)stride * (size_t)h;
-    int fd = memfd_create("larp-stream", MFD_CLOEXEC);
+    int fd = memfd_create("naka-stream", MFD_CLOEXEC);
     if (fd < 0 || ftruncate(fd, (off_t)b->size) < 0) die("memfd");
     b->data = b->shm_data = mmap(NULL, b->size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     if (b->data == MAP_FAILED) die("mmap");
@@ -389,7 +389,7 @@ static int keymap_load(const char *layout, const char *variant) {
     if (!km) return -1;
     char *str = xkb_keymap_get_as_string(km, XKB_KEYMAP_FORMAT_TEXT_V1);
     size_t len = strlen(str) + 1;
-    int fd = memfd_create("larp-keymap", MFD_CLOEXEC);
+    int fd = memfd_create("naka-keymap", MFD_CLOEXEC);
     if (fd < 0 || write(fd, str, len) != (ssize_t)len) die("keymap memfd");
     free(str);
     if (S.xstate) xkb_state_unref(S.xstate);
@@ -445,7 +445,7 @@ static void kb_settings(char layout[64], char variant[64]) {
     layout[0] = variant[0] = 0;
     const char *home = getenv("HOME");
     char path[512], line[256];
-    snprintf(path, sizeof path, "%s/.config/wsl-desktop/full/settings.env", home ? home : "");
+    snprintf(path, sizeof path, "%s/.config/nakaniwa/full/settings.env", home ? home : "");
     FILE *f = fopen(path, "r");
     if (!f) return;
     while (fgets(line, sizeof line, f)) {
@@ -466,8 +466,8 @@ static int kb_name_ok(const char *s) {
 }
 
 // Pick the layout (Settings > Windows > --layout), load it if it changed, and say which in
-// $XDG_RUNTIME_DIR/larp-keyboard ("layout variant source pid") for the Settings app, which
-// signals that pid (an older larp-stream writes no such file, and SIGUSR1 would end it).
+// $XDG_RUNTIME_DIR/naka-keyboard ("layout variant source pid") for the Settings app, which
+// signals that pid (an older naka-stream writes no such file, and SIGUSR1 would end it).
 static void kb_apply(void) {
     char sl[64], sv[64];
     kb_settings(sl, sv);
@@ -479,11 +479,11 @@ static void kb_apply(void) {
         for (int c = 0; c < 256; c++)      // keys held now were pressed in the old keymap
             if (S.kb_now[0][0] && S.keys_down[c]) key(c, 0);
         if (keymap_load(l, v) < 0) {     // an unknown name: the keymap in use stays (or us)
-            fprintf(stderr, "larp-stream: no xkb layout \"%s\" variant \"%s\"\n", l, v);
+            fprintf(stderr, "naka-stream: no xkb layout \"%s\" variant \"%s\"\n", l, v);
             if (!S.keymap && keymap_load("us", "") < 0) die("xkb keymap");
             src = "fallback";
         } else {
-            fprintf(stderr, "larp-stream: keyboard layout %s%s%s (%s)\n", l, v[0] ? " " : "", v, src);
+            fprintf(stderr, "naka-stream: keyboard layout %s%s%s (%s)\n", l, v[0] ? " " : "", v, src);
         }
         // a layout in several groups ("us,ru"): Hyprland's shortcuts read the first, typing uses the last
         xkb_layout_index_t groups = xkb_keymap_num_layouts(S.keymap);
@@ -493,7 +493,7 @@ static void kb_apply(void) {
     const char *dir = getenv("XDG_RUNTIME_DIR");
     if (!dir) return;
     char path[512], tmp[520];
-    snprintf(path, sizeof path, "%s/larp-keyboard", dir);
+    snprintf(path, sizeof path, "%s/naka-keyboard", dir);
     snprintf(tmp, sizeof tmp, "%s.new", path);
     FILE *f = fopen(tmp, "w");
     if (!f) return;
@@ -505,17 +505,17 @@ static void kb_apply(void) {
 static volatile sig_atomic_t kb_reload;   // SIGUSR1: the Settings app changed the layout
 static void on_usr1(int sig) { (void)sig; kb_reload = 1; }
 
-// The left button, told to larp-edges (drop a window on a screen edge): on WSL there is no mouse
+// The left button, told to naka-edges (drop a window on a screen edge): on WSL there is no mouse
 // under /dev/input for it to read, every click comes through here. A FIFO it creates in
-// $XDG_RUNTIME_DIR; nobody reading it (no larp-edges) = nothing written, nothing waits.
+// $XDG_RUNTIME_DIR; nobody reading it (no naka-edges) = nothing written, nothing waits.
 static void tell_buttons(int down) {
     const char *dir = getenv("XDG_RUNTIME_DIR");
     if (!dir) return;
     char path[512];
-    snprintf(path, sizeof path, "%s/larp-buttons", dir);
+    snprintf(path, sizeof path, "%s/naka-buttons", dir);
     int fd = open(path, O_WRONLY | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) return;                      // no FIFO, or no reader (ENXIO)
-    wl_display_flush(S.dpy);                 // Hyprland gets the button before larp-edges asks it
+    wl_display_flush(S.dpy);                 // Hyprland gets the button before naka-edges asks it
     if (write(fd, down ? "1" : "0", 1) < 0) { /* full or gone: the next click tells again */ }
     close(fd);
 }
@@ -564,8 +564,8 @@ static void set_mode(int w, int h, uint32_t mhz) {
     const char *scale = scale_now();
     char cmd[512];
     if (S.lua) {
-        // Hyprland 0.57 in Lua (LARP): "keyword" is gone. The rule is also written where the
-        // protected base (box/desktop/hyprland.lua) loads it on every reload, as larp-autofit does
+        // Hyprland 0.57 in Lua (Nakaniwa): "keyword" is gone. The rule is also written where the
+        // protected base (box/desktop/hyprland.lua) loads it on every reload, as naka-autofit does
         // in the VM, so applying a rice keeps the size and the scale.
         char rule[256];
         snprintf(rule, sizeof rule, "hl.monitor({output=\"%s\",mode=\"%dx%d@%.3f\",position=\"0x0\",scale=%s})",
@@ -574,11 +574,11 @@ static void set_mode(int w, int h, uint32_t mhz) {
         snprintf(cmd, sizeof cmd, "hyprctl eval '%s' 2>&1 | grep -qx ok", rule);
         int tries = 0;
         while (run_wait(cmd) != 0 && ++tries < 20) usleep(150000);
-        if (tries == 20) fprintf(stderr, "larp-stream: %s failed\n", cmd);
-        else if (tries) fprintf(stderr, "larp-stream: monitor set after %d retries\n", tries);
+        if (tries == 20) fprintf(stderr, "naka-stream: %s failed\n", cmd);
+        else if (tries) fprintf(stderr, "naka-stream: monitor set after %d retries\n", tries);
         const char *home = getenv("HOME");
         char path[400];
-        snprintf(path, sizeof path, "%s/.cache/wsl-desktop/full", home ? home : "/tmp");
+        snprintf(path, sizeof path, "%s/.cache/nakaniwa/full", home ? home : "/tmp");
         snprintf(cmd, sizeof cmd, "mkdir -p '%s'", path);
         if (system(cmd) != 0) {}
         strncat(path, "/monitor.lua", sizeof path - strlen(path) - 1);
@@ -587,10 +587,10 @@ static void set_mode(int w, int h, uint32_t mhz) {
     } else {
         snprintf(cmd, sizeof cmd, "hyprctl -q keyword monitor '%s,%dx%d@%.3f,0x0,%s' >/dev/null 2>&1",
                  S.output_name, w, h, rmhz / 1000.0, scale);
-        if (run_wait(cmd) != 0) fprintf(stderr, "larp-stream: %s failed\n", cmd);
+        if (run_wait(cmd) != 0) fprintf(stderr, "naka-stream: %s failed\n", cmd);
     }
     S.period_ns = mhz ? 1000000000000ull / mhz : 16666667ull;
-    fprintf(stderr, "larp-stream: output %s set to %dx%d@%.3f, scale %s\n", S.output_name, w, h,
+    fprintf(stderr, "naka-stream: output %s set to %dx%d@%.3f, scale %s\n", S.output_name, w, h,
             rmhz / 1000.0, scale);
 }
 
@@ -599,18 +599,18 @@ static void send_note(const char *text) {
     uint32_t len = (uint32_t)strlen(text), h[2] = {MAGIC_NOTE, len};
     if (S.ctrl < 0 || len == 0 || len > 1000) return;
     if (send_all(S.ctrl, h, sizeof h) < 0 || send_all(S.ctrl, text, len) < 0)
-        fprintf(stderr, "larp-stream: could not send a notice\n");
+        fprintf(stderr, "naka-stream: could not send a notice\n");
     else
-        fprintf(stderr, "larp-stream: notice %s\n", text);
+        fprintf(stderr, "naka-stream: notice %s\n", text);
 }
 
-// The FIFO larp-bridge writes to; kept open for reading and writing so it never reports EOF.
+// The FIFO naka-bridge writes to; kept open for reading and writing so it never reports EOF.
 static void notes_open(void) {
     const char *rt = getenv("XDG_RUNTIME_DIR");
     char path[256];
-    snprintf(path, sizeof path, "%s/larp-stream.notify", rt ? rt : "/tmp");
+    snprintf(path, sizeof path, "%s/naka-stream.notify", rt ? rt : "/tmp");
     unlink(path);
-    if (mkfifo(path, 0600) < 0) { fprintf(stderr, "larp-stream: mkfifo %s: %s\n", path, strerror(errno)); return; }
+    if (mkfifo(path, 0600) < 0) { fprintf(stderr, "naka-stream: mkfifo %s: %s\n", path, strerror(errno)); return; }
     S.notefd = open(path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
 }
 
@@ -633,7 +633,7 @@ static void notes_read(void) {
 static void send_frame_colors(void) {
     const char *home = getenv("HOME");
     char path[512], line[256], msg[300];
-    snprintf(path, sizeof path, "%s/.config/wsl-desktop/full/frame.conf", home ? home : "/tmp");
+    snprintf(path, sizeof path, "%s/.config/nakaniwa/full/frame.conf", home ? home : "/tmp");
     FILE *f = fopen(path, "r");
     if (!f) return;
     if (fgets(line, sizeof line, f)) {
@@ -653,7 +653,7 @@ static void send_frame_colors(void) {
 static void clip_watch(void) {
     if (S.clipfd >= 0) return;
     FILE *f = popen("exec wl-paste -t text --watch sh -c 'base64 -w0; echo' 2>/dev/null", "r");
-    if (!f) { fprintf(stderr, "larp-stream: wl-paste --watch failed, no clipboard to Windows\n"); return; }
+    if (!f) { fprintf(stderr, "naka-stream: wl-paste --watch failed, no clipboard to Windows\n"); return; }
     S.clipfd = fileno(f);
     fcntl(S.clipfd, F_SETFL, O_NONBLOCK);
 }
@@ -662,13 +662,13 @@ static void clip_from_windows(const char *text, size_t len) {
     if (len > 0) {
         const char *rt = getenv("XDG_RUNTIME_DIR");
         char path[300], cmd[400];
-        snprintf(path, sizeof path, "%s/larp-clip.txt", rt ? rt : "/tmp");
+        snprintf(path, sizeof path, "%s/naka-clip.txt", rt ? rt : "/tmp");
         FILE *f = fopen(path, "w");
         if (f) {
             fwrite(text, 1, len, f);
             fclose(f);
             snprintf(cmd, sizeof cmd, "wl-copy --type 'text/plain;charset=utf-8' < '%s'", path);
-            if (run_wait(cmd) != 0) fprintf(stderr, "larp-stream: wl-copy failed\n");
+            if (run_wait(cmd) != 0) fprintf(stderr, "naka-stream: wl-copy failed\n");
             unlink(path);
         }
     }
@@ -691,7 +691,7 @@ static void clip_read(void) {
         uint32_t len = (uint32_t)(nl - S.clip), h[2] = {MAGIC_CLIP, len};
         if (len > 0 && len <= (16u << 20) && S.ctrl >= 0)
             if (send_all(S.ctrl, h, sizeof h) < 0 || send_all(S.ctrl, S.clip, len) < 0)
-                fprintf(stderr, "larp-stream: could not send the clipboard\n");
+                fprintf(stderr, "naka-stream: could not send the clipboard\n");
         size_t used = (size_t)(nl - S.clip) + 1;
         memmove(S.clip, nl + 1, S.clip_len - used);
         S.clip_len -= used;
@@ -758,7 +758,7 @@ static int handle_input(void) {
             snprintf(S.kb_win[0], sizeof S.kb_win[0], "%s", t);
             snprintf(S.kb_win[1], sizeof S.kb_win[1], "%s", tab ? tab : "");
             kb_apply();
-        } else fprintf(stderr, "larp-stream: odd layout from the viewer, ignored\n");
+        } else fprintf(stderr, "naka-stream: odd layout from the viewer, ignored\n");
         break;
     }
     case IN_CLIP: {
@@ -773,14 +773,14 @@ static int handle_input(void) {
         if (m.a <= 0 || m.a > 4096) return -1;
         char *cmd = calloc(1, (size_t)m.a + 1);
         if (recv_all(S.ctrl, cmd, (size_t)m.a) < 0) return -1;
-        fprintf(stderr, "larp-stream: run %s\n", cmd);
+        fprintf(stderr, "naka-stream: run %s\n", cmd);
         run_cmd(cmd);
         free(cmd);
         break;
     }
     case IN_RELEASE_ALL: release_all(); break;
     case IN_PAUSE: S.paused = m.a; break;  // the bench measures another capture client meanwhile
-    default: fprintf(stderr, "larp-stream: unknown input message %u, ignored\n", m.type); break;
+    default: fprintf(stderr, "naka-stream: unknown input message %u, ignored\n", m.type); break;
     }
     return 0;
 }
@@ -830,7 +830,7 @@ static void *sender(void *arg) {
                                    j->capture_ns};
         if (send_all(S.data[k], &hd, sizeof hd) < 0 ||
             send_all(S.data[k], use ? j->comp : j->raw, use ? (size_t)comp : raw) < 0) {
-            fprintf(stderr, "larp-stream: viewer gone (data %d)\n", k);
+            fprintf(stderr, "naka-stream: viewer gone (data %d)\n", k);
             exit(0);
         }
         __atomic_add_fetch(&S.st_sent, sizeof hd + (use ? (size_t)comp : raw), __ATOMIC_RELAXED);
@@ -955,7 +955,7 @@ static void start_copy(struct zwlr_screencopy_frame_v1 *f) {
     if (!S.use_dmabuf || !S.offer_dmabuf ||
         dmabuf_alloc(&S.bufs[S.cur], S.frame_w, S.frame_h, S.dmabuf_format) < 0) {
         if (S.use_dmabuf) {
-            fprintf(stderr, "larp-stream: no dmabuf capture, using wl_shm (slower)\n");
+            fprintf(stderr, "naka-stream: no dmabuf capture, using wl_shm (slower)\n");
             S.use_dmabuf = 0;
         }
         shm_alloc(&S.bufs[S.cur], S.frame_w, S.frame_h, S.frame_stride, S.frame_format);
@@ -1057,7 +1057,7 @@ static void probe(int n, int damage) {
     double sum = 0, mx = 0, mn = 1e9;
     for (int i = 0; i < n; i++) {
         uint64_t t = now_ns();
-        const char *rg = getenv("LARP_PROBE_REGION");
+        const char *rg = getenv("NAKA_PROBE_REGION");
         int rw = 0, rh = 0;
         if (rg && sscanf(rg, "%dx%d", &rw, &rh) == 2)
             S.frame = zwlr_screencopy_manager_v1_capture_output_region(S.scm, 1, S.output, 0, 0, rw, rh);
@@ -1214,7 +1214,7 @@ static void print_stats(void) {
     if (S.st_keys)
         snprintf(keytxt, sizeof keytxt, ", key->frame ready %.1f ms (%u keys)", S.st_key_ns / 1e6 / S.st_keys, S.st_keys);
     fprintf(stderr,
-            "larp-stream: %.1f frames/s sent (%u unchanged), %.1f MB/s changed, %.1f MB/s on the wire, "
+            "naka-stream: %.1f frames/s sent (%u unchanged), %.1f MB/s changed, %.1f MB/s on the wire, "
             "wait+capture %.2f ms, map %.2f ms, diff %.2f ms, stripe compress %.2f ms, send %.2f ms%s\n",
             S.st_frames / sec, S.st_idle, S.st_raw / sec / 1e6, S.st_sent / sec / 1e6,
             caps ? S.st_cap_ns / 1e6 / caps : 0.0, caps ? S.st_map_ns / 1e6 / caps : 0.0,
@@ -1250,7 +1250,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--scale") && i + 1 < argc) S.scale = argv[++i];
         else if (!strcmp(argv[i], "--render-hz") && i + 1 < argc) S.render_mhz = (uint32_t)(atof(argv[++i]) * 1000);
         else {
-            fprintf(stderr, "usage: larp-stream [--port N] [--output NAME] [--layout fr] [--variant V] [--poll|--damage] [--shm] [--probe]\n");
+            fprintf(stderr, "usage: naka-stream [--port N] [--output NAME] [--layout fr] [--variant V] [--poll|--damage] [--shm] [--probe]\n");
             return 2;
         }
     }
@@ -1268,7 +1268,7 @@ int main(int argc, char **argv) {
     wl_display_roundtrip(S.dpy);
     wl_display_roundtrip(S.dpy);
     if (!S.shm || !S.seat || !S.output || !S.scm || !S.vkm || !S.vpm) {
-        fprintf(stderr, "larp-stream: missing globals: shm=%p seat=%p output=%p screencopy=%p "
+        fprintf(stderr, "naka-stream: missing globals: shm=%p seat=%p output=%p screencopy=%p "
                         "virtual-keyboard=%p virtual-pointer=%p\n",
                 (void *)S.shm, (void *)S.seat, (void *)S.output, (void *)S.scm, (void *)S.vkm, (void *)S.vpm);
         return 1;
@@ -1279,7 +1279,7 @@ int main(int argc, char **argv) {
         int fd = open("/dev/dri/renderD128", O_RDWR | O_CLOEXEC);
         S.gbm = fd >= 0 ? gbm_create_device(fd) : NULL;
     }
-    fprintf(stderr, "larp-stream: output %s, screencopy v%u, capture into %s\n", S.output_name,
+    fprintf(stderr, "naka-stream: output %s, screencopy v%u, capture into %s\n", S.output_name,
             S.scm_version, S.use_dmabuf && S.gbm ? "dmabuf (GBM)" : "wl_shm");
     snprintf(S.kb_cli[0], sizeof S.kb_cli[0], "%s", layout);
     snprintf(S.kb_cli[1], sizeof S.kb_cli[1], "%s", variant);
@@ -1322,7 +1322,7 @@ int main(int argc, char **argv) {
         sem_init(&S.go[k], 0, 0);
         pthread_create(&S.th[k], NULL, sender, (void *)(intptr_t)k);
     }
-    fprintf(stderr, "larp-stream: viewer %ux%u@%.3f Hz, %d streams\n", vh.width, vh.height,
+    fprintf(stderr, "naka-stream: viewer %ux%u@%.3f Hz, %d streams\n", vh.width, vh.height,
             vh.refresh_mhz / 1000.0, S.nstreams);
     S.dpi = vh.flags & 0xffff;
     set_mode((int)vh.width, (int)vh.height, vh.refresh_mhz);
@@ -1361,7 +1361,7 @@ int main(int argc, char **argv) {
         if (p[0].revents & (POLLERR | POLLHUP)) die("Hyprland went away");
         if (p[1].revents & (POLLIN | POLLHUP | POLLERR)) {
             if (handle_input() < 0) {
-                fprintf(stderr, "larp-stream: viewer closed the connection\n");
+                fprintf(stderr, "naka-stream: viewer closed the connection\n");
                 release_all();
                 wl_display_flush(S.dpy);
                 return 0;

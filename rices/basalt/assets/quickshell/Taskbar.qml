@@ -1,4 +1,4 @@
-// The only bar of Basalt, at the bottom, edge to edge: the LARP button (Activities), the numbered
+// The only bar of Basalt, at the bottom, edge to edge: the Nakaniwa button (Activities), the numbered
 // desktops, the apps with the title of their window, then what is playing, the tray, sound,
 // notifications, the clock and power. One accent, ember: what is active, nothing else.
 //   an app: click starts it, brings its window back, or hides the active one; middle click: a new
@@ -21,7 +21,7 @@ PanelWindow {
     anchors { bottom: true; left: true; right: true }
     implicitHeight: 40
     color: Theme.bg
-    WlrLayershell.namespace: "larp-dock"
+    WlrLayershell.namespace: "naka-dock"
     WlrLayershell.layer: WlrLayer.Top
 
     readonly property string bin: Quickshell.env("HOME") + "/.local/bin/"
@@ -42,7 +42,7 @@ PanelWindow {
             Text { anchors.centerIn: parent; text: Theme.ic(0xf303); font.family: Theme.icons; font.pixelSize: 17; color: Theme.textOnAccent }
             MouseArea { id: la; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        onClicked: (e) => e.button === Qt.RightButton ? bar.run([bar.bin + "larp-menu"]) : bar.showOverview() }
+                        onClicked: (e) => e.button === Qt.RightButton ? bar.run([bar.bin + "naka-menu"]) : bar.showOverview() }
         }
         Item { width: 8; height: 1 }
         Repeater {
@@ -63,7 +63,7 @@ PanelWindow {
                 Rectangle { visible: ws.active; anchors { top: parent.top; horizontalCenter: parent.horizontalCenter } width: 16; height: 2; color: Theme.accent }
                 MouseArea { id: wa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            onClicked: (e) => bar.run([bar.bin + "larp-windows", e.button === Qt.RightButton ? "ws-send" : "ws-go", String(ws.number)]) }
+                            onClicked: (e) => bar.run([bar.bin + "naka-windows", e.button === Qt.RightButton ? "ws-send" : "ws-go", String(ws.number)]) }
             }
         }
         Item { width: 17; height: parent.height
@@ -143,8 +143,8 @@ PanelWindow {
         BarButton {
             icon: 0xf0f3
             onClicked: bar.showDates()
-            onMiddleClicked: bar.run([bar.bin + "larp-notify", "dnd"])
-            onRightClicked: bar.run([bar.bin + "larp-notify", "history"])
+            onMiddleClicked: bar.run([bar.bin + "naka-notify", "dnd"])
+            onRightClicked: bar.run([bar.bin + "naka-notify", "history"])
         }
         Rectangle {
             width: dates.implicitWidth + 24; height: parent.height
@@ -157,7 +157,7 @@ PanelWindow {
             }
             MouseArea { id: ca; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.showDates() }
         }
-        BarButton { icon: 0xf011; onClicked: bar.showControl(); onRightClicked: bar.run([bar.bin + "larp-menu", "power"]) }
+        BarButton { icon: 0xf011; onClicked: bar.showControl(); onRightClicked: bar.run([bar.bin + "naka-menu", "power"]) }
         Item { width: 4; height: 1 }
     }
 

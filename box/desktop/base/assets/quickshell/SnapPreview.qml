@@ -1,6 +1,6 @@
 // Where a dragged window will go when the button is released on a screen edge (like GNOME and
 // Windows): a soft jade frame over half of the screen (left / right) or all of it (maxon: the top).
-// larp-edges says it: qs ipc call snap place left|right|maxon SCREEN, qs ipc call snap hide.
+// naka-edges says it: qs ipc call snap place left|right|maxon SCREEN, qs ipc call snap hide.
 // The surface exists only while shown; it takes no click (an empty input mask).
 import Quickshell
 import Quickshell.Wayland
@@ -13,7 +13,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Normal          // inside the room the bar and the dock leave
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.namespace: "larp-snap"
+    WlrLayershell.namespace: "naka-snap"
     mask: Region {}
 
     readonly property int gap: 6

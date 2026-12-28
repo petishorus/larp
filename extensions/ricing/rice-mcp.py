@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""LARP — MCP server for Claude Desktop (and any MCP client): make rices with an AI.
+"""Nakaniwa — MCP server for Claude Desktop (and any MCP client): make rices with an AI.
 
-Claude Desktop runs it on Windows through WSL, in the LARP instance (set up by `rice connect`):
-    wsl.exe -d <instance> -u <user> -- python3 ~/.local/share/wsl-desktop/extensions/ricing/rice-mcp.py
+Claude Desktop runs it on Windows through WSL, in the Nakaniwa instance (set up by `rice connect`):
+    wsl.exe -d <instance> -u <user> -- python3 ~/.local/share/nakaniwa/extensions/ricing/rice-mcp.py
 It speaks MCP (JSON-RPC 2.0, one message per line on stdin / stdout). Standard library only.
 
 The assistant can read, write and delete the files of the user's rices, check them, read the logs,
@@ -16,34 +16,34 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ricekit as rk  # noqa: E402
 
-ROOT = os.path.dirname(os.path.dirname(HERE))   # extensions/ricing/ -> the LARP root
-USER_RICES = os.path.expanduser("~/.config/wsl-desktop/rices")
-BACKUPS = os.path.expanduser("~/.cache/wsl-desktop/take-backup")
+ROOT = os.path.dirname(os.path.dirname(HERE))   # extensions/ricing/ -> the Nakaniwa root
+USER_RICES = os.path.expanduser("~/.config/nakaniwa/rices")
+BACKUPS = os.path.expanduser("~/.cache/nakaniwa/take-backup")
 RICE_CMD = os.path.join(HERE, "rice")
 VERSION = open(os.path.join(ROOT, "VERSION")).read().strip() if os.path.isfile(os.path.join(ROOT, "VERSION")) else "?"
-INSTRUCTIONS = """LARP (Linux Aesthetic Rice Playground): Hyprland 0.57 (Lua config, Wayland) on Arch Linux in WSL,
+INSTRUCTIONS = """Nakaniwa (a Linux garden inside Windows): Hyprland 0.57 (Lua config, Wayland) on Arch Linux in WSL,
 shown as a Windows app. Its whole look is a "rice" folder (engine = "full").
 Start every session with the `guide` tool (rules + full documentation), then `list_rices`.
 Work in small steps: change files with write_file, run check after each change and fix every x line,
-then look with the `screenshot` tool (the LARP desktop now) and ask the user what they think.
+then look with the `screenshot` tool (the Nakaniwa desktop now) and ask the user what they think.
 LIVE: when the rice is the one on the desktop, every change shows at once (write_file, delete_file
-and undo start LARP's live preview themselves; their answer ends with LIVE or NOT SHOWN YET). If
+and undo start Nakaniwa's live preview themselves; their answer ends with LIVE or NOT SHOWN YET). If
 it says NOT SHOWN YET, ask the user to open Make a rice (the rice bowl in the dock) and press
 "Put it on my desktop" (or Start) on that rice. Never ask the user to type commands: the Make a
 rice app has a button for each (put it on the desktop, undo, versions, preview, check, export)."""
 
 RULES = """HOW TO WORK
-- Tools act on the user's rices (~/.config/wsl-desktop/rices/<id>/, or the Windows folder the user
+- Tools act on the user's rices (~/.config/nakaniwa/rices/<id>/, or the Windows folder the user
   gave with --from). Paths are relative to the rice folder. write_file takes the COMPLETE content.
 - After a change: run `check` (it also checks the Lua syntax of assets/hypr/rice.lua). write_file
   says when `rice apply <id>` is needed (packages, components, downloads, apply.sh).
-- LARP owns the screen, the keyboard layout and the base shortcuts (listed in the guide): the rice
+- Nakaniwa owns the screen, the keyboard layout and the base shortcuts (listed in the guide): the rice
   never sets hl.monitor or kb_layout, and adds its shortcuts on other keys.
 - Problems on screen: `logs` (rice apply, Hyprland config errors, bar / widgets logs). Installed
   themes/icons/fonts/tools: `system`. Packages: `pacman` before adding one to [packages] (official
   Arch repositories only). Images: `download` (https links to image files you found, or a file of
   the user's PC such as C:/Users/…, big ones are made smaller), each with [[credits]] (author, license,
-  source: ask the user for their own images). `screenshot` after a visible change (if LARP's desktop
+  source: ask the user for their own images). `screenshot` after a visible change (if Nakaniwa's desktop
   is not open, ask the user to open it). `undo` reverts the last change.
 - Never run rice apply/shot yourself (the user presses the buttons of Make a rice).
 """
@@ -87,10 +87,10 @@ def t_guide(a):
     doc = re.split(r"\n## (?=Sharing your rice)", rk._doc("docs/RICES.md"))[0]
     parts = [INSTRUCTIONS, RULES, "=== DOCUMENTATION ===", doc, rk._doc("rices/_template-full/RECIPES.md"),
              "Components (requires = [...]):\n" + rk._doc("box/desktop/look/components/README.md"),
-             "The protected base (LARP's, never edited by a rice):\n" + rk._doc("box/desktop/hyprland.lua")]
+             "The protected base (Nakaniwa's, never edited by a rice):\n" + rk._doc("box/desktop/hyprland.lua")]
     for ex in ("box/desktop/base/rice.toml", "box/desktop/base/assets/hypr/rice.lua",
                "box/desktop/base/assets/waybar/config.jsonc", "box/desktop/base/assets/waybar/style.css"):
-        parts.append(f"EXAMPLE (the default look of LARP) — {ex}:\n" + rk._doc(ex))
+        parts.append(f"EXAMPLE (the default look of Nakaniwa) — {ex}:\n" + rk._doc(ex))
     return "\n\n".join(parts)
 
 
@@ -112,7 +112,7 @@ def t_list(a):
             frm = os.path.join(d, ".from")
             where = f" — edited in {open(frm).read().strip()}" if os.path.isfile(frm) else ""
             rows.append(f"{n} ({kind}): {m.get('name', n)} — {m.get('description', '')}{where}")
-    cur = os.path.expanduser("~/.config/wsl-desktop/current")
+    cur = os.path.expanduser("~/.config/nakaniwa/current")
     rows.append("Active rice: " + (open(cur).read().strip() if os.path.isfile(cur) else "base"))
     return "\n".join(rows) or "No rice yet: use new_rice."
 
@@ -154,8 +154,8 @@ def _take(rid, text):
     return out_of(rk.take, d, text, os.path.join(BACKUPS, os.path.basename(d)))
 
 
-CURRENT = os.path.expanduser("~/.config/wsl-desktop/current")
-APP_LOG = os.path.expanduser("~/.cache/wsl-desktop/make-a-rice.log")
+CURRENT = os.path.expanduser("~/.config/nakaniwa/current")
+APP_LOG = os.path.expanduser("~/.cache/nakaniwa/make-a-rice.log")
 
 
 def _live(rid, paths=()):
@@ -189,7 +189,7 @@ def _live(rid, paths=()):
             data = open(f, "rb").read()
             with open(f, "wb") as w:                  # close_write: rice dev applies it
                 w.write(data)
-    return "\nLIVE: LARP's live preview started; the change is on the desktop now (screenshot to see it)."
+    return "\nLIVE: Nakaniwa's live preview started; the change is on the desktop now (screenshot to see it)."
 
 
 def t_write(a):
@@ -248,17 +248,17 @@ def t_download(a):
 
 
 def t_screenshot(a):
-    """The LARP desktop as the user sees it now (a JPEG, half size), so the model can look itself."""
+    """The Nakaniwa desktop as the user sees it now (a JPEG, half size), so the model can look itself."""
     look = os.path.join(ROOT, "box", "desktop", "look", "look.sh")
     r = subprocess.run(["bash", "-c", f'. "{look}" >/dev/null 2>&1; hypr_env || exit 3; '
                         'grim -t jpeg -q 80 -s 0.5 - 2>/dev/null'], capture_output=True, timeout=30)
     if r.returncode == 3:
-        raise ValueError("LARP's desktop is not running: ask the user to open LARP")
+        raise ValueError("Nakaniwa's desktop is not running: ask the user to open Nakaniwa")
     if r.returncode != 0 or not r.stdout:
         raise ValueError("grim could not take the screenshot")
     import base64
     return {"content": [{"type": "image", "data": base64.b64encode(r.stdout).decode(), "mimeType": "image/jpeg"},
-                        {"type": "text", "text": "The LARP desktop now (half size)."}], "isError": False}
+                        {"type": "text", "text": "The Nakaniwa desktop now (half size)."}], "isError": False}
 
 
 def t_sha(a):
@@ -269,10 +269,10 @@ S = lambda **p: {"type": "object", "properties": p, "required": [k for k in p if
 STR = lambda desc, opt=False: {"type": "string", "description": desc, **({"_opt": True} if opt else {})}
 RICE = lambda: STR("rice id, e.g. my-rice")
 TOOLS = {
-    "guide": (t_guide, "Rules and FULL documentation of LARP rices (Hyprland, rice.toml, components, "
+    "guide": (t_guide, "Rules and FULL documentation of Nakaniwa rices (Hyprland, rice.toml, components, "
               "the protected base, recipes, example). Call it first.", S()),
     "list_rices": (t_list, "The user's rices and the built-in ones, and the active rice.", S()),
-    "new_rice": (t_new, "Create a rice for the user (from the LARP template, or like = a copy of an "
+    "new_rice": (t_new, "Create a rice for the user (from the Nakaniwa template, or like = a copy of an "
                  "existing rice, e.g. base).",
                  S(id=STR("new id: lowercase letters, digits, '-'"),
                    like=STR("optional: id of a rice to copy (e.g. base)", True))),
@@ -289,7 +289,7 @@ TOOLS = {
     "system": (t_system, "What is installed: system, GTK themes, icon and cursor themes, fonts, tools.", S()),
     "pacman": (t_pacman, "Whether an official Arch package exists, and packages matching a word.",
                S(query=STR("package name or a word"))),
-    "screenshot": (t_screenshot, "See the LARP desktop now (an image): check your change yourself after "
+    "screenshot": (t_screenshot, "See the Nakaniwa desktop now (an image): check your change yourself after "
                    "rice dev showed it, before asking the user.", S()),
     "download": (t_download, "Put an image / config into the rice's assets: an https link, or a file of "
                  "the user's PC (C:\\Users\\…\\image.jpg) — big images are made smaller.",
@@ -329,7 +329,7 @@ def main():
         if method == "initialize":
             res = {"protocolVersion": params.get("protocolVersion", "2025-06-18"),
                    "capabilities": {"tools": {}},
-                   "serverInfo": {"name": "larp", "version": VERSION},
+                   "serverInfo": {"name": "nakaniwa", "version": VERSION},
                    "instructions": INSTRUCTIONS}
         elif method == "tools/list":
             res = {"tools": [{"name": n, "description": d, "inputSchema": s} for n, (_, d, s) in TOOLS.items()]}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LARP — the pictures GitHub shows first, in the Jade & Tide identity (docs/BRAND.md):
+"""Nakaniwa — the pictures GitHub shows first, in the Jade & Tide identity (docs/BRAND.md):
   docs/banner.webp          2400x720, rounded: the emblem and the name on the panorama. No other
                             words, so the English and the French README share it.
   docs/social-preview.jpg   1280x640: what a shared link shows (repository Settings > Social
@@ -46,17 +46,17 @@ def thread(img, x0, x1, y, width=2):
 
 
 def banner():
-    img = art("assets", "larp-panorama.jpg").convert("RGB")
+    img = art("assets", "naka-panorama.jpg").convert("RGB")
     shade(img, 0.62, 150)
     size, x, y = 260, 170, 190
     lift(img, (x, y + 16, x + size, y + size + 16), 66, 26, 170)
-    logo = art("assets", "larp.png").convert("RGBA").resize((size, size), Image.LANCZOS)
+    logo = art("assets", "nakaniwa.png").convert("RGBA").resize((size, size), Image.LANCZOS)
     img.paste(logo, (x, y), logo)
     d = ImageDraw.Draw(img)
     tx = x + size + 74
-    d.text((tx - 8, y - 38), "LARP", font=font("Bold", 210, display=True), fill=PEARL)
+    d.text((tx - 8, y - 38), "Nakaniwa", font=font("Bold", 210, display=True), fill=PEARL)
     f = font("Medium", 50, display=True)
-    d.text((tx, y + 206), "Linux Aesthetic Rice Playground", font=f, fill=SPRAY)
+    d.text((tx, y + 206), "a Linux garden inside Windows", font=f, fill=SPRAY)
     out = os.path.join(OUT, "banner.webp")
     img.putalpha(rounded_mask(img.size, 44))
     img.save(out, quality=90, method=6)
@@ -65,7 +65,7 @@ def banner():
 
 def social():
     w, h, k = 1280, 640, 2
-    pano = art("assets", "larp-panorama.jpg").convert("RGB")
+    pano = art("assets", "naka-panorama.jpg").convert("RGB")
     s = h * k / pano.height
     img = pano.resize((int(pano.width * s), h * k), Image.LANCZOS)
     left = int(img.width * 0.40)
@@ -81,10 +81,10 @@ def social():
         dark.paste(shot.getchannel("A").point(lambda v: v * 200 // 255), (x, y + 20))
         img.paste(Image.new("RGB", img.size, (2, 6, 20)), (0, 0), dark.filter(ImageFilter.GaussianBlur(36)))
         img.paste(shot, (x, y), shot)
-    logo = art("assets", "larp.png").convert("RGBA").resize((92 * k, 92 * k), Image.LANCZOS)
+    logo = art("assets", "nakaniwa.png").convert("RGBA").resize((92 * k, 92 * k), Image.LANCZOS)
     img.paste(logo, (64 * k, 92 * k), logo)
     d = ImageDraw.Draw(img)
-    d.text((60 * k, 196 * k), "LARP", font=font("Bold", 104 * k, display=True), fill=PEARL)
+    d.text((60 * k, 196 * k), "Nakaniwa", font=font("Bold", 104 * k, display=True), fill=PEARL)
     f = font("SemiBold", 35 * k, display=True)
     for i, line in enumerate(("A complete Linux desktop,", "in a window on Windows.")):
         d.text((64 * k, (330 + i * 46) * k), line, font=f, fill=SILVER)

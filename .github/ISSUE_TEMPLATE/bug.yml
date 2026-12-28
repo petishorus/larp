@@ -10,9 +10,9 @@ body:
   - type: textarea
     attributes:
       label: Output
-      description: "The installer's messages, `larp check` (in a Windows terminal), or `rice log` for a rice problem. You can attach LARP-report.txt (`larp report`): this page is public, so read it first (it holds your Windows user name and PC name)."
+      description: "The installer's messages, `naka check` (in a Windows terminal), or `rice log` for a rice problem. You can attach Nakaniwa-report.txt (`naka report`): this page is public, so read it first (it holds your Windows user name and PC name)."
       render: text
   - type: input
     attributes:
       label: Versions
-      description: "`cat ~/.config/wsl-desktop/installed /etc/larp-archive-date` and `wsl --version` (first line)"
+      description: "`cat ~/.config/nakaniwa/installed /etc/naka-archive-date` and `wsl --version` (first line)"

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **LARP is now called Nakaniwa** (中庭, the garden inside a Japanese house). Run `Nakaniwa-Setup.exe`: after a
+  backup, it turns an installed LARP into Nakaniwa and keeps your files, settings and rices. A LARP icon pinned to the
+  taskbar has to be pinned again.
+- The command is `naka` (or `nakaniwa`); `larp` still works. In the desktop, `larp-menu`, `larp-run` and the others
+  are now `naka-menu`, `naka-run`…; the old names stay as links, so rices made for LARP still apply.
+- New installs are named `Nakaniwa-Arch`. An instance made before keeps its WSL name, its disk and its backups where
+  they are.
+- Claude Desktop: the connector is now `nakaniwa`. The old one keeps working; `rice connect` replaces it.
+
 ## 2.6.0 — 2026-12-27
 
 - **A new look for LARP itself.** "Jade & Tide" keeps its colors and gets one scene, a moonlit sea between jade

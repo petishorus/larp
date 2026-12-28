@@ -1,4 +1,4 @@
--- Vesper — a Neovim color scheme (installed by the LARP base rice). :colorscheme vesper
+-- Vesper — a Neovim color scheme (installed by the Nakaniwa base rice). :colorscheme vesper
 vim.cmd("highlight clear")
 vim.g.colors_name = "vesper"
 vim.o.background = "dark"

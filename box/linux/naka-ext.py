@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""larp-ext — the Box's extensions in one LARP instance (extension contract v0, decision 0017 § 6).
+"""naka-ext — the Box's extensions in one Nakaniwa instance (extension contract v0, decision 0017 § 6).
 
-  larp-ext list                 the extensions, their version, installed or not, for this distro or not
-  larp-ext install <name>…      install (its requirements first), then check what it provides
-  larp-ext remove <name>…       remove (refused while an installed extension requires it)
-  larp-ext check [name]…        each installed extension's check.sh (default: all installed)
-  larp-ext sync [--fresh]       what setup-wsl.sh runs: keep the installed set, or LARP_EXTENSIONS
+  naka-ext list                 the extensions, their version, installed or not, for this distro or not
+  naka-ext install <name>…      install (its requirements first), then check what it provides
+  naka-ext remove <name>…       remove (refused while an installed extension requires it)
+  naka-ext check [name]…        each installed extension's check.sh (default: all installed)
+  naka-ext sync [--fresh]       what setup-wsl.sh runs: keep the installed set, or NAKA_EXTENSIONS
                                 if it is set, or the default ones on a fresh instance (--fresh)
 
 An extension is a folder <name>/ of the extensions folder, with extension.toml (name, version, description,
 contract, distros, requires, default, provides) and install.sh, remove.sh, check.sh, run as the
-normal user with WSLD_ROOT set. The installed set is kept in ~/.config/wsl-desktop/extensions
+normal user with NAKA_ROOT set. The installed set is kept in ~/.config/nakaniwa/extensions
 (without that file, the extensions whose files are all in place count as installed).
-Run inside the instance; `larp ext …` on Windows calls it.
+Run inside the instance; `naka ext …` on Windows calls it.
 """
 import os
 import subprocess
@@ -22,16 +22,16 @@ from pathlib import Path
 
 CONTRACT = 0
 HOME = Path.home()
-ROOT = Path(os.environ.get("WSLD_ROOT", HOME / ".local/share/wsl-desktop"))
-EXT_DIR = Path(os.environ.get("LARP_EXT_DIR", ROOT / "extensions"))
-STATE = HOME / ".config/wsl-desktop/extensions"
+ROOT = Path(os.environ.get("NAKA_ROOT", HOME / ".local/share/nakaniwa"))
+EXT_DIR = Path(os.environ.get("NAKA_EXT_DIR", ROOT / "extensions"))
+STATE = HOME / ".config/nakaniwa/extensions"
 FIELDS = {"name": str, "version": str, "description": str, "contract": int, "distros": list,
           "requires": list, "default": bool, "provides": list}
 
 
 def distro():
-    if os.environ.get("LARP_DISTRO"):
-        return os.environ["LARP_DISTRO"]
+    if os.environ.get("NAKA_DISTRO"):
+        return os.environ["NAKA_DISTRO"]
     try:
         for line in open("/etc/os-release"):
             if line.startswith("ID="):
@@ -88,7 +88,7 @@ def save(names):
 
 
 def run(name, script):
-    env = dict(os.environ, WSLD_ROOT=str(ROOT))
+    env = dict(os.environ, NAKA_ROOT=str(ROOT))
     return subprocess.run(["bash", str(EXT_DIR / name / script)], env=env).returncode == 0
 
 
@@ -104,7 +104,7 @@ def install(cat, name, have, seen=()):
         return
     m = cat.get(name)
     if not m:
-        raise SystemExit(f"No extension named {name} (larp-ext list)")
+        raise SystemExit(f"No extension named {name} (naka-ext list)")
     if distro() not in m["distros"]:
         raise SystemExit(f"{name} is not made for this distro ({distro()}; it supports {', '.join(m['distros'])})")
     for r in m["requires"]:
@@ -181,7 +181,7 @@ def main(argv):
             print("extensions: none installed")
         return 0 if check(cat, names) and not bad else 1
     if cmd == "sync":
-        env = os.environ.get("LARP_EXTENSIONS")
+        env = os.environ.get("NAKA_EXTENSIONS")
         if env is not None:
             want = env.replace(",", " ").split()
         elif "--fresh" in args and not STATE.exists():

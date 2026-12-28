@@ -4,6 +4,21 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`, the story so far `docs/HISTORY.md`, older notes `git log -p docs/STATE.md`.
 
+## 2026-12-28 — LARP becomes Nakaniwa (branch `rename-nakaniwa`)
+
+**Done** ([decision 0024](decisions/0024-nakaniwa.md)): every name, visible and internal; the conversion of an installed
+LARP (`box/linux/from-larp.sh` in the instance, `box/windows/from-larp.ps1` on Windows); docs.
+Tested off a PC only: `tools/check.sh` (with a conversion in a temporary HOME), both C# programs compiled with Mono,
+the box.json takeover and the clean-up run with PowerShell 7 on made-up folders.
+
+**Left, before 3.0.0:**
+- the logo the owner chooses, then the icons, the banner, the social preview;
+- a new install, and updates from 2.6.0 (`LARP-Arch`, `LARP-Full-WSL`, another disk), on real Windows with PowerShell
+  5.1: nothing of the conversion has run in WSL yet;
+- the screenshots and both demos again: they still say LARP;
+- the GitHub repository renamed `petishorus/nakaniwa` just before publishing (the links in the docs already use it). Never
+  create a new `petishorus/larp`: GitHub's redirect would stop.
+
 ## 2026-12-27 — the public repository: history without AI signatures, protections
 
 **Done:** the history of `main`, `next` and the 27 tags was rewritten (same files, dates and messages, only the authors

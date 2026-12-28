@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Vesper — the notification button of the bar (installed as ~/.local/bin/larp-notify)
-#   larp-notify bar       one line of JSON for a bar (bell, or a crossed bell in do not disturb)
-#   larp-notify dnd       do not disturb on / off
-#   larp-notify history   show the last notification again (again: the one before)
-#   larp-notify clear     dismiss every notification on screen
+# Jade & Tide — the notification button of the bar (installed as ~/.local/bin/naka-notify)
+#   naka-notify bar       one line of JSON for waybar (bell, or a crossed bell in do not disturb)
+#   naka-notify dnd       do not disturb on / off
+#   naka-notify history   show the last notification again (again: the one before)
+#   naka-notify clear     dismiss every notification on screen
 set -u
 case "${1:-bar}" in
   bar)

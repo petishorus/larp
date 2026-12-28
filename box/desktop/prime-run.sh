@@ -9,15 +9,15 @@
 #   prime-run --check             exit 0 when there is a discrete GPU (the menus offer it then)
 #   prime-run --name              print the part of its name Mesa d3d12 looks for (e.g. NVIDIA)
 #
-# Which GPU: LARP_DGPU, else ~/.config/wsl-desktop/full/dgpu (a part of the adapter's name, e.g.
+# Which GPU: NAKA_DGPU, else ~/.config/nakaniwa/full/dgpu (a part of the adapter's name, e.g.
 # NVIDIA or AMD), else NVIDIA when WSL has an NVIDIA GPU (nvidia-smi -L, checked once per boot).
 # Mesa d3d12 reads MESA_D3D12_DEFAULT_ADAPTER_NAME; a name that matches no GPU (the discrete one
 # switched off, e.g. G-Helper's Eco mode) falls back to the default GPU, so nothing breaks.
 dgpu() {
-    [ -n "${LARP_DGPU:-}" ] && { echo "$LARP_DGPU"; return; }
-    local f="$HOME/.config/wsl-desktop/full/dgpu"
+    [ -n "${NAKA_DGPU:-}" ] && { echo "$NAKA_DGPU"; return; }
+    local f="$HOME/.config/nakaniwa/full/dgpu"
     [ -s "$f" ] && { head -1 "$f"; return; }
-    local cache="${XDG_RUNTIME_DIR:-/tmp}/larp-dgpu"
+    local cache="${XDG_RUNTIME_DIR:-/tmp}/naka-dgpu"
     if [ ! -e "$cache" ]; then
         local smi=/usr/lib/wsl/lib/nvidia-smi
         if [ -x "$smi" ] && timeout 5 "$smi" -L 2>/dev/null | grep -q '^GPU '; then echo NVIDIA; else echo; fi > "$cache"

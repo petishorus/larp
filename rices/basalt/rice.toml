@@ -2,7 +2,7 @@ schema      = 2
 id          = "basalt"
 name        = "Basalt"
 version     = "1.0.0"
-author      = "LARP"
+author      = "Nakaniwa"
 description = "Black stone, straight edges, one ember: a single taskbar, monospaced and quick, no blur"
 license     = "MIT"
 tags        = ["dark", "minimal", "monochrome", "orange"]
@@ -64,9 +64,9 @@ palette    = ["#24262a", "#f2555a", "#9dbb8a", "#e3b36b", "#8fa9c9", "#b9a0cc", 
 
 [[credits]]
 what    = "assets/wallpapers/basalt.jpg"      # drawn from code: tools/make-rice-wallpapers.py
-author  = "LARP"
+author  = "Nakaniwa"
 license = "MIT"
-source  = "https://github.com/petishorus/larp"
+source  = "https://github.com/petishorus/nakaniwa"
 
 [[credits]]
 what    = "Papirus icon theme"
