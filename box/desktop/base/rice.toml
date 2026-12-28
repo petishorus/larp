@@ -76,3 +76,8 @@ what    = "Papirus icon theme"
 author  = "Papirus Development Team"
 license = "GPL-3.0"
 source  = "https://github.com/PapirusDevelopmentTeam/papirus-icon-theme"
+
+[[credits]]
+what    = "assets/waybar/naka-mark.svg"   # the logo in the bar: tools/make-icon.py
+author  = "Nakaniwa"
+license = "MIT"

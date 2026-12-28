@@ -105,9 +105,10 @@ get() {
   else wp=$(. "$FULL/wallpaper.conf" 2>/dev/null; echo "${WP:-}"); echo "wallpaper_own=0"; fi
   echo "wallpaper=$wp"
   # Nakaniwa's backgrounds and the user's pictures; not wsl-dark.jpg (LARP Lite's old one) nor
-  # ~/Pictures/nakaniwa.jpg (setup-wsl.sh's copy of Jade & Tide: the same picture twice)
+  # ~/Pictures/nakaniwa.jpg (setup-wsl.sh's copy of Jade & Tide) nor the old names of from-larp.sh:
+  # the same pictures twice
   for f in "$W"/assets/wallpapers/* "$HOME"/Pictures/*; do
-    case "$f" in */wsl-dark.jpg|"$HOME/Pictures/nakaniwa.jpg") continue ;; esac
+    case "$f" in */wsl-dark.jpg|"$W"/assets/wallpapers/larp-*|"$HOME/Pictures/nakaniwa.jpg") continue ;; esac
     case "${f,,}" in *.jpg|*.jpeg|*.png|*.webp) [ -f "$f" ] && echo "wallpapers=$f" ;; esac
   done
   echo "rice=$(cat "$HOME/.config/nakaniwa/current" 2>/dev/null || echo base)"

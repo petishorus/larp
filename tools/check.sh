@@ -287,15 +287,17 @@ F=$(mktemp -d)
 (
   set -e
   export HOME="$F" NAKA_TEST=1
-  mkdir -p "$F"/.local/{bin,share/{wsl-desktop/box,applications}} "$F"/.config/{wsl-desktop/{full,rices/mine},ghostty} "$F"/.cache/wsl-desktop "$F/Pictures"
+  mkdir -p "$F"/.local/{bin,lib/larp,share/{wsl-desktop/box,applications}} "$F"/.config/{wsl-desktop/{full,rices/mine},ghostty} "$F"/.cache/wsl-desktop "$F/Pictures"
   echo mine > "$F/.config/wsl-desktop/current"; echo 'cmd = "larp-run files"' > "$F/.config/wsl-desktop/rices/mine/rice.toml"
   printf 'WP=%s\n' "$F/.local/share/wsl-desktop/assets/wallpapers/larp-tide.jpg" > "$F/.config/wsl-desktop/full/wallpaper.conf"
   printf 'larp-make-rice\nfirefox\n' > "$F/.config/wsl-desktop/full/dock-pins"
+  echo 'monitor=LARP-1' > "$F/.config/wsl-desktop/full/user.conf"
   printf -- '-- mine\n-- larp-settings: begin\n_G.larp_animations = false\n-- larp-settings: end\n' > "$F/.config/wsl-desktop/full/settings.lua"
   echo '. "$HOME/.config/wsl-desktop/shell.sh"' > "$F/.bashrc"
   printf '[Desktop Entry]\nX-LARP-Kept=true\n' > "$F/.local/share/applications/a.desktop"
   touch "$F"/.local/bin/{larp-menu,larp-of-mine} "$F/Pictures/larp.jpg"
   bash box/linux/from-larp.sh >/dev/null
+  W="$F/.local/share/nakaniwa"; mkdir -p "$W/assets"; cp -r box "$W/"; cp -r assets/wallpapers "$W/assets/"
   touch "$F/.local/bin/naka-menu"; bash box/linux/from-larp.sh --links; bash box/linux/from-larp.sh >/dev/null   # twice: nothing more
   C="$F/.config/nakaniwa"
   test "$(cat "$C/current")" = mine && test "$(cat "$F/.config/wsl-desktop/current")" = mine
@@ -305,7 +307,18 @@ F=$(mktemp -d)
   grep -q '^-- naka-settings: begin' "$C/full/settings.lua" && grep -q '_G.naka_animations' "$C/full/settings.lua"
   grep -q nakaniwa/shell.sh "$F/.bashrc" && grep -qx X-Nakaniwa-Kept=true "$F/.local/share/applications/a.desktop"
   test "$(readlink "$F/.local/bin/larp-menu")" = naka-menu && test -f "$F/.local/bin/larp-of-mine" && test -e "$F/Pictures/nakaniwa.jpg"
-) || fail "conversion of a LARP instance (box/linux/from-larp.sh)"
+  grep -qx 'monitor=NAKA-1' "$C/full/user.conf" && test -d "$F/.local/lib/nakaniwa" && test ! -e "$F/.local/lib/larp"
+  test -f "$W/box/desktop/icons/larp-mark.svg" && test -f "$W/assets/wallpapers/larp-jade-tide.jpg"
+  [ -z "$(find "$F" -xtype l)" ]                           # no broken link
+  # A rice of 2.6.0: its larp-notify is naka-notify for Settings and the shortcuts, as long as it is the look
+  R="$C/rices/mine"; mkdir -p "$R"
+  printf 'id = "mine"\nname = "Mine"\nversion = "0.1.0"\nauthor = "me"\nengine = "full"\n' > "$R/rice.toml"
+  printf '%s\n' 'install -m 755 /bin/true "$BIN/larp-notify"; managed "$BIN/larp-notify"' > "$R/apply.sh"
+  PATH="$T/box/stub:$PATH" NAKA_ROOT="$W" bash -c '. "$NAKA_ROOT/box/desktop/look/look.sh"; apply_full "$1"' _ "$R" > "$T/oldrice" 2>&1 \
+    || { cat "$T/oldrice"; exit 1; }
+  test "$(readlink "$F/.local/bin/naka-notify")" = larp-notify && test ! -e "$F/.local/bin/naka-of-mine"
+)
+[ $? = 0 ] || fail "conversion of a LARP instance (box/linux/from-larp.sh; rerun: bash -x tools/check.sh)"
 rm -rf "$F"
 
 # Windows' Start menu (box/linux/start-menu.py): apps hidden from WSLg and kept in Nakaniwa, then back as they were

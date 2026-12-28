@@ -217,5 +217,12 @@ apply_full() {
     # shellcheck disable=SC1091
     HERE="$d" RICE_DATA="$RD" . "$d/apply.sh"
   fi
+  # A rice from before 3.0.0 brings larp-notify, larp-control… (record 0024): Settings and the
+  # keyboard shortcuts call naka-notify
+  for c in "$BIN"/larp-*; do
+    [ -f "$c" ] && [ ! -L "$c" ] && grep -qxF "$c" "$MANIFEST" || continue
+    c=${c##*/larp-}
+    [ -e "$BIN/naka-$c" ] || { ln -sfn "larp-$c" "$BIN/naka-$c"; managed "$BIN/naka-$c"; }
+  done
   rice_end
 }

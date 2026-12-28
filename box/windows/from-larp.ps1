@@ -30,6 +30,7 @@ function Copy-LarpBox([string]$to) {
 
 function Test-LarpInside([string]$n) {
     # True when the instance still has LARP's folders (not converted by setup-wsl.sh yet)
+    $ErrorActionPreference = "Continue"   # PowerShell 5.1 stops on a line wsl.exe writes to stderr
     & wsl.exe -d $n -e sh -c 'test -d ~/.local/share/wsl-desktop && test ! -d ~/.local/share/nakaniwa' *> $null
     return ($LASTEXITCODE -eq 0)
 }
@@ -57,7 +58,9 @@ function Remove-LarpRest {
     if (-not (Test-Path $LarpHome) -and -not (Test-Path $LarpPrograms)) { return }
     if (Get-ChildItem $LarpPrograms -Filter "LARP*.exe" -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin @("LARP Full.exe", "LARP Full WSL.exe", "LarpView.exe") }) { return }
     [void](Set-UserPath (Join-Path $LarpHome "bin") $false)
-    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\LARP"
+    $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\LARP"
+    $from = "$((Get-ItemProperty $key -ErrorAction SilentlyContinue).UninstallString)"
+    if ($from.IndexOf("$LarpHome\", [StringComparison]::OrdinalIgnoreCase) -ge 0) { Remove-Item -Recurse -Force $key -ErrorAction SilentlyContinue }
     foreach ($d in "app", "app.new", "app.old", "bin", "setup") {
         $p = Join-Path $LarpHome $d
         if (Test-Path $p) { Remove-Item -Recurse -Force $p -ErrorAction SilentlyContinue }

@@ -29,6 +29,9 @@ convert() {
     fi || { echo "could not move ~/$f to ~/$n"; return 1; }
   done
 
+  # The title bars' plugin, built for this Hyprland (naka-plugins builds it again if it must)
+  if [ -d "$HOME/.local/lib/larp" ] && [ ! -e "$HOME/.local/lib/nakaniwa" ]; then mv "$HOME/.local/lib/larp" "$HOME/.local/lib/nakaniwa"; fi
+
   # Settings that hold a path or a name of LARP
   local full="$HOME/.config/nakaniwa/full"
   [ -e "$HOME/Pictures/larp.jpg" ] && mv "$HOME/Pictures/larp.jpg" "$HOME/Pictures/nakaniwa.jpg"
@@ -38,7 +41,7 @@ convert() {
     sed -i --follow-symlinks -e 's/wsl-desktop/nakaniwa/g' -e 's/\blarp-\(jade-tide\|jade\|tide\)\.jpg/naka-\1.jpg/g' \
            -e 's|Pictures/larp\.jpg|Pictures/nakaniwa.jpg|g' -e 's|\.local/bin/larp-|.local/bin/naka-|g' \
            -e 's/\blarp-\(settings\|make-rice\)\b/naka-\1/g' -e 's/_G\.larp_/_G.naka_/g' \
-           -e 's/\bLARP_/NAKA_/g' "$f"
+           -e 's/\bLARP_/NAKA_/g' -e 's/\bLARP-1\b/NAKA-1/g' "$f"
   done
 
   # Files LARP wrote in your folders, known by a line of its own: that line in the new words, so that
@@ -79,7 +82,8 @@ convert() {
 }
 
 links() {
-  local f n
+  local f n w="$HOME/.local/share/nakaniwa"
+  mkdir -p "$HOME/.cache/nakaniwa"          # older rices write in ~/.cache/wsl-desktop
   for f in "${FOLDERS[@]}"; do
     n=$(new_name "$f")
     if [ -d "$HOME/$n" ] && { [ ! -e "$HOME/$f" ] || [ -L "$HOME/$f" ]; }; then ln -sfn "$HOME/$n" "$HOME/$f"; fi
@@ -89,6 +93,12 @@ links() {
     n="$BIN/larp-${f##*/naka-}"
     if [ ! -e "$n" ] || [ -L "$n" ]; then ln -sfn "${f##*/}" "$n"; fi
   done
+  # The pictures of the shared folder that older rices show: the logo of the bar, the backgrounds
+  for f in "$w"/box/desktop/icons/naka-*.svg "$w"/assets/wallpapers/naka-*.jpg; do
+    [ -f "$f" ] && ln -sfn "${f##*/}" "${f%/*}/larp-${f##*/naka-}"
+  done
+  [ -f "$w/box/desktop/icons/nakaniwa.png" ] && ln -sfn nakaniwa.png "$w/box/desktop/icons/larp.png"
+  return 0
 }
 
 if [ "${1:-}" != --links ]; then
