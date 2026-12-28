@@ -45,10 +45,10 @@ namespace NakaniwaSetup
         // read by Nakaniwa.exe and written by Settings › Region & Language), else French when Windows'
         // display language or its formats (region) are French, as rice chat does
         static readonly string File_ = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Nakaniwa\language");
+        // LARP's, its name until 2.6.0 (declared before Before, which reads it: C# fills these from top to bottom)
+        static readonly string Old = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"LARP\language");
         // Nakaniwa's language when the installer opened ("" when unknown)
         public static readonly string Before = Read();
-        // (LARP\language: Nakaniwa was called LARP until 2.6.0)
-        static readonly string Old = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"LARP\language");
         static string Read()
         {
             foreach (string f in new[] { File_, Old })
