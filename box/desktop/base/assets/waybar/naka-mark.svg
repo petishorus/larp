@@ -1,19 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="200 164 624 624">
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 1024 1024">
   <title>Nakaniwa</title>
   <defs>
-    <linearGradient id="pearl" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe5f1"/>
-    </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffe9b0"/><stop offset="1" stop-color="#e0b258"/>
-    </linearGradient>
-    <linearGradient id="spray" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#a4eeff"/><stop offset="1" stop-color="#b9f2d6"/>
-    </linearGradient>
+    <radialGradient id="moon" cx=".38" cy=".3" r=".85">
+      <stop offset="0" stop-color="#fffef8"/><stop offset=".55" stop-color="#fbf3da"/><stop offset="1" stop-color="#ecd7a2"/>
+    </radialGradient>
   </defs>
-  <g>
-    <path d="M246 232a44 44 0 0 1 44-44h44a44 44 0 0 1 44 44V632h150a40 40 0 0 1 40 40v52a40 40 0 0 1-40 40H318a72 72 0 0 1-72-72Z" fill="url(#pearl)"/>
-    <path d="M524 252L694 396L524 540" fill="none" stroke="url(#spray)" stroke-width="96" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="626" y="632" width="152" height="132" rx="40" fill="url(#gold)"/>
-  </g>
+  <path d="M512 32A480 480 0 1 1 512 992A480 480 0 1 1 512 32ZM455.8 178.0L568.2 178.0L568.2 311.1L823.0 311.1L823.0 619.4L568.2 619.4L568.2 846.0L455.8 846.0L455.8 619.4L201.0 619.4L201.0 311.1L455.8 311.1ZM314.8 414.6H455.8V515.9H314.8ZM568.2 414.6H709.2V515.9H568.2Z" fill="url(#moon)" fill-rule="evenodd"/>
 </svg>

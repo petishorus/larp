@@ -32,6 +32,8 @@ only gets harder with time.
   `WSLD_ROOT`, `rofi/larp-menu.rasi`, `_G.larp_switcher`. A rice is never edited: it belongs to its author.
 - **What cannot move stays**: the WSL name of an existing instance (WSL has no rename), its disk and its backups.
 - **History keeps its words**: `legacy/`, records before this one, the changelog, old releases.
+- **A new logo**, chosen by the owner among four series: 中庭 in plain gothic characters on the moon of the Jade & Tide
+  scene, 中 alone at 40 px and less ([BRAND.md](../BRAND.md), *Logo*). It replaces the `L>` of 0022.
 - `rice`, the rice format and "Jade & Tide" do not change.
 
 ## Alternatives

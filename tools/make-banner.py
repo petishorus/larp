@@ -84,7 +84,7 @@ def social():
     logo = art("assets", "nakaniwa.png").convert("RGBA").resize((92 * k, 92 * k), Image.LANCZOS)
     img.paste(logo, (64 * k, 92 * k), logo)
     d = ImageDraw.Draw(img)
-    d.text((60 * k, 196 * k), "Nakaniwa", font=font("Bold", 104 * k, display=True), fill=PEARL)
+    d.text((60 * k, 206 * k), "Nakaniwa", font=font("Bold", 92 * k, display=True), fill=PEARL)
     f = font("SemiBold", 35 * k, display=True)
     for i, line in enumerate(("A complete Linux desktop,", "in a window on Windows.")):
         d.text((64 * k, (330 + i * 46) * k), line, font=f, fill=SILVER)

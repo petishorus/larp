@@ -7,7 +7,7 @@ other the **jade mist**: stone peaks rising from the fog. A **thread of gold** r
 between them. Calm, elegant, a little magical: a playground for looks, not a hacker terminal.
 
 One picture tells it, and everything comes from that picture: the wallpaper, Nakaniwa's start screen, the
-installer, the banner, and in the logo the same tide, hill and gold thread.
+installer, the banner, and the logo.
 
 Why this direction: [decision 0012](decisions/0012-visual-identity.md). Why it was drawn again as one
 scene: [decision 0022](decisions/0022-one-scene-one-icon-family.md).
@@ -35,7 +35,7 @@ scene: [decision 0022](decisions/0022-one-scene-one-icon-family.md).
 | Shared | Gold deep | `#9C7638` | shaded gold |
 | | Gold | `#D7B46A` | **accent**: the thread, frames, the cursor |
 | | Gold light | `#F2DCA0` | gold highlights |
-| | Pearl | `#EEF3F8` | titles, the logo's "L" |
+| | Pearl | `#EEF3F8` | titles |
 | | Mist | `#8A97B3` | secondary text |
 
 Rules of thumb:
@@ -49,19 +49,23 @@ Rules of thumb:
 
 ## Logo
 
-A **pearl "L"**, a **prompt `>`** in Spray and a **gold cursor**, on the tide, above a jade hill edged
-with gold. Read it as `L>` and a cursor: a Linux prompt waiting for you.
+The name itself, **中庭** (*nakaniwa*, the garden inside a house), on the moon of the scene: jade peaks in the mist, the
+tide, a jade hill edged with gold. 中 (*naka*, "inside") stands alone where 庭 would be too small to read.
 
 | File | Use |
 |---|---|
-| `assets/logo/nakaniwa.svg` | the emblem, from 48 px up |
-| `assets/logo/naka-small.svg` | the same at 40 px and less: bigger shapes, no hill |
-| `assets/logo/naka-mark.svg` | the shapes alone, on a dark background: bars, buttons |
-| `assets/logo/naka-symbolic.svg` | one color (`currentColor`): print, a light background |
+| `assets/logo/nakaniwa.svg` | the emblem, above 64 px |
+| `assets/logo/naka-medium.svg` | 48 and 64 px: bigger characters, no far peaks, no reflection |
+| `assets/logo/naka-small.svg` | 40 px and less: 中 on the moon, over the hill |
+| `assets/logo/naka-mark.svg` | the moon with 中 cut out, on a dark background: bars, buttons |
+| `assets/logo/naka-symbolic.svg` | the mark in one color (`currentColor`): print, a light background |
 | `assets/nakaniwa.png` | the emblem, 1024 px |
 | `assets/nakaniwa-icon.ico`, `assets/nakaniwa-icon.png` | the Windows icon, 16 to 256 px |
 
-Leave a quarter of its width free around it. Do not recolor the shapes, stretch it, or put the shapes
+The characters are drawn in the shapes of [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic) Bold (SIL Open Font
+License 1.1); 庭 is its outline. No brush lettering: straight, plain strokes that go with Inter.
+
+Leave a quarter of its width free around it. Do not recolor it, stretch it, or put the mark
 alone on a busy picture: that is what the emblem's tile is for.
 
 ## Icons
@@ -137,5 +141,5 @@ from `tools/make-rice-wallpapers.py`.
 ## Rights
 
 Every picture here is original, drawn by these scripts, and published under the project's license
-(MIT). The palette was first studied on official art of the game *Genshin Impact* (HoYoverse);
+(MIT); the outline of 庭 in the logo comes from an open font (*Logo*, above). The palette was first studied on official art of the game *Genshin Impact* (HoYoverse);
 **no image, character, emblem, logo or name from the game is used** in Nakaniwa.

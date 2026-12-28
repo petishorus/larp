@@ -82,12 +82,12 @@ def main():
     b.card(x, y, w, 260)
     px = x + 50
     for s in (128, 96, 64, 48, 40, 32, 24, 20, 16):
-        im = svg(A("assets", "logo", "naka-small.svg" if s <= 40 else "nakaniwa.svg"), s)
+        im = svg(A("assets", "logo", "naka-small.svg" if s <= 40 else "naka-medium.svg" if s <= 64 else "nakaniwa.svg"), s)
         b.put(im, px, y + 172 - s)
         b.text(px + s / 2, y + 196, str(s), 22, anchor="ma")
         px += s + 62
-    b.text(x + w - 50, y + 60, "a simpler drawing", 26, SILVER, anchor="ra")
-    b.text(x + w - 50, y + 96, "at 40 px and less", 26, SILVER, anchor="ra")
+    b.text(x + w - 50, y + 60, "simpler drawings", 26, SILVER, anchor="ra")
+    b.text(x + w - 50, y + 96, "at 64 and 40 px", 26, SILVER, anchor="ra")
     hw = (w - GAP) // 2
     b.card(x, y + 300, hw, 260, (6, 10, 28))
     b.put(svg(A("assets", "logo", "naka-mark.svg"), 170), x + 60, y + 345)
@@ -154,7 +154,7 @@ def main():
     x = M + hw + GAP
     b.card(x, y, hw, h, (13, 19, 48))
     m, ly = mono(32), y + 48
-    for parts in ([("nakaniwa@nakaniwa", "#5dbba6"), (" ~ ", "#8a97b3"), ("❯ ", "#d7b46a"), ("rice list", "#d9dee9")],
+    for parts in ([("you@nakaniwa", "#5dbba6"), (" ~ ", "#8a97b3"), ("❯ ", "#d7b46a"), ("rice list", "#d9dee9")],
                   [("* base        ", "#a9f0f4"), ("Jade & Tide", "#8a97b3")],
                   [("  porcelain   ", "#d9dee9"), ("white glaze, cobalt ink", "#8a97b3")],
                   [("  vesper      ", "#d9dee9"), ("dunes at dusk", "#8a97b3")]):
