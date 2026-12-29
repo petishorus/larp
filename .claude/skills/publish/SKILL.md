@@ -1,6 +1,6 @@
 ---
 name: publish
-description: Publish the work of branch next to main for LARP (checks, merge --no-ff, push both). Use only when the owner asks to publish or push.
+description: Publish the work of branch next to main for Nakaniwa (checks, merge --no-ff, push both). Use only when the owner asks to publish or push.
 ---
 
 # Publish next → main

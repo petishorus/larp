@@ -11,7 +11,7 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
-    WlrLayershell.namespace: "larp-desktop"
+    WlrLayershell.namespace: "naka-desktop"
     WlrLayershell.layer: WlrLayer.Bottom
 
     readonly property string bin: Quickshell.env("HOME") + "/.local/bin/"
@@ -42,14 +42,14 @@ PanelWindow {
         HyprlandFocusGrab { windows: [menu]; active: menu.backingWindowVisible; onCleared: menu.close() }   // as in DockMenu.qml
 
         readonly property var entries: [
-            { label: Theme.t("Open a terminal", "Ouvrir un terminal"), icon: 0xf120, act: () => desk.run([desk.bin + "larp-run", "terminal"]) },
-            { label: Theme.t("Files", "Fichiers"), icon: 0xf07b, act: () => desk.run([desk.bin + "larp-run", "files"]) },
+            { label: Theme.t("Open a terminal", "Ouvrir un terminal"), icon: 0xf120, act: () => desk.run([desk.bin + "naka-run", "terminal"]) },
+            { label: Theme.t("Files", "Fichiers"), icon: 0xf07b, act: () => desk.run([desk.bin + "naka-run", "files"]) },
             { sep: true },
-            { label: Theme.t("Change background…", "Changer le fond d'écran…"), icon: 0xf03e, act: () => desk.run([desk.bin + "larp-settings", "appearance"]) },
-            { label: Theme.t("Display settings", "Paramètres d'affichage"), icon: 0xf108, act: () => desk.run([desk.bin + "larp-settings", "displays"]) },
-            { label: Theme.t("Settings", "Paramètres"), icon: 0xf013, act: () => desk.run([desk.bin + "larp-settings"]) },
+            { label: Theme.t("Change background…", "Changer le fond d'écran…"), icon: 0xf03e, act: () => desk.run([desk.bin + "naka-settings", "appearance"]) },
+            { label: Theme.t("Display settings", "Paramètres d'affichage"), icon: 0xf108, act: () => desk.run([desk.bin + "naka-settings", "displays"]) },
+            { label: Theme.t("Settings", "Paramètres"), icon: 0xf013, act: () => desk.run([desk.bin + "naka-settings"]) },
             { sep: true },
-            { label: Theme.t("Keyboard shortcuts", "Raccourcis clavier"), icon: 0xf11c, act: () => desk.run([desk.bin + "larp-menu", "keys"]) }
+            { label: Theme.t("Keyboard shortcuts", "Raccourcis clavier"), icon: 0xf11c, act: () => desk.run([desk.bin + "naka-menu", "keys"]) }
         ]
 
         Rectangle {

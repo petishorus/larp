@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# LARP — Hyprland probe 2/4 (throwaway Ubuntu 26.04 instance only). Why: docs/decisions/0008-hyprland-on-wsl.md
+# Nakaniwa — Hyprland probe 2/4 (throwaway Ubuntu 26.04 instance only). Why: docs/decisions/0008-hyprland-on-wsl.md
 # Gathers what the GPU stack looks like and tries Hyprland with several settings.
 # Report: ~/hypr-probe2.txt
 set -u

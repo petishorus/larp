@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="132 112 760 760">
-  <title>LARP</title>
-  <g>
-    <path d="M192 184a36 36 0 0 1 36-36h88a36 36 0 0 1 36 36V676h148a36 36 0 0 1 36 36v88a36 36 0 0 1-36 36H256a64 64 0 0 1-64-64Z" fill="currentColor"/>
-    <path d="M522 218L722 390L522 562" fill="none" stroke="currentColor" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="632" y="676" width="200" height="160" rx="36" fill="currentColor"/>
-  </g>
-</svg>

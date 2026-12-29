@@ -5,7 +5,7 @@
 
 vesper_css() {
   cat <<'CSS'
-/* Vesper — written by the LARP rice "vesper" (rice apply vesper); removed by another rice */
+/* Vesper — written by the Nakaniwa rice "vesper" (rice apply vesper); removed by another rice */
 @define-color accent_color #ffb26b;
 @define-color accent_bg_color #f09a4e;
 @define-color accent_fg_color #1c1226;
@@ -54,9 +54,9 @@ for v in gtk-3.0 gtk-4.0; do
   managed "$CFG/$v/gtk.css"
 done
 
-# Ghostty: a soft glow around bright text (LARP_NO_GLOW=1 in the environment of rice apply: none).
+# Ghostty: a soft glow around bright text (NAKA_NO_GLOW=1 in the environment of rice apply: none).
 # It is drawn when the text changes only: no animation loop.
-if [ -z "${LARP_NO_GLOW:-}" ]; then
+if [ -z "${NAKA_NO_GLOW:-}" ]; then
   printf 'custom-shader = %s\ncustom-shader-animation = false\n' "$HERE/assets/ghostty/glow.glsl" >> "$FULL/ghostty.conf"
 fi
 # The rice's own commands for its bar and widgets (assets/bin/<name>.sh -> ~/.local/bin/<name>)
@@ -73,34 +73,34 @@ managed "$FULL/fastfetch-logo.txt"
 # GNOME's terminals: the folder at the prompt ("~/projects"), the command while it runs ("htop")
 {
   printf 'export STARSHIP_CONFIG=%q\n' "$HERE/assets/starship.toml"
-  printf 'LARP_FASTFETCH=%q\n' "$HERE/assets/fastfetch"
+  printf 'NAKA_FASTFETCH=%q\n' "$HERE/assets/fastfetch"
   cat <<'RC'
 # no "[WARN] Scanning current directory timed out" lines in big folders (Windows' own ones)
 export STARSHIP_LOG=error
 # The banner of each new terminal window (not in the shells started inside it)
-if [ -z "${LARP_NO_GREETING:-}${LARP_GREETED:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && command -v fastfetch >/dev/null; then
-  export LARP_GREETED=1
+if [ -z "${NAKA_NO_GREETING:-}${NAKA_GREETED:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && command -v fastfetch >/dev/null; then
+  export NAKA_GREETED=1
   # the big logo needs about 90 columns: a narrower window gets a compact banner, a tiny one none.
   # foot starts the shell before the window has its final size: wait for it (at most 0.2 s)
   [ "${TERM:-}" = foot ] && ( trap 'exit 0' WINCH; sleep 0.2 & wait $! )
-  larp_cols=$(tput cols 2>/dev/null || echo 80)
-  if [ "$larp_cols" -ge 92 ]; then fastfetch --config "$LARP_FASTFETCH/config.jsonc" 2>/dev/null
-  elif [ "$larp_cols" -ge 44 ]; then fastfetch --config "$LARP_FASTFETCH/compact.jsonc" 2>/dev/null; fi
-  unset larp_cols
+  naka_cols=$(tput cols 2>/dev/null || echo 80)
+  if [ "$naka_cols" -ge 92 ]; then fastfetch --config "$NAKA_FASTFETCH/config.jsonc" 2>/dev/null
+  elif [ "$naka_cols" -ge 44 ]; then fastfetch --config "$NAKA_FASTFETCH/compact.jsonc" 2>/dev/null; fi
+  unset naka_cols
 fi
-larp_title() { printf '\033]0;%s\007' "${PWD/#$HOME/\~}"; larp_ready=1; }
-larp_preexec() { # the first command typed after a prompt (bash has no history of it yet), 40 characters at most
-  [ "${larp_ready:-}" = 1 ] || return 0
+naka_title() { printf '\033]0;%s\007' "${PWD/#$HOME/\~}"; naka_ready=1; }
+naka_preexec() { # the first command typed after a prompt (bash has no history of it yet), 40 characters at most
+  [ "${naka_ready:-}" = 1 ] || return 0
   local c="$BASH_COMMAND"
-  case "$c" in _*|starship*|larp_*|\\*|builtin*) return 0 ;; esac   # the prompt's own hooks (zoxide after us; \builtin true)
-  larp_ready=
+  case "$c" in _*|starship*|naka_*|\\*|builtin*) return 0 ;; esac   # the prompt's own hooks (zoxide after us; \builtin true)
+  naka_ready=
   [ "${#c}" -gt 40 ] && c="${c:0:39}…"
   printf '\033]0;%s\007' "$c"
 }
 command -v starship >/dev/null && eval "$(starship init bash)"
-PROMPT_COMMAND+=(larp_title)   # last: Arch's own title (user@host:dir) is set before it
+PROMPT_COMMAND+=(naka_title)   # last: Arch's own title (user@host:dir) is set before it
 # starship uses PS0 on bash 5, not the DEBUG trap; "$_" keeps the last argument for the command
-trap 'larp_preexec "$_"' DEBUG
+trap 'naka_preexec "$_"' DEBUG
 # Modern tools, in the rice's colors (they use the terminal palette): eza, bat, fzf, zoxide
 if command -v eza >/dev/null; then
   alias ls='eza --icons=auto --group-directories-first' ll='eza -l --icons=auto --git --group-directories-first' \
@@ -148,24 +148,24 @@ if [ ! -e "$CFG/nvim" ]; then                               # your own Neovim se
   mkdir -p "$CFG/nvim"; ln -sfn "$HERE/assets/nvim/init.lua" "$CFG/nvim/init.lua"; managed "$CFG/nvim"
 fi
 # VS Code (Code - OSS, not in the base: installed by you) in Vesper, a native Wayland window, no AI panel. Settings of your own
-# (a file without our "// LARP" line) are left alone.
+# (a file without our "// Nakaniwa" line) are left alone.
 if command -v code >/dev/null; then
   vsc="$CFG/Code - OSS/User"
-  if [ ! -e "$vsc/settings.json" ] || grep -q '"// LARP": "' "$vsc/settings.json"; then
+  if [ ! -e "$vsc/settings.json" ] || grep -q '"// \(Nakaniwa\|LARP\)": "' "$vsc/settings.json"; then
     mkdir -p "$vsc"; cp "$HERE/assets/code/settings.json" "$vsc/settings.json"
   fi
   [ -e "$CFG/code-flags.conf" ] || printf -- '--ozone-platform-hint=auto\n--enable-wayland-ime\n' > "$CFG/code-flags.conf"
 fi
 # The apps grid shows apps, as on Ubuntu, not the helpers that came with them (they still open
 # files and stay reachable: the archive manager from Thunar, the mixer from the sound icon, the
-# GTK theme from the LARP menu). A copy of their entry with NoDisplay=true, in your own folder;
+# GTK theme from the Nakaniwa menu). A copy of their entry with NoDisplay=true, in your own folder;
 # a file of your own there (without our line) is left alone.
 hide_app() {
   local src="/usr/share/applications/$1" dst="$HOME/.local/share/applications/$1"
   [ -f "$src" ] || return 0
-  if [ -e "$dst" ] && ! grep -q '^X-LARP-Hidden=true' "$dst"; then return 0; fi
+  if [ -e "$dst" ] && ! grep -q '^X-Nakaniwa-Hidden=true' "$dst"; then return 0; fi
   mkdir -p "${dst%/*}"
-  sed '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true\nX-LARP-Hidden=true/' "$src" > "$dst"
+  sed '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true\nX-Nakaniwa-Hidden=true/' "$src" > "$dst"
 }
 for app in xfce4-about.desktop yad-icon-browser.desktop yad-settings.desktop nwg-look.desktop \
            org.gnome.FileRoller.desktop org.pulseaudio.pavucontrol.desktop; do hide_app "$app"; done
@@ -182,7 +182,7 @@ if command -v xdg-mime >/dev/null; then
   mime firefox.desktop text/html x-scheme-handler/http x-scheme-handler/https
 fi
 
-# Qt apps in the same colors (qt6ct, Fusion style; QT_QPA_PLATFORMTHEME=qt6ct is set by LARP)
+# Qt apps in the same colors (qt6ct, Fusion style; QT_QPA_PLATFORMTHEME=qt6ct is set by Nakaniwa)
 mkdir -p "$CFG/qt6ct/colors"
 qc() { printf '#ff%s, ' "$@" | sed 's/, $//'; }   # Qt order: WindowText Button Light Midlight Dark Mid Text BrightText ButtonText Base Window Shadow Highlight HighlightedText Link LinkVisited AlternateBase NoRole ToolTipBase ToolTipText PlaceholderText
 on=$(qc f1e5e8 3a274a 45305a 4c3056 120a1a 2d1e3b f1e5e8 ffffff f1e5e8 1c1226 20152b 000000 ffb26b 1c1226 c0a8ff c0a8ff 2d1e3b 000000 2d1e3b f1e5e8 b7a3bc)
@@ -276,7 +276,7 @@ for name in os.listdir("/usr/share/applications"):
 if os.path.isdir(os.path.join(dst, apps_dir)):
     dirs.append(apps_dir)
 with open(os.path.join(dst, "index.theme"), "w") as out:
-    out.write("[Icon Theme]\nName=Papirus-Vesper\nComment=Papirus-Dark with the accent color (paleorange) folders and the apps' own icons, by LARP\n")
+    out.write("[Icon Theme]\nName=Papirus-Vesper\nComment=Papirus-Dark with the accent color (paleorange) folders and the apps' own icons, by Nakaniwa\n")
     out.write("Inherits=Papirus-Dark,Papirus,breeze-dark,hicolor\nDirectories=" + ",".join(dirs) + "\n")
     for d in dirs:
         if d == apps_dir:
@@ -297,7 +297,7 @@ firefox_theme() {
   command -v firefox >/dev/null || return 0
   if [ ! -f "${roots[0]}/profiles.ini" ] && [ ! -f "${roots[1]}/profiles.ini" ] && ! pgrep -x firefox >/dev/null; then
     say "Firefox: first profile"
-    timeout 40 firefox --headless --screenshot /tmp/larp-firefox.png about:blank >/dev/null 2>&1; rm -f /tmp/larp-firefox.png
+    timeout 40 firefox --headless --screenshot /tmp/naka-firefox.png about:blank >/dev/null 2>&1; rm -f /tmp/naka-firefox.png
   fi
   for root in "${roots[@]}"; do
     [ -f "$root/profiles.ini" ] || continue
@@ -311,11 +311,11 @@ firefox_theme() {
     cp "$HERE/assets/firefox/userChrome.css" "$HERE/assets/firefox/userContent.css" "$p/chrome/"
     managed "$p/chrome/userChrome.css" "$p/chrome/userContent.css"
     js="$p/user.js"
-    if [ ! -e "$js" ] || grep -q 'LARP rice vesper' "$js"; then
+    if [ ! -e "$js" ] || grep -q 'Nakaniwa rice vesper' "$js"; then
       cat > "$js" <<'JS'
-// Written by the LARP rice vesper (Vesper); removed when another rice is applied.
+// Written by the Nakaniwa rice vesper (Vesper); removed when another rice is applied.
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);  // userChrome.css
-user_pref("browser.tabs.inTitlebar", 0);          // the title bar is LARP's (hide, maximize, close)
+user_pref("browser.tabs.inTitlebar", 0);          // the title bar is Nakaniwa's (hide, maximize, close)
 user_pref("ui.systemUsesDarkTheme", 1);
 user_pref("browser.theme.toolbar-theme", 0);
 user_pref("browser.theme.content-theme", 0);

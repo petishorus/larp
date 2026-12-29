@@ -1,5 +1,34 @@
 # Changelog
 
+## 3.0.0 — 2026-12-29
+
+**LARP is now called Nakaniwa** (中庭, the garden inside a Japanese house): Windows is the house, your Linux desktop
+the garden you arrange. "LARP" is a common word, and nobody could find the project by it. It is the same project and the
+same desktop, with a new name and a new logo.
+
+**You have LARP?** Run the new `Nakaniwa-Setup.exe`. After a backup, it turns your LARP into Nakaniwa and keeps your
+files, settings, apps and rices; nothing is installed from scratch. If the update fails, your LARP opens as before: run
+Nakaniwa Setup again.
+
+- **A new logo**: 中庭, the name in Japanese, on the moon of the Jade & Tide scene.
+- **The command is `naka`** (or `nakaniwa`); `larp` still works. In the desktop, `larp-menu`, `larp-run` and the others
+  are now `naka-menu`, `naka-run`…; the old names stay as links.
+- **Rices made for LARP still apply**, and none is edited: it belongs to its author. Use the new names in the next ones.
+- **What keeps its name**: your WSL instance (`LARP-Arch`: WSL cannot rename one), its disk and its backups, where they
+  are. New installs are named `Nakaniwa-Arch`. A backup made before this version brings LARP back; it opens as it was,
+  and `naka update` turns it into Nakaniwa again.
+- **To do by hand**: pin Nakaniwa to the taskbar in place of LARP, and run `rice connect` again if you use Claude
+  Desktop (its connector is now `nakaniwa`; the old one works until then).
+- **Several instances**: Nakaniwa Setup updates the first one; run `naka update <name>` for the others (`naka list`
+  shows them).
+- **The project's page** is now `github.com/petishorus/nakaniwa`. Links to the old one still lead there, and each
+  release carries the installer under its old name too, `LARP-Setup.exe`.
+- `naka report` writes its file again: it stopped on PCs where WSL's registry holds more than its instances.
+- **Dock**: in a low window, the apps no longer cover the apps grid's button (Vesper; the first look with many apps
+  open). The wheel scrolls them, and the active one stays in sight.
+- **Uninstalling from a terminal** (`naka uninstall`) no longer ends on "The system cannot find the path specified"
+  when everything went well.
+
 ## 2.6.0 — 2026-12-27
 
 - **A new look for LARP itself.** "Jade & Tide" keeps its colors and gets one scene, a moonlit sea between jade

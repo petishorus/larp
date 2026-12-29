@@ -29,32 +29,37 @@ jobs:
           fi
           awk -v v="$v" '$0 ~ "^## " v "( |$)" { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > notes.md
           [ -s notes.md ] || { echo "::error::no '## $v' entry in CHANGELOG.md"; exit 1; }
+          # In a release, GitHub shows every line end as a line break: one line per paragraph and per item
+          awk '/^```/ { code = !code } code || /^(```|$|[#|>])/ { if (t != "") print t; t = ""; print; next }
+               /^ *([-*]|[0-9]+\.) / { if (t != "") print t; t = $0; next }
+               { sub(/^ +/, ""); t = t (t == "" ? "" : " ") $0 } END { if (t != "") print t }' notes.md > flat.md
           raw="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/v$v" page="https://github.com/$GITHUB_REPOSITORY"
           {
-            printf '<p align="center"><img src="%s/docs/banner.webp" alt="LARP, Linux Aesthetic Rice Playground" width="100%%"></p>\n\n' "$raw"
-            printf '**New to LARP?** Download **[LARP-Setup.exe](%s/releases/download/v%s/LARP-Setup.exe)** and double-click it (Windows 11, 64-bit). ' "$page" "$v"
-            printf '**You have it already?** Run the new LARP-Setup.exe: it backs up your LARP, then updates it.\n'
-            printf 'What LARP is, in pictures: [README](%s#readme) · [en français](%s/blob/main/README.fr.md)\n\n' "$page" "$page"
-            printf '## What changes\n\n'
-            cat notes.md
+            printf '<p align="center"><img src="%s/docs/banner.webp" alt="Nakaniwa, a Linux garden inside Windows" width="100%%"></p>\n\n' "$raw"
+            printf '**New to Nakaniwa?** Download **[Nakaniwa-Setup.exe](%s/releases/download/v%s/Nakaniwa-Setup.exe)** and double-click it (Windows 11, 64-bit). ' "$page" "$v"
+            printf '**You have it already, or LARP (its name until 2.6.0)?** Run the new Nakaniwa-Setup.exe: it makes a backup, then updates it.\n'
+            printf 'What Nakaniwa is, in pictures: [README](%s#readme) · [en français](%s/blob/main/README.fr.md)\n\n' "$page" "$page"
+            printf '## What changes\n'
+            cat flat.md
           } > page.md
           gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="v$v" -f target_commitish="$GITHUB_SHA" \
-            -f name="LARP $v" -F body=@page.md --jq .html_url
+            -f name="Nakaniwa $v" -F body=@page.md --jq .html_url
 
   setup:
-    # LARP-Setup.exe (box/windows/build-setup.ps1 -Payload): the one file to download, LARP inside.
+    # Nakaniwa-Setup.exe (box/windows/build-setup.ps1 -Payload): the one file to download, Nakaniwa inside.
     # Attached to the release of VERSION (made above, or already there); replaced if it exists.
     needs: release
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build LARP-Setup.exe
+      - name: Build Nakaniwa-Setup.exe
         shell: powershell
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File box\windows\build-setup.ps1 -Payload -Out dist\LARP-Setup.exe
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File box\windows\build-setup.ps1 -Payload -Out dist\Nakaniwa-Setup.exe
       - name: Attach it to the release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           v=$(tr -d ' \r\n' < VERSION)
-          gh release upload "v$v" dist/LARP-Setup.exe --clobber --repo "$GITHUB_REPOSITORY"
+          cp dist/Nakaniwa-Setup.exe dist/LARP-Setup.exe   # its name before 3.0.0, for the links already shared
+          gh release upload "v$v" dist/Nakaniwa-Setup.exe dist/LARP-Setup.exe --clobber --repo "$GITHUB_REPOSITORY"

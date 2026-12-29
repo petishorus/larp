@@ -2,7 +2,7 @@ schema      = 2
 id          = "vesper"
 name        = "Vesper"
 version     = "1.0.0"
-author      = "LARP"
+author      = "Nakaniwa"
 description = "Dunes at dusk: plum glass, amber and rose light, one floating rail and the time in the sky"
 license     = "MIT"
 tags        = ["dark", "warm", "purple", "glass"]
@@ -68,9 +68,9 @@ palette    = ["#3a274a", "#ff6474", "#a5d59a", "#ffb26b", "#9aa8ff", "#f08aa0", 
 
 [[credits]]
 what    = "assets/wallpapers/vesper.jpg"      # drawn from code: tools/make-rice-wallpapers.py
-author  = "LARP"
+author  = "Nakaniwa"
 license = "MIT"
-source  = "https://github.com/petishorus/larp"
+source  = "https://github.com/petishorus/nakaniwa"
 
 [[credits]]
 what    = "Papirus icon theme"

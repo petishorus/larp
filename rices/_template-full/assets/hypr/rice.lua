@@ -1,5 +1,5 @@
 -- Hyprland settings of this rice that [hyprland] in rice.toml does not cover (Lua, Hyprland 0.57).
--- Loaded after LARP's protected base: never hl.monitor or kb_layout here, and keep the base
+-- Loaded after Nakaniwa's protected base: never hl.monitor or kb_layout here, and keep the base
 -- shortcuts (Super+Enter, D, Q, V, M, F11, arrows, 1-9) — add yours on other keys.
 -- Saved = shown at once with rice dev. Reference: https://wiki.hypr.land
 

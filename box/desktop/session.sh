@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  LARP — the programs of the current rice (larp-session start | stop | restart | wallpaper)
+#  Nakaniwa — the programs of the current rice (naka-session start | stop | restart | wallpaper)
 #  Started by the protected Hyprland base when the desktop starts, restarted by `rice apply` and
-#  `rice dev`: wallpaper (swaybg, rotation), then each line of ~/.config/wsl-desktop/full/session.list
+#  `rice dev`: wallpaper (swaybg, rotation), then each line of ~/.config/nakaniwa/full/session.list
 #  ("name<TAB>command": bar, widgets, notifications…). Each program runs in its own process group,
-#  so a restart stops all of it. Logs: ~/.cache/wsl-desktop/full/<name>.log
+#  so a restart stops all of it. Logs: ~/.cache/nakaniwa/full/<name>.log
 # =============================================================================
 set -u
 # French or English, as Settings › Region & Language (LANG): t "English" "Français"
 case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in fr*) FR=1 ;; *) FR="" ;; esac
 t() { if [ -n "$FR" ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
-FULL="$HOME/.config/wsl-desktop/full"
-RUN="$HOME/.cache/wsl-desktop/full"
+FULL="$HOME/.config/nakaniwa/full"
+RUN="$HOME/.cache/nakaniwa/full"
 mkdir -p "$RUN"
 
 outside=0
-# LARP_OUTSIDE: set by the look engine's hypr_env when it found Hyprland from a wsl.exe shell
+# NAKA_OUTSIDE: set by the look engine's hypr_env when it found Hyprland from a wsl.exe shell
 # (it exports HYPRLAND_INSTANCE_SIGNATURE, so that alone does not tell; 2026-12-06)
-[ -n "${LARP_OUTSIDE:-}" ] && outside=1
+[ -n "${NAKA_OUTSIDE:-}" ] && outside=1
 if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
   outside=1
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
@@ -121,7 +121,7 @@ wallpaper() {
         [ -n "$(comm -13 <(printf '%s\n' "$shown") <(wallpaper_pids))" ] && break
         sleep 0.1
       done
-      sleep 0.3   # drawn (no fade: the layer rule larp-wallpaper in hyprland.lua)
+      sleep 0.3   # drawn (no fade: the layer rule naka-wallpaper in hyprland.lua)
     fi
     for pid in "${old[@]}"; do kill -TERM -- "-$pid" 2>/dev/null; done
   ) >/dev/null 2>&1 &
@@ -131,20 +131,20 @@ start() {
   local cmd name
   if cmd=$(wallpaper_cmd); then launch wallpaper "$cmd"; wallpaper_key "$cmd" > "$RUN/wallpaper.key"; fi
   [ -s "$FULL/cursor" ] && hyprctl setcursor "$(cat "$FULL/cursor")" 24 >/dev/null 2>&1
-  [ -x "$HOME/.local/bin/larp-settings" ] && "$HOME/.local/bin/larp-settings" night   # the night light, if on
+  [ -x "$HOME/.local/bin/naka-settings" ] && "$HOME/.local/bin/naka-settings" night   # the night light, if on
   [ -f "$FULL/session.list" ] || return 0
   while IFS=$'\t' read -r name cmd; do
     [ -n "$name" ] && [ -n "$cmd" ] && launch "$name" "$cmd"
   done < "$FULL/session.list"
 }
 
-welcome() { # once per user: how to find one's way (the LARP menu, the essentials)
-  local mark="$HOME/.config/wsl-desktop/full/welcomed"
+welcome() { # once per user: how to find one's way (the Nakaniwa menu, the essentials)
+  local mark="$HOME/.config/nakaniwa/full/welcomed"
   [ -e "$mark" ] && return 0
   ( sleep 4
-    notify-send -a LARP -t 20000 "$(t "Welcome to LARP" "Bienvenue dans LARP")" \
-      "$(t "The LARP menu: the first button of the bar, or Super+Escape.\nSuper+Enter: terminal · Super: Activities · Super+A: apps · Super+arrows: place a window\nShortcuts: LARP menu › Shortcuts" \
-           "Le menu LARP : le premier bouton de la barre, ou Super+Échap.\nSuper+Entrée : terminal · Super : Activités · Super+A : applis · Super+flèches : placer une fenêtre\nRaccourcis : menu LARP › Raccourcis")" 2>/dev/null \
+    notify-send -a Nakaniwa -t 20000 "$(t "Welcome to Nakaniwa" "Bienvenue dans Nakaniwa")" \
+      "$(t "The Nakaniwa menu: the first button of the bar, or Super+Escape.\nSuper+Enter: terminal · Super: Activities · Super+A: apps · Super+arrows: place a window\nShortcuts: Nakaniwa menu › Shortcuts" \
+           "Le menu Nakaniwa : le premier bouton de la barre, ou Super+Échap.\nSuper+Entrée : terminal · Super : Activités · Super+A : applis · Super+flèches : placer une fenêtre\nRaccourcis : menu Nakaniwa › Raccourcis")" 2>/dev/null \
       && mkdir -p "${mark%/*}" && touch "$mark" ) >/dev/null 2>&1 &
 }
 
@@ -153,5 +153,5 @@ case "${1:-start}" in
   stop) stop ;;
   restart) stop; start ;;
   wallpaper) wallpaper ;;   # only the wallpaper again (rice dev, Settings)
-  *) echo "Usage: larp-session start | stop | restart | wallpaper"; exit 1 ;;
+  *) echo "Usage: naka-session start | stop | restart | wallpaper"; exit 1 ;;
 esac

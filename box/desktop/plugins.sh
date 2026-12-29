@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  LARP — larp-plugins: Hyprland plugins of the protected base (every rice)
-#    larp-plugins build     build them for the installed Hyprland (setup, after a Hyprland update)
-#    larp-plugins load      load them into the running Hyprland, then reload its config (at start)
-#    larp-plugins status    what is built, for which Hyprland, and what is loaded
-#    larp-plugins current   true when the title bars are built for this Hyprland and LARP's fixes
+#  Nakaniwa — naka-plugins: Hyprland plugins of the protected base (every rice)
+#    naka-plugins build     build them for the installed Hyprland (setup, after a Hyprland update)
+#    naka-plugins load      load them into the running Hyprland, then reload its config (at start)
+#    naka-plugins status    what is built, for which Hyprland, and what is loaded
+#    naka-plugins current   true when the title bars are built for this Hyprland and Nakaniwa's fixes
 #  hyprbars: the title bars of the windows (hide, maximize, close; drag to move; double-click to
 #  maximize). Built from the official source (hyprwm/hyprland-plugins) against the Hyprland of Arch:
 #  hyprpm does not work here. A plugin only works with the Hyprland it was built for, so "load"
@@ -14,16 +14,16 @@ set -u
 # French or English, as Settings › Region & Language (LANG): t "English" "Français"
 case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in fr*) FR=1 ;; *) FR="" ;; esac
 t() { if [ -n "$FR" ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
-LIB="$HOME/.local/lib/larp"
-SRC="${XDG_CACHE_HOME:-$HOME/.cache}/wsl-desktop/hyprland-plugins"
-LOG="${XDG_CACHE_HOME:-$HOME/.cache}/wsl-desktop/plugins.log"
+LIB="$HOME/.local/lib/nakaniwa"
+SRC="${XDG_CACHE_HOME:-$HOME/.cache}/nakaniwa/hyprland-plugins"
+LOG="${XDG_CACHE_HOME:-$HOME/.cache}/nakaniwa/plugins.log"
 mkdir -p "$LIB" "${LOG%/*}"
 
 installed() { pacman -Q hyprland 2>/dev/null | awk '{ sub(/-[0-9]+$/, "", $2); print $2 }'; }   # 0.57.2
 built_for() { cat "$LIB/hyprbars.version" 2>/dev/null; }
-# LARP's own fixes to the hyprbars source (patch_src): a new number rebuilds the title bars
+# Nakaniwa's own fixes to the hyprbars source (patch_src): a new number rebuilds the title bars
 PATCH=1
-wanted() { echo "$(installed)+larp$PATCH"; }
+wanted() { echo "$(installed)+nakaniwa$PATCH"; }
 
 patch_src() { # fixes of hyprland-plugins' main, missing from the v0.57.0 tag (no-ops on a newer source)
   local f="$SRC/hyprbars/barDeco.cpp"
@@ -47,9 +47,9 @@ hypr() { # the running Hyprland of this user (also from SSH)
 
 build() {
   local ver t ok="" so
-  ver=$(installed); [ -n "$ver" ] || { echo "larp-plugins: Hyprland is not installed" >&2; return 1; }
+  ver=$(installed); [ -n "$ver" ] || { echo "naka-plugins: Hyprland is not installed" >&2; return 1; }
   for t in git make g++ pkg-config; do
-    command -v "$t" >/dev/null || { echo "larp-plugins: $t is missing (sudo pacman -S git make gcc pkgconf)" >&2; return 1; }
+    command -v "$t" >/dev/null || { echo "naka-plugins: $t is missing (sudo pacman -S git make gcc pkgconf)" >&2; return 1; }
   done
   : > "$LOG"
   # The plugins of the same Hyprland version, else of its x.y.0, else the newest
@@ -65,20 +65,20 @@ build() {
     fi
   done
   rm -rf "$SRC"
-  [ -n "$ok" ] || { echo "larp-plugins: hyprbars could not be built (see $LOG)" >&2; return 1; }
+  [ -n "$ok" ] || { echo "naka-plugins: hyprbars could not be built (see $LOG)" >&2; return 1; }
   echo "hyprbars built for Hyprland $ver (source $(cat "$LIB/hyprbars.source"))"
 }
 
 load() {
-  hypr || { echo "larp-plugins: Hyprland is not running" >&2; return 1; }
+  hypr || { echo "naka-plugins: Hyprland is not running" >&2; return 1; }
   if [ ! -f "$LIB/hyprbars.so" ] || [ "$(built_for)" != "$(wanted)" ]; then
     # Hyprland was updated (or the plugin never built): an old build could crash it
-    notify-send -a LARP "$(t "Title bars" "Barres de titre")" "$(t "Hyprland was updated: preparing the title bars (about 20 s)…" "Hyprland a été mis à jour : préparation des barres de titre (environ 20 s)…")" 2>/dev/null
-    build >/dev/null || { notify-send -a LARP "$(t "Title bars" "Barres de titre")" "$(t "They could not be built: larp-plugins build" "Elles n'ont pas pu être construites : larp-plugins build")" 2>/dev/null; return 1; }
+    notify-send -a Nakaniwa "$(t "Title bars" "Barres de titre")" "$(t "Hyprland was updated: preparing the title bars (about 20 s)…" "Hyprland a été mis à jour : préparation des barres de titre (environ 20 s)…")" 2>/dev/null
+    build >/dev/null || { notify-send -a Nakaniwa "$(t "Title bars" "Barres de titre")" "$(t "They could not be built: naka-plugins build" "Elles n'ont pas pu être construites : naka-plugins build")" 2>/dev/null; return 1; }
   fi
   hyprctl plugin list 2>/dev/null | grep -qi hyprbars && return 0
   hyprctl plugin load "$LIB/hyprbars.so" >/dev/null 2>&1
-  hyprctl plugin list 2>/dev/null | grep -qi hyprbars || { echo "larp-plugins: hyprbars did not load" >&2; return 1; }
+  hyprctl plugin list 2>/dev/null | grep -qi hyprbars || { echo "naka-plugins: hyprbars did not load" >&2; return 1; }
   hyprctl reload >/dev/null 2>&1   # the base sets the bars up when hl.plugin.hyprbars exists
 }
 

@@ -3,7 +3,7 @@
 // press Tab (Shift+Tab: back), let go of Alt to go to the window. Escape: stay where you were;
 // a click on a window: go to it.
 // Hyprland binds Alt+Tab to the global shortcuts quickshell:switcher-next / switcher-prev and
-// sends switcher-commit when Alt is let go (hyprland.lua, when the rice sets _G.larp_switcher);
+// sends switcher-commit when Alt is let go (hyprland.lua, when the rice sets _G.naka_switcher);
 // this window also sees that release itself, as it has the keyboard while it is open. It exists only while open (LazyLoader). The pictures
 // are taken once, when it opens: on WSL they come after a moment, the icon shows until then.
 import Quickshell
@@ -20,7 +20,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "larp-switcher"
+    WlrLayershell.namespace: "naka-switcher"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     implicitWidth: Math.min(card.implicitWidth, (screen ? screen.width : 1440) - 80)
     implicitHeight: card.implicitHeight

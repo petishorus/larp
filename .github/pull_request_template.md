@@ -20,5 +20,5 @@
 ## For a code change
 
 - [ ] `bash tools/check.sh` passes
-- [ ] Tested on my PC (`box\windows\install.ps1 -Dev` or `larp update`, then LARP reopened)
+- [ ] Tested on my PC (`box\windows\install.ps1 -Dev` or `naka update`, then Nakaniwa reopened)
 - [ ] Screenshot attached if something visible changed

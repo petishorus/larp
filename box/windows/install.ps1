@@ -1,38 +1,38 @@
-﻿# LARP one-click installer (decision 0017, step 7). Double-click "Install LARP.cmd" at the top of
-# the LARP folder (a release zip or a clone), or:
+﻿# Nakaniwa one-click installer (decision 0017, step 7). Double-click "Install Nakaniwa.cmd" at the top of
+# the Nakaniwa folder (a release zip or a clone), or:
 #   powershell -ExecutionPolicy Bypass -File box\windows\install.ps1
-# Safe to re-run: an existing LARP is updated (a backup first: larp update), else LARP is installed.
+# Safe to re-run: an existing Nakaniwa is updated (a backup first: naka update), else Nakaniwa is installed.
 # 1. checks Windows and WSL (3.0.5 or later: its kernel has the GPU render node Hyprland needs;
 #    offers to install or update WSL);
-# 2. copies LARP to %LOCALAPPDATA%\LARP\app: the window and `larp` run from there, so the folder
+# 2. copies Nakaniwa to %LOCALAPPDATA%\Nakaniwa\app: the window and `naka` run from there, so the folder
 #    you started from can be moved or deleted afterwards (-Dev: everything runs from this folder
 #    instead, for development);
-# 3. the Box's instance: the one it has (LARP-Full-WSL is adopted as it is), else a new LARP-Arch
-#    (larp install): Arch Linux, packages pinned to one day, Hyprland 0.57 on the GPU, the
+# 3. the Box's instance: the one it has (LARP-Full-WSL and LARP-Arch are adopted as they are), else a new
+#    Nakaniwa-Arch (naka install): Arch Linux, packages pinned to one day, Hyprland 0.57 on the GPU, the
 #    "Jade & Tide" desktop and the default extensions (Ricing); about 10 minutes and a few GB
 #    downloaded the first time. With more than one disk, it asks which one (about 10 GB, and
 #    about 3 GB per backup; Enter keeps the Windows disk). On another disk, its backups and WSL's
 #    swap file go there too (swapFile in %USERPROFILE%\.wslconfig, the old one kept as .bak), so
 #    about 1 GB free on C: is enough. Your other WSL distros are never touched;
-# 4. the LARP window (LARP.exe) and the "LARP" shortcut with its logo on the Desktop and in the
+# 4. the Nakaniwa window (Nakaniwa.exe) and the "Nakaniwa" shortcut with its logo on the Desktop and in the
 #    Start menu;
-# 5. the `larp` command on your PATH, and LARP in Windows' installed apps (Uninstall: larp uninstall).
-# LARP-Setup.exe (box/windows/Setup.cs, decision 0020) is the window over this script: it runs
+# 5. the `naka` command on your PATH, and Nakaniwa in Windows' installed apps (Uninstall: naka uninstall).
+# Nakaniwa-Setup.exe (box/windows/Setup.cs, decision 0020) is the window over this script: it runs
 # -Probe first (what this PC has, nothing changed), then this script hidden with -Yes, and reads
-# the @@ lines it prints when LARP_SETUP_GUI is set (steps, why it stopped).
+# the @@ lines it prints when NAKA_SETUP_GUI is set (steps, why it stopped).
 # Options: -Distro <name>, -User <linux user> (default: your Windows name), -ArchiveDate YYYY/MM/DD,
 #          -Extensions "" or none (the Box alone, without Ricing; new instance only),
-#          -Location D:\LARP (where a new instance and its backups go; an installed one: larp move),
-#          -Language fr|en (LARP's language, as Settings > Region & Language; LARP-Setup.exe passes its own),
+#          -Location D:\Nakaniwa (where a new instance and its backups go; an installed one: naka move),
+#          -Language fr|en (Nakaniwa's language, as Settings > Region & Language; Nakaniwa-Setup.exe passes its own),
 #          -NoBackup (an update without the backup before it),
-#          -Dev, -Yes (no questions), -Probe (print what this PC has for LARP-Setup.exe, change nothing).
+#          -Dev, -Yes (no questions), -Probe (print what this PC has for Nakaniwa-Setup.exe, change nothing).
 param([string]$Distro = "", [string]$User = "", [string]$ArchiveDate = "", [string]$Extensions = "",
       [string]$Location = "", [string]$Language = "", [switch]$NoBackup, [switch]$Dev, [switch]$Yes, [switch]$Probe)
 $ErrorActionPreference = "Stop"
-if ($Extensions -eq "none") { $Extensions = "" }   # LARP-Setup.exe: no Ricing (an empty argument is awkward to pass)
-$Gui = [bool]$env:LARP_SETUP_GUI
+if ($Extensions -eq "none") { $Extensions = "" }   # Nakaniwa-Setup.exe: no Ricing (an empty argument is awkward to pass)
+$Gui = [bool]$env:NAKA_SETUP_GUI
 if ($Gui) { try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } catch { } }
-function Mark([string]$m) { if ($Gui) { Write-Host "@@$m" } }   # read by LARP-Setup.exe
+function Mark([string]$m) { if ($Gui) { Write-Host "@@$m" } }   # read by Nakaniwa-Setup.exe
 function Say([string]$m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
 function Warn([string]$m) { Write-Host "  ! $m" -ForegroundColor Yellow }
 function Ask([string]$q) {
@@ -41,10 +41,11 @@ function Ask([string]$q) {
 }
 
 $src = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
-$Home_ = Join-Path $env:LOCALAPPDATA "LARP"
+$Home_ = Join-Path $env:LOCALAPPDATA "Nakaniwa"
+. (Join-Path $PSScriptRoot "from-larp.ps1")   # what LARP (its name until 2.6.0) left on this PC
 $app = Join-Path $Home_ "app"
 $version = (Get-Content (Join-Path $src "VERSION") -ErrorAction SilentlyContinue | Select-Object -First 1)
-Write-Host "LARP $version - Linux Aesthetic Rice Playground" -ForegroundColor Cyan
+Write-Host "Nakaniwa $version - a Linux garden inside Windows" -ForegroundColor Cyan
 
 # --- 1. Windows and WSL ------------------------------------------------------------------------
 $build = [Environment]::OSVersion.Version.Build
@@ -69,26 +70,26 @@ function Test-Virtualization {
 if ($Probe) { $wv = $null } else {
 Mark "step check"
 Say "Windows and WSL"
-if (-not [Environment]::Is64BitOperatingSystem) { throw "LARP needs 64-bit Windows." }
-if ($build -lt 19044) { throw "LARP needs Windows 11 (or Windows 10 21H2 and later); this is build $build." }
-if ($build -lt 22000) { Warn "Windows 10: LARP is tested on Windows 11 only." }
+if (-not [Environment]::Is64BitOperatingSystem) { throw "Nakaniwa needs 64-bit Windows." }
+if ($build -lt 19044) { throw "Nakaniwa needs Windows 11 (or Windows 10 21H2 and later); this is build $build." }
+if ($build -lt 22000) { Warn "Windows 10: Nakaniwa is much less tested there than on Windows 11." }
 $wv = Get-WslVersion
 if (-not $wv) {
     Warn "WSL is not installed (or it is the old built-in one)."
     if (Ask "Install WSL now? Windows asks for administrator rights, then Windows must restart.") {
         Start-Process wsl.exe -ArgumentList "--install", "--no-distribution" -Verb RunAs -Wait
-        Write-Host "`nRestart Windows, then run Install LARP again."
+        Write-Host "`nRestart Windows, then run Install Nakaniwa again."
         Mark "need restart"
         exit 3010
     } else { Write-Host "Nothing changed. To do it yourself, in an administrator terminal:  wsl --install --no-distribution" }
     exit 1
 }
 if ($wv -lt [version]"3.0.5") {
-    Warn "WSL $wv is too old (3.0.5 or later is needed: its kernel has the GPU render node LARP uses)."
+    Warn "WSL $wv is too old (3.0.5 or later is needed: its kernel has the GPU render node Nakaniwa uses)."
     if (-not (Ask "Update WSL now (wsl --update)?")) { Write-Host "Nothing changed."; exit 1 }
     & wsl.exe --update
     $wv = Get-WslVersion
-    if (-not $wv -or $wv -lt [version]"3.0.5") { Mark "fail wsl-old"; throw "WSL is still too old ($wv): run wsl --update, restart Windows, then run Install LARP again." }
+    if (-not $wv -or $wv -lt [version]"3.0.5") { Mark "fail wsl-old"; throw "WSL is still too old ($wv): run wsl --update, restart Windows, then run Install Nakaniwa again." }
 }
 Write-Host "  Windows build $build, WSL $wv"
 if ((Test-Virtualization) -eq $false) {
@@ -114,11 +115,11 @@ function Get-MediaType([string]$letter) {
     return ""
 }
 function Select-Location {
-    # "" = WSL's default place on the Windows disk (as before); else "<X>:\LARP"
+    # "" = WSL's default place on the Windows disk (as before); else "<X>:\Nakaniwa"
     $sys = $env:SystemDrive.ToUpper()
     $disks = Get-Disks
     if ($Yes -or $disks.Count -le 1) { return "" }
-    Say "Which disk for LARP? About 10 GB, and about 3 GB for each backup. An SSD is much faster"
+    Say "Which disk for Nakaniwa? About 10 GB, and about 3 GB for each backup. An SSD is much faster"
     $types = @{}
     for ($k = 0; $k -lt $disks.Count; $k++) {
         $d = $disks[$k]; $l = $d.Name.Substring(0, 2).ToUpper()
@@ -137,11 +138,11 @@ function Select-Location {
         if ($pick) {
             $l = $pick.Name.Substring(0, 2).ToUpper()
             if ($types[$l] -eq "HDD") {
-                Warn "$l is a hard disk (HDD): LARP starts and runs much slower there. An SSD is recommended."
+                Warn "$l is a hard disk (HDD): Nakaniwa starts and runs much slower there. An SSD is recommended."
                 if (-not (Ask "Use $l anyway?")) { continue }
             }
             if ($l -eq $sys) { return "" }
-            return "$l\LARP"
+            return "$l\Nakaniwa"
         }
         Write-Host "  Type a number from the list, a letter such as D, or Enter."
     }
@@ -189,11 +190,11 @@ function Set-WslSwapFile([string]$loc) {
     }
 }
 function Test-RoomFor([string]$where) {
-    # About 10 GB for LARP and 3 GB per backup: below 15 GB free, ask before going on
+    # About 10 GB for Nakaniwa and 3 GB per backup: below 15 GB free, ask before going on
     $root = if ($where) { [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($where)) } else { [IO.Path]::GetPathRoot($env:LOCALAPPDATA) }
     try { $free = (New-Object IO.DriveInfo $root).AvailableFreeSpace } catch { return }
     if ($free -lt 15GB) {
-        Warn ("{0:N0} GB free on {1}: LARP takes about 10 GB, and each backup about 3 GB." -f ($free / 1GB), $root.TrimEnd('\'))
+        Warn ("{0:N0} GB free on {1}: Nakaniwa takes about 10 GB, and each backup about 3 GB." -f ($free / 1GB), $root.TrimEnd('\'))
         if (-not (Ask "Go on anyway?")) { Write-Host "Nothing changed."; exit 1 }
     }
     if ($where) {
@@ -201,7 +202,7 @@ function Test-RoomFor([string]$where) {
         $sysRoot = [IO.Path]::GetPathRoot($env:LOCALAPPDATA)
         if ($sysRoot -ne $root) {
             $cFree = (New-Object IO.DriveInfo $sysRoot).AvailableFreeSpace
-            if ($cFree -lt 1GB) { throw ("Only {0:N1} GB free on {1}: free at least 1 GB there (the download while installing), then run Install LARP again." -f ($cFree / 1GB), $sysRoot.TrimEnd('\')) }
+            if ($cFree -lt 1GB) { throw ("Only {0:N1} GB free on {1}: free at least 1 GB there (the download while installing), then run Install Nakaniwa again." -f ($cFree / 1GB), $sysRoot.TrimEnd('\')) }
         }
     }
 }
@@ -209,6 +210,7 @@ function Test-RoomFor([string]$where) {
 function Get-Owned {
     # The instances the Box owns (box.json), the default one first
     $boxFile = Join-Path $Home_ "box.json"
+    if (-not (Test-Path $boxFile)) { $boxFile = Join-Path $LarpHome "box.json" }   # LARP's, copied by naka
     if (-not (Test-Path $boxFile)) { return @() }
     return @((Get-Content $boxFile -Raw -Encoding UTF8 | ConvertFrom-Json).instances | Where-Object { $_ } | ForEach-Object { $_.name })
 }
@@ -221,14 +223,14 @@ function Test-NoDisk([string]$name) {
     return $false
 }
 
-# --- -Probe: what LARP-Setup.exe shows before anything is done (nothing changes) ----------------
+# --- -Probe: what Nakaniwa-Setup.exe shows before anything is done (nothing changes) ----------------
 if ($Probe) {
     function P([string]$k, [string]$v) { Write-Host "@@probe $k $v" }
     P version "$version"
     P build $build
     if ($build -lt 22000) { P win10 1 }
-    if (-not [Environment]::Is64BitOperatingSystem) { P blocker "LARP needs 64-bit Windows." }
-    elseif ($build -lt 19044) { P blocker "LARP needs Windows 11, or Windows 10 21H2 (build 19044) and later; this PC is build $build. Windows Update can bring it there." }
+    if (-not [Environment]::Is64BitOperatingSystem) { P blocker "Nakaniwa needs 64-bit Windows." }
+    elseif ($build -lt 19044) { P blocker "Nakaniwa needs Windows 11, or Windows 10 21H2 (build 19044) and later; this PC is build $build. Windows Update can bring it there." }
     $wv = Get-WslVersion
     if (-not $wv) { P wsl none } else { P wsl "$wv"; if ($wv -lt [version]"3.0.5") { P wslold 1 } }
     $v = Test-Virtualization
@@ -236,16 +238,18 @@ if ($Probe) {
     $names = @()
     if ($wv) { $names = @((& wsl.exe -l -q 2>$null) -replace "`0", "" | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
     $owned = @(Get-Owned)
-    $d = if ($Distro) { $Distro } elseif ($owned.Count) { $owned[0] } elseif ($names -contains "LARP-Full-WSL") { "LARP-Full-WSL" } else { "LARP-Arch" }
-    $isUpdate = ($names -contains $d) -and -not (Test-NoDisk $d) -and (($owned -contains $d) -or $d -eq "LARP-Full-WSL")
+    $d = if ($Distro) { $Distro } elseif ($owned.Count) { $owned[0] } elseif ($names -contains "LARP-Full-WSL") { "LARP-Full-WSL" } elseif ($names -contains "LARP-Arch") { "LARP-Arch" } else { "Nakaniwa-Arch" }
+    $isUpdate = ($names -contains $d) -and -not (Test-NoDisk $d) -and (($owned -contains $d) -or $d -in @("LARP-Full-WSL", "LARP-Arch", "Nakaniwa-Arch"))
     P mode $(if ($isUpdate) { "update" } else { "install" })
     P distro $d
+    # An installed LARP (its name until 2.6.0), not converted yet: Nakaniwa-Setup.exe says what happens to it
+    if ($isUpdate -and (Test-Path $LarpPrograms) -and -not (Test-Path (Join-Path $env:LOCALAPPDATA "Programs\Nakaniwa"))) { P larp 1 }
     foreach ($k in Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss -ErrorAction SilentlyContinue) {
         $p = Get-ItemProperty $k.PSPath
         if ($p.DistributionName -eq $d -and $p.BasePath) { P instdisk (($p.BasePath -replace '^\\\\\?\\', '').Substring(0, 2).ToUpper()) }
     }
-    $progs = Join-Path $env:LOCALAPPDATA "Programs\LARP\"
-    if (@(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($progs, [StringComparison]::OrdinalIgnoreCase) }).Count) { P running 1 }
+    $progs = Join-Path $env:LOCALAPPDATA "Programs\Nakaniwa\"
+    if (@(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and ($_.Path.StartsWith($progs, [StringComparison]::OrdinalIgnoreCase) -or $_.Path.StartsWith("$LarpPrograms\", [StringComparison]::OrdinalIgnoreCase)) }).Count) { P running 1 }
     $sys = $env:SystemDrive.ToUpper()
     foreach ($dk in Get-Disks) {
         $l = $dk.Name.Substring(0, 2).ToUpper()
@@ -259,14 +263,14 @@ if ($Probe) {
 Mark "step copy"
 if ($Dev -or $src -eq [IO.Path]::GetFullPath($app)) {
     $root = $src
-    Say "LARP runs from $root"
+    Say "Nakaniwa runs from $root"
 } else {
-    Say "Copying LARP to $app"
+    Say "Copying Nakaniwa to $app"
     $new = "$app.new"; $old = "$app.old"
     foreach ($d in $new, $old) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
     New-Item -ItemType Directory -Force $new | Out-Null
     # What the Box and its instances use; not legacy/, tools/ (development) or .git
-    foreach ($item in "box", "distros", "extensions", "rices", "docs", "assets", "VERSION", "LICENSE", "README.md", "CHANGELOG.md", "Install LARP.cmd") {
+    foreach ($item in "box", "distros", "extensions", "rices", "docs", "assets", "VERSION", "LICENSE", "README.md", "CHANGELOG.md", "Install Nakaniwa.cmd") {
         $p = Join-Path $src $item
         if (Test-Path $p) { Copy-Item -Recurse -Force $p $new }
     }
@@ -276,35 +280,37 @@ if ($Dev -or $src -eq [IO.Path]::GetFullPath($app)) {
     Set-Content -Encoding UTF8 (Join-Path $app ".installed-from") "$src`r`n$((Get-Date).ToString('s'))"
     $root = $app
 }
-$larp = Join-Path $root "box\windows\larp.ps1"
-function Invoke-Larp([hashtable]$a) {
-    # larp.ps1 in this process: its questions use this console; `exit 1` there sets LASTEXITCODE
+$naka = Join-Path $root "box\windows\naka.ps1"
+function Invoke-Naka([hashtable]$a) {
+    # naka.ps1 in this process: its questions use this console; `exit 1` there sets LASTEXITCODE
     $global:LASTEXITCODE = 0
-    & $larp @a
-    if ($LASTEXITCODE -eq 3010) { exit 3010 }   # Windows must restart, or virtualization is off: larp said so
-    if ($LASTEXITCODE -ne 0) { throw "larp $($a.Command) $($a.Name) failed (see above)." }
+    & $naka @a
+    if ($LASTEXITCODE -eq 3010) { exit 3010 }   # Windows must restart, or virtualization is off: naka said so
+    if ($LASTEXITCODE -ne 0) { throw "naka $($a.Command) $($a.Name) failed (see above)." }
 }
 
 # --- 3. The instance ---------------------------------------------------------------------------
 Mark "step instance"
-Invoke-Larp @{ Command = "list" }          # also adopts LARP-Full-WSL, made before the Box
+Invoke-Naka @{ Command = "list" }          # also adopts LARP-Full-WSL, made before the Box, and takes over LARP's box.json
+# An update from LARP: `naka` on the PATH now, so that naka restore is there if the update fails
+if (Test-Path $LarpHome) { Invoke-Naka @{ Command = "path" } }
 $owned = @(Get-Owned)
-if (-not $Distro) { $Distro = if ($owned.Count) { $owned[0] } else { "LARP-Arch" } }
+if (-not $Distro) { $Distro = if ($owned.Count) { $owned[0] } else { "Nakaniwa-Arch" } }
 $exists = @((& wsl.exe -l -q) -replace "`0", "" | ForEach-Object { $_.Trim() }) -contains $Distro
 if ($exists -and (Test-NoDisk $Distro)) {
-    # larp install makes it again
+    # naka install makes it again
     Warn "$Distro is left from an install that did not finish (no disk): it is made again."
     $exists = $false
 }
 if ($owned -contains $Distro -and $exists) {
     Say "$Distro is installed: updating it$(if (-not $NoBackup) { ' (a backup first)' })"
-    if ($PSBoundParameters.ContainsKey("Extensions")) { Warn "-Extensions is for a new instance; here use larp ext install|remove <extension>" }
+    if ($PSBoundParameters.ContainsKey("Extensions")) { Warn "-Extensions is for a new instance; here use naka ext install|remove <extension>" }
     $u = @{ Command = "update"; Name = $Distro; Yes = $Yes; NoBackup = $NoBackup }
     if ($Language) { $u.Language = $Language }
-    Invoke-Larp $u
-    if ($Location) { Warn "-Location is for a new instance; to move ${Distro}: larp move $Distro -To $Location" }
+    Invoke-Naka $u
+    if ($Location) { Warn "-Location is for a new instance; to move ${Distro}: naka move $Distro -To $Location" }
     Mark "step window"
-    Invoke-Larp @{ Command = "window"; Name = $Distro }
+    Invoke-Naka @{ Command = "window"; Name = $Distro }
 } else {
     if (-not $Location -and -not $exists) { $Location = Select-Location }
     Test-RoomFor $Location
@@ -318,26 +324,15 @@ if ($owned -contains $Distro -and $exists) {
     if ($PSBoundParameters.ContainsKey("Extensions")) { $a.Extensions = $Extensions }
     if ($Location) { $a.Location = $Location }
     if ($Language) { $a.Language = $Language }
-    Invoke-Larp $a
+    Invoke-Naka $a
 }
 
-# --- 4. `larp`, and LARP in Windows' installed apps --------------------------------------------
+# --- 4. `naka` (naka window put Nakaniwa in Windows' installed apps) ---------------------------------
 Mark "step path"
-Say "The larp command"
-Invoke-Larp @{ Command = "path" }
-$key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\LARP"
-New-Item -Force $key | Out-Null
-$exe = Join-Path $env:LOCALAPPDATA "Programs\LARP\LARP.exe"
-$values = @{
-    DisplayName = "LARP"; DisplayVersion = "$version"; Publisher = "LARP (Linux Aesthetic Rice Playground)"
-    DisplayIcon = "$exe,0"; InstallLocation = $root; URLInfoAbout = "https://github.com/petishorus/larp"
-    InstallDate = (Get-Date).ToString("yyyyMMdd")
-    UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$larp`" uninstall -Pause"
-}
-foreach ($k in $values.Keys) { New-ItemProperty -Force -Path $key -Name $k -Value $values[$k] | Out-Null }
-foreach ($k in "NoModify", "NoRepair") { New-ItemProperty -Force -Path $key -Name $k -Value 1 -PropertyType DWord | Out-Null }
+Say "The naka command"
+Invoke-Naka @{ Command = "path" }
 
-Write-Host "`nLARP is ready: the LARP icon on the Desktop or in the Start menu." -ForegroundColor Green
-Write-Host "In a new terminal: larp list, larp check, larp update, larp ext list. Uninstall: Windows Settings > Apps, or larp uninstall."
+Write-Host "`nNakaniwa is ready: the Nakaniwa icon on the Desktop or in the Start menu." -ForegroundColor Green
+Write-Host "In a new terminal: naka list, naka check, naka update, naka ext list. Uninstall: Windows Settings > Apps, or naka uninstall."
 Mark "done"
 exit 0

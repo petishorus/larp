@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# LARP — Hyprland probe 3/4 (throwaway Ubuntu 26.04 instance only). Usage: probe3.sh [report folder]
+# Nakaniwa — Hyprland probe 3/4 (throwaway Ubuntu 26.04 instance only). Usage: probe3.sh [report folder]
 # WSLg's compositor has no zwp_linux_dmabuf_v1, which Hyprland needs to run nested.
 # Idea: put a compositor that HAS it in between (Weston, X11 backend, GL renderer), shown as a
 # window by WSLg, and run Hyprland inside it. Report written straight to the Windows folder.

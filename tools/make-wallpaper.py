@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""LARP — paints the wallpapers of the Jade & Tide identity (docs/BRAND.md), from code only:
+"""Nakaniwa — paints the wallpapers of the Jade & Tide identity (docs/BRAND.md), from code only:
 
   python3 tools/make-wallpaper.py                       # the three, 2560x1600, into assets/wallpapers/
   python3 tools/make-wallpaper.py tide 0.5 /tmp/t.jpg   # one, at half size, elsewhere
-  python3 tools/make-wallpaper.py panorama              # assets/larp-panorama.jpg, 2400x720: the key visual
-                                                        # with more open sea on the left (banner, LARP Setup)
+  python3 tools/make-wallpaper.py panorama              # assets/naka-panorama.jpg, 2400x720: the key visual
+                                                        # with more open sea on the left (banner, Nakaniwa Setup)
 
 jade-tide  the key visual: a moonlit sea, jade peaks in the mist, two waves of satin and a jade hill
            edged with a gold thread (the logo tells the same story). The base desktop, the banner,
-           LARP Setup and the start screen are all made from it.
+           Nakaniwa Setup and the start screen are all made from it.
 tide       the same night, all water
 jade       the same night, all forest
 
@@ -291,14 +291,14 @@ def paint(name, k=1.0, width=None):
 
 def main():
     if sys.argv[1:2] == ["panorama"]:
-        out = os.path.join(ROOT, "assets", "larp-panorama.jpg")
+        out = os.path.join(ROOT, "assets", "naka-panorama.jpg")
         paint("jade-tide", 0.45, 2400).save(out, quality=90, optimize=True, progressive=True)
         print(out)
         return
     names = [sys.argv[1]] if len(sys.argv) > 1 else list(SCENES)
     k = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
     for n in names:
-        out = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, "assets", "wallpapers", "larp-%s.jpg" % n)
+        out = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, "assets", "wallpapers", "naka-%s.jpg" % n)
         paint(n, k).save(out, quality=91, optimize=True, progressive=True)
         print(out)
 

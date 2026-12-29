@@ -1,6 +1,6 @@
-//@ pragma AppId larp-make-rice
+//@ pragma AppId naka-make-rice
 // Make a rice — the app of the Ricing extension, in Jade & Tide (the look of the Settings app).
-// Opened by `rice make` (the dock, the apps grid, the LARP menu); a process of its own that exists
+// Opened by `rice make` (the dock, the apps grid, the Nakaniwa menu); a process of its own that exists
 // only while the window is open. It reads the state with `app.sh get` and acts with
 // `app.sh <action> …`; what the actions print goes to an activity log shown at the bottom.
 //   qs ipc -p <this folder> call makerice open [rice]
@@ -9,7 +9,7 @@
 // it shows that AI's steps. With a chat in the browser, rice chat runs without a terminal
 // (RICE_CHAT_APP): its YOUR TURN box shows here and the buttons send it keys. The rice's pictures
 // and fonts are managed here too (from Windows' pictures, pasted, a link; credits; wallpaper).
-// English and French (tr(en, fr)): the language of LARP or Windows, or the switch in the side bar.
+// English and French (tr(en, fr)): the language of Nakaniwa or Windows, or the switch in the side bar.
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -18,12 +18,12 @@ import QtQuick.Layouts
 ShellRoot {
     id: root
     readonly property string app: decodeURIComponent(Qt.resolvedUrl("app.sh").toString().replace(/^file:\/\//, ""))   // beside this file
-    readonly property string logPath: Quickshell.env("HOME") + "/.cache/wsl-desktop/make-a-rice.log"
-    readonly property string iconPath: Qt.resolvedUrl("larp-make-rice.svg")
+    readonly property string logPath: Quickshell.env("HOME") + "/.cache/nakaniwa/make-a-rice.log"
+    readonly property string iconPath: Qt.resolvedUrl("naka-make-rice.svg")
 
     property var st: ({ rices: [], current: "base", ai: "", lang: "en", session: null })
     property string page: "rice"            // rice | new | help | pick
-    property string sel: Quickshell.env("LARP_MAKE_RICE") || ""
+    property string sel: Quickshell.env("NAKA_MAKE_RICE") || ""
     property string asked: sel              // the rice asked for (rice make <id>), to say when it is not there
     property string desk: "unknown"         // Claude Desktop: connected | not-connected | absent | unknown
     property string busy: ""                // what is running (buttons wait)
@@ -238,7 +238,7 @@ ShellRoot {
           sub: tr("DeepSeek, Copilot… you open it yourself", "DeepSeek, Copilot… tu l'ouvres toi-même") }
     ]
     function deskState() {
-        if (desk === "connected") return tr("Connected to LARP", "Connecté à LARP")
+        if (desk === "connected") return tr("Connected to Nakaniwa", "Connecté à Nakaniwa")
         if (desk === "not-connected") return tr("Found · connected in one click", "Trouvé · se connecte en un clic")
         if (desk === "absent") return tr("Not installed (claude.ai/download)", "Pas installé (claude.ai/download)")
         return ""
@@ -567,7 +567,7 @@ ShellRoot {
                         ColumnLayout {
                             spacing: 0
                             Label { text: "Make a rice"; font.pixelSize: 19; font.weight: Font.DemiBold; color: Theme.bright }
-                            Label { text: root.tr("Your look for LARP, with an AI", "Ton look pour LARP, avec une IA"); font.pixelSize: 11; color: Theme.dim }
+                            Label { text: root.tr("Your look for Nakaniwa, with an AI", "Ton look pour Nakaniwa, avec une IA"); font.pixelSize: 11; color: Theme.dim }
                         }
                     }
                     Button { Layout.fillWidth: true; Layout.bottomMargin: 8; accent: true; icon: 0xf067; text: root.tr("New rice", "Nouveau rice"); enabled_: true
@@ -584,7 +584,7 @@ ShellRoot {
                             Label { visible: root.yours.length === 0 && root.loaded; Layout.fillWidth: true; Layout.leftMargin: 8
                                     text: root.tr("None yet: press New rice.", "Aucun pour l'instant : appuie sur Nouveau rice."); font.pixelSize: 12; color: Theme.dim }
                             Repeater { model: root.yours; delegate: riceRow }
-                            Label { text: root.tr("BUILT IN", "FOURNIS AVEC LARP"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1; color: Theme.mute; Layout.leftMargin: 8; Layout.topMargin: 12 }
+                            Label { text: root.tr("BUILT IN", "FOURNIS AVEC NAKANIWA"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1; color: Theme.mute; Layout.leftMargin: 8; Layout.topMargin: 12 }
                             Repeater { model: root.builtIn; delegate: riceRow }
                         }
                     }
@@ -600,7 +600,7 @@ ShellRoot {
                     }
                     RowLayout {
                         Layout.fillWidth: true; Layout.leftMargin: 8; spacing: 8
-                        Label { Layout.fillWidth: true; text: "LARP " + (root.st.larp || ""); font.pixelSize: 11; color: Theme.mute }
+                        Label { Layout.fillWidth: true; text: "Nakaniwa " + (root.st.nakaniwa || ""); font.pixelSize: 11; color: Theme.mute }
                         Choice { options: [{ v: "en", label: "EN" }, { v: "fr", label: "FR" }]; value: root.st.lang || "en"
                                  onPicked: v => { root.st = Object.assign({}, root.st, { lang: v }); root.quick(["lang", v]) } }
                     }
@@ -686,8 +686,8 @@ ShellRoot {
                                 Layout.fillWidth: true; spacing: 3
                                 Label { Layout.fillWidth: true; text: root.r.name || ""; font.pixelSize: 24; font.weight: Font.DemiBold; color: Theme.bright }
                                 Label { Layout.fillWidth: true; font.pixelSize: 13; color: Theme.dim
-                                        text: (root.r.kind === "yours" ? root.tr("Yours", "À toi") : root.r.kind === "base" ? root.tr("The default look of LARP", "Le look par défaut de LARP")
-                                                                       : root.tr("Comes with LARP", "Fourni avec LARP")) +
+                                        text: (root.r.kind === "yours" ? root.tr("Yours", "À toi") : root.r.kind === "base" ? root.tr("The default look of Nakaniwa", "Le look par défaut de Nakaniwa")
+                                                                       : root.tr("Comes with Nakaniwa", "Fourni avec Nakaniwa")) +
                                               (root.r.author ? root.tr(" · by ", " · par ") + root.r.author : "") + (root.r.version ? " · " + root.r.version : "") +
                                               (root.r.source ? root.tr(" · from ", " · depuis ") + root.r.source : "") }
                                 Label { Layout.fillWidth: true; visible: !!root.r.description; text: root.r.description || ""; color: Theme.text }
@@ -733,7 +733,7 @@ ShellRoot {
                                         Label { Layout.fillWidth: true; font.pixelSize: 12; color: Theme.dim
                                                 text: root.ai === "desktop" ? (root.desk === "connected"
                                                           ? root.tr("Your first message goes into the clipboard: paste it in a new Claude chat.", "Ton premier message va dans le presse-papiers : colle-le dans une nouvelle conversation Claude.")
-                                                          : root.tr("LARP connects Claude Desktop first (once), then shows you the steps.", "LARP connecte d'abord Claude Desktop (une fois), puis te montre les étapes."))
+                                                          : root.tr("Nakaniwa connects Claude Desktop first (once), then shows you the steps.", "Nakaniwa connecte d'abord Claude Desktop (une fois), puis te montre les étapes."))
                                                       : root.ai === "agent" ? root.tr("Opens nothing: you get the first sentence for your agent and the buttons to open the folder.", "N'ouvre rien : tu as la première phrase pour ton agent et les boutons pour ouvrir le dossier.")
                                                       : root.tr("Opens the chat on Windows. The steps show here: paste, copy the answer, done.", "Ouvre le chat sur Windows. Les étapes s'affichent ici : coller, copier la réponse, c'est tout.") }
                                         Button { accent: true; icon: 0xf135; text: root.tr("Start", "Commencer"); enabled_: root.busy === "" && root.ai !== ""
@@ -790,8 +790,8 @@ ShellRoot {
                                         Button { icon: 0xf0c5; text: root.tr("Copy the message again", "Recopier le message"); onClicked: root.key("c") }
                                     }
                                     Label { visible: !!root.mySess && root.mySess.chat; Layout.fillWidth: true; font.pixelSize: 12; color: Theme.dim
-                                            text: root.tr("Copy each whole answer with the Copy button under it: LARP writes the files and your desktop changes at once. Never paste in LARP.",
-                                                          "Copie chaque réponse entière avec le bouton Copier en dessous : LARP écrit les fichiers et ton bureau change tout de suite. Ne colle jamais dans LARP.") }
+                                            text: root.tr("Copy each whole answer with the Copy button under it: Nakaniwa writes the files and your desktop changes at once. Never paste in Nakaniwa.",
+                                                          "Copie chaque réponse entière avec le bouton Copier en dessous : Nakaniwa écrit les fichiers et ton bureau change tout de suite. Ne colle jamais dans Nakaniwa.") }
 
                                     // images copied on Windows, waiting
                                     Rectangle {
@@ -836,11 +836,11 @@ ShellRoot {
                                 visible: !!root.mySess && root.mySess.ai === "desktop"
                                 accent: true
                                 title: root.tr("Working with Claude Desktop", "En cours avec Claude Desktop")
-                                note: root.tr("Not working? Make sure larp is ticked in Claude's + menu › Connectors, or use claude.ai in the browser.",
-                                              "Ça ne marche pas ? Vérifie que larp est coché dans le menu + › Connecteurs de Claude, ou passe par claude.ai dans le navigateur.")
+                                note: root.tr("Not working? Make sure nakaniwa is ticked in Claude's + menu › Connectors, or use claude.ai in the browser.",
+                                              "Ça ne marche pas ? Vérifie que nakaniwa est coché dans le menu + › Connecteurs de Claude, ou passe par claude.ai dans le navigateur.")
                                 Step { n: "1"; done: root.desk === "connected"; now: root.desk !== "connected"
-                                       title: root.desk === "connected" ? root.tr("Claude Desktop is connected to LARP", "Claude Desktop est connecté à LARP")
-                                                                        : root.tr("Connect Claude Desktop to LARP (once)", "Connecter Claude Desktop à LARP (une fois)")
+                                       title: root.desk === "connected" ? root.tr("Claude Desktop is connected to Nakaniwa", "Claude Desktop est connecté à Nakaniwa")
+                                                                        : root.tr("Connect Claude Desktop to Nakaniwa (once)", "Connecter Claude Desktop à Nakaniwa (une fois)")
                                        sub: root.desk === "absent" ? root.tr("Claude Desktop is not installed: get it at claude.ai/download, or use claude.ai in the browser.",
                                                                              "Claude Desktop n'est pas installé : claude.ai/download, ou passe par claude.ai dans le navigateur.") : ""
                                        Button { visible: root.desk !== "connected"; accent: true; icon: 0xf0c1; text: root.tr("Connect", "Connecter")
@@ -852,8 +852,8 @@ ShellRoot {
                                        Button { icon: 0xf08e; text: root.tr("Open Claude Desktop", "Ouvrir Claude Desktop"); onClicked: root.quick(["claude-app"]) } }
                                 Step { n: "3"; now: root.desk === "connected"
                                        title: root.tr("A new chat, Ctrl+V, send", "Une nouvelle conversation, Ctrl+V, envoyer")
-                                       sub: root.tr("Your first message is in the clipboard. Claude asks to use larp: allow it.",
-                                                    "Ton premier message est dans le presse-papiers. Claude demande à utiliser larp : autorise-le.")
+                                       sub: root.tr("Your first message is in the clipboard. Claude asks to use nakaniwa: allow it.",
+                                                    "Ton premier message est dans le presse-papiers. Claude demande à utiliser nakaniwa : autorise-le.")
                                        Button { icon: 0xf0c5; text: root.tr("Copy it again", "Le recopier"); onClicked: root.quick(["copy-first"]) } }
                                 Step { n: "4"
                                        title: root.tr("Watch your desktop and ask for more in the same chat", "Regarde ton bureau et demande la suite dans la même conversation")
@@ -900,8 +900,8 @@ ShellRoot {
                                             Button { accent: true; text: root.tr("Show the rice's", "Afficher celui du rice"); onClicked: root.act("…", ["rice-wallpaper"]) } }
                                     }
                                     Label { Layout.fillWidth: true; font.pixelSize: 12; color: Theme.dim
-                                            text: root.tr("Everything the rice uses is kept in it: wallpapers in assets/wallpapers, fonts in assets/fonts, icons in assets/icons. Add them here, LARP puts each one in the right place, and the AI uses them as they are.",
-                                                          "Tout ce que le rice utilise est rangé dedans : les fonds d'écran dans assets/wallpapers, les polices dans assets/fonts, les icônes dans assets/icons. Ajoute-les ici, LARP met chacun à la bonne place, et l'IA s'en sert tels quels.") }
+                                            text: root.tr("Everything the rice uses is kept in it: wallpapers in assets/wallpapers, fonts in assets/fonts, icons in assets/icons. Add them here, Nakaniwa puts each one in the right place, and the AI uses them as they are.",
+                                                          "Tout ce que le rice utilise est rangé dedans : les fonds d'écran dans assets/wallpapers, les polices dans assets/fonts, les icônes dans assets/icons. Ajoute-les ici, Nakaniwa met chacun à la bonne place, et l'IA s'en sert tels quels.") }
                                     Flow {
                                         Layout.fillWidth: true; spacing: 8
                                         Button { accent: true; icon: 0xf07c; text: root.tr("Choose files…", "Choisir des fichiers…")
@@ -1099,8 +1099,8 @@ ShellRoot {
                                        Button { text: root.tr("Check", "Vérifier"); icon: 0xf00c; onClicked: root.act(root.tr("Checking…", "Vérification…"), ["check", root.r.id]) } }
                                 Step { n: "3"
                                        title: root.tr("Export it to Windows", "L'exporter vers Windows")
-                                       sub: root.tr("A copy in Documents\\LARP rices: put it on GitHub or send it to a friend, who installs it from New rice.",
-                                                    "Une copie dans Documents\\LARP rices : mets-la sur GitHub ou envoie-la à un ami, qui l'installe depuis Nouveau rice.")
+                                       sub: root.tr("A copy in Documents\\Nakaniwa rices: put it on GitHub or send it to a friend, who installs it from New rice.",
+                                                    "Une copie dans Documents\\Nakaniwa rices : mets-la sur GitHub ou envoie-la à un ami, qui l'installe depuis Nouveau rice.")
                                        Button { text: root.tr("Export", "Exporter"); icon: 0xf1e0; onClicked: root.act(root.tr("Exporting…", "Export…"), ["export", root.r.id]) } }
                                 Item { implicitHeight: 6 }
                             }
@@ -1213,8 +1213,8 @@ ShellRoot {
                                 spacing: 4
                                 Label { text: root.tr("Make a new rice", "Faire un nouveau rice"); font.pixelSize: 24; font.weight: Font.DemiBold; color: Theme.bright }
                                 Label { Layout.fillWidth: true; color: Theme.dim
-                                        text: root.tr("A rice is a look for LARP: colors, bar, dock, wallpaper, windows. Four answers and your AI does the rest. Your desktop changes only when you say so, and Jade & Tide is always one click away.",
-                                                      "Un rice, c'est un look pour LARP : couleurs, barre, dock, fond d'écran, fenêtres. Quatre réponses et ton IA fait le reste. Ton bureau ne change que quand tu le dis, et Jade & Tide est toujours à un clic.") }
+                                        text: root.tr("A rice is a look for Nakaniwa: colors, bar, dock, wallpaper, windows. Four answers and your AI does the rest. Your desktop changes only when you say so, and Jade & Tide is always one click away.",
+                                                      "Un rice, c'est un look pour Nakaniwa : couleurs, barre, dock, fond d'écran, fenêtres. Quatre réponses et ton IA fait le reste. Ton bureau ne change que quand tu le dis, et Jade & Tide est toujours à un clic.") }
                             }
                             Group {
                                 title: root.tr("1. Its name", "1. Son nom")
@@ -1252,8 +1252,8 @@ ShellRoot {
                             }
                             Group {
                                 title: root.tr("3. Your idea (you can also tell the AI later)", "3. Ton idée (tu peux aussi la dire à l'IA plus tard)")
-                                note: root.tr("Your own pictures: add them on the rice's page once it is made (From my pictures).",
-                                              "Tes propres images : ajoute-les sur la page du rice une fois créé (Depuis mes images).")
+                                note: root.tr("Your own pictures: add them on the rice's page once it is made (My recent pictures).",
+                                              "Tes propres images : ajoute-les sur la page du rice une fois créé (Mes images récentes).")
                                 Field { id: newIdea; multiline: true; Layout.margins: 12
                                         hint: root.tr("A feeling and colors, e.g. cosy autumn evening, orange and brown, rounded windows, a thin bar at the top",
                                                       "Une ambiance et des couleurs, ex. soirée d'automne cosy, orange et brun, fenêtres arrondies, une barre fine en haut") }
@@ -1276,8 +1276,8 @@ ShellRoot {
                             }
                             Group {
                                 title: root.tr("Or install a rice someone shared", "Ou installer un rice partagé")
-                                note: root.tr("Its GitHub page (owner/repo or a link) or a folder. LARP first shows what it installs and runs.",
-                                              "Sa page GitHub (owner/repo ou un lien) ou un dossier. LARP montre d'abord ce qu'il installe et lance.")
+                                note: root.tr("Its GitHub page (owner/repo or a link) or a folder. Nakaniwa first shows what it installs and runs.",
+                                              "Sa page GitHub (owner/repo ou un lien) ou un dossier. Nakaniwa montre d'abord ce qu'il installe et lance.")
                                 SRow { first: true; icon: 0xf0ed; title: ""
                                        Field { id: src; Layout.preferredWidth: 420; hint: root.tr("owner/repo, https://github.com/… or C:\\…", "owner/repo, https://github.com/… ou C:\\…"); onAccepted: instBt.clicked() }
                                        Button { id: instBt; text: root.tr("Look at it", "Regarder"); onClicked: root.look(src.text) } }
@@ -1332,14 +1332,14 @@ ShellRoot {
                                 spacing: 4
                                 Label { text: root.tr("How it works", "Comment ça marche"); font.pixelSize: 24; font.weight: Font.DemiBold; color: Theme.bright }
                                 Label { Layout.fillWidth: true; color: Theme.dim
-                                        text: root.tr("You describe the look, an AI writes the rice's files, LARP shows each change at once. Nothing is lost: undo the last change, or go back to any version.",
-                                                      "Tu décris le look, une IA écrit les fichiers du rice, LARP montre chaque changement tout de suite. Rien n'est perdu : annule le dernier changement, ou reviens à n'importe quelle version.") }
+                                        text: root.tr("You describe the look, an AI writes the rice's files, Nakaniwa shows each change at once. Nothing is lost: undo the last change, or go back to any version.",
+                                                      "Tu décris le look, une IA écrit les fichiers du rice, Nakaniwa montre chaque changement tout de suite. Rien n'est perdu : annule le dernier changement, ou reviens à n'importe quelle version.") }
                             }
                             Group {
                                 title: root.tr("The steps", "Les étapes")
                                 SRow { first: true; icon: 0xf067; title: root.tr("1. New rice", "1. Nouveau rice"); sub: root.tr("A name and a starting point (a copy of Jade & Tide is the easiest)", "Un nom et un point de départ (une copie de Jade & Tide est le plus simple)") }
                                 SRow { icon: 0xf135; title: root.tr("2. Start with your AI", "2. Commencer avec ton IA"); sub: root.tr("The rice's page then shows one step at a time, in a gold YOUR TURN box", "La page du rice montre ensuite une étape à la fois, dans un cadre doré À TOI") }
-                                SRow { icon: 0xf03e; title: root.tr("3. Bring your pictures", "3. Ajouter tes images"); sub: root.tr("From my pictures, a copied picture or a link: the AI uses them as they are", "Depuis mes images, une image copiée ou un lien : l'IA s'en sert telles quelles") }
+                                SRow { icon: 0xf03e; title: root.tr("3. Bring your pictures", "3. Ajouter tes images"); sub: root.tr("My recent pictures, a copied picture or a link: the AI uses them as they are", "Mes images récentes, une image copiée ou un lien : l'IA s'en sert telles quelles") }
                                 SRow { icon: 0xf0e2; title: root.tr("4. Undo, keep versions", "4. Annuler, garder des versions"); sub: root.tr("Undo the last answer, save a version you like, restore any of them", "Annule la dernière réponse, garde une version qui te plaît, restaure n'importe laquelle") }
                                 SRow { icon: 0xf1e0; title: root.tr("5. Share it", "5. Le partager"); sub: root.tr("Take a preview, check it, export it: a friend installs it from New rice", "Prends un aperçu, vérifie, exporte : un ami l'installe depuis Nouveau rice") }
                             }

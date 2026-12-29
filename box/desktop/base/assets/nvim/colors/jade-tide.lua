@@ -1,4 +1,4 @@
--- Jade & Tide — a Neovim color scheme (installed by the LARP base rice). :colorscheme jade-tide
+-- Jade & Tide — a Neovim color scheme (installed by the Nakaniwa base rice). :colorscheme jade-tide
 vim.cmd("highlight clear")
 vim.g.colors_name = "jade-tide"
 vim.o.background = "dark"

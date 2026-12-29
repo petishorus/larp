@@ -1,16 +1,16 @@
-// Basalt: the desktop shell of the rice (Quickshell), made from LARP's default look:
+// Basalt: the desktop shell of the rice (Quickshell), made from Nakaniwa's default look:
 //   the taskbar at the bottom, the only bar (Taskbar.qml), always there;
 //   the desktop: its right-click menu (terminal, files, background, displays, Settings);
-//   Activities (Super, or the LARP button): the desktops, the windows, a search for apps;
+//   Activities (Super, or the Nakaniwa button): the desktops, the windows, a search for apps;
 //   the apps grid (Super+A, a button of the taskbar);
 //   the control center / quick settings (Super+S, its button);
 //   the date menu: the notifications and a calendar (a click on the clock, Super+M);
-//   where a window dragged to a screen edge will go (larp-edges: qs ipc call snap place left LARP-1);
+//   where a window dragged to a screen edge will go (naka-edges: qs ipc call snap place left NAKA-1);
 //   the window switcher (Alt+Tab: Hyprland's global shortcuts quickshell:switcher-next / -prev).
 // Only the taskbar and the desktop surface are always loaded; they follow Wayland's events and run no
 // timer. The other views exist only while open.
-//   qs ipc call overview toggle | apps toggle | control toggle     (larp-run overview | apps | settings)
-//   qs ipc call datemenu toggle                                     (larp-run calendar)
+//   qs ipc call overview toggle | apps toggle | control toggle     (naka-run overview | apps | settings)
+//   qs ipc call datemenu toggle                                     (naka-run calendar)
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
