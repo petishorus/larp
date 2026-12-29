@@ -2,15 +2,26 @@
 
 ## Unreleased
 
-- **LARP is now called Nakaniwa** (中庭, the garden inside a Japanese house). Run `Nakaniwa-Setup.exe`: after a
-  backup, it turns an installed LARP into Nakaniwa and keeps your files, settings and rices. A LARP icon pinned to the
-  taskbar has to be pinned again.
+**LARP is now called Nakaniwa** (中庭, the garden inside a Japanese house): Windows is the house, your Linux desktop
+the garden you arrange. "LARP" is a common word, and nobody could find the project by it. It is the same project and the
+same desktop, with a new name and a new logo.
+
+**You have LARP?** Run the new `Nakaniwa-Setup.exe`. After a backup, it turns your LARP into Nakaniwa and keeps your
+files, settings, apps and rices; nothing is installed from scratch. If the update stops halfway, your LARP still opens.
+
 - **A new logo**: 中庭, the name in Japanese, on the moon of the Jade & Tide scene.
-- The command is `naka` (or `nakaniwa`); `larp` still works. In the desktop, `larp-menu`, `larp-run` and the others
-  are now `naka-menu`, `naka-run`…; the old names stay as links, so rices made for LARP still apply.
-- New installs are named `Nakaniwa-Arch`. An instance made before keeps its WSL name, its disk and its backups where
-  they are.
-- Claude Desktop: the connector is now `nakaniwa`. The old one keeps working; `rice connect` replaces it.
+- **The command is `naka`** (or `nakaniwa`); `larp` still works. In the desktop, `larp-menu`, `larp-run` and the others
+  are now `naka-menu`, `naka-run`…; the old names stay as links.
+- **Rices made for LARP still apply**, and none is edited: it belongs to its author. Use the new names in the next ones.
+- **What keeps its name**: your WSL instance (`LARP-Arch`: WSL cannot rename one), its disk and its backups, where they
+  are. New installs are named `Nakaniwa-Arch`. A backup made before this version brings LARP back; it opens as it was,
+  and `naka update` turns it into Nakaniwa again.
+- **To do by hand**: pin Nakaniwa to the taskbar in place of LARP, and run `rice connect` again if you use Claude
+  Desktop (its connector is now `nakaniwa`; the old one works until then).
+- **Several instances**: Nakaniwa Setup updates the first one; run `naka update <name>` for the others (`naka list`
+  shows them).
+- **The project's page** is now `github.com/petishorus/nakaniwa`. Links to the old one still lead there, and each
+  release carries the installer under its old name too, `LARP-Setup.exe`.
 
 ## 2.6.0 — 2026-12-27
 
