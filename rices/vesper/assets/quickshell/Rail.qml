@@ -37,6 +37,7 @@ PanelWindow {
         border.width: 1; border.color: Qt.rgba(1, 0.85, 0.75, 0.16)
 
         Column {
+            id: upper
             anchors { top: parent.top; topMargin: 8; horizontalCenter: parent.horizontalCenter }
             spacing: 14
             // Activities: the Nakaniwa logo, a small sun
@@ -78,24 +79,44 @@ PanelWindow {
                     }
                 }
             }
-            Column {
+            // the apps: in a window too low for all of them, the wheel scrolls and the active one is in sight
+            Flickable {
+                id: appList
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 6
-                Repeater {
-                    model: Apps.list
-                    delegate: RailItem {
-                        required property var modelData
-                        app: modelData
-                        onActivated: { menu.close(); Apps.click(modelData) }
-                        onLaunchRequested: Apps.launch(modelData)
-                        onMenuRequested: (item) => menu.openFor(modelData, item)
-                        onHovered: (item, on) => on ? tip.show(modelData, item) : tip.hide()
+                width: rail.width
+                height: Math.min(contentHeight, Math.max(46, lower.y - upper.y - y - 12))
+                contentWidth: width; contentHeight: appColumn.implicitHeight
+                interactive: contentHeight > height; clip: interactive
+                boundsBehavior: Flickable.StopAtBounds
+                readonly property int current: Apps.list.findIndex(a => a.windows.some(t => t.activated))
+                function reveal() {
+                    const top = current < 0 ? contentY : current * 52
+                    contentY = Math.max(0, Math.min(contentHeight - height, Math.max(top + 46 - height, Math.min(contentY, top))))
+                }
+                onCurrentChanged: reveal()
+                onHeightChanged: reveal()
+                onContentHeightChanged: reveal()
+                Column {
+                    id: appColumn
+                    x: (appList.width - width) / 2
+                    spacing: 6
+                    Repeater {
+                        model: Apps.list
+                        delegate: RailItem {
+                            required property var modelData
+                            app: modelData
+                            onActivated: { menu.close(); Apps.click(modelData) }
+                            onLaunchRequested: Apps.launch(modelData)
+                            onMenuRequested: (item) => menu.openFor(modelData, item)
+                            onHovered: (item, on) => on ? tip.show(modelData, item) : tip.hide()
+                        }
                     }
                 }
             }
         }
 
         Column {
+            id: lower
             anchors { bottom: parent.bottom; bottomMargin: 20; horizontalCenter: parent.horizontalCenter }
             spacing: 6
             Tray { anchors.horizontalCenter: parent.horizontalCenter; bottomPadding: 8 }

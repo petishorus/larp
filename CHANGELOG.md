@@ -24,6 +24,8 @@ Nakaniwa Setup again.
 - **The project's page** is now `github.com/petishorus/nakaniwa`. Links to the old one still lead there, and each
   release carries the installer under its old name too, `LARP-Setup.exe`.
 - `naka report` writes its file again: it stopped on PCs where WSL's registry holds more than its instances.
+- **Dock**: in a low window, the apps no longer cover the apps grid's button (Vesper; the first look with many apps
+  open). The wheel scrolls them, and the active one stays in sight.
 
 ## 2.6.0 — 2026-12-27
 
