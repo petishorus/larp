@@ -48,7 +48,7 @@ function Remove-LarpWindow([string]$w) {
     $shell = New-Object -ComObject WScript.Shell
     foreach ($folder in [Environment]::GetFolderPath("Programs"), [Environment]::GetFolderPath("Desktop")) {
         $lnk = Join-Path $folder "$w.lnk"
-        if ((Test-Path $lnk) -and $shell.CreateShortcut($lnk).TargetPath -eq $exe) { Remove-Item -Force $lnk }
+        if ((Test-Path $lnk) -and $shell.CreateShortcut($lnk).TargetPath -eq $exe) { Remove-Item -Force $lnk -ErrorAction SilentlyContinue }
     }
 }
 
@@ -56,18 +56,22 @@ function Remove-LarpRest {
     # LARP's programs, its command and its entry in Windows' apps. Not while an instance still opens in a window of
     # LARP: that window runs its scripts from here.
     if (-not (Test-Path $LarpHome) -and -not (Test-Path $LarpPrograms)) { return }
-    if (Get-ChildItem $LarpPrograms -Filter "LARP*.exe" -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin @("LARP Full.exe", "LARP Full WSL.exe", "LarpView.exe") }) { return }
     [void](Set-UserPath (Join-Path $LarpHome "bin") $false)
     $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\LARP"
     $from = "$((Get-ItemProperty $key -ErrorAction SilentlyContinue).UninstallString)"
-    if ($from.IndexOf("$LarpHome\", [StringComparison]::OrdinalIgnoreCase) -ge 0) { Remove-Item -Recurse -Force $key -ErrorAction SilentlyContinue }
+    # The entry of the installed copy, or one whose script is gone (-Dev); not the entry of another LARP
+    if (($from.IndexOf("$LarpHome\", [StringComparison]::OrdinalIgnoreCase) -ge 0) -or ($from -match '-File "([^"]+)"' -and -not (Test-Path $Matches[1]))) {
+        Remove-Item -Recurse -Force $key -ErrorAction SilentlyContinue
+    }
+    if (Get-ChildItem $LarpPrograms -Filter "LARP*.exe" -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin @("LARP Full.exe", "LARP Full WSL.exe", "LarpView.exe") }) { return }
     foreach ($d in "app", "app.new", "app.old", "bin", "setup") {
         $p = Join-Path $LarpHome $d
         if (Test-Path $p) { Remove-Item -Recurse -Force $p -ErrorAction SilentlyContinue }
     }
     foreach ($f in "box.json", "language", "full-wsl-window.txt") { Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $LarpHome $f) }
     Get-ChildItem $LarpHome -Filter "*.log" -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-    foreach ($d in (Join-Path $LarpHome "instances"), (Join-Path $LarpHome "backups"), $LarpHome, $LarpPrograms) {
-        if ((Test-Path $d) -and -not (Get-ChildItem -Force $d)) { Remove-Item -Force $d }
+    $inside = @(Get-ChildItem -Directory (Join-Path $LarpHome "instances"), (Join-Path $LarpHome "backups") -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+    foreach ($d in $inside + @((Join-Path $LarpHome "instances"), (Join-Path $LarpHome "backups"), $LarpHome, $LarpPrograms)) {
+        if ((Test-Path $d) -and -not (Get-ChildItem -Force $d)) { Remove-Item -Force $d -ErrorAction SilentlyContinue }
     }
 }

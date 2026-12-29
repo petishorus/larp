@@ -31,6 +31,7 @@ ICONS="$HOME/.local/share/nakaniwa/box/desktop/icons"   # Nakaniwa's own (tools/
 # For every menu: the logo, the hint in French. One -theme-str for each: rofi takes two strings on
 # one line for a single one, and drops both.
 SKIN=(-theme-str "icon-nakaniwa { filename: \"$ICONS/naka-mark.svg\"; }")
+[ "${THEME##*/}" = larp-menu.rasi ] && SKIN+=(-theme-str "icon-larp { filename: \"$ICONS/naka-mark.svg\"; }")
 [ -n "$FR" ] && SKIN+=(-theme-str 'entry { placeholder: "Chercher…"; }')
 
 # grid <prompt> <columns> <lines> <label|icon>…: a grid of icons, prints the chosen label

@@ -44,8 +44,10 @@ Start every session here, then read only what the task needs:
 - New important design choice → a record in `docs/decisions/` (next number, linked in the index).
 - Keep these docs true: when you change how something works, update `docs/DEVELOPING.md`; at the
   end of a session, update `ROADMAP.md` and `docs/STATE.md` (skill `/session-end`).
-- The project was called LARP until 2.6.0 (record 0024). Its old names live only in
-  `box/linux/from-larp.sh`, `box/windows/from-larp.ps1`, `legacy/`, old records and the changelog;
+- The project was called LARP until 2.6.0 (record 0024). Its old names stay in `legacy/`, the
+  records before 0024, `docs/HISTORY.md`, `docs/wsl-gpu/` and the changelog; in the code,
+  `box/linux/from-larp.sh` and `box/windows/from-larp.ps1` do the conversion, and a few commented
+  lines keep older rices, links and backups working;
   instances made before 3.0.0 keep their WSL name (`LARP-Full-WSL`, `LARP-Arch`).
 
 ## Working with the owner (keep him efficient)

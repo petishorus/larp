@@ -12,9 +12,11 @@ Version 2.6.0 (2026-12-27) is on `main`. The owner's order (2026-12-06): rices w
             German, then by the owner)
       - [ ] a tester (2.4.1 → 2.4.2): minimize button doing nothing, not explained; their
             `naka report` after `naka update` if it still fails
-      - [x] `Nakaniwa-Setup.exe` from end to end on Windows 11, in French: a new install (4 min), an update
+      - [x] `LARP-Setup.exe` (2.6.0) from end to end on Windows 11, in French: a new install (4 min), an update
             with a backup (3 min 30) and without (40 s), *Stop* in the middle of one, then report, backup,
             restore, copy, move, remove and uninstall
+      - [ ] `Nakaniwa-Setup.exe` on real Windows, before 3.0.0: a new install, and updates of an installed LARP
+            (`LARP-Arch`, `LARP-Full-WSL`, another disk)
       - [ ] `naka move` of a Nakaniwa that has run: the `wsl --shutdown` it needs was never run for real (it stops
             every distro of the PC); then the same towards a second disk
       - [ ] the same on Windows 10, and on a PC where WSL is not installed yet
@@ -64,11 +66,13 @@ Version 2.6.0 (2026-12-27) is on `main`. The owner's order (2026-12-06): rices w
 - [x] **Hyprland on the GPU in WSL** ([0014](docs/decisions/0014-hyprland-gpu-in-wsl.md),
       [`docs/wsl-gpu/`](docs/wsl-gpu/)): headless on d3d12 with a patched aquamarine, Nakaniwa's own
       vsock viewer; ported to an Arch WSL instance (2026-12-04), then made the main engine,
-      "Nakaniwa" ([0015](docs/decisions/0015-larp-on-wsl.md)).
-- [x] Rename the GitHub repository to match the name (`petishorus/nakaniwa`; old links keep working).
+      then called "LARP" ([0015](docs/decisions/0015-larp-on-wsl.md)).
+- [x] Rename the GitHub repository to match the name (`petishorus/larp`; old links keep working).
 
 ## Later
 
+- [ ] Rename the GitHub repository `petishorus/nakaniwa`, just before publishing 3.0.0
+      ([0024](docs/decisions/0024-nakaniwa.md)).
 - [ ] Re-test Hyprland in WSL when WSLg changes (`tools/hyprland/probe4.sh`).
 - [x] First official rices, by Nakaniwa: Porcelain, Basalt, Vesper (`rices/`).
 - [ ] More official rices from contributors; a gallery page; `rice shot base` (a preview of the

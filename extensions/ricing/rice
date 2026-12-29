@@ -273,7 +273,7 @@ Make a rice with an AI: pick the first line that matches what you have.
     Copilot, Cursor, Cline, Codex, Gemini CLI…              [Claude Code: $cstate]
       rice edit $id         opens the rice folder (VS Code if you have it); first message to the
                                 agent: "Read AGENTS.md and RECIPES.md, then <your idea>"
-      Claude Code in Nakaniwa:      curl -fsSL https://claude.ai/install.sh | bash
+      Claude Code in Nakaniwa:  curl -fsSL https://claude.ai/install.sh | bash
                                 then: cd ~/.config/nakaniwa/rices/$id && claude
 
  C. Any other app that speaks MCP (LM Studio or Jan with a local model, Cursor, Windsurf…)

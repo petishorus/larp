@@ -27,13 +27,13 @@ anglais), avec l'état de ton installation (Claude Desktop connecté ? Claude Co
 | Claude Pro ou Max, tu aimes le terminal | **B** avec Claude Code | pareil, plus les commandes que tu autorises |
 | VS Code avec GitHub Copilot, Cursor, Codex… | **B** | pareil, dans ton éditeur |
 | LM Studio, Jan ou une autre appli qui parle MCP, un modèle local | **C** | comme A, avec le modèle de ton choix |
-| Un compte Claude gratuit | **A** si Claude Desktop affiche `naka`, sinon **D** avec claude.ai | comme avec Pro, dans la limite du quota gratuit |
+| Un compte Claude gratuit | **A** si Claude Desktop affiche `nakaniwa`, sinon **D** avec claude.ai | comme avec Pro, dans la limite du quota gratuit |
 | ChatGPT, Gemini, Le Chat, DeepSeek… dans le navigateur | **D** avec `rice chat` | écrit des fichiers que tu n'as qu'à copier : `rice chat` fait le reste |
 
 **Compte Claude gratuit : essaie d'abord A.** Claude Desktop lance lui-même des outils locaux comme
-`naka`, et les pages d'Anthropic les indiquent aussi pour le plan gratuit (pas encore essayé par
+`nakaniwa`, et les pages d'Anthropic les indiquent aussi pour le plan gratuit (pas encore essayé par
 l'un de nous sur un compte gratuit : dis-nous). Alors rien n'est copié à la main, Claude regarde le
-bureau lui-même, et tes propres images sont à une phrase. Si `naka` n'apparaît pas dans les
+bureau lui-même, et tes propres images sont à une phrase. Si `nakaniwa` n'apparaît pas dans les
 connecteurs de Claude Desktop, prends **D** avec claude.ai : même résultat, avec une copie par
 réponse.
 
@@ -51,20 +51,21 @@ seule étape suivante** dans un cadre doré :
 - avec un chat dans le navigateur, la page du chat s'ouvre dans Windows et l'appli affiche elle-même
   le cadre **À TOI** (pas de terminal) : colle le premier message, copie chaque réponse entière,
   Nakaniwa écrit les fichiers. Des boutons font le reste : *Recopier le message*, *Capture pour l'IA*,
-  *Appliquer*, *Annuler la dernière réponse*, *Quelque chose ne va pas*, *Nouvelle conversation*
+  *Appliquer à mon bureau*, *Annuler la dernière réponse*, *Quelque chose ne va pas*, *Nouvelle conversation*
   (quand un chat gratuit devient long), *J'ai fini* ;
 - avec Claude Desktop : *Connecter* (une fois), le quitter et le rouvrir, une nouvelle conversation,
   Ctrl+V (le premier message est dans le presse-papiers), puis regarde ton bureau changer ;
 - avec un agent : des boutons pour VS Code, un terminal ou le dossier, et sa première phrase dans le
   presse-papiers.
 
-**Tes images et polices** sont sur la même page : *Depuis mes images* (les images les plus récentes
-de tes dossiers Images, Téléchargements et Bureau de Windows : clique, Ajouter), *Coller une image
-copiée* (Ctrl+C sur un fichier dans l'Explorateur, ou *Copier l'image* dans un navigateur), un lien,
-ou *Ouvrir le dossier*. Clique sur une image pour en faire le **fond d'écran**, **le dire à l'IA**
-(un mot dans le presse-papiers), la retirer, ou dire **qui l'a faite** (Moi, Unsplash, Pexels, CC0,
-CC BY 4.0, Je ne sais pas) : ses `[[credits]]` sont écrits pour toi. Une image copiée pendant un
-chat est proposée tout de suite (*Ajouter au rice*).
+**Tes images et polices** sont sur la même page : *Choisir des fichiers…*, *Mes images récentes* (les
+images les plus récentes de tes dossiers Images, Téléchargements et Bureau de Windows : clique,
+Ajouter), *Coller une image copiée* (Ctrl+C sur un fichier dans l'Explorateur, ou *Copier l'image*
+dans un navigateur), un lien, ou *Ouvrir ce dossier dans Windows*. Clique sur une image pour en faire
+le **fond d'écran**, **le dire à l'IA** (un mot dans le presse-papiers), la retirer, ou dire **d'où
+elle vient** (tu l'as faite, un site d'images libres, un jeu ou un film, tu ne sais plus) : ses
+`[[credits]]` sont écrits pour toi. Une image copiée pendant un chat est proposée tout de suite
+(*Ajouter au rice*).
 
 Aussi : **Le mettre sur mon bureau**, **Aperçu en direct**, **Annuler le dernier changement de
 l'IA**, des **versions** (une est gardée avant chaque séance avec l'IA ; restaure celle que tu
@@ -99,7 +100,7 @@ Claude Desktop depuis <https://claude.ai/download>, connecte-toi et ouvre-le une
    Desktop (tes autres réglages sont gardés, une copie `.bak` est faite).
 2. Quitte Claude Desktop **complètement** (clic droit sur son icône près de l'horloge › Quitter),
    puis rouvre-le.
-3. Dans une nouvelle conversation, **+ › Connecteurs** : `naka` est listé et activé.
+3. Dans une nouvelle conversation, **+ › Connecteurs** : `nakaniwa` est listé et activé.
 4. Dis : *« Use nakaniwa: make me a rice called mon-rice, sombre, avec des touches vert doux et une
    barre en bas. »* Claude lit le guide, modifie les fichiers, les vérifie, regarde le bureau (son
    outil `screenshot`, quand Nakaniwa est ouvert) et te demande ton avis. Tu peux lui parler en français.
@@ -112,7 +113,7 @@ rice (les couleurs, puis la barre…), et ouvre une nouvelle conversation pour l
 *« Use nakaniwa: go on with mon-rice, read its files first »* : le rice sert de mémoire, rien n'est
 perdu.
 
-`naka` absent ? Paramètres › Application de bureau › Extensions › Serveurs MCP locaux montre son
+`nakaniwa` absent ? Paramètres › Application de bureau › Extensions › Serveurs MCP locaux montre son
 état et ses erreurs. Relance `rice connect` après avoir quitté Claude Desktop (il réécrit son
 fichier pendant qu'il tourne). `rice ai` te dit si Claude Desktop est connecté à ce Nakaniwa.
 

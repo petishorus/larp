@@ -83,10 +83,14 @@ echo "== user"; id
 echo "== GPU devices"; ls -l /dev/dxg /dev/dri 2>&1
 echo "== OpenGL"; timeout 20 glxinfo -B 2>&1 | head -25
 echo "== memory, disk"; free -h; df -h / /tmp
-echo "== Nakaniwa processes"; ps -eo pid,etime,stat,cmd | grep -Ei 'hypr|nakaniwa|quickshell|waybar|swaybg|session|ghostty|foot' | grep -v grep
-echo "== hyprland.log (last 200)"; tail -n 200 ~/.cache/nakaniwa/hyprland.log 2>&1
-for f in ~/.cache/nakaniwa/*.log ~/.cache/nakaniwa/full/*.log; do [ -f "$f" ] && { echo "== $f (last 60)"; tail -n 60 "$f"; }; done
-echo "== health"; [ -f "$1/box/linux/health.sh" ] && timeout 90 bash "$1/box/linux/health.sh" 2>&1
+echo "== Nakaniwa processes"; ps -eo pid,etime,stat,cmd | grep -Ei 'hypr|naka|quickshell|waybar|swaybg|session|ghostty|foot' | grep -v grep
+c=~/.cache/nakaniwa; h="$1/box/linux/health.sh"
+if [ ! -d ~/.local/share/nakaniwa ] && [ -d ~/.local/share/wsl-desktop ]; then      # still LARP inside
+  echo "== not converted from LARP yet"; c=~/.cache/wsl-desktop; h=~/.local/share/wsl-desktop/box/linux/health.sh
+fi
+echo "== hyprland.log (last 200)"; tail -n 200 "$c/hyprland.log" 2>&1
+for f in "$c"/*.log "$c"/full/*.log; do [ -f "$f" ] && { echo "== $f (last 60)"; tail -n 60 "$f"; }; done
+echo "== health"; [ -f "$h" ] && timeout 90 bash "$h" 2>&1
 '@
 $tmpSh = Join-Path $env:TEMP "naka-report.sh"
 [IO.File]::WriteAllText($tmpSh, ($sh -replace "`r", ""), (New-Object Text.UTF8Encoding $false))

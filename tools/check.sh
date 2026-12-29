@@ -117,7 +117,7 @@ sys.exit(f"  ✗ text files an AI cannot read: {missing}" if missing else 0)'
   bash extensions/ricing/rice take demo --undo >/dev/null; test ! -e "$R/demo/notes.txt"
   # rice chat's answers: EDIT (search / replace, spaces ignored), NEED, an answer cut off
   python3 extensions/ricing/ricekit.py bundle "$R/demo" --compact | grep -q "SHORT GUIDE"
-  python3 extensions/ricing/ricekit.py bundle "$R/demo" --file guide | grep -q "FULL Nakaniwa DOCUMENTATION"
+  python3 extensions/ricing/ricekit.py bundle "$R/demo" --file guide | grep -q "FULL NAKANIWA DOCUMENTATION"
   python3 extensions/ricing/ricekit.py bundle "$R/demo" --file logs | grep -q "RECENT LOGS"
   printf '=== FILE: notes.txt ===\n```\na  =  1\nb = 2\n```\n=== END FILE ===\n' > "$T/ans"
   bash extensions/ricing/rice take demo "$T/ans" >/dev/null
@@ -294,11 +294,20 @@ F=$(mktemp -d)
   echo 'monitor=LARP-1' > "$F/.config/wsl-desktop/full/user.conf"
   printf -- '-- mine\n-- larp-settings: begin\n_G.larp_animations = false\n-- larp-settings: end\n' > "$F/.config/wsl-desktop/full/settings.lua"
   echo '. "$HOME/.config/wsl-desktop/shell.sh"' > "$F/.bashrc"
-  printf '[Desktop Entry]\nX-LARP-Kept=true\n' > "$F/.local/share/applications/a.desktop"
-  touch "$F"/.local/bin/{larp-menu,larp-of-mine} "$F/Pictures/larp.jpg"
+  echo 'export LARP_NO_GREETING=1; alias m=~/.local/bin/larp-of-mine' >> "$F/.bashrc"
+  A="$F/.local/share/applications"; printf '[Desktop Entry]\nX-LARP-Kept=true\n' > "$A/a.desktop"
+  touch "$F"/.local/bin/{larp-menu,larp-of-mine} "$A"/{larp-settings,larp-of-mine}.desktop "$F/Pictures/larp.jpg"
+  # A LARP put back by naka restore opens with its own session.sh, with the window's options
+  echo 'echo "larp $*"' | install -D /dev/stdin "$F/.local/share/wsl-desktop/box/linux/session.sh"
+  test "$(bash box/linux/session.sh --full --port 50600)" = "larp --full --port 50600"
   bash box/linux/from-larp.sh >/dev/null
+  # An update that stops here leaves a LARP that opens: its programs go once the new ones are there
+  test ! -L "$F/.local/bin/larp-menu" && test -f "$A/larp-settings.desktop"
   W="$F/.local/share/nakaniwa"; mkdir -p "$W/assets"; cp -r box "$W/"; cp -r assets/wallpapers "$W/assets/"
-  touch "$F/.local/bin/naka-menu"; bash box/linux/from-larp.sh --links; bash box/linux/from-larp.sh >/dev/null   # twice: nothing more
+  touch "$F/.local/bin/naka-menu" "$A/naka-settings.desktop"
+  bash box/linux/from-larp.sh --links; bash box/linux/from-larp.sh --links; bash box/linux/from-larp.sh >/dev/null   # again: nothing more
+  test ! -e "$A/larp-settings.desktop" && test -f "$A/larp-of-mine.desktop"
+  grep -qx 'export NAKA_NO_GREETING=1 LARP_NO_GREETING=1; alias m=~/.local/bin/larp-of-mine' "$F/.bashrc"
   C="$F/.config/nakaniwa"
   test "$(cat "$C/current")" = mine && test "$(cat "$F/.config/wsl-desktop/current")" = mine
   grep -q 'larp-run files' "$C/rices/mine/rice.toml"      # a rice is its author's: not edited

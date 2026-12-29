@@ -1480,8 +1480,11 @@ namespace NakaniwaSetup
                     break;
                 case "update":
                     title = T.S("La mise à jour a échoué", "The update failed");
-                    text = T.S("Ton Nakaniwa d'avant est sauvegardé. Pour le remettre, dans un terminal : naka restore. Crée un rapport et envoie-le à qui t'aide.",
-                               "Your Nakaniwa from before is saved. To put it back, in a terminal: naka restore. Make a report and send it to whoever helps you.");
+                    text = backup
+                         ? T.S("Ton Nakaniwa d'avant est sauvegardé. Pour le remettre, dans un terminal : naka restore. Crée un rapport et envoie-le à qui t'aide.",
+                               "Your Nakaniwa from before is saved. To put it back, in a terminal: naka restore. Make a report and send it to whoever helps you.")
+                         : T.S("Aucune sauvegarde n'a été faite avant cette mise à jour. Relancer l'installeur suffit souvent. Sinon, crée un rapport et envoie-le à qui t'aide.",
+                               "No backup was made before this update. Running the installer again is often enough. Otherwise make a report and send it to whoever helps you.");
                     break;
                 case "space":
                     title = T.S("Pas assez d'espace disque", "Not enough disk space");

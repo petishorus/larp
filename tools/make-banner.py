@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Nakaniwa — the pictures GitHub shows first, in the Jade & Tide identity (docs/BRAND.md):
-  docs/banner.webp          2400x720, rounded: the emblem and the name on the panorama. No other
-                            words, so the English and the French README share it.
+  docs/banner.webp          2400x720, rounded: the emblem, the name and its English line on
+                            the panorama; both READMEs show it.
   docs/social-preview.jpg   1280x640: what a shared link shows (repository Settings > Social
                             preview), the promise and the desktop with four looks.
 Run make-icon.py, make-wallpaper.py panorama and make-shots.py first.

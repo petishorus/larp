@@ -584,7 +584,7 @@ ShellRoot {
                             Label { visible: root.yours.length === 0 && root.loaded; Layout.fillWidth: true; Layout.leftMargin: 8
                                     text: root.tr("None yet: press New rice.", "Aucun pour l'instant : appuie sur Nouveau rice."); font.pixelSize: 12; color: Theme.dim }
                             Repeater { model: root.yours; delegate: riceRow }
-                            Label { text: root.tr("BUILT IN", "FOURNIS AVEC Nakaniwa"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1; color: Theme.mute; Layout.leftMargin: 8; Layout.topMargin: 12 }
+                            Label { text: root.tr("BUILT IN", "FOURNIS AVEC NAKANIWA"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1; color: Theme.mute; Layout.leftMargin: 8; Layout.topMargin: 12 }
                             Repeater { model: root.builtIn; delegate: riceRow }
                         }
                     }
@@ -1252,8 +1252,8 @@ ShellRoot {
                             }
                             Group {
                                 title: root.tr("3. Your idea (you can also tell the AI later)", "3. Ton idée (tu peux aussi la dire à l'IA plus tard)")
-                                note: root.tr("Your own pictures: add them on the rice's page once it is made (From my pictures).",
-                                              "Tes propres images : ajoute-les sur la page du rice une fois créé (Depuis mes images).")
+                                note: root.tr("Your own pictures: add them on the rice's page once it is made (My recent pictures).",
+                                              "Tes propres images : ajoute-les sur la page du rice une fois créé (Mes images récentes).")
                                 Field { id: newIdea; multiline: true; Layout.margins: 12
                                         hint: root.tr("A feeling and colors, e.g. cosy autumn evening, orange and brown, rounded windows, a thin bar at the top",
                                                       "Une ambiance et des couleurs, ex. soirée d'automne cosy, orange et brun, fenêtres arrondies, une barre fine en haut") }
@@ -1339,7 +1339,7 @@ ShellRoot {
                                 title: root.tr("The steps", "Les étapes")
                                 SRow { first: true; icon: 0xf067; title: root.tr("1. New rice", "1. Nouveau rice"); sub: root.tr("A name and a starting point (a copy of Jade & Tide is the easiest)", "Un nom et un point de départ (une copie de Jade & Tide est le plus simple)") }
                                 SRow { icon: 0xf135; title: root.tr("2. Start with your AI", "2. Commencer avec ton IA"); sub: root.tr("The rice's page then shows one step at a time, in a gold YOUR TURN box", "La page du rice montre ensuite une étape à la fois, dans un cadre doré À TOI") }
-                                SRow { icon: 0xf03e; title: root.tr("3. Bring your pictures", "3. Ajouter tes images"); sub: root.tr("From my pictures, a copied picture or a link: the AI uses them as they are", "Depuis mes images, une image copiée ou un lien : l'IA s'en sert telles quelles") }
+                                SRow { icon: 0xf03e; title: root.tr("3. Bring your pictures", "3. Ajouter tes images"); sub: root.tr("My recent pictures, a copied picture or a link: the AI uses them as they are", "Mes images récentes, une image copiée ou un lien : l'IA s'en sert telles quelles") }
                                 SRow { icon: 0xf0e2; title: root.tr("4. Undo, keep versions", "4. Annuler, garder des versions"); sub: root.tr("Undo the last answer, save a version you like, restore any of them", "Annule la dernière réponse, garde une version qui te plaît, restaure n'importe laquelle") }
                                 SRow { icon: 0xf1e0; title: root.tr("5. Share it", "5. Le partager"); sub: root.tr("Take a preview, check it, export it: a friend installs it from New rice", "Prends un aperçu, vérifie, exporte : un ami l'installe depuis Nouveau rice") }
                             }

@@ -1,6 +1,6 @@
 #!/bin/sh
 # naka-bridge for Nakaniwa on WSL (installed as ~/.local/bin/naka-bridge by setup-wsl.sh).
-# The VM's naka-bridge (legacy/vm/bridge.py) is a TCP channel to "LARP Full.exe"; here the
+# The VM's larp-bridge (legacy/vm/bridge.py) is a TCP channel to "LARP Full.exe"; here the
 # window is NakaniwaView.exe and the channel is naka-stream's control connection: a notice written to
 # naka-stream's FIFO goes to the window as one line.
 #   naka-bridge                         (started by the protected base) nothing to run here

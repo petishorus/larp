@@ -8,7 +8,7 @@
   "modules-left": ["custom/nakaniwa", "hyprland/workspaces"],
   "modules-center": ["clock"],
   "modules-right": ["cpu", "memory", "custom/fullscreen", "custom/power"],
-  "custom/nakaniwa":       { "format": "", "tooltip-format": "Nakaniwa menu", "on-click": "~/.local/bin/naka-menu" },
+  "custom/nakaniwa":   { "format": "", "tooltip-format": "Nakaniwa menu", "on-click": "~/.local/bin/naka-menu" },
   "clock": { "format": "{:L%a %d %b  %H:%M}" },
   "cpu": { "format": "cpu {usage}%" },
   "memory": { "format": "mem {percentage}%" },

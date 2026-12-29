@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nakaniwa — draws docs/showcase.jpg (README): the base look in front, two rices on the sides in
+"""Nakaniwa — draws docs/showcase.jpg (legacy/lite/README.md): the base look in front, two rices on the sides in
 perspective, from their preview.jpg, on a Jade & Tide background (docs/BRAND.md).
 Usage: python3 tools/make-showcase.py [output]"""
 import os

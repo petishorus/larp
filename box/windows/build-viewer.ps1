@@ -68,7 +68,7 @@ if ($Shortcut -or $Full) {
         # Names used before Nakaniwa on WSL became plain "Nakaniwa" (decision 0015).
         Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $folders[0] "LARP Full (WSL).lnk")
         Get-Process -Name "LARP Full WSL" -ErrorAction SilentlyContinue | Stop-Process -Force
-        Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $outDir "LARP Full WSL.exe")
+        Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $env:LOCALAPPDATA "Programs\LARP\LARP Full WSL.exe")
     }
 }
 Write-Host "Built: $exe   Log: $env:LOCALAPPDATA\Nakaniwa\$log"

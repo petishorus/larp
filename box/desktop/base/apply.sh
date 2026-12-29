@@ -156,10 +156,10 @@ if [ ! -e "$CFG/nvim" ]; then                               # your own Neovim se
   mkdir -p "$CFG/nvim"; ln -sfn "$HERE/assets/nvim/init.lua" "$CFG/nvim/init.lua"; managed "$CFG/nvim"
 fi
 # VS Code (Code - OSS, not in the base: installed by you) in Jade & Tide, a native Wayland window, no AI panel. Settings of your own
-# (a file without our "// Nakaniwa" line) are left alone.
+# (a file without our "// Nakaniwa" line, "// LARP" until 2.6.0) are left alone.
 if command -v code >/dev/null; then
   vsc="$CFG/Code - OSS/User"
-  if [ ! -e "$vsc/settings.json" ] || grep -q '"// Nakaniwa": "Jade & Tide for VS Code' "$vsc/settings.json"; then
+  if [ ! -e "$vsc/settings.json" ] || grep -q '"// \(Nakaniwa\|LARP\)": "' "$vsc/settings.json"; then
     mkdir -p "$vsc"; cp "$HERE/assets/code/settings.json" "$vsc/settings.json"
   fi
   [ -e "$CFG/code-flags.conf" ] || printf -- '--ozone-platform-hint=auto\n--enable-wayland-ime\n' > "$CFG/code-flags.conf"

@@ -1,5 +1,6 @@
 {
   "// Nakaniwa": "Jade & Tide for VS Code (Code - OSS), written by the base rice. It is updated while this line is here: remove it to keep the file as yours.",
+  "// LARP": "Jade & Tide for VS Code. LARP was Nakaniwa's name until 2.6.0: older rices know this file by this line",
   "workbench.colorTheme": "Default Dark Modern",
   "workbench.iconTheme": "vs-seti",
   "window.titleBarStyle": "native",

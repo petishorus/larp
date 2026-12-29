@@ -151,7 +151,7 @@ fi
 # (a file without our "// Nakaniwa" line) are left alone.
 if command -v code >/dev/null; then
   vsc="$CFG/Code - OSS/User"
-  if [ ! -e "$vsc/settings.json" ] || grep -q '"// Nakaniwa": "' "$vsc/settings.json"; then
+  if [ ! -e "$vsc/settings.json" ] || grep -q '"// \(Nakaniwa\|LARP\)": "' "$vsc/settings.json"; then
     mkdir -p "$vsc"; cp "$HERE/assets/code/settings.json" "$vsc/settings.json"
   fi
   [ -e "$CFG/code-flags.conf" ] || printf -- '--ozone-platform-hint=auto\n--enable-wayland-ime\n' > "$CFG/code-flags.conf"

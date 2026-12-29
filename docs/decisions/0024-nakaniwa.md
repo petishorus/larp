@@ -47,5 +47,5 @@ only gets harder with time.
   `nakaniwa` always works.
 - Releases also carry the installer as `LARP-Setup.exe`, for the links already shared.
 - GitHub redirects the old address as long as no new `petishorus/larp` exists.
-- A backup from before 3.0.0 comes back as LARP: `naka restore` says to run `naka update` after it.
+- A backup from before 3.0.0 comes back as LARP: it opens as it was, and `naka update` converts it again.
 - Trademarks and domains were not checked.

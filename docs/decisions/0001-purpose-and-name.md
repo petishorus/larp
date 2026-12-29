@@ -1,6 +1,6 @@
 # 0001 — Purpose of the project and its name
 
-**Status:** accepted (2026-11-28) · supersedes the name "WSL Desktop" (1.0 – 1.4)
+**Status:** accepted (2026-11-28) · supersedes the name "WSL Desktop" (1.0 – 1.4) · the name superseded by [0024](0024-nakaniwa.md) (2026-12-28)
 
 ## Context
 

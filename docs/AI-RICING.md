@@ -26,13 +26,13 @@ state of your setup (is Claude Desktop connected? is Claude Code installed?).
 | Claude Pro or Max, you like a terminal | **B** with Claude Code | the same, plus any command you allow |
 | VS Code with GitHub Copilot, Cursor, Codex… | **B** | the same, in your editor |
 | LM Studio, Jan or another app that speaks MCP, a local model | **C** | the same as A, with the model you chose |
-| A free Claude account | **A** if Claude Desktop shows `naka`, else **D** with claude.ai | the same as Pro, within the free allowance |
+| A free Claude account | **A** if Claude Desktop shows `nakaniwa`, else **D** with claude.ai | the same as Pro, within the free allowance |
 | ChatGPT, Gemini, Le Chat, DeepSeek… in a browser | **D** with `rice chat` | writes files you only have to copy: `rice chat` does the rest |
 
-**Free Claude account: try A first.** Claude Desktop runs local tools like `naka` on its own,
+**Free Claude account: try A first.** Claude Desktop runs local tools like `nakaniwa` on its own,
 and Anthropic's pages list local tools for the free plan too (not yet tried by one of us on a free
 account: tell us). Then nothing is copied by hand, Claude looks at the desktop itself, and your
-own images are one sentence away. If `naka` does not show in Claude Desktop's connectors, use
+own images are one sentence away. If `nakaniwa` does not show in Claude Desktop's connectors, use
 **D** with claude.ai: the same result, with one copy per answer.
 
 All the ways do the same work and follow the same rules; only the copying differs.
@@ -47,19 +47,20 @@ claude.ai, ChatGPT, Gemini, Le Chat, an agent, another chat; free accounts work)
 start**. From then on, the rice's page shows **one next step** in a gold card:
 - with a chat in the browser, the chat's page opens on Windows and the app shows the **YOUR TURN**
   box itself (no terminal): paste the first message, copy each whole answer, Nakaniwa writes the files.
-  Buttons do the rest: *Copy the message again*, *Screenshot for the AI*, *Apply*, *Undo the last
-  answer*, *Something is wrong*, *New chat* (when a free chat gets long), *I'm done*;
+  Buttons do the rest: *Copy the message again*, *Screenshot for the AI*, *Apply to my desktop*,
+  *Undo the last answer*, *Something is wrong*, *New chat* (when a free chat gets long), *I'm done*;
 - with Claude Desktop: *Connect* (once), quit and reopen it, a new chat, Ctrl+V (the first message
   is in the clipboard), then watch your desktop change;
 - with an agent: buttons for VS Code, a terminal or the folder, and its first sentence in the
   clipboard.
 
-**Your pictures and fonts** are on the same page: *From my pictures* (the newest pictures of your
-Windows Pictures, Downloads and Desktop: click, Add), *Paste a copied picture* (Ctrl+C on a file in
-the Explorer, or *Copy image* in a browser), a link, or *Open the folder*. Click one to make it the
-**wallpaper**, **tell the AI** about it (a note in the clipboard), remove it, or say **who made it**
-(Me, Unsplash, Pexels, CC0, CC BY 4.0, I don't know): its `[[credits]]` are written for you. A
-picture copied while a chat runs is offered at once (*Add to the rice*).
+**Your pictures and fonts** are on the same page: *Choose files…*, *My recent pictures* (the newest
+pictures of your Windows Pictures, Downloads and Desktop: click, Add), *Paste a copied picture*
+(Ctrl+C on a file in the Explorer, or *Copy image* in a browser), a link, or *Open this folder in
+Windows*. Click one to make it the **wallpaper**, **tell the AI** about it (a note in the clipboard),
+remove it, or say **where it comes from** (you made it, a free pictures site, a game or a film, you
+don't remember): its `[[credits]]` are written for you. A picture copied while a chat runs is offered
+at once (*Add to the rice*).
 
 Also there: **Put it on my desktop**, **Live preview**, **Undo the AI's last change**, **versions**
 (one is saved before each AI session; restore any of them), **Share it** (preview, check, export to
@@ -90,7 +91,7 @@ Desktop from <https://claude.ai/download>, sign in, and open it once.
 1. In a terminal of Nakaniwa: `rice connect`. It adds the **nakaniwa** tools to Claude Desktop's settings
    (your other settings are kept, a `.bak` copy is made).
 2. Quit Claude Desktop **completely** (right-click its icon near the clock › Quit), open it again.
-3. In a new chat, **+ › Connectors**: `naka` is listed and on.
+3. In a new chat, **+ › Connectors**: `nakaniwa` is listed and on.
 4. Say: *"Use nakaniwa: make me a rice called my-rice, dark, with soft green accents and a bar at the
    bottom."* Claude reads the guide, edits the files, checks them, looks at the desktop (its
    `screenshot` tool, when Nakaniwa is open) and asks what you think.
@@ -101,7 +102,7 @@ On a free account the allowance runs out sooner: keep a chat to one part of the 
 then the bar…), and start a new chat for the next part with *"Use nakaniwa: go on with my-rice, read
 its files first"*: the rice is the memory, nothing is lost.
 
-`naka` missing? Settings › Desktop app › Extensions › Local MCP servers shows its state and errors.
+`nakaniwa` missing? Settings › Desktop app › Extensions › Local MCP servers shows its state and errors.
 Run `rice connect` again after quitting Claude Desktop (it rewrites its file while it runs).
 `rice ai` tells you whether Claude Desktop is connected to this Nakaniwa.
 

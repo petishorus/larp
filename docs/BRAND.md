@@ -111,7 +111,7 @@ Vesper do.
 
 | File | What it is |
 |---|---|
-| `docs/banner.webp` | the top of both READMEs: the emblem and the name, no other words, so it needs no translation |
+| `docs/banner.webp` | the top of both READMEs: the emblem, the name and its line in English (the French README shows the same picture) |
 | `docs/screenshots/*.webp`, `fr/` | the desktop, same size and frame; the French ones are taken in French |
 | `docs/screenshots/demo.webp`, `fr/` | the demo: the Nakaniwa window is recorded, the Windows desktop around it is drawn |
 | `docs/social-preview.jpg` | what a shared link shows; uploaded by hand in the repository's Settings, *Social preview* |

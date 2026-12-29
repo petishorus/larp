@@ -9,7 +9,7 @@ Affiche ce guide au propriétaire, puis demande-lui ce qu'il veut faire.
 
 **Qui fait quoi**
 - **Projet Nakaniwa (Claude Desktop, chat)** : réfléchir, comparer, décider, relire. Une discussion par sujet. Chaque décision se termine par un résumé à coller ici.
-- **Claude Code (onglet `</>` de Claude Desktop, environnement « Cet ordinateur », dossier `naka`)** : coder, tester dans Nakaniwa, corriger, faire les commits. Une session par tâche.
+- **Claude Code (onglet `</>` de Claude Desktop, environnement « Cet ordinateur », dossier `larp`)** : coder, tester dans Nakaniwa, corriger, faire les commits. Une session par tâche.
 - Ne pas faire modifier les fichiers par les deux en même temps.
 
 **La séance type**

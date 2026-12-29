@@ -1,8 +1,8 @@
 # Ricing tools for Nakaniwa (Arch on WSL)
 
-Everything you can use to change the look of Nakaniwa, the Hyprland desktop that runs in the Arch WSL
-instance `LARP-Full-WSL`: what is already installed, what one line of a rice can add, and what does
-not work on WSL.
+Everything you can use to change the look of Nakaniwa, the Hyprland desktop that runs in its Arch WSL
+instance (`Nakaniwa-Arch` for a new install; `naka list` shows its name): what is already installed,
+what one line of a rice can add, and what does not work on WSL.
 
 ## Why Nakaniwa
 
@@ -29,7 +29,7 @@ This page is the toolbox: what each tool does and whether you can use it here.
 
 | State | Meaning |
 |---|---|
-| **Installed** | present in `LARP-Full-WSL` today, put there by the setup (`distros/arch/setup-wsl.sh`) or by the base rice. A rice can count on the setup's tools; the base rice's are there only while it (or a rice copied from it) is applied |
+| **Installed** | present in the instance today, put there by the setup (`distros/arch/setup-wsl.sh`) or by the base rice. A rice can count on the setup's tools; the base rice's are there only while it (or a rice copied from it) is applied |
 | **Component** | Nakaniwa has a component for it (`box/desktop/look/components/`): `requires = ["<name>"]` in `rice.toml` installs it, links `assets/<name>/` as its config and starts it with the desktop |
 | **Available** | in the official Arch repositories at Nakaniwa's pinned date: add it to `[packages] pacman = [...]` of your rice; start a program that keeps running with `autostart` in the rice's `apply.sh` |
 | **AUR / source** | not in the official repositories. A rice cannot install it today (`[packages]` takes no AUR); you can build it yourself in the instance (`sudo pacman -S base-devel git`, then `makepkg`), but your rice will then not work for others |
@@ -224,8 +224,8 @@ This list was made by asking pacman inside the instance, one package at a time: 
 (installed) and `pacman -Si <name>` (available, and from which repository). To refresh a line:
 
 ```bash
-wsl -d LARP-Full-WSL -- pacman -Q waybar        # installed?
-wsl -d LARP-Full-WSL -- pacman -Si fuzzel       # in the official repositories?
+wsl -d Nakaniwa-Arch -- pacman -Q waybar        # installed?
+wsl -d Nakaniwa-Arch -- pacman -Si fuzzel       # in the official repositories?
 ```
 
 When a component is added to `box/desktop/look/components/`, or the setup or the base rice installs a

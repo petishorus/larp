@@ -342,7 +342,7 @@ def check_hyprland(rdir, d, E, W):
             E("assets/hypr/rice.lua: hl.monitor is Nakaniwa's (the screen follows the Nakaniwa window): remove it")
         if re.search(r"\bkb_layout\b", code):
             W("assets/hypr/rice.lua: the keyboard layout is the user's setting, not the rice's: remove kb_layout")
-        if re.search(r"naka-(autofit|bridge|clipboard)", code):
+        if re.search(r"(larp|naka)-(autofit|bridge|clipboard)", code):
             E("assets/hypr/rice.lua: Nakaniwa's helpers are started by Nakaniwa: do not start or stop them")
     for other in ("hyprland.lua", "hyprland.conf"):
         if os.path.isfile(os.path.join(rdir, "assets", "hypr", other)):
@@ -1303,7 +1303,7 @@ def bundle(rdir, mode="full", extra=(), idea="", history=""):
             fp = os.path.join(rdir, rel)
             low = rel.lower()
             if low in ("guide", "documentation", "docs"):
-                out.append("=== FULL Nakaniwa DOCUMENTATION ===\n" + _guide())
+                out.append("=== FULL NAKANIWA DOCUMENTATION ===\n" + _guide())
             elif low in ("logs", "log", "errors", "check"):
                 buf = __import__("io").StringIO()
                 with __import__("contextlib").redirect_stdout(buf):
@@ -1723,7 +1723,7 @@ def connect_status(distro, *configs):
         found = True
         try:
             servers = json.load(open(cfg, encoding="utf-8-sig")).get("mcpServers", {})
-            args = (servers.get("nakaniwa") or servers.get("larp") or {}).get("args", [])   # larp: before 3.0.0
+            args = servers.get("nakaniwa", {}).get("args", [])
         except (OSError, ValueError, AttributeError):
             continue
         if args[:2] == ["-d", distro]:

@@ -67,7 +67,7 @@ guest connects out to the host (AF_HYPERV on the VM's id, no admin); Hyprland ne
 the same `box/desktop/` desktop and rices in an Arch instance of the Box (`Nakaniwa-Arch` for new
 installs, `LARP-Full-WSL` on the owner's PC, adopted as it is), set up by
 `naka install` (bootstrap-root.sh, then setup-wsl.sh, the WSL counterpart of
-`setup-arch.sh`: keep their "Nakaniwa tools and rices" sections in step), shown by `Nakaniwa.exe`
+`legacy/vm/setup-arch.sh`, whose section is still called "LARP tools and rices"), shown by `Nakaniwa.exe`
 (`build-viewer.ps1 -Full`: `NakaniwaView.cs` and its start screen `StartScreen.cs`, plus the "Nakaniwa"
 shortcut on the Desktop and in the Start menu). Apply the repository:
 `wsl -d LARP-Full-WSL -- bash /mnt/c/.../distros/arch/setup-wsl.sh`. Look at the desktop
@@ -104,8 +104,8 @@ instance has a `location` in `box.json` (`install -Location D:\Nakaniwa` = `wsl 
 D:\Nakaniwa\<name>`; `move -To` = `wsl --manage <name> --move`, after `wsl --shutdown` when WSL holds the disk (`Clear-DiskHold`: from an instance's first start until WSL stops whole, even once the instance is stopped), then its backup files follow, and the `.wslconfig` swap file if it was in the old location (`Move-SwapFile`); the
 instance's real folder is WSL's `BasePath` in `HKCU\…\Lxss`, shown by `naka list`). Space checks
 use `IO.DriveInfo` of the target (`Assert-FreeSpace`); `Resolve-Location` refuses network paths
-and non-NTFS disks, and turns a bare `D:` into `D:\Nakaniwa`. `LARP-Full-WSL` and `Nakaniwa-Arch` are adopted as they
-are; any other WSL distro is refused. `update` = backup, `setup-wsl.sh`, then
+and non-NTFS disks, and turns a bare `D:` into `D:\Nakaniwa`. `LARP-Full-WSL`, `LARP-Arch` and `Nakaniwa-Arch` are
+adopted as they are; any other WSL distro is refused. `update` = backup, `setup-wsl.sh`, then
 `box/linux/health.sh --start` (pieces there, look in place, Mesa d3d12, Hyprland answers with
 output NAKA-1); on success the `keep` newest good backups stay (1 by default: the one from before
 the update). `restore` checks the sha256, saves the current state, unregisters and imports into
@@ -128,12 +128,12 @@ another disk than C: it needs only 1 GB on C: and moves WSL's swap file there wi
 `Set-WslSwapFile`: the `swapFile` line of `[wsl2]` in `%USERPROFILE%\.wslconfig`, the rest kept,
 old file saved as `.wslconfig.bak`; it applies once WSL restarts, `wsl --shutdown` is offered,
 never done with `-Yes` because it stops the owner's other distros),
-then `naka path` and the entry `HKCU\…\Uninstall\Nakaniwa` (its UninstallString is `naka.ps1
-uninstall`). `Nakaniwa.exe` compiles in the WSL path of `session.sh`, so the window and `naka` run
+then `naka path`. `naka window` also writes the entry `HKCU\…\Uninstall\Nakaniwa` (its UninstallString
+is `naka.ps1 uninstall`): each time the installer calls it, by hand only when it is missing. `Nakaniwa.exe` compiles in the WSL path of `session.sh`, so the window and `naka` run
 from the installed copy; `-Dev` keeps everything on the checkout it was started from
 (`install-wsl.ps1` is now that, for older notes). Windows: each instance has its own
 (`box.json`: `window`, `port`): the first one "Nakaniwa" on port 50600, the others "Nakaniwa <name
-without Nakaniwa->" on 50610, 50620… (`build-viewer.ps1 -Name -Port`, `BuildInfo.Title/Port/Log`,
+without Nakaniwa- or LARP->" on 50610, 50620… (`build-viewer.ps1 -Name -Port`, `BuildInfo.Title/Port/Log`,
 log `wslview-<instance>.log`), so a test instance never replaces the owner's `Nakaniwa.exe`, and
 `Stop-Instance` closes only that instance's window. `naka remove` takes its window and shortcuts
 away too. Test the installer on a throwaway name (`-Distro Nakaniwa-Install-Test`), then `naka remove`
@@ -218,12 +218,21 @@ copy without it in `~/.local/share/applications`. `setup-wsl.sh` runs it, and so
 Until 2.6.0 the project was LARP; `naka update` converts what it left ([0024](decisions/0024-nakaniwa.md)):
 
 - **In the instance**, `setup-wsl.sh` first runs `from-larp.sh`: it moves `~/.local/share`, `~/.config` and `~/.cache`'s
-  `wsl-desktop*` to `nakaniwa*`, edits the files Nakaniwa writes itself (never a rice), then does nothing on later
-  runs. `from-larp.sh --links` keeps `larp-*` commands and the old folders as links. `NAKA_TEST=1` skips what needs
-  root; `tools/check.sh` runs it in a temporary HOME.
+  `wsl-desktop*` to `nakaniwa*`, and puts the new names in the files LARP wrote in (its settings, its lines in
+  `~/.bashrc`, `~/.bash_profile` and in Firefox's and Thunar's settings; never a rice); later runs only refresh the
+  links. What LARP built and is still the same code (aquamarine, the title bars) is not built again.
+  `from-larp.sh --links` keeps the `larp-*` commands and the old folders as links; `setup-wsl.sh` runs it once the new
+  commands are there, and again after the look. `NAKA_TEST=1` skips what needs root; `tools/check.sh` runs it in a
+  temporary HOME.
+- **An update that fails leaves a LARP that opens**: LARP's programs and app entries go only once Nakaniwa's are there,
+  its window only once the new one is built, and `/etc/larp-archive-date` is renamed last: as long as it is there, the
+  next run converts again.
 - **On Windows**, `naka.ps1` and `install.ps1` load `from-larp.ps1`: `Copy-LarpBox` copies LARP's `box.json` and language,
-  `Remove-LarpWindow` removes one old window once the new one is built, `Remove-LarpRest` the old programs once no old
-  window is left. Instances and backups in `%LOCALAPPDATA%\LARP` stay where they are: `box.json` holds their paths.
+  `Remove-LarpWindow` removes one old window once the new one is built, `Remove-LarpRest` takes LARP's command off the
+  PATH and its entry out of Windows' apps, then deletes its programs once no old window is left. Instances and backups
+  in `%LOCALAPPDATA%\LARP` stay where they are: WSL and `box.json` hold their paths.
+- **A backup made by LARP, put back by `naka restore`**: `session.sh` finds the old folders and runs the instance's own
+  `session.sh`, so it opens in the Nakaniwa window as it was; `naka update` converts it again.
 - A new name for something a rice can use (a command, a variable, a file) needs its old one kept there too.
 
 ### Pictures: logo, icons, wallpapers, screenshots (`tools/make-*.py`)
@@ -234,7 +243,7 @@ CI does not) and their results are committed.
 - `box/windows/build-setup.ps1` embeds `assets/naka-panorama.jpg` (Nakaniwa Setup's header) and `assets/setup/*.png`;
   `Nakaniwa.exe` embeds `assets/nakaniwa.png` and the default wallpaper (start screen).
 - A new entry in the Nakaniwa menu needs an icon in `tools/make-menu-icons.py`.
-- **Screenshots** are taken in a throwaway instance whose machine name is `naka` (write it to
+- **Screenshots** are taken in a throwaway instance whose machine name is `nakaniwa` (write it to
   `/proc/sys/kernel/hostname`: a WSL instance takes the PC's name). Fix the screen with `hl.monitor` (2560x1600, scale
   1.6; a config reload undoes it), change the language with `/etc/locale.conf` and a new session, never with
   `naka-settings` (it also writes the Windows side), and apply the rices with `HYPRLAND_INSTANCE_SIGNATURE` and
@@ -362,7 +371,7 @@ through WMI (`StdRegProv`).
   surface (the night light is a click-through overlay layer, `box/desktop/nightlight/`).
 - All WSL instances share one VM and its `/dev/dri`. Another instance running systemd (udev)
   re-owns `card0` / `renderD128` with its own group ids, and Hyprland then fails at start
-  (`CBackend::create() failed!`). The reference instance `Nakaniwa-Ubuntu-Ref` runs with
+  (`CBackend::create() failed!`). The reference instance `LARP-Ubuntu-Ref` runs with
   `systemd=false` for that; to repair: `chgrp video /dev/dri/card0; chgrp render /dev/dri/renderD128`
   as root in `LARP-Full-WSL`.
 - They share its network too: when the reference instance booted with systemd, `eth0` of

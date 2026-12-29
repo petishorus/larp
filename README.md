@@ -269,15 +269,15 @@ never a guessed license).
 `naka` is the Windows command that looks after Nakaniwa (open a new terminal after installing):
 
 ```powershell
-naka list            # Nakaniwa's WSL instances and their backups
-naka check           # is Nakaniwa healthy?
-naka backup          # a backup by hand (a .tar.gz of about 3 GB and its checksum)
-naka update          # back up, apply the installed Nakaniwa, check that the desktop starts (-NoBackup: no backup)
-naka restore         # put the last good backup back if something went wrong
-naka move -To D:\Nakaniwa # move Nakaniwa and its backups to another disk (close the Nakaniwa window first)
-naka report          # Nakaniwa-report.txt on your Desktop, to send to whoever helps you
-naka ext list        # the extensions; naka ext install|remove ricing
-naka uninstall       # remove Nakaniwa from Windows (backups are kept)
+naka list                  # Nakaniwa's WSL instances and their backups
+naka check                 # is Nakaniwa healthy?
+naka backup                # a backup by hand (a .tar.gz of about 3 GB and its checksum)
+naka update                # back up, apply the installed Nakaniwa, check that the desktop starts (-NoBackup: no backup)
+naka restore               # put the last good backup back if something went wrong
+naka move -To D:\Nakaniwa  # move Nakaniwa and its backups to another disk (close the Nakaniwa window first)
+naka report                # Nakaniwa-report.txt on your Desktop, to send to whoever helps you
+naka ext list              # the extensions; naka ext install|remove ricing
+naka uninstall             # remove Nakaniwa from Windows (backups are kept)
 ```
 
 Nakaniwa works only in the instances it created (`naka list` shows them), backs up before every
@@ -371,7 +371,7 @@ Nakaniwa is young. What we know, plainly:
   Windows files with your rights; the Linux user has `sudo` without a password. Do not run code
   you do not trust in Nakaniwa ([VISION.md §5](docs/VISION.md#5-what-nakaniwa-is-not)).
 - **Some desktop pieces are slower under WSL:** the window pictures of Activities take 1–3 s to
-  appear; the night light has no visible effect.
+  appear.
 - **Keyboard:** to switch layout, use the Windows taskbar or Nakaniwa's Settings › Keyboard: in the Nakaniwa
   window, Win+Space and Alt+Shift go to Linux. A key the Windows side catches first (Super alone,
   some Alt combinations) may not reach Nakaniwa; the full hand test (touchpad gestures, sleep and resume) is
@@ -395,8 +395,9 @@ A security problem: [SECURITY.md](SECURITY.md).
 ## License
 
 MIT, see [LICENSE](LICENSE). Nakaniwa's own pictures (logo, wallpapers, banner) are original, drawn by the
-scripts in [tools/](tools/), and under the same license. Arch Linux, Hyprland, Ghostty, Firefox and the
-other programs, icons and fonts are not in this repository: they are downloaded from their own
+scripts in [tools/](tools/), and under the same license; the outline of 庭 in the logo comes from the
+open font Zen Kaku Gothic New (SIL Open Font License 1.1). Arch Linux, Hyprland, Ghostty, Firefox and
+the other programs, icons and fonts are not in this repository: they are downloaded from their own
 projects when you install, and keep their own licenses. What a look uses is listed in the credits
 of its `rice.toml`.
 

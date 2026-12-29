@@ -7,13 +7,18 @@
 #   bash box/linux/session.sh --restart ...        # stop a running Hyprland first
 # --full: Nakaniwa on WSL (setup-wsl.sh): Hyprland's own config (~/.config/hypr/hyprland.lua, the
 #   protected base and the rice), log ~/.cache/nakaniwa/hyprland.log, monitor set in Lua at scale NAKA_SCALE
-#   (default 2, as in the VM). Without it: the prototype's config (hyprland.conf, Hyprland 0.53).
+#   (default auto: the window's Windows scaling). Without it: the prototype's config (hyprland.conf, Hyprland 0.53).
 # NAKA_NO_SHIM=1: Hyprland without dxg-dmabuf-shim.so (naka-stream then needs --shm).
 # Needs: build.sh run once, aquamarine with aquamarine-headless-d3d12.patch in $AQ_LIB.
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 AQ_LIB="${AQ_LIB:-/opt/aqp/lib}"
 BUILD="${NAKA_BUILD:-$HOME/.cache/naka-stream}"
+# A LARP put back by naka restore (a backup from before 3.0.0, record 0024) opens with its own session.sh
+old="$HOME/.local/share/wsl-desktop"
+if [ -f "$old/box/linux/session.sh" ] && [ ! -L "$old" ] && [ ! -d "$HOME/.local/share/nakaniwa" ]; then
+  exec bash "$old/box/linux/session.sh" "$@"
+fi
 full=0 only=0 restart=0
 while [ $# -gt 0 ]; do
   case "$1" in

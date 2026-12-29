@@ -1,6 +1,6 @@
 # Decision records
 
-Why LARP is built the way it is. Each record keeps the **context**, the **decision**, the
+Why Nakaniwa is built the way it is. Each record keeps the **context**, the **decision**, the
 **alternatives** that were considered and why they lost, and the **consequences** — so a choice can
 be justified, questioned, or revisited with the facts that led to it.
 
@@ -27,7 +27,7 @@ be justified, questioned, or revisited with the facts that led to it.
 | [0019](0019-maintenance.md) | Keeping LARP working: packages pinned in `distros/arch/pins.env`, `larp update` moves instances to the pin, a weekly upstream watch issue, the pin moved on purpose | accepted |
 | [0020](0020-graphical-installer.md) | A graphical installer: `LARP-Setup.exe` (one file in each release, LARP inside) and `Install LARP.cmd` open a "Jade & Tide" window over `install.ps1`, which stays the only installer | accepted |
 | [0021](0021-french-and-english.md) | LARP in French and in English (one setting: Region & Language; LARP Setup chooses it for a new LARP); lighter backups (`.tar.gz`, caches emptied) that an update can skip | accepted |
-| [0022](0022-one-scene-one-icon-family.md) | "Jade & Tide" drawn again: one scene behind the desktop, the start screen, LARP Setup and GitHub, a vector logo, one icon family for LARP's own entries | accepted |
+| [0022](0022-one-scene-one-icon-family.md) | "Jade & Tide" drawn again: one scene behind the desktop, the start screen, LARP Setup and GitHub, a vector logo, one icon family for LARP's own entries | accepted — its logo replaced by [0024](0024-nakaniwa.md) |
 | [0023](0023-start-menu.md) | Windows' Start menu shows LARP, not its 33 Linux apps (`larp-start-menu show` brings them back) | in place, to be confirmed by the owner |
 | [0024](0024-nakaniwa.md) | LARP becomes Nakaniwa, everywhere: visible and internal names, instances converted by the update, the old names kept as links for older rices | accepted |
 

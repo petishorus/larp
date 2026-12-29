@@ -1,4 +1,4 @@
-﻿# nakaniwa: Nakaniwa from a Windows terminal, its WSL instances and their backups (the Box).
+﻿# naka: Nakaniwa from a Windows terminal, its WSL instances and their backups (the Box).
 #   naka list                         the Box's instances, their state and backups
 #   naka check   [name] [-Start]      health of an instance (box/linux/health.sh)
 #   naka backup  [name]               stop the instance, export it (.tar.gz, package caches emptied
@@ -11,7 +11,8 @@
 #   naka install [name]               create an Arch instance (default Nakaniwa-Arch), own it, give it
 #                [-User u] [-ArchiveDate YYYY/MM/DD] [-Extensions "ricing"]   its window;
 #                [-Location D:\Nakaniwa]  its disk in D:\Nakaniwa\<name>, its backups in D:\Nakaniwa\backups
-#   naka move    [name] -To D:\Nakaniwa  move an instance (and its backups) to another folder or disk
+#   naka move    [name] -To D:\Nakaniwa
+#                                     move an instance (and its backups) to another folder or disk
 #                                     (asks first; wsl --manage --move: nothing is reinstalled; WSL has to
 #                                     stop whole, it asks if your other distros are running)
 #   naka remove  name                 unregister an instance of the Box and its window (asks first;
@@ -24,8 +25,8 @@
 #   naka path                         make `naka` a command: %LOCALAPPDATA%\Nakaniwa\bin\naka.cmd, on your PATH
 #   naka uninstall                    remove Nakaniwa from Windows: every instance of the Box, windows,
 #                                     shortcuts, `naka`, the installed copy (asks first; backups kept)
-# [name] defaults to the Box's default instance (the first one: LARP-Full-WSL adopted as it is, or
-# Nakaniwa-Arch). -Yes answers the questions. Only instances listed in %LOCALAPPDATA%\Nakaniwa\box.json are
+# [name] defaults to the Box's default instance (the first one: LARP-Full-WSL or LARP-Arch adopted as
+# it is, or Nakaniwa-Arch). -Yes answers the questions. Only instances listed in %LOCALAPPDATA%\Nakaniwa\box.json are
 # ever touched: your other distros (e.g. Ubuntu) never are. State: %LOCALAPPDATA%\Nakaniwa\;
 # backups there too, or next to the instance when it has a location (-Location, naka move).
 # The one-click installer (install.ps1) runs install / update, window, path.
@@ -117,6 +118,8 @@ function Get-WindowName([string]$n) {
     # have no record of it), "Nakaniwa <short name>" for the others (naka install)
     $i = $script:box.instances | Where-Object { $_.name -eq $n } | Select-Object -First 1
     if ($i -and $i.PSObject.Properties["window"] -and $i.window) { return $i.window }
+    # "Nakaniwa" is another instance's window: this one has none yet
+    if (@($script:box.instances | Where-Object { $_.name -ne $n -and $_.PSObject.Properties["window"] -and $_.window -eq "Nakaniwa" }).Count) { return "Nakaniwa $n" }
     return "Nakaniwa"
 }
 
@@ -363,6 +366,7 @@ function Set-WindowOf($box, $inst) {
     if ($taken -notcontains "Nakaniwa") { $w = "Nakaniwa"; $p = 50600 }
     else {
         $w = "Nakaniwa " + ($inst.name -replace '^(Nakaniwa|LARP)-', '')
+        if ($taken -contains $w) { $w = "Nakaniwa " + $inst.name }   # LARP-Arch and Nakaniwa-Arch
         $p = 50610; while (($ports -contains $p) -or $p -eq 50600) { $p += 10 }
     }
     $inst | Add-Member -Force NoteProperty window $w
@@ -374,6 +378,24 @@ function Get-ShortcutFiles([string]$w) {
              (Join-Path ([Environment]::GetFolderPath("Desktop")) "$w.lnk"))
 }
 
+function Set-AppEntry {
+    # Nakaniwa in Windows' installed apps (Uninstall: naka uninstall). The installer writes it again for a
+    # new version; the other ways to a window (naka update of a LARP, naka window) only when it is missing.
+    $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nakaniwa"
+    if (-not $CalledBy -and (Test-Path $key)) { return }
+    New-Item -Force $key | Out-Null
+    $values = @{
+        DisplayName = "Nakaniwa"; Publisher = "Nakaniwa (a Linux garden inside Windows)"
+        DisplayVersion = "$(Get-Content (Join-Path $repo 'VERSION') -ErrorAction SilentlyContinue | Select-Object -First 1)".Trim()
+        DisplayIcon = "$(Join-Path $env:LOCALAPPDATA 'Programs\Nakaniwa\Nakaniwa.exe'),0"
+        InstallLocation = $repo; URLInfoAbout = "https://github.com/petishorus/nakaniwa"
+        InstallDate = (Get-Date).ToString("yyyyMMdd")
+        UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$([IO.Path]::GetFullPath($PSCommandPath))`" uninstall -Pause"
+    }
+    foreach ($k in $values.Keys) { New-ItemProperty -Force -Path $key -Name $k -Value $values[$k] | Out-Null }
+    foreach ($k in "NoModify", "NoRepair") { New-ItemProperty -Force -Path $key -Name $k -Value 1 -PropertyType DWord | Out-Null }
+}
+
 function New-Window($box, $inst) {
     if (Test-LarpInside $inst.name) { throw "$($inst.name) is still LARP inside: naka update $($inst.name) first." }
     Set-WindowOf $box $inst
@@ -382,6 +404,7 @@ function New-Window($box, $inst) {
     Stop-Window $w   # the build needs the file free
     $port = if ($inst.PSObject.Properties["port"]) { [int]$inst.port } else { 50600 }
     & (Join-Path $PSScriptRoot "build-viewer.ps1") -Full -Distro $inst.name -Name $w -Port $port
+    Set-AppEntry
     Remove-LarpWindow (Get-LarpName $w)
     Remove-LarpRest   # its programs and its command, once no window of LARP is left
 }
@@ -473,6 +496,8 @@ switch ($Command) {
         Save-Box $box
         if ($b) { Write-Host ("`nUpdate done. The backup from before it ({0:N1} GB, {1}) stays as the way back (naka restore)." -f ($b.bytes / 1GB), $b.file) }
         else { Write-Host "`nUpdate done." }
+        # The window of LARP cannot open a converted instance: the new one at once (the installer builds it next)
+        if (-not $CalledBy -and (Test-Path (Join-Path $LarpPrograms "$(Get-LarpName (Get-WindowName $inst.name)).exe"))) { New-Window $box $inst }
     }
 
     "restore" {
@@ -522,7 +547,10 @@ switch ($Command) {
         Save-Box $box
         Say "Health of $target"
         if (-not (Test-Health $target)) { Warn "some checks failed after the restore" }
-        if (Test-LarpInside $target) { Warn "this backup is from LARP, before it was called Nakaniwa: run naka update $target, then naka window $target" }
+        if (Test-LarpInside $target) {
+            Warn ("this backup is from LARP, before it was called Nakaniwa: " +
+                  $(if ($As) { "naka update $target first" } else { "it opens as it was; naka update $target makes it Nakaniwa again" }))
+        }
         if ($As) { Write-Host "`n$target is a copy of $($inst.name) as it was on $($b.date). Its window and icon: naka window $target" }
         else { Write-Host "`n$target is back to $($b.date)." }
     }
@@ -663,6 +691,7 @@ switch ($Command) {
         $inst = Get-Instance $box $Name
         Confirm-Step "Unregister $Name? Everything in it is deleted (its backups are kept)."
         Remove-Instance $box $inst
+        Remove-LarpRest
         $left = @($inst.backups | Where-Object { Test-Path $_.file })
         Write-Host "`n$Name removed."
         if ($left.Count) { Write-Host "Its backups stay in $(Split-Path $left[0].file) (delete them by hand when you no longer want them)." }
@@ -744,12 +773,13 @@ switch ($Command) {
         foreach ($c in "naka", "nakaniwa", "larp") {
             [IO.File]::WriteAllText((Join-Path $bin "$c.cmd"), $cmd, [Text.Encoding]::GetEncoding([Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage))
         }
+        [void](Set-UserPath (Join-Path $LarpHome "bin") $false)   # larp is this command from now on
         if (Set-UserPath $bin $true) { Write-Host "$bin added to your PATH: open a new terminal, then type naka list." }
-        else { Write-Host "nakaniwa is ready (open a new terminal if it is not found)." }
+        else { Write-Host "naka is ready (open a new terminal if it is not found)." }
     }
 
     default {
-        if ($Command -notin @("help", "-h", "--help", "/?")) { throw "nakaniwa has no command '$Command': naka help lists them." }
+        if ($Command -notin @("help", "-h", "--help", "/?")) { throw "naka has no command '$Command': naka help lists them." }
         $head = @(Get-Content $PSCommandPath -Encoding UTF8); $end = [array]::FindIndex($head, [Predicate[string]] { param($l) $l -notmatch '^#' }); $head[0..($end - 1)] | ForEach-Object { $_ -replace '^# ?', '' }
     }
 }

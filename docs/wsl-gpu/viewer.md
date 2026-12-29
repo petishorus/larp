@@ -38,7 +38,7 @@ study's VNC figure** — and the study's figure did not include a viewer's decod
 ```
  WSL (Hypr-Test)                                         Windows
  ┌──────────────────────────────────────────┐            ┌──────────────────────────────┐
- │ Hyprland 0.53 headless, d3d12 GPU        │            │ NakaniwaView.exe (C#, D3D11)     │
+ │ Hyprland 0.53 headless, d3d12 GPU        │            │ NakaniwaView.exe (C#, D3D11) │
  │  (patched aquamarine + dxg-dmabuf-shim)  │            │  listens on AF_HYPERV, VmId  │
  │        ▲ screencopy      ▲ virtual kbd,  │  control   │  of the WSL VM, port 50600   │
  │        │ into GBM bo     │ virtual ptr   │ ◄────────► │  hello: size, refresh rate   │

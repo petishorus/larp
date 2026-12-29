@@ -14,7 +14,8 @@ the box.json takeover and the clean-up run with PowerShell 7 on made-up folders.
 **Left, before 3.0.0:**
 - a new install, and updates from 2.6.0 (`LARP-Arch`, `LARP-Full-WSL`, another disk), on real Windows with PowerShell
   5.1: nothing of the conversion has run in WSL yet;
-- the screenshots and both demos again: they still say LARP;
+- the screenshots, both demos, the previews of the three official rices (`rices/*/preview.jpg`) and
+  `docs/social-preview.jpg` again: they still say LARP;
 - the GitHub repository renamed `petishorus/nakaniwa` just before publishing (the links in the docs already use it). Never
   create a new `petishorus/larp`: GitHub's redirect would stop.
 

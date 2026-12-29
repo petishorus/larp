@@ -117,7 +117,7 @@ fi
 say "naka-stream and dxg-dmabuf-shim"
 bash "$BOX/build.sh" || { warn "naka-stream build failed"; exit 1; }
 
-say "Nakaniwa tools and rices (as in setup-arch.sh, section of the same name)"
+say "Nakaniwa tools and rices"
 W="$HOME/.local/share/nakaniwa"
 FRESH=""; [ -d "$W" ] || FRESH=--fresh   # a fresh instance gets the default extensions
 rm -rf "$W.new"; mkdir -p "$W.new/assets"
@@ -269,6 +269,7 @@ cur=$(cat ~/.config/nakaniwa/current 2>/dev/null || echo base)
 if [ "$cur" = base ] || [ ! -x ~/.local/bin/rice ] || ! ~/.local/bin/rice apply "$cur"; then
   ~/.local/bin/naka-look base || warn "the default look could not be applied (~/.cache/nakaniwa/look.log)"
 fi
+bash "$BOX/from-larp.sh" --links   # the look's own commands too (naka-notify, naka-control)
 ~/.local/bin/naka-plugins load >/dev/null 2>&1 && echo "title bars: loaded"
 
 # Settings' block of settings.lua written again from settings.env: 2.4.0 could write hyprctl's

@@ -1,6 +1,6 @@
 # 0010 — Rename what users see, keep internal names
 
-**Status:** accepted (1.5.0, 2026-11-28)
+**Status:** superseded by [0024](0024-nakaniwa.md) (2026-12-28); was accepted (1.5.0, 2026-11-28)
 
 ## Context
 

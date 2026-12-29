@@ -133,7 +133,8 @@ Versions follow [semantic versioning](https://semver.org/), in `VERSION` and `CH
 
 - **patch** (2.0.1): a pin moved, fixes; `naka update` is enough.
 - **minor** (2.1.0): new features, compatible (a new extension, a new setting).
-- **major** (3.0.0): a new install is needed (as 1.x → 2.0).
+- **major** (3.0.0): a big change, such as a new name (3.0.0: the update converts what is installed), or a new
+  install is needed (as 1.x → 2.0); the CHANGELOG entry says which.
 
 Steps, on `next` once its CI is green and the owner said yes:
 
@@ -143,7 +144,8 @@ Steps, on `next` once its CI is green and the owner said yes:
 3. Nothing else: the [`release`](../.github/workflows/release.yml) workflow sees the new `VERSION`
    on `main`, tags `vX.Y.Z` and makes the GitHub release with the CHANGELOG entry as notes
    (*Actions › release › Run workflow* does it again if it failed; an existing tag is left alone).
-   The release gets `Nakaniwa-Setup.exe` attached (built by CI with Nakaniwa inside).
+   The release gets `Nakaniwa-Setup.exe` attached (built by CI with Nakaniwa inside), and the same file as
+   `LARP-Setup.exe`, for the links already shared.
 4. Users update: the new `Nakaniwa-Setup.exe` of the release (or `git pull`, then `Install Nakaniwa.cmd`);
    it runs `naka update`: backup (unless turned off), the new pin, health check.
 

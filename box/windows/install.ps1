@@ -7,8 +7,8 @@
 # 2. copies Nakaniwa to %LOCALAPPDATA%\Nakaniwa\app: the window and `naka` run from there, so the folder
 #    you started from can be moved or deleted afterwards (-Dev: everything runs from this folder
 #    instead, for development);
-# 3. the Box's instance: the one it has (LARP-Full-WSL is adopted as it is), else a new Nakaniwa-Arch
-#    (naka install): Arch Linux, packages pinned to one day, Hyprland 0.57 on the GPU, the
+# 3. the Box's instance: the one it has (LARP-Full-WSL and LARP-Arch are adopted as they are), else a new
+#    Nakaniwa-Arch (naka install): Arch Linux, packages pinned to one day, Hyprland 0.57 on the GPU, the
 #    "Jade & Tide" desktop and the default extensions (Ricing); about 10 minutes and a few GB
 #    downloaded the first time. With more than one disk, it asks which one (about 10 GB, and
 #    about 3 GB per backup; Enter keeps the Windows disk). On another disk, its backups and WSL's
@@ -72,7 +72,7 @@ Mark "step check"
 Say "Windows and WSL"
 if (-not [Environment]::Is64BitOperatingSystem) { throw "Nakaniwa needs 64-bit Windows." }
 if ($build -lt 19044) { throw "Nakaniwa needs Windows 11 (or Windows 10 21H2 and later); this is build $build." }
-if ($build -lt 22000) { Warn "Windows 10: Nakaniwa is tested on Windows 11 only." }
+if ($build -lt 22000) { Warn "Windows 10: Nakaniwa is much less tested there than on Windows 11." }
 $wv = Get-WslVersion
 if (-not $wv) {
     Warn "WSL is not installed (or it is the old built-in one)."
@@ -239,7 +239,7 @@ if ($Probe) {
     if ($wv) { $names = @((& wsl.exe -l -q 2>$null) -replace "`0", "" | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
     $owned = @(Get-Owned)
     $d = if ($Distro) { $Distro } elseif ($owned.Count) { $owned[0] } elseif ($names -contains "LARP-Full-WSL") { "LARP-Full-WSL" } elseif ($names -contains "LARP-Arch") { "LARP-Arch" } else { "Nakaniwa-Arch" }
-    $isUpdate = ($names -contains $d) -and -not (Test-NoDisk $d) -and (($owned -contains $d) -or $d -in @("LARP-Full-WSL", "LARP-Arch"))
+    $isUpdate = ($names -contains $d) -and -not (Test-NoDisk $d) -and (($owned -contains $d) -or $d -in @("LARP-Full-WSL", "LARP-Arch", "Nakaniwa-Arch"))
     P mode $(if ($isUpdate) { "update" } else { "install" })
     P distro $d
     foreach ($k in Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss -ErrorAction SilentlyContinue) {
@@ -283,8 +283,8 @@ function Invoke-Naka([hashtable]$a) {
     # naka.ps1 in this process: its questions use this console; `exit 1` there sets LASTEXITCODE
     $global:LASTEXITCODE = 0
     & $naka @a
-    if ($LASTEXITCODE -eq 3010) { exit 3010 }   # Windows must restart, or virtualization is off: nakaniwa said so
-    if ($LASTEXITCODE -ne 0) { throw "nakaniwa $($a.Command) $($a.Name) failed (see above)." }
+    if ($LASTEXITCODE -eq 3010) { exit 3010 }   # Windows must restart, or virtualization is off: naka said so
+    if ($LASTEXITCODE -ne 0) { throw "naka $($a.Command) $($a.Name) failed (see above)." }
 }
 
 # --- 3. The instance ---------------------------------------------------------------------------
@@ -325,21 +325,10 @@ if ($owned -contains $Distro -and $exists) {
     Invoke-Naka $a
 }
 
-# --- 4. `naka`, and Nakaniwa in Windows' installed apps --------------------------------------------
+# --- 4. `naka` (naka window put Nakaniwa in Windows' installed apps) ---------------------------------
 Mark "step path"
 Say "The naka command"
 Invoke-Naka @{ Command = "path" }
-$key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nakaniwa"
-New-Item -Force $key | Out-Null
-$exe = Join-Path $env:LOCALAPPDATA "Programs\Nakaniwa\Nakaniwa.exe"
-$values = @{
-    DisplayName = "Nakaniwa"; DisplayVersion = "$version"; Publisher = "Nakaniwa (a Linux garden inside Windows)"
-    DisplayIcon = "$exe,0"; InstallLocation = $root; URLInfoAbout = "https://github.com/petishorus/nakaniwa"
-    InstallDate = (Get-Date).ToString("yyyyMMdd")
-    UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$naka`" uninstall -Pause"
-}
-foreach ($k in $values.Keys) { New-ItemProperty -Force -Path $key -Name $k -Value $values[$k] | Out-Null }
-foreach ($k in "NoModify", "NoRepair") { New-ItemProperty -Force -Path $key -Name $k -Value 1 -PropertyType DWord | Out-Null }
 
 Write-Host "`nNakaniwa is ready: the Nakaniwa icon on the Desktop or in the Start menu." -ForegroundColor Green
 Write-Host "In a new terminal: naka list, naka check, naka update, naka ext list. Uninstall: Windows Settings > Apps, or naka uninstall."

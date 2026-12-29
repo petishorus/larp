@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Nakaniwa on WSL (decisions 0014, 0015): first steps of a fresh Arch WSL instance,
 # as root. naka install (box/windows/naka.ps1) runs it; by hand:
-#   wsl -d LARP-Full-WSL -u root -- bash /mnt/c/.../distros/arch/bootstrap-root.sh <user> [YYYY/MM/DD]
+#   wsl -d Nakaniwa-Arch -u root -- bash /mnt/c/.../distros/arch/bootstrap-root.sh <user> [YYYY/MM/DD]
 # - pacman keyring (the image's first-run script is skipped by --no-launch)
 # - packages pinned to one day of the Arch Linux Archive (distros/arch/pins.env), so Hyprland,
 #   aquamarine and the patch applied to it stay in step; a later date is a deliberate change

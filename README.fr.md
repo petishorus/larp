@@ -272,15 +272,15 @@ Partage des rices que tu as faits toi-même, et crédite chaque image ou police 
 `naka` est la commande Windows qui s'occupe de Nakaniwa (ouvre un nouveau terminal après l'installation) :
 
 ```powershell
-naka list            # les instances WSL de Nakaniwa et leurs sauvegardes
-naka check           # Nakaniwa va bien ?
-naka backup          # une sauvegarde à la main (un .tar.gz d'environ 3 Go et sa somme de contrôle)
-naka update          # sauvegarde, applique le Nakaniwa installé, vérifie que le bureau démarre (-NoBackup : sans sauvegarde)
-naka restore         # remet la dernière bonne sauvegarde si quelque chose a cassé
-naka move -To D:\Nakaniwa # déplace Nakaniwa et ses sauvegardes sur un autre disque (ferme d'abord la fenêtre Nakaniwa)
-naka report          # Nakaniwa-report.txt sur ton Bureau, à envoyer à qui t'aide
-naka ext list        # les extensions ; naka ext install|remove ricing
-naka uninstall       # retire Nakaniwa de Windows (les sauvegardes restent)
+naka list                  # les instances WSL de Nakaniwa et leurs sauvegardes
+naka check                 # Nakaniwa va bien ?
+naka backup                # une sauvegarde à la main (un .tar.gz d'environ 3 Go et sa somme de contrôle)
+naka update                # sauvegarde, applique le Nakaniwa installé, vérifie que le bureau démarre (-NoBackup : sans sauvegarde)
+naka restore               # remet la dernière bonne sauvegarde si quelque chose a cassé
+naka move -To D:\Nakaniwa  # déplace Nakaniwa et ses sauvegardes sur un autre disque (ferme d'abord la fenêtre Nakaniwa)
+naka report                # Nakaniwa-report.txt sur ton Bureau, à envoyer à qui t'aide
+naka ext list              # les extensions ; naka ext install|remove ricing
+naka uninstall             # retire Nakaniwa de Windows (les sauvegardes restent)
 ```
 
 Nakaniwa ne travaille que dans les instances qu'il a créées (`naka list` les montre), sauvegarde
@@ -380,7 +380,7 @@ Nakaniwa est jeune. Ce qu'on sait, sans détour :
   mot de passe. Ne lance pas dans Nakaniwa du code dont tu n'es pas sûr
   ([VISION.md §5](docs/VISION.md#5-what-nakaniwa-is-not)).
 - **Quelques morceaux du bureau sont plus lents sous WSL :** les vignettes des fenêtres dans
-  Activités mettent 1 à 3 s à apparaître ; l'éclairage nocturne n'a pas d'effet visible.
+  Activités mettent 1 à 3 s à apparaître.
 - **Clavier :** pour changer de disposition, passe par la barre des tâches de Windows ou par
   Paramètres › Clavier de Nakaniwa : dans la fenêtre Nakaniwa, Win+Espace et Alt+Maj vont à Linux.
   Une touche que Windows attrape d'abord (Super seule, certaines combinaisons avec Alt) peut ne
@@ -408,7 +408,8 @@ La plupart de ces pages sont en anglais.
 ## Licence
 
 MIT, voir [LICENSE](LICENSE). Les images de Nakaniwa (logo, fonds d'écran, bannière) sont originales,
-dessinées par les scripts de [tools/](tools/), sous la même licence. Arch Linux, Hyprland, Ghostty,
+dessinées par les scripts de [tools/](tools/), sous la même licence ; le tracé de 庭 dans le logo vient
+de la police libre Zen Kaku Gothic New (SIL Open Font License 1.1). Arch Linux, Hyprland, Ghostty,
 Firefox et les autres programmes, icônes et polices ne sont pas dans ce dépôt : ils sont téléchargés
 depuis leurs propres projets à l'installation et gardent leur licence. Ce qu'un look utilise est listé
 dans les crédits de son `rice.toml`.

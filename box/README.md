@@ -5,8 +5,8 @@ the keyboard (any layout: the one Windows uses) and mouse sent back. Design and 
 `docs/wsl-gpu/feasibility.md`. Two uses, never in the owner's own distros:
 
 - **Nakaniwa** (decisions 0014, 0015, 0017; results `docs/wsl-gpu/full-on-wsl.md`): the desktop and
-  rices in an Arch instance of the Box (`Nakaniwa-Arch`, or `LARP-Full-WSL` made before it), in the
-  "Nakaniwa" window. Install: section "Nakaniwa on WSL" below.
+  rices in an Arch instance of the Box (`Nakaniwa-Arch`, or `LARP-Arch` / `LARP-Full-WSL` made before
+  3.0.0), in the "Nakaniwa" window. Install: section "Nakaniwa on WSL" below.
 - **The prototype** (Hyprland 0.53, `hyprland.conf`) in the throwaway Ubuntu instance `Hypr-Test`.
 
 | File | Side | What |
@@ -69,7 +69,7 @@ to run everything from this checkout (development):
 powershell -ExecutionPolicy Bypass -File box\windows\install.ps1 -Dev
 ```
 
-It creates the WSL instance `Nakaniwa-Arch`, or keeps `LARP-Full-WSL` made before the Box (official Arch Linux image; other instances and
+It creates the WSL instance `Nakaniwa-Arch`, or keeps the one made before 3.0.0 (`LARP-Arch`, `LARP-Full-WSL`) (official Arch Linux image; other instances and
 WSL's own settings are not touched), pins its packages to one day of the Arch Linux Archive
 (`/etc/naka-archive-date`: Hyprland 0.57.2 and aquamarine 0.16.0, the VM's versions), installs
 everything with the rice "Jade & Tide", and builds `Nakaniwa.exe` (a "Nakaniwa" icon on the Desktop and in the

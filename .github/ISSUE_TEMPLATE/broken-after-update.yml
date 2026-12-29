@@ -30,4 +30,4 @@ body:
   - type: input
     attributes:
       label: Versions
-      description: "`wsl --version` (first two lines), and in Nakaniwa: `cat /etc/naka-archive-date ~/.config/nakaniwa/installed`"
+      description: "`wsl --version` (first two lines), and in Nakaniwa: `cat ~/.local/share/nakaniwa/VERSION /etc/naka-archive-date`"
