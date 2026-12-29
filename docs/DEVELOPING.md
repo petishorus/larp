@@ -233,6 +233,8 @@ Until 2.6.0 the project was LARP; `naka update` converts what it left ([0024](de
   in `%LOCALAPPDATA%\LARP` stay where they are: WSL and `box.json` hold their paths.
 - **A backup made by LARP, put back by `naka restore`**: `session.sh` finds the old folders and runs the instance's own
   `session.sh`, so it opens in the Nakaniwa window as it was; `naka update` converts it again.
+- **A rice made with LARP** is never edited: when it is applied, `look.sh` links `naka-notify` and the others to its
+  `larp-*` programs, and puts Nakaniwa's logo in the applied copy when the terminal's greeting is still LARP's own.
 - A new name for something a rice can use (a command, a variable, a file) needs its old one kept there too.
 
 ### Pictures: logo, icons, wallpapers, screenshots (`tools/make-*.py`)

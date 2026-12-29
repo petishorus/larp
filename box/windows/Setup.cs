@@ -1119,9 +1119,14 @@ namespace NakaniwaSetup
 
         void PaintReady(Graphics g, float x, float y, float w, float H)
         {
+            bool larp = update && Get("larp") == "1";   // its name until 2.6.0: this update changes it
+            string was = larp ? "LARP" : "Nakaniwa";
             y = Title(g, blocker != null ? T.S("Nakaniwa ne peut pas s'installer ici", "Nakaniwa cannot be installed here")
+                       : larp ? T.S("LARP devient Nakaniwa", "LARP becomes Nakaniwa")
                        : update ? T.S("Mettre à jour Nakaniwa", "Update Nakaniwa") : T.S("Bienvenue dans Nakaniwa", "Welcome to Nakaniwa"), x, y);
             string intro = blocker != null ? blocker
+                : larp ? T.S("LARP est installé sur ce PC. Il s'appelle maintenant Nakaniwa : cet installeur le met à jour et change son nom, sans toucher à tes fichiers, tes réglages ni tes rices.",
+                             "LARP is installed on this PC. Its name is now Nakaniwa: this installer updates it and changes its name, without touching your files, your settings or your rices.")
                 : update ? string.Format(T.S("Nakaniwa est déjà installé sur ce PC : cet installeur le passe à la version {0}, sans toucher à tes fichiers ni à tes rices.",
                                              "Nakaniwa is installed on this PC: this installer moves it to version {0}, without touching your files or your rices."), version)
                 : T.S("Un bureau Linux à un clic de Windows, fait pour être personnalisé : Arch Linux et Hyprland dans WSL, sur ta carte graphique. Voici ce que l'installeur a trouvé sur ton PC.",
@@ -1150,7 +1155,7 @@ namespace NakaniwaSetup
             long free = chosen >= 0 ? disks[chosen].Free : 0;
             if (update)
             {
-                cy = Row(g, "ok", "Nakaniwa", T.S("installé : mise à jour, une sauvegarde d'abord (environ 3 Go)", "installed: update, a backup first (about 3 GB)"), cx, cy, cw);
+                cy = Row(g, "ok", was, T.S("installé : mise à jour, une sauvegarde d'abord (environ 3 Go)", "installed: update, a backup first (about 3 GB)"), cx, cy, cw);
                 Disk d = null;
                 foreach (var k in disks) if (k.Letter == Get("instdisk")) d = k;
                 if (d != null)
@@ -1162,8 +1167,8 @@ namespace NakaniwaSetup
                                            string.Format(T.S("{0} libres sur {1}{2}", "{0} free on {1}{2}"), T.Gb(free), disks[chosen].Letter,
                                                          disks.Count > 1 ? T.S(" (le disque se choisit à l'étape suivante)", " (the disk is chosen next)") : ""), cx, cy, cw);
             if (Get("running") == "1")
-                Row(g, "warn", T.S("Fenêtre Nakaniwa", "Nakaniwa window"), T.S("ouverte : elle sera fermée (enregistre ton travail dans Nakaniwa d'abord).",
-                                                                        "open: it is closed (save your work in Nakaniwa first)."), cx, cy, cw);
+                Row(g, "warn", T.S("Fenêtre " + was, was + " window"), string.Format(T.S("ouverte : elle sera fermée (enregistre ton travail dans {0} d'abord).",
+                                                                        "open: it is closed (save your work in {0} first)."), was), cx, cy, cw);
             if (blocker == null)
                 Para(g, update ? T.S("Rien ne change avant que tu cliques sur « Mettre à jour » à l'étape suivante. Ensuite, compte quelques minutes : le journal montre tout ce qui se passe.",
                                      "Nothing changes until you click 'Update' on the next step. Then allow a few minutes: the log shows everything that happens.")
@@ -1409,13 +1414,16 @@ namespace NakaniwaSetup
 
         void PaintDone(Graphics g, float x, float y, float w, float H)
         {
-            y = Hero(g, "ok", update ? T.S("Nakaniwa est à jour", "Nakaniwa is up to date") : T.S("Nakaniwa est prêt", "Nakaniwa is ready"), x, y);
+            bool larp = update && Get("larp") == "1";
+            y = Hero(g, "ok", larp ? T.S("LARP est devenu Nakaniwa", "LARP is now Nakaniwa") : update ? T.S("Nakaniwa est à jour", "Nakaniwa is up to date") : T.S("Nakaniwa est prêt", "Nakaniwa is ready"), x, y);
             if (!showDetails)
             {
                 y = Para(g, openAtEnd ? T.S("Nakaniwa s'ouvre dans sa fenêtre. Ensuite, l'icône Nakaniwa est sur le Bureau et dans le menu Démarrer.",
                                             "Nakaniwa opens in its window. Later, the Nakaniwa icon is on the Desktop and in the Start menu.")
                                       : T.S("L'icône Nakaniwa est sur le Bureau et dans le menu Démarrer.", "The Nakaniwa icon is on the Desktop and in the Start menu."),
-                         x, y, w, Silver) + Px(22);
+                         x, y, w, Silver) + Px(larp ? 6 : 22);
+                if (larp) y = Para(g, T.S("Si tu avais épinglé LARP à la barre des tâches, épingle Nakaniwa à sa place.",
+                                          "If LARP was pinned to your taskbar, pin Nakaniwa in its place."), x, y, w, Mist, 13) + Px(16);
                 // three tiles: what to do next
                 string[,] tiles = {
                     { T.S("Faire un rice", "Make a rice"), T.S("Le bouton « Make a rice » du dock : change le look avec ton IA, même gratuite.", "The dock's 'Make a rice' button: change the look with your AI, even a free one.") },

@@ -242,6 +242,8 @@ if ($Probe) {
     $isUpdate = ($names -contains $d) -and -not (Test-NoDisk $d) -and (($owned -contains $d) -or $d -in @("LARP-Full-WSL", "LARP-Arch", "Nakaniwa-Arch"))
     P mode $(if ($isUpdate) { "update" } else { "install" })
     P distro $d
+    # An installed LARP (its name until 2.6.0), not converted yet: Nakaniwa-Setup.exe says what happens to it
+    if ($isUpdate -and (Test-Path $LarpPrograms) -and -not (Test-Path (Join-Path $env:LOCALAPPDATA "Programs\Nakaniwa"))) { P larp 1 }
     foreach ($k in Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss -ErrorAction SilentlyContinue) {
         $p = Get-ItemProperty $k.PSPath
         if ($p.DistributionName -eq $d -and $p.BasePath) { P instdisk (($p.BasePath -replace '^\\\\\?\\', '').Substring(0, 2).ToUpper()) }

@@ -224,5 +224,14 @@ apply_full() {
     c=${c##*/larp-}
     [ -e "$BIN/naka-$c" ] || { ln -sfn "larp-$c" "$BIN/naka-$c"; managed "$BIN/naka-$c"; }
   done
+  # A copy of one of LARP's looks greets each terminal with LARP's own logo: with Nakaniwa's, in the
+  # applied copy ($RD). The rice itself is not edited, and a logo of its author stays.
+  local ff="$RD/assets/fastfetch"
+  if [[ "$(sha256sum "$ff/logo.txt" 2>/dev/null)" = defaff35827e90148ae6a0cd* ]]; then
+    cp "$NAKA_ROOT/box/desktop/base/assets/fastfetch/logo.txt" "$ff/logo.txt"
+    sed -i 's/LA\(\\u001b\[[0-9;]*m\)RP\(\\u001b\[[0-9;]*m\)  rice playground/Naka\1niwa\2  a Linux garden/' "$ff"/*.jsonc 2>/dev/null
+    [ -L "$FULL/fastfetch-logo.txt" ] && ln -sfn "$ff/logo.txt" "$FULL/fastfetch-logo.txt"
+    [ -f "$STATE/shell.sh" ] && sed -i "s#^\(LARP\|NAKA\)_FASTFETCH=.*#\1_FASTFETCH=$(printf %q "$ff")#" "$STATE/shell.sh"
+  fi
   rice_end
 }
