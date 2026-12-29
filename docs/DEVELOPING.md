@@ -247,12 +247,15 @@ CI does not) and their results are committed.
 - A new entry in the Nakaniwa menu needs an icon in `tools/make-menu-icons.py`.
 - **Screenshots** are taken in a throwaway instance whose machine name is `nakaniwa` (write it to
   `/proc/sys/kernel/hostname`: a WSL instance takes the PC's name). Fix the screen with `hl.monitor` (2560x1600, scale
-  1.6; a config reload undoes it), change the language with `/etc/locale.conf` and a new session, never with
-  `naka-settings` (it also writes the Windows side), and apply the rices with `HYPRLAND_INSTANCE_SIGNATURE` and
+  1.6; a config reload undoes it), change the language in `/etc/locale.conf`,
+  `~/.config/locale.conf`, and `settings.lua` and `settings.env` of `~/.config/nakaniwa/full/`, then open a new session;
+  never with `naka-settings` (it also writes the Windows side), and apply the rices with `HYPRLAND_INSTANCE_SIGNATURE` and
   `WAYLAND_DISPLAY` unset, or the dock loses its icons. Then `tools/make-shots.py`.
 - **The demo** is the Nakaniwa window filmed off the screen with `PrintWindow` by a private build of `NakaniwaView.cs`, put
   in a drawn Windows desktop with Pillow. Pointer and keys come from a small client of `zwlr_virtual_pointer_v1` and
-  `box/linux/vkey.c`. No crossfade in it: animated WebP leaves blocks behind.
+  `box/linux/vkey.c`. No crossfade in it: animated WebP leaves blocks behind. The scripts are in `tools/demo/`.
+- `tools/check.sh` fails in an instance whose desktop is open ("rice shot ran outside the desktop"): run it with the
+  desktop closed.
 
 ## The development loop
 

@@ -15,8 +15,9 @@ Version 2.6.0 (2026-12-27) is on `main`. The owner's order (2026-12-06): rices w
       - [x] `LARP-Setup.exe` (2.6.0) from end to end on Windows 11, in French: a new install (4 min), an update
             with a backup (3 min 30) and without (40 s), *Stop* in the middle of one, then report, backup,
             restore, copy, move, remove and uninstall
-      - [ ] `Nakaniwa-Setup.exe` on real Windows, before 3.0.0: a new install, and updates of an installed LARP
-            (`LARP-Arch`, `LARP-Full-WSL`, another disk)
+      - [x] `Nakaniwa-Setup.exe` on Windows 11, before 3.0.0: a new install (3 min 37), a LARP 2.6.0 updated
+            (3 min 12), restored and updated again, an update made to fail then run again, uninstall
+      - [ ] the same update for a LARP named `LARP-Full-WSL` (the owner's own), and one on another disk
       - [ ] `naka move` of a Nakaniwa that has run: the `wsl --shutdown` it needs was never run for real (it stops
             every distro of the PC); then the same towards a second disk
       - [ ] the same on Windows 10, and on a PC where WSL is not installed yet
