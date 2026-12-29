@@ -287,7 +287,7 @@ F=$(mktemp -d)
 (
   set -e
   export HOME="$F" NAKA_TEST=1
-  mkdir -p "$F"/.local/{bin,lib/larp,share/{wsl-desktop/box,applications}} "$F"/.config/{wsl-desktop/{full,rices/mine},ghostty} "$F"/.cache/wsl-desktop "$F/Pictures"
+  mkdir -p "$F"/.local/{bin,lib/larp,share/{wsl-desktop/{box,assets/wallpapers},applications}} "$F"/.config/{wsl-desktop/{full,rices/mine},ghostty} "$F"/.cache/wsl-desktop "$F/Pictures"
   echo mine > "$F/.config/wsl-desktop/current"; echo 'cmd = "larp-run files"' > "$F/.config/wsl-desktop/rices/mine/rice.toml"
   printf 'WP=%s\n' "$F/.local/share/wsl-desktop/assets/wallpapers/larp-tide.jpg" > "$F/.config/wsl-desktop/full/wallpaper.conf"
   printf 'larp-make-rice\nfirefox\n' > "$F/.config/wsl-desktop/full/dock-pins"
@@ -295,14 +295,18 @@ F=$(mktemp -d)
   printf -- '-- mine\n-- larp-settings: begin\n_G.larp_animations = false\n-- larp-settings: end\n' > "$F/.config/wsl-desktop/full/settings.lua"
   echo '. "$HOME/.config/wsl-desktop/shell.sh"' > "$F/.bashrc"
   echo 'export LARP_NO_GREETING=1; alias m=~/.local/bin/larp-of-mine' >> "$F/.bashrc"
-  A="$F/.local/share/applications"; printf '[Desktop Entry]\nX-LARP-Kept=true\n' > "$A/a.desktop"
+  touch "$F/.local/share/wsl-desktop/assets/wallpapers/larp-tide.jpg" "$F/.local/lib/larp/hyprbars.so"
+  A="$F/.local/share/applications"; printf '[Desktop Entry]\nX-LARP-Kept=true\nExec=%s/.local/bin/larp-terminal\n' "$F" > "$A/a.desktop"
   touch "$F"/.local/bin/{larp-menu,larp-of-mine} "$A"/{larp-settings,larp-of-mine}.desktop "$F/Pictures/larp.jpg"
   # A LARP put back by naka restore opens with its own session.sh, with the window's options
   echo 'echo "larp $*"' | install -D /dev/stdin "$F/.local/share/wsl-desktop/box/linux/session.sh"
   test "$(bash box/linux/session.sh --full --port 50600)" = "larp --full --port 50600"
   bash box/linux/from-larp.sh >/dev/null
-  # An update that stops here leaves a LARP that opens: its programs go once the new ones are there
-  test ! -L "$F/.local/bin/larp-menu" && test -f "$A/larp-settings.desktop"
+  # An update that stops here leaves a LARP that opens as it was: its programs go, and its settings
+  # change, once the new ones are there
+  test ! -L "$F/.local/bin/larp-menu" && test -f "$A/larp-settings.desktop" && test -f "$F/.local/lib/larp/hyprbars.so"
+  ( . "$F/.config/wsl-desktop/full/wallpaper.conf" && test -f "$WP" ) && test -f "$F/Pictures/larp.jpg"
+  grep -qx larp-make-rice "$F/.config/wsl-desktop/full/dock-pins" && grep -q '/larp-terminal$' "$A/a.desktop"
   W="$F/.local/share/nakaniwa"; mkdir -p "$W/assets"; cp -r box "$W/"; cp -r assets/wallpapers "$W/assets/"
   touch "$F/.local/bin/naka-menu" "$A/naka-settings.desktop"
   bash box/linux/from-larp.sh --links; bash box/linux/from-larp.sh --links; bash box/linux/from-larp.sh >/dev/null   # again: nothing more
@@ -314,7 +318,7 @@ F=$(mktemp -d)
   grep -q '/nakaniwa/assets/wallpapers/naka-tide.jpg' "$C/full/wallpaper.conf"
   grep -qx naka-make-rice "$C/full/dock-pins" && grep -qx firefox "$C/full/dock-pins"
   grep -q '^-- naka-settings: begin' "$C/full/settings.lua" && grep -q '_G.naka_animations' "$C/full/settings.lua"
-  grep -q nakaniwa/shell.sh "$F/.bashrc" && grep -qx X-Nakaniwa-Kept=true "$F/.local/share/applications/a.desktop"
+  grep -q nakaniwa/shell.sh "$F/.bashrc" && grep -qx X-Nakaniwa-Kept=true "$A/a.desktop" && grep -q '/naka-terminal$' "$A/a.desktop"
   test "$(readlink "$F/.local/bin/larp-menu")" = naka-menu && test -f "$F/.local/bin/larp-of-mine" && test -e "$F/Pictures/nakaniwa.jpg"
   grep -qx 'monitor=NAKA-1' "$C/full/user.conf" && test -d "$F/.local/lib/nakaniwa" && test ! -e "$F/.local/lib/larp"
   test -f "$W/box/desktop/icons/larp-mark.svg" && test -f "$W/assets/wallpapers/larp-jade-tide.jpg"

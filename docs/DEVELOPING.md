@@ -218,15 +218,15 @@ copy without it in `~/.local/share/applications`. `setup-wsl.sh` runs it, and so
 Until 2.6.0 the project was LARP; `naka update` converts what it left ([0024](decisions/0024-nakaniwa.md)):
 
 - **In the instance**, `setup-wsl.sh` first runs `from-larp.sh`: it moves `~/.local/share`, `~/.config` and `~/.cache`'s
-  `wsl-desktop*` to `nakaniwa*`, and puts the new names in the files LARP wrote in (its settings, its lines in
-  `~/.bashrc`, `~/.bash_profile` and in Firefox's and Thunar's settings; never a rice); later runs only refresh the
-  links. What LARP built and is still the same code (aquamarine, the title bars) is not built again.
-  `from-larp.sh --links` keeps the `larp-*` commands and the old folders as links; `setup-wsl.sh` runs it once the new
-  commands are there, and again after the look. `NAKA_TEST=1` skips what needs root; `tools/check.sh` runs it in a
-  temporary HOME.
-- **An update that fails leaves a LARP that opens**: LARP's programs and app entries go only once Nakaniwa's are there,
-  its window only once the new one is built, and `/etc/larp-archive-date` is renamed last: as long as it is there, the
-  next run converts again.
+  `wsl-desktop*` to `nakaniwa*`, and puts the new names in the lines `setup-wsl.sh` looks for (`~/.bashrc`,
+  `~/.bash_profile`, app entries, Thunar's settings). What LARP built and is still the same code (aquamarine, the title
+  bars) is not built again.
+- **`from-larp.sh --links`** keeps the `larp-*` commands and the old folders as links. `setup-wsl.sh` runs it once the new
+  commands are there, and again after the look; the first time, it also puts the new names in LARP's settings (`full/`,
+  Firefox's; never a rice). `NAKA_TEST=1` skips what needs root; `tools/check.sh` runs it in a temporary HOME.
+- **An update that fails leaves a LARP that opens as it was**: its settings change, and its programs and app entries go,
+  only once Nakaniwa's are there; its window goes only once the new one is built. `/etc/larp-archive-date` is renamed
+  last: as long as it is there, the next run converts again.
 - **On Windows**, `naka.ps1` and `install.ps1` load `from-larp.ps1`: `Copy-LarpBox` copies LARP's `box.json` and language,
   `Remove-LarpWindow` removes one old window once the new one is built, `Remove-LarpRest` takes LARP's command off the
   PATH and its entry out of Windows' apps, then deletes its programs once no old window is left. Instances and backups

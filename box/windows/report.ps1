@@ -21,6 +21,8 @@ function Run([string]$exe, [string]$a, [int]$sec = 60) {
     } catch { Add "(failed: $($_.Exception.Message))" }
     finally { Remove-Item -Force $o, $e -ErrorAction SilentlyContinue }
 }
+# A part that fails is a line of the report: the others follow, and the file is always written
+trap { Add "(failed: $($_.Exception.Message))"; continue }
 
 Write-Host "Nakaniwa report -> $out"
 Head "Date"; Add (Get-Date).ToString("s")
@@ -54,6 +56,7 @@ Add "Instance looked at: $Distro"
 Head "Instance folder (WSL registry)"
 foreach ($k in Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss -ErrorAction SilentlyContinue) {
     $p = Get-ItemProperty $k.PSPath
+    if (-not $p.BasePath) { continue }   # not an instance: WSL keeps another key there (Notifications)
     $base = "$($p.BasePath)" -replace '^\\\\\?\\', ''
     $vhd = if ($p.VhdFileName) { $p.VhdFileName } else { "ext4.vhdx" }
     $f = Join-Path $base $vhd

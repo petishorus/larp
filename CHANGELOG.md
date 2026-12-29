@@ -7,7 +7,8 @@ the garden you arrange. "LARP" is a common word, and nobody could find the proje
 same desktop, with a new name and a new logo.
 
 **You have LARP?** Run the new `Nakaniwa-Setup.exe`. After a backup, it turns your LARP into Nakaniwa and keeps your
-files, settings, apps and rices; nothing is installed from scratch. If the update stops halfway, your LARP still opens.
+files, settings, apps and rices; nothing is installed from scratch. If the update fails, your LARP opens as before: run
+Nakaniwa Setup again.
 
 - **A new logo**: 中庭, the name in Japanese, on the moon of the Jade & Tide scene.
 - **The command is `naka`** (or `nakaniwa`); `larp` still works. In the desktop, `larp-menu`, `larp-run` and the others
@@ -22,6 +23,7 @@ files, settings, apps and rices; nothing is installed from scratch. If the updat
   shows them).
 - **The project's page** is now `github.com/petishorus/nakaniwa`. Links to the old one still lead there, and each
   release carries the installer under its old name too, `LARP-Setup.exe`.
+- `naka report` writes its file again: it stopped on PCs where WSL's registry holds more than its instances.
 
 ## 2.6.0 — 2026-12-27
 

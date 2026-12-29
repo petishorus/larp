@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Nakaniwa was called LARP until 2.6.0 (decision 0024). setup-wsl.sh runs this first, as the normal user:
-#   1. an instance made by LARP is converted once: its folders, settings and markers get the new names;
+#   1. an instance made by LARP is converted once: its folders and markers get the new names;
 #   2. every instance keeps the old names as links, for the rices shared before 3.0.0 and for lines
 #      you wrote yourself: larp-menu runs naka-menu, ~/.config/wsl-desktop is ~/.config/nakaniwa.
-#      LARP's own programs go here, once Nakaniwa's are there: a failed update leaves a LARP that opens.
+#      The settings get the new names here, and LARP's own programs go, once Nakaniwa's are there: a
+#      failed update leaves a LARP that opens as it was.
 # Safe to run again. The other lines that know the old names keep older rices working (look.sh, menu.sh,
 # hyprland.lua, settings.sh, make.sh) or open a LARP put back by naka restore (session.sh).
 #   bash box/linux/from-larp.sh            1, then 2
@@ -11,11 +12,25 @@
 set -u
 BIN="$HOME/.local/bin"
 FOLDERS=(.local/share/wsl-desktop .local/share/wsl-desktop-rices .config/wsl-desktop .cache/wsl-desktop)
+FULL="$HOME/.config/nakaniwa/full"
 CMDS='autofit\|bridge\|clipboard\|control\|edges\|ext\|look\|menu\|notify\|plugins\|run\|session\|settings\|start-menu\|terminal\|windows'
 new_name() { printf '%s' "${1/wsl-desktop/nakaniwa}"; }
 # A folder of LARP, or a link to it (dotfiles); not the link that links() makes to the new folder
 is_old() { [ -d "$HOME/$1" ] && [ "$(readlink -f "$HOME/$1")" != "$(readlink -f "$HOME/$(new_name "$1")")" ]; }
 root() { [ -z "${NAKA_TEST:-}" ] || return 0; sudo "$@"; }   # NAKA_TEST: tools/check.sh, in a folder of its own
+
+settings() {   # files that hold a path or a name of LARP: the new ones
+  local f
+  for f; do
+    [ -f "$f" ] && grep -qi 'larp\|wsl-desktop' "$f" || continue
+    sed -i --follow-symlinks -e 's#\(\.config\|\.cache\|\.local/share\)/wsl-desktop\b#\1/nakaniwa#g' \
+           -e 's#\(\.local/share/nakaniwa/assets/wallpapers\)/larp-\(jade-tide\|jade\|tide\)\.jpg#\1/naka-\2.jpg#g' \
+           -e 's|Pictures/larp\.jpg|Pictures/nakaniwa.jpg|g' -e 's#\.local/bin/larp-\('"$CMDS"'\)\([^A-Za-z0-9_-]\|$\)#.local/bin/naka-\1\2#g' \
+           -e '/NAKA_/!s/\bLARP_\(NO_GREETING\|NO_GLOW\|FASTFETCH\|DGPU\)=\("[^"]*"\|[^ ;"]*\)/NAKA_\1=\2 LARP_\1=\2/' \
+           -e 's/\blarp-\(settings\|make-rice\)\b/naka-\1/g' -e 's/_G\.larp_/_G.naka_/g' \
+           -e 's/\bLARP-1\b/NAKA-1/g' "$f"
+  done
+}
 
 convert() {
   echo "LARP is now called Nakaniwa: converting this instance"
@@ -34,8 +49,9 @@ convert() {
     fi || { echo "could not move ~/$f to ~/$n"; return 1; }
   done
 
-  # The title bars' plugin, built for this Hyprland (naka-plugins builds it again if it must)
-  if [ -d "$HOME/.local/lib/larp" ] && [ ! -e "$HOME/.local/lib/nakaniwa" ]; then mv "$HOME/.local/lib/larp" "$HOME/.local/lib/nakaniwa"; fi
+  # The title bars' plugin, built for this Hyprland (naka-plugins builds it again if it must): a copy, LARP's
+  # goes with its programs
+  if [ -d "$HOME/.local/lib/larp" ] && [ ! -e "$HOME/.local/lib/nakaniwa" ]; then cp -a "$HOME/.local/lib/larp" "$HOME/.local/lib/nakaniwa"; fi
   [ -f "$HOME/.local/lib/nakaniwa/hyprbars.version" ] && sed -i 's/+larp/+nakaniwa/' "$HOME/.local/lib/nakaniwa/hyprbars.version"
 
   # What LARP built stays good (its patch of aquamarine: the same code, other comments), and its window
@@ -45,30 +61,12 @@ convert() {
     mv "$HOME/.cache/larp-stream" "$HOME/.cache/naka-stream"
   fi
 
-  # Settings that hold a path or a name of LARP
-  local full="$HOME/.config/nakaniwa/full"
-  [ -e "$HOME/Pictures/larp.jpg" ] && mv "$HOME/Pictures/larp.jpg" "$HOME/Pictures/nakaniwa.jpg"
-  for f in "$full"/*.conf "$full"/*.env "$full"/*.lua "$full"/*.ini "$full"/session.list "$full"/dock-pins \
-           "$HOME/.config/nakaniwa/shell.sh" "$HOME/.bashrc" "$HOME/.bash_profile"; do
-    [ -f "$f" ] || continue
-    sed -i --follow-symlinks -e 's#\(\.config\|\.cache\|\.local/share\)/wsl-desktop\b#\1/nakaniwa#g' \
-           -e 's#\(\.local/share/nakaniwa/assets/wallpapers\)/larp-\(jade-tide\|jade\|tide\)\.jpg#\1/naka-\2.jpg#g' \
-           -e 's|Pictures/larp\.jpg|Pictures/nakaniwa.jpg|g' -e 's#\.local/bin/larp-\('"$CMDS"'\)\([^A-Za-z0-9_-]\|$\)#.local/bin/naka-\1\2#g' \
-           -e '/NAKA_/!s/\bLARP_\(NO_GREETING\|NO_GLOW\|FASTFETCH\|DGPU\)=\("[^"]*"\|[^ ;"]*\)/NAKA_\1=\2 LARP_\1=\2/' \
-           -e 's/\blarp-\(settings\|make-rice\)\b/naka-\1/g' -e 's/_G\.larp_/_G.naka_/g' \
-           -e 's/\bLARP-1\b/NAKA-1/g' "$f"
-  done
-
-  # Files LARP wrote in your folders, known by a line of its own: that line in the new words, so that
-  # they are still updated (a file without it is yours, and stays as it is)
+  # Where setup-wsl.sh looks for a line of its own: that line in the new words (a file without it is
+  # yours, and stays as it is)
+  settings "$HOME/.bashrc" "$HOME/.bash_profile"
   for f in "$HOME"/.local/share/applications/*.desktop; do
-    grep -qs '^X-LARP-\|^# started through larp-terminal by LARP$\|/\.local/bin/larp-terminal' "$f" || continue
-    sed -i --follow-symlinks -e 's/^X-LARP-/X-Nakaniwa-/' -e 's/^# started through larp-terminal by LARP$/# started through naka-terminal by Nakaniwa/' \
-           -e 's|/\.local/bin/larp-terminal|/.local/bin/naka-terminal|g' "$f"
-  done
-  for f in "$HOME"/.mozilla/firefox/*/user.js "$HOME"/.config/mozilla/firefox/*/user.js \
-           "$HOME"/.mozilla/firefox/*/chrome/*.css "$HOME"/.config/mozilla/firefox/*/chrome/*.css; do
-    grep -qs 'LARP rice' "$f" && sed -i --follow-symlinks 's/LARP rice/Nakaniwa rice/g' "$f"
+    grep -qs '^X-LARP-\|^# started through larp-terminal by LARP$' "$f" || continue
+    sed -i --follow-symlinks -e 's/^X-LARP-/X-Nakaniwa-/' -e 's/^# started through larp-terminal by LARP$/# started through naka-terminal by Nakaniwa/' "$f"
   done
   grep -qs '<unique-id>larp-terminal<' "$HOME/.config/Thunar/uca.xml" && sed -i --follow-symlinks 's|<unique-id>larp-terminal<|<unique-id>naka-terminal<|' "$HOME/.config/Thunar/uca.xml"
 
@@ -95,12 +93,24 @@ links() {
     n=$(new_name "$f")
     if [ -d "$HOME/$n" ] && { [ ! -e "$HOME/$f" ] || [ -L "$HOME/$f" ]; }; then ln -sfn "$HOME/$n" "$HOME/$f"; fi
   done
-  # LARP's own files go once the new ones are there: a failed update leaves a LARP that opens
+  # LARP's own files go, and its settings change, once the new ones are there: a failed update leaves a
+  # LARP that opens as it was
   if [ -e "$HOME/.cache/naka-stream/larp-stream" ]; then      # LARP's window, as long as it is there, finds its program
     ln -sfn naka-stream "$HOME/.cache/larp-stream"
     [ -e "$HOME/.cache/naka-stream/naka-stream" ] && ln -sfn naka-stream "$HOME/.cache/naka-stream/larp-stream"
   fi
   if [ -e "$a/naka-settings.desktop" ]; then
+    settings "$FULL"/*.conf "$FULL"/*.env "$FULL"/*.lua "$FULL"/*.ini "$FULL"/session.list "$FULL"/dock-pins
+    for f in "$a"/*.desktop; do
+      grep -qs '/\.local/bin/larp-terminal\b' "$f" && sed -i --follow-symlinks 's|/\.local/bin/larp-terminal\b|/.local/bin/naka-terminal|g' "$f"
+    done
+    for f in "$HOME"/.mozilla/firefox/*/user.js "$HOME"/.config/mozilla/firefox/*/user.js \
+             "$HOME"/.mozilla/firefox/*/chrome/*.css "$HOME"/.config/mozilla/firefox/*/chrome/*.css; do
+      grep -qs 'LARP rice' "$f" && sed -i --follow-symlinks 's/LARP rice/Nakaniwa rice/g' "$f"
+    done
+    if [ -e "$HOME/Pictures/nakaniwa.jpg" ]; then rm -f "$HOME/Pictures/larp.jpg"      # the background's copy, made again
+    elif [ -e "$HOME/Pictures/larp.jpg" ]; then mv "$HOME/Pictures/larp.jpg" "$HOME/Pictures/nakaniwa.jpg"; fi
+    rm -rf "$HOME/.local/lib/larp"
     rm -f "$a"/larp-{settings,make-rice}.desktop "$HOME"/.local/share/icons/hicolor/scalable/apps/larp-{settings,make-rice}.svg \
           "$HOME/.config/ghostty/larp-rice" "$HOME/.config/foot/larp-rice.ini" "$HOME/.config/kitty/larp-rice.conf"
   fi
