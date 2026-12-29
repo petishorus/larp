@@ -4,7 +4,7 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`, the story so far `docs/HISTORY.md`, older notes `git log -p docs/STATE.md`.
 
-## 2026-12-28 — LARP becomes Nakaniwa (branch `rename-nakaniwa`)
+## 2026-12-28 — LARP becomes Nakaniwa, 3.0.0
 
 **Done** ([decision 0024](decisions/0024-nakaniwa.md)): every name, visible and internal; the conversion of an installed
 LARP (`box/linux/from-larp.sh` in the instance, `box/windows/from-larp.ps1` on Windows); docs.
@@ -24,10 +24,11 @@ The defects found are fixed (`CHANGELOG.md`). The screenshots, both demos, the r
 a PC without WSL. Seen once: Settings › System still empty 4 s after the very first start. In Vesper, after the rail
 scrolls, an app's name shows only when the pointer moves.
 
-**Left, each with the owner's OK:**
-- merge PR 12 into `next`, rename the GitHub repository `petishorus/nakaniwa` (the links in the docs already use it; never
-  create a new `petishorus/larp`: GitHub's redirect would stop), then publish 3.0.0;
-- update the owner's own LARP; upload `docs/social-preview.jpg` by hand in the repository's Settings.
+**Published** as 3.0.0 on 29 December: PR 12 merged, the GitHub repository renamed `petishorus/nakaniwa`. Never create a
+new `petishorus/larp`: GitHub's redirect would stop.
+
+**Left to the owner:** update their own LARP with `Nakaniwa-Setup.exe`, then `rice connect` again; upload
+`docs/social-preview.jpg` by hand in the repository's Settings.
 
 ## 2026-12-27 — the public repository: history without AI signatures, protections
 

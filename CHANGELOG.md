@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.0.0 — 2026-12-29
 
 **LARP is now called Nakaniwa** (中庭, the garden inside a Japanese house): Windows is the house, your Linux desktop
 the garden you arrange. "LARP" is a common word, and nobody could find the project by it. It is the same project and the
