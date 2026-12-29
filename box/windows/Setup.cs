@@ -1209,13 +1209,14 @@ namespace NakaniwaSetup
             y = Title(g, update ? T.S("Avant la mise à jour", "Before the update") : T.S("Tes choix", "Your choices"), x, y);
             if (update)
             {
-                y = Para(g, string.Format(T.S("Nakaniwa est arrêté, puis Nakaniwa {0} est appliqué (paquets, bureau, extensions) et vérifié. Tes fichiers et tes rices restent.",
-                                              "Nakaniwa is stopped, then Nakaniwa {0} is applied (packages, desktop, extensions) and checked. Your files and rices stay."), version),
+                string was = Get("larp") == "1" ? "LARP" : "Nakaniwa";   // what it is until this update
+                y = Para(g, string.Format(T.S("{1} est arrêté, puis Nakaniwa {0} est appliqué (paquets, bureau, extensions) et vérifié. Tes fichiers et tes rices restent.",
+                                              "{1} is stopped, then Nakaniwa {0} is applied (packages, desktop, extensions) and checked. Your files and rices stay."), version, was),
                          x, y, w, Silver) + Px(18);
                 userBox.Visible = false;
                 y = Toggle(g, T.S("Sauvegarde avant la mise à jour (conseillé)", "Backup before the update (advised)"),
-                           backup ? T.S("Une copie de ton Nakaniwa (environ 3 Go, sans les paquets téléchargés) pour revenir en arrière si la mise à jour casse quelque chose : naka restore. Seule la dernière est gardée.",
-                                        "A copy of your Nakaniwa (about 3 GB, without the downloaded packages) to go back if the update breaks something: naka restore. Only the last one is kept.")
+                           backup ? string.Format(T.S("Une copie de ton {0} (environ 3 Go, sans les paquets téléchargés) pour revenir en arrière si la mise à jour casse quelque chose : naka restore. Seule la dernière est gardée.",
+                                        "A copy of your {0} (about 3 GB, without the downloaded packages) to go back if the update breaks something: naka restore. Only the last one is kept."), was)
                                   : T.S("Sans sauvegarde, la mise à jour est plus rapide, mais une panne ne pourra être réparée qu'avec une sauvegarde plus ancienne, s'il y en a une.",
                                         "Without a backup the update is faster, but a failure can only be undone with an older backup, if there is one."),
                            backup, delegate { backup = !backup; }, x, y, w);

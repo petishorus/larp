@@ -728,15 +728,17 @@ switch ($Command) {
         Remove-LarpRest
         $bin = Join-Path $Home_ "bin"
         [void](Set-UserPath $bin $false)
-        if (Test-Path $bin) { Remove-Item -Recurse -Force $bin }
         $progs = Join-Path $env:LOCALAPPDATA "Programs\Nakaniwa"
         foreach ($d in $progs, (Join-Path $Home_ "instances")) { if ((Test-Path $d) -and -not (Get-ChildItem -Force $d)) { Remove-Item -Force $d } }
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $Home_ "setup")     # what Nakaniwa Setup unpacked
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nakaniwa"
+        # naka.cmd, which may have started this script, and the installed copy it runs from: deleted once
+        # cmd and PowerShell have let them go
         $app = Join-Path $Home_ "app"
-        if ($repo -eq [IO.Path]::GetFullPath($app)) {
-            # This script runs from the installed copy: delete it once PowerShell has let it go
-            Start-Process -WindowStyle Hidden cmd.exe -ArgumentList "/c", "ping -n 4 127.0.0.1 >nul & rmdir /s /q `"$app`""
+        $later = @($bin) + $(if ($repo -eq [IO.Path]::GetFullPath($app)) { $app }) | Where-Object { $_ -and (Test-Path $_) }
+        if ($later) {
+            $rm = ($later | ForEach-Object { "rmdir /s /q `"$_`"" }) -join " & "
+            Start-Process -WindowStyle Hidden cmd.exe -ArgumentList "/c", "ping -n 4 127.0.0.1 >nul & $rm"
         }
         Write-Host "`nNakaniwa removed. Kept, to delete by hand when you no longer want them:"
         foreach ($d in $kept) { Write-Host "  backups: $d" }

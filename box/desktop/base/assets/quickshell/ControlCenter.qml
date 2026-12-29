@@ -264,10 +264,11 @@ PanelWindow {
                     ]
                     delegate: Rectangle {
                         required property var modelData
-                        Layout.fillWidth: true; implicitHeight: 36; radius: 12
+                        Layout.fillWidth: true; implicitWidth: what.implicitWidth + 20; implicitHeight: 36; radius: 12
                         color: fa.containsMouse ? Theme.surface2 : "transparent"
                         border.width: 1; border.color: Qt.rgba(0.23, 0.27, 0.47, 0.6)
                         Row {
+                            id: what
                             anchors.centerIn: parent; spacing: 8
                             Image { visible: modelData.icon === 0; source: "file://" + panel.home + "/.local/share/nakaniwa/box/desktop/icons/naka-mark.svg"
                                     width: 15; height: 15; sourceSize: Qt.size(45, 45); anchors.verticalCenter: parent.verticalCenter }

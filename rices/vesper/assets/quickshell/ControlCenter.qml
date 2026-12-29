@@ -264,10 +264,11 @@ PanelWindow {
                     ]
                     delegate: Rectangle {
                         required property var modelData
-                        Layout.fillWidth: true; implicitHeight: 36; radius: 16
+                        Layout.fillWidth: true; implicitWidth: what.implicitWidth + 20; implicitHeight: 36; radius: 16
                         color: fa.containsMouse ? Theme.surface2 : "transparent"
                         border.width: 1; border.color: Qt.rgba(0.36, 0.27, 0.41, 0.6)
                         Row {
+                            id: what
                             anchors.centerIn: parent; spacing: 8
                             Text { text: Theme.ic(modelData.icon); font.family: Theme.icons; font.pixelSize: 13
                                    color: modelData.tint === "red" ? Theme.red : Theme.accent; anchors.verticalCenter: parent.verticalCenter }

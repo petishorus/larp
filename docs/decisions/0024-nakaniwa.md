@@ -48,4 +48,7 @@ only gets harder with time.
 - Releases also carry the installer as `LARP-Setup.exe`, for the links already shared.
 - GitHub redirects the old address as long as no new `petishorus/larp` exists.
 - A backup from before 3.0.0 comes back as LARP: it opens as it was, and `naka update` converts it again.
-- Trademarks and domains were not checked.
+- Looked up on 2026-12-29: no active "Nakaniwa" trademark (INPI, EUIPO's TMview, WIPO, USPTO), the word being common in
+  Japanese; "NAKA" is an active one for software, France and the EU included. So the product is always written *Nakaniwa*,
+  and `naka` is only its command. Free that day: `nakaniwa` on the AUR, nakaniwa.dev; .com, .org and .app belong to
+  others. Not a legal opinion.
