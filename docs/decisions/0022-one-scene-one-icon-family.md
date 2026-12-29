@@ -1,7 +1,7 @@
 # 0022 — One scene and one icon family for "Jade & Tide"
 
 **Status:** accepted (2026-12-27) — keeps the direction and the palette of
-[0012](0012-visual-identity.md), replaces its drawings
+[0012](0012-visual-identity.md), replaces its drawings; its logo replaced by [0024](0024-nakaniwa.md)
 
 ## Context
 

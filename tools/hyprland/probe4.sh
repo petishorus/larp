@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# LARP — Hyprland probe 4/4 (throwaway Ubuntu 26.04 instance only). Usage: probe4.sh [report folder]
+# Nakaniwa — Hyprland probe 4/4 (throwaway Ubuntu 26.04 instance only). Usage: probe4.sh [report folder]
 set -u
 B=${1:-$HOME}
 out=$B/hypr-probe4.txt; : >"$out"

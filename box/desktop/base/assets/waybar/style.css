@@ -4,11 +4,11 @@ window#waybar { background: rgba(8, 13, 34, 0.94); border-bottom: 1px solid rgba
 tooltip { background: #0b1230; border: 1px solid rgba(215, 180, 106, 0.55); border-radius: 10px; }
 tooltip label { color: #d9dee9; }
 
-/* Activities: the LARP logo */
+/* Activities: the Nakaniwa logo */
 /* 40 px wide from 6 px: centered over the dock below (52 px) */
-#custom-larp { min-width: 40px; margin: 3px 2px 3px 6px; border-radius: 10px;
-  background: transparent url("larp-mark.svg") center / 18px 18px no-repeat; }
-#custom-larp:hover { background-color: rgba(76, 198, 238, 0.20); }
+#custom-nakaniwa { min-width: 40px; margin: 3px 2px 3px 6px; border-radius: 10px;
+  background: transparent url("naka-mark.svg") center / 18px 18px no-repeat; }
+#custom-nakaniwa:hover { background-color: rgba(76, 198, 238, 0.20); }
 
 /* desktops: four dots */
 #desktops { margin: 0 4px 0 6px; }

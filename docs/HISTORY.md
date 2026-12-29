@@ -1,7 +1,8 @@
-# History — how LARP got here
+# History — how Nakaniwa got here
 
 The project in the order things happened, with the reason behind each step. Details of each choice
-are in [docs/decisions/](decisions/); every change is in [CHANGELOG.md](../CHANGELOG.md).
+are in [docs/decisions/](decisions/); every change is in [CHANGELOG.md](../CHANGELOG.md). Each step uses the name
+of its time: WSL Desktop, then LARP (step 7), then Nakaniwa (step 14).
 
 ## 1. A Linux desktop one click away (1.0, November 2026)
 
@@ -124,3 +125,11 @@ The keyboard follows Windows' layout, live mode stops flickering, and the reposi
 with a README written for someone who knows neither Arch nor ricing. Then the first three official rices
 (Porcelain, Basalt, Vesper), a redrawn identity (logo, wallpapers, installer, start screen), and a full
 check on a real installation: together, 2.6.0.
+
+## 14. A new name: Nakaniwa (3.0, late December 2026)
+
+"LARP" is a common word and a meme of the moment: once the project was public, nobody could find it by its name. It
+became **Nakaniwa** (中庭, the garden inside a Japanese house): Windows is the house, the Linux desktop the garden you
+arrange. The acronym went, and every name with it, internal ones included; a new logo writes 中庭 on the moon of the
+Jade & Tide scene. An installed LARP is converted by its update, after a backup, and rices made for LARP still apply.
+→ [0024](decisions/0024-nakaniwa.md)

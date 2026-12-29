@@ -1,4 +1,4 @@
-# Porcelain prompt (starship), for the LARP rice "porcelain", on one line: a capsule for Arch
+# Porcelain prompt (starship), for the Nakaniwa rice "porcelain", on one line: a capsule for Arch
 # (the user name only over SSH) and the folder, another one for git, then an arrow.
 # Docs: https://starship.rs/config/
 add_newline = false  # no blank line between prompts, like the bash prompt of Ubuntu's terminal (owner)

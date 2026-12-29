@@ -1,6 +1,6 @@
-# Making a rice for LARP (Hyprland)
+# Making a rice for Nakaniwa (Hyprland)
 
-LARP is Hyprland on Arch Linux in WSL, shown as a Windows app ([decision 0015](decisions/0015-larp-on-wsl.md));
+Nakaniwa is Hyprland on Arch Linux in WSL, shown as a Windows app ([decision 0015](decisions/0015-larp-on-wsl.md));
 rices come with its Ricing extension ([decision 0017](decisions/0017-box-and-extensions.md)). A rice is a
 folder with `engine = "full"`, Hyprland settings, Arch packages and Wayland components
 ([decision 0013](decisions/0013-rices-on-larp-full.md)). LARP Lite rices (set aside, no
@@ -19,8 +19,8 @@ folder with `engine = "full"`, Hyprland settings, Arch packages and Wayland comp
 
 ## Quick start
 
-In a terminal of the LARP desktop (Super+Enter), or any terminal of the LARP instance
-(`wsl -d LARP-Arch`). With an AI (any, free or paid): [AI-RICING.md](AI-RICING.md), or `rice ai`.
+In a terminal of the Nakaniwa desktop (Super+Enter), or any terminal of the Nakaniwa instance
+(`wsl -d Nakaniwa-Arch`). With an AI (any, free or paid): [AI-RICING.md](AI-RICING.md), or `rice ai`.
 
 ```bash
 rice new my-rice              # from the template (a bar, notifications, blue colors to replace)
@@ -141,8 +141,8 @@ of Hyprland and restart of the rice's programs. Nothing closes: the desktop chan
 
 ## The protected base
 
-`~/.config/hypr/hyprland.lua` belongs to LARP (`box/desktop/hyprland.lua`). It keeps working
-whatever the rice does: the screen that follows the LARP window, the clipboard shared with
+`~/.config/hypr/hyprland.lua` belongs to Nakaniwa (`box/desktop/hyprland.lua`). It keeps working
+whatever the rice does: the screen that follows the Nakaniwa window, the clipboard shared with
 Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 
 | Keys | Action |
@@ -150,57 +150,57 @@ Windows, the bridge to the window, the keyboard layout, and these shortcuts:
 | Super+Enter | terminal (`[hyprland] terminal`) |
 | Alt+F2, Super+R, Alt+D | the launcher (`[hyprland] launcher`) |
 | Super+D | show the desktop (again: the windows come back), as on Ubuntu |
-| Super (alone) / Super+A / Super+S | Activities (windows and desktops) / the apps grid / quick settings (`larp-run overview`, `apps`, `settings`: the rice's Quickshell if it offers them, else the launcher and the LARP menu) |
+| Super (alone) / Super+A / Super+S | Activities (windows and desktops) / the apps grid / quick settings (`naka-run overview`, `apps`, `settings`: the rice's Quickshell if it offers them, else the launcher and the Nakaniwa menu) |
 | Super+E / Ctrl+Alt+T / Alt+F4 | files / terminal / close the window (as on Ubuntu) |
 | Super+Page Up / Page Down, Ctrl+Alt+Left / Right | previous / next desktop (with Shift: take the window along) |
-| Super+Escape | LARP menu, a start menu of icons: apps, files, web, editor, windows, change the look, settings, full screen, restart, shut down (`larp-menu`) |
+| Super+Escape | Nakaniwa menu, a start menu of icons: apps, files, web, editor, windows, change the look, settings, full screen, restart, shut down (`naka-menu`) |
 | Super+Q | close the window |
 | Super+H / Super+Shift+H | hide the window / bring a hidden window back (also: its title bar button, the bar) |
 | Super+Left / Right | the window on the left / right half of the screen |
 | Super+Up / Super+Down | maximize (again: back) / back to its size, else hide (also: double-click its title bar) |
-| Super+G | arrange the windows of the workspace side by side / in a grid (`larp-windows arrange`) |
+| Super+G | arrange the windows of the workspace side by side / in a grid (`naka-windows arrange`) |
 | Super+Tab | next window |
 | Alt+Tab (Alt+Shift+Tab) | the window switcher of the rice (the base: GNOME's, with pictures), else the next (previous) window; Ctrl+Alt+Tab is Windows' |
 | Super+V / Super+T | this window free or tiled / free or tiled for all new windows |
 | Super+C | clipboard history |
 | Print / Shift+Print / Alt+Print | screenshot of a zone / the screen / the active window, into Pictures/Screenshots (and the clipboard) |
-| Super+F11 | full screen of the LARP window on Windows |
+| Super+F11 | full screen of the Nakaniwa window on Windows |
 | Super+Ctrl+arrows | focus |
 | Super+1…9 / Super+Shift+1…9 | workspace / move the window there |
-| Super+M / Super+Shift+M | notifications and calendar (`larp-run calendar`: the rice's date menu, else a calendar) / leave Hyprland (it starts again) |
+| Super+M / Super+Shift+M | notifications and calendar (`naka-run calendar`: the rice's date menu, else a calendar) / leave Hyprland (it starts again) |
 | Super+mouse left / right | drag / resize |
 | window edges (or the gap between two windows) | drag them to resize |
 
 Enter, Escape and F11 also work with Alt (and Alt+D opens the launcher) (Windows may keep the Super key). The base then loads your
-settings (`~/.config/wsl-desktop/full/settings.lua`: mouse, focus…) and the rice. A rice never
+settings (`~/.config/nakaniwa/full/settings.lua`: mouse, focus…) and the rice. A rice never
 sets `hl.monitor` or `kb_layout` and puts its own shortcuts on other keys; `rice check` refuses the
 first and warns about the second. An error in the rice's Lua leaves the base working.
 
 Windows are **free** by default, as on Windows: they open floating and centered, with a **title
-bar** from LARP (the official hyprbars plugin, built for the installed Hyprland by `larp-plugins`;
+bar** from Nakaniwa (the official hyprbars plugin, built for the installed Hyprland by `naka-plugins`;
 buttons hide, maximize, close; drag it to move the window, double-click it to maximize), their
 edges resize them, they stick to the screen edges and to each other while dragged, and may go
 partly out of the screen. The title bars take the colors of the rice's `[window]` (and of
-the LARP window's own title bar, when it has one); the apps' own buttons are turned off (`gtk-decoration-layout`). A hidden
-window comes back when it is activated (the dock, a taskbar, `larp-windows bring <address>`): a
+the Nakaniwa window's own title bar, when it has one); the apps' own buttons are turned off (`gtk-decoration-layout`). A hidden
+window comes back when it is activated (the dock, a taskbar, `naka-windows bring <address>`): a
 foreign-toplevel taskbar (Quickshell `ToplevelManager`, waybar `wlr/taskbar` with `"on-click":
 "minimize-raise"`) works like the Windows taskbar: setting `minimized` hides the window. Super+T (or
-the LARP menu) switches new windows to tiling; the choice is the user's
-(`~/.config/wsl-desktop/full/windows`), not the rice's. Hidden windows wait in the special
-workspace `hidden`; `larp-windows bar` is a waybar module that lists them.
+the Nakaniwa menu) switches new windows to tiling; the choice is the user's
+(`~/.config/nakaniwa/full/windows`), not the rice's. Hidden windows wait in the special
+workspace `hidden`; `naka-windows bar` is a waybar module that lists them.
 
-The apps every rice can count on (installed with LARP): Ghostty and foot (terminals), Firefox,
+The apps every rice can count on (installed with Nakaniwa): Ghostty and foot (terminals), Firefox,
 Thunar (files), Text Editor, nwg-look (GTK theme and fonts), rofi (launcher), starship (prompt);
 anything else goes in `[packages]` or `requires` ([TOOLS.md](TOOLS.md) says what exists).
-`larp-run terminal | launcher | files | browser | editor` opens the one the rice chose, or the one
+`naka-run terminal | launcher | files | browser | editor` opens the one the rice chose, or the one
 the user chose in Settings › Apps. A rice's bar should keep a button for
-`larp-menu`, `larp-bridge notify fullscreen` and `larp-menu power` (the template does; `base` has
+`naka-menu`, `naka-bridge notify fullscreen` and `naka-menu power` (the template does; `base` has
 them in its control center and on the right click of its logo and power glyph). A rice whose
 Quickshell has `IpcHandler` targets `overview`, `apps` and `control` (each with `toggle()`) gets
 Super, Super+A and Super+S (`datemenu`: Super+M and the clock); `base` is the example.
-The LARP menu uses rofi with LARP's look (`box/desktop/menu.rasi`); a rice may give its own as
-`assets/rofi/larp-menu.rasi` (with `requires = ["rofi"]`). Without a `[hyprland] launcher`, Alt+F2
-opens rofi with the rice's `assets/rofi/config.rasi`, else with the LARP menu's look.
+The Nakaniwa menu uses rofi with Nakaniwa's look (`box/desktop/menu.rasi`); a rice may give its own as
+`assets/rofi/naka-menu.rasi` (with `requires = ["rofi"]`). Without a `[hyprland] launcher`, Alt+F2
+opens rofi with the rice's `assets/rofi/config.rasi`, else with the Nakaniwa menu's look.
 
 **The default look, Jade & Tide** (`box/desktop/base/`), is a complete daily desktop and a good
 model:
@@ -208,17 +208,17 @@ model:
   Activities (the logo) and the desktop dots, the clock and what is playing (mpris) in the middle,
   the keyboard layout and one quick-settings block (sound, notification bell, power glyph) that
   opens the control center. Nothing polls: the desktop dots only run on Hyprland's events
-  (`"signal": 8`, sent by the base), the bell on `larp-notify`'s (`"signal": 9`);
+  (`"signal": 8`, sent by the base), the bell on `naka-notify`'s (`"signal": 9`);
 - a dock on the left in Quickshell (`assets/quickshell/Dock.qml`), which is also the taskbar:
-  pinned apps (`~/.config/wsl-desktop/full/dock-pins`, the user's file), then the open ones, a
+  pinned apps (`~/.config/nakaniwa/full/dock-pins`, the user's file), then the open ones, a
   dot per window (gold: active, dim: hidden), the apps grid at the bottom. Click: start, bring to
   the front, or hide the active window (like Windows); middle click: a new window; right click:
   its windows, pin / unpin, close. It follows Wayland's toplevel events and runs no timer;
 - Activities and the apps grid (`Overview.qml`, `AppGrid.qml`; Super, Super+A): the desktops with
   their windows, the windows of the current desktop side by side (pictures taken once), drag a
   window onto a desktop to move it, type to search the apps. They exist only while open;
-- a control center in Quickshell (`assets/quickshell/`, `larp-control`): quick apps, volume, do
-  not disturb, night light (LARP's own, `box/desktop/nightlight/`), tiled windows, screenshot,
+- a control center in Quickshell (`assets/quickshell/`, `naka-control`): quick apps, volume, do
+  not disturb, night light (Nakaniwa's own, `box/desktop/nightlight/`), tiled windows, screenshot,
   clipboard, color picker, full screen, desktop, look, player, CPU / memory / disk, power. It is a `LazyLoader`: nothing runs
   while it is closed;
 - its everyday apps, Ubuntu's where Arch has them, installed by `[packages]` and dressed by
@@ -258,11 +258,11 @@ rice dev my-rice        # leave it running (Ctrl+C stops it)
 `dunst` — details and the configuration file each one needs: `box/desktop/look/components/README.md`.
 A component's configuration is the folder `assets/<component>/` of the rice, linked as
 `~/.config/<component>`. Bars, widgets and notifications start with the desktop and are restarted
-when the rice changes (logs: `~/.cache/wsl-desktop/full/<name>.log`).
+when the rice changes (logs: `~/.cache/nakaniwa/full/<name>.log`).
 
-eww is not in Arch's official repositories: LARP builds it from its source the first time (about
+eww is not in Arch's official repositories: Nakaniwa builds it from its source the first time (about
 5 minutes). It is the Wayland build: windows use `:exclusive`, `:focusable`, `:stacking`, not the
-X11 `:windowtype` (LARP Lite's X11 eww kit is not part of LARP).
+X11 `:windowtype` (LARP Lite's X11 eww kit is not part of Nakaniwa).
 
 ## apply.sh
 
@@ -279,7 +279,7 @@ Run after `rice.toml`, on every apply (keep it idempotent; no `rice_begin`/`rice
 | `managed <path…>` | a file to remove when the rice is changed or reset |
 
 Variables: `$HERE` (the rice folder), `$RICE_DATA` (copy of `assets/` and downloads), `$CFG`
-(`~/.config`), `$BIN` (`~/.local/bin`), `$FULL` (`~/.config/wsl-desktop/full`).
+(`~/.config`), `$BIN` (`~/.local/bin`), `$FULL` (`~/.config/nakaniwa/full`).
 
 ## Working with an AI
 
@@ -287,7 +287,7 @@ Any AI works, free or paid: the step-by-step guide is **[AI-RICING.md](AI-RICING
 [AI-RICING.fr.md](AI-RICING.fr.md)); `rice ai <id>` prints its short version. Four ways
 ([decision 0007](decisions/0007-working-with-ai.md)):
 
-- **A. Claude Desktop**: `rice connect` once adds the **larp** MCP tools (Claude Desktop runs
+- **A. Claude Desktop**: `rice connect` once adds the **nakaniwa** MCP tools (Claude Desktop runs
   `wsl.exe -d <instance> -u <user> -- python3 …/rice-mcp.py`).
 - **B. An agent opened in the rice folder** (Claude Code, VS Code + Copilot, Cursor, Codex…): it
   reads `AGENTS.md` (Claude Code: `CLAUDE.md`, which imports it) and `RECIPES.md`.
@@ -299,8 +299,8 @@ Any AI works, free or paid: the step-by-step guide is **[AI-RICING.md](AI-RICING
 
 ## Editing from Windows
 
-The LARP instance sees your Windows drives under `/mnt/c`. Keep a rice in a Windows folder (ideally
-the clone of its GitHub repository), edit it with any Windows tool, and in LARP:
+The Nakaniwa instance sees your Windows drives under `/mnt/c`. Keep a rice in a Windows folder (ideally
+the clone of its GitHub repository), edit it with any Windows tool, and in Nakaniwa:
 
 ```bash
 rice apply my-rice --from 'C:\Users\you\rices\my-rice'     # or /mnt/c/Users/you/rices/my-rice
@@ -319,11 +319,11 @@ installed for every program while the rice is on, and removed with it. Use their
 ## Sharing your rice
 
 `rice export <id> <folder>` copies the rice to a folder of its own (with a README); push it to a
-GitHub repository, and others install it in LARP with `rice install <owner>/<repo>`. `rice check`
+GitHub repository, and others install it in Nakaniwa with `rice install <owner>/<repo>`. `rice check`
 (and the CI) check `rice.toml` (`engine = "full"` required, `[packages] pacman` only: `apt` is
 refused; names that Arch does not have are listed), the preview, file types and sizes, `[[credits]]` for every
 image or font (`what` = its path, its name or its folder); `[hyprland]` values in range; `assets/hypr/rice.lua` must be valid Lua
-(when `luac` is installed) and must not set `hl.monitor` or start LARP's helpers; a component's
+(when `luac` is installed) and must not set `hl.monitor` or start Nakaniwa's helpers; a component's
 configuration must exist (`assets/waybar/config.jsonc`, `assets/quickshell/shell.qml`).
 
 **Installing one** (`rice install`, or *New rice* in Make a rice) first says what it installs and runs, with

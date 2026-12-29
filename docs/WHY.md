@@ -1,13 +1,13 @@
-# Why LARP — what it is for, and the choices behind it
+# Why Nakaniwa — what it is for, and the choices behind it
 
-A short read for anyone who wonders why LARP exists and why it is built the way it is (WSL
+A short read for anyone who wonders why Nakaniwa exists and why it is built the way it is (WSL
 rather than containers, Hyprland rather than GNOME, Arch before Ubuntu). Each
 point links to the decision record that holds the evidence; this page only gives the reasoning.
 
-## What LARP is for
+## What Nakaniwa is for
 
 Windows is where most people already work. Linux desktops are where the best-looking, most
-efficient and most configurable desktops are made ("rices"). LARP puts a **clean, fast Linux
+efficient and most configurable desktops are made ("rices"). Nakaniwa puts a **clean, fast Linux
 desktop one click away from Windows**, in its own window, with nothing to dual-boot and no
 virtual machine to manage:
 
@@ -32,11 +32,11 @@ screen, places the windows and draws the effects. They are built on opposite ide
 | Weight | many services (shell in JavaScript, settings daemons, indexer, online accounts…) | one compositor; a bar, a launcher and a notifier are added only if wanted |
 | Configuration | mostly through a settings app; deep changes need extensions that break at each GNOME release | **everything is text files** (Lua since 0.55), so a setup can be versioned, diffed, shared and re-applied: the very thing a rice is |
 | Effects | sober by design | blur, rounded corners, shadows, animation curves, shaders, all configurable |
-| **Under WSL** | would need its own headless GPU path through mutter; nothing done, nothing guaranteed | **done and measured**: Hyprland on the GPU through d3d12, its own window (`LARP.exe`), low latency ([0014](decisions/0014-hyprland-gpu-in-wsl.md), [0015](decisions/0015-larp-on-wsl.md), [native audit](wsl-gpu/native-audit.md)) |
+| **Under WSL** | would need its own headless GPU path through mutter; nothing done, nothing guaranteed | **done and measured**: Hyprland on the GPU through d3d12, its own window (`Nakaniwa.exe`), low latency ([0014](decisions/0014-hyprland-gpu-in-wsl.md), [0015](decisions/0015-larp-on-wsl.md), [native audit](wsl-gpu/native-audit.md)) |
 | Weak spot | — | less "finished" out of the box (system settings, integrations), and it moves fast between versions |
 
-**The deciding point is WSL.** The whole chain that makes LARP feel native (GPU through d3d12,
-the patched aquamarine, larp-stream, the window, reconnection, clipboard) is built around a
+**The deciding point is WSL.** The whole chain that makes Nakaniwa feel native (GPU through d3d12,
+the patched aquamarine, naka-stream, the window, reconnection, clipboard) is built around a
 headless Hyprland. GNOME Shell would mean starting that chain again, with no guarantee it can
 work. Hyprland's weak spot is exactly what the Box and the base desktop fill: settings, a control
 center, a clean default look, pinned versions so an update cannot break the desktop.
@@ -44,7 +44,7 @@ center, a clean default look, pinned versions so an update cannot break the desk
 ## Ubuntu's ergonomics, without GNOME
 
 Ubuntu's desktop is a good model for a default: sober, readable, known by many people, made to
-work in. So LARP **reproduces its ergonomics in Hyprland** instead of running GNOME:
+work in. So Nakaniwa **reproduces its ergonomics in Hyprland** instead of running GNOME:
 
 - a dock on the left with the pinned apps and the open windows;
 - a sober top bar with the clock in the middle and quick settings on the right;
@@ -64,37 +64,37 @@ Both are good distros; the question is which one can run *this* desktop cleanly 
 
 | | Arch | Ubuntu 26.04 LTS |
 |---|---|---|
-| Hyprland | 0.57.2, Lua config, the version LARP is built and tested on | 0.53.3, old `.conf` format only: the base config and every rice would need a second version |
+| Hyprland | 0.57.2, Lua config, the version Nakaniwa is built and tested on | 0.53.3, old `.conf` format only: the base config and every rice would need a second version |
 | Quickshell (control center) | packaged | not packaged |
 | Rest of the desktop (Ghostty, foot, waybar, rofi, mako…) | yes | yes |
-| Release model | rolling; LARP pins a whole day of the Arch Linux Archive, so nothing moves until LARP re-tests and moves the date | fixed release, 5 years of support |
-| Cost for LARP | none: it is what runs today | build and publish its own Hyprland stack (7 libraries + Quickshell) for each pinned version |
+| Release model | rolling; Nakaniwa pins a whole day of the Arch Linux Archive, so nothing moves until Nakaniwa re-tests and moves the date | fixed release, 5 years of support |
+| Cost for Nakaniwa | none: it is what runs today | build and publish its own Hyprland stack (7 libraries + Quickshell) for each pinned version |
 
 **Arch first**, because it runs the desktop as it is, and pinning the archive removes the usual
 fear of a rolling release ("an update broke everything"). **Ubuntu 26.04 later**, as a second
-distro of the Box, once LARP builds its own Hyprland packages for it: then both distros show the
+distro of the Box, once Nakaniwa builds its own Hyprland packages for it: then both distros show the
 same desktop and run the same rices.
 
 ## WSL or containers?
 
 Containers (Docker, Podman, Microsoft's WSL containers `wslc`) are a natural question: they also
 give "a Linux on Windows", from an image anyone can rebuild. For a **desktop you live in**, they
-are the wrong tool; for **building and testing** LARP, they are a good one. Checked on 2026-12-06,
+are the wrong tool; for **building and testing** Nakaniwa, they are a good one. Checked on 2026-12-06,
 sources below.
 
-| | WSL distro (what LARP uses) | Container on Windows |
+| | WSL distro (what Nakaniwa uses) | Container on Windows |
 |---|---|---|
 | Where it runs | WSL 2's lightweight VM and Linux kernel | **in that same WSL 2 VM** by default: Docker Desktop uses WSL 2 wherever it can [1], Podman's machine is a WSL 2 instance unless Hyper-V is chosen [2], `wslc` is part of WSL [3]. A container adds a layer on top of WSL; it replaces nothing |
 | Made for | a long-lived system: you install apps, change settings, keep your files; systemd runs as usual [4] | a disposable process built from an image; Docker's own guide asks for containers that can be stopped, destroyed and rebuilt at any time [5]. Running a whole desktop (systemd, session, many services) goes against that |
-| Display and GPU | LARP's path is built and measured: Hyprland on the GPU through d3d12 (AMD, NVIDIA, Intel), its own window `LARP.exe` ([0014](decisions/0014-hyprland-gpu-in-wsl.md), [0015](decisions/0015-larp-on-wsl.md)) | everything would have to be passed through again: the display sockets and the GPU device. Docker Desktop's documented GPU support is NVIDIA only, for CUDA workloads [6] |
+| Display and GPU | Nakaniwa's path is built and measured: Hyprland on the GPU through d3d12 (AMD, NVIDIA, Intel), its own window `Nakaniwa.exe` ([0014](decisions/0014-hyprland-gpu-in-wsl.md), [0015](decisions/0015-larp-on-wsl.md)) | everything would have to be passed through again: the display sockets and the GPU device. Docker Desktop's documented GPU support is NVIDIA only, for CUDA workloads [6] |
 | Speed | the WSL VM itself | at best the same (same VM, same kernel), with one more layer to manage |
 | Safety | no wall between distros and Windows (see below) | namespaces between containers, but the same VM and kernel underneath: not a wall against Windows either |
 | Where it wins | the desktop: persistent, integrated, already working | **reproducible images**: build the same system from a recipe, test it from scratch, throw it away |
 
 **So:** the desktop stays a WSL distro, and containers are a tool next to it, not under it. Two
-uses fit the Box well ([0017](decisions/0017-box-and-extensions.md)): building the LARP image
+uses fit the Box well ([0017](decisions/0017-box-and-extensions.md)): building the Nakaniwa image
 reproducibly from a recipe, and testing rices automatically in a throwaway system (the CI already
-runs the rice checks on every pull request). And inside LARP, Docker, Podman or `wslc` work as
+runs the rice checks on every pull request). And inside Nakaniwa, Docker, Podman or `wslc` work as
 usual for your own projects.
 
 Sources (2026-12-06):
@@ -110,7 +110,7 @@ Sources (2026-12-06):
 6. Docker, *GPU support in Docker Desktop for Windows* —
    <https://docs.docker.com/desktop/features/gpu/>
 
-## What LARP does not promise
+## What Nakaniwa does not promise
 
 All WSL 2 instances share one VM and one kernel, and each can reach Windows. The Box gives
 **hygiene and a way back** (its own instances, pinned and checked downloads, backups before each
@@ -118,7 +118,7 @@ update), **not isolation** from Windows or between distros. It says so plainly.
 
 ## Read more
 
-- What LARP is for, who it serves, how it compares: [VISION.md](VISION.md)
+- What Nakaniwa is for, who it serves, how it compares: [VISION.md](VISION.md)
 - The decisions, with the alternatives that lost: [decisions/](decisions/README.md)
 - How the project got here: [HISTORY.md](HISTORY.md)
 - What is left: [ROADMAP.md](../ROADMAP.md)

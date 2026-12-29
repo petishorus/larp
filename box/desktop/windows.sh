@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  LARP — larp-windows: hidden windows and the window mode (protected base, every rice)
-#    larp-windows restore          choose a hidden window and bring it back (Super+Shift+H)
-#    larp-windows restore-all      bring every hidden window back
-#    larp-windows bar              one line of JSON for a waybar custom module (hidden windows)
-#    larp-windows mode free|tiled|toggle   free (floating) or tiled windows (Super+T)
-#    larp-windows hide [address]   hide a window (title bar button, Super+H)
-#    larp-windows close            close the active window
-#    larp-windows close-all        close every window (the apps may still ask to save)
-#    larp-windows desktop          hide the windows of the workspace; again: bring them back
-#    larp-windows ws N | ws-go N | ws-send N   desktop N for the bar (JSON) / go there / send the
+#  Nakaniwa — naka-windows: hidden windows and the window mode (protected base, every rice)
+#    naka-windows restore          choose a hidden window and bring it back (Super+Shift+H)
+#    naka-windows restore-all      bring every hidden window back
+#    naka-windows bar              one line of JSON for a waybar custom module (hidden windows)
+#    naka-windows mode free|tiled|toggle   free (floating) or tiled windows (Super+T)
+#    naka-windows hide [address]   hide a window (title bar button, Super+H)
+#    naka-windows close            close the active window
+#    naka-windows close-all        close every window (the apps may still ask to save)
+#    naka-windows desktop          hide the windows of the workspace; again: bring them back
+#    naka-windows ws N | ws-go N | ws-send N   desktop N for the bar (JSON) / go there / send the
 #                                  active window there (the bar's desktop dots)
 #    … --cursor                    (anywhere) act on the window under the pointer: title bar buttons
-#    larp-windows snap left|right|top|bottom|max|restore   place the active window like on Windows:
+#    naka-windows snap left|right|top|bottom|max|restore   place the active window like on Windows:
 #                                  a half of the screen, maximized, or back to its size (Super+arrows)
-#    larp-windows arrange          all the windows of the workspace side by side / in a grid (Super+G)
+#    naka-windows arrange          all the windows of the workspace side by side / in a grid (Super+G)
 #  Hidden windows live in the special workspace "hidden" with the tag "hidden" (hyprland.lua).
 # =============================================================================
 set -u
 # French or English, as Settings › Region & Language (LANG): t "English" "Français"
 case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in fr*) FR=1 ;; *) FR="" ;; esac
 t() { if [ -n "$FR" ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
-FULL="$HOME/.config/wsl-desktop/full"
+FULL="$HOME/.config/nakaniwa/full"
 
 hidden() { # address<TAB>app name<TAB>title<TAB>icon of each hidden window
   hyprctl clients -j 2>/dev/null | python3 -c 'import glob, json, os, sys
@@ -49,8 +49,8 @@ for c in json.load(sys.stdin):
         print(c["address"], name, (c.get("title") or "").replace("\t", " "), icon, sep="\t")'
 }
 
-GEOM="$HOME/.cache/wsl-desktop/full/geometry"   # size and place of a window before it was snapped
-MENU_THEME="$HOME/.local/share/wsl-desktop/box/desktop/menu.rasi"
+GEOM="$HOME/.cache/nakaniwa/full/geometry"   # size and place of a window before it was snapped
+MENU_THEME="$HOME/.local/share/nakaniwa/box/desktop/menu.rasi"
 
 pick() { # pick <prompt>: the number (from 0) of the chosen line of stdin, as a list with icons
   rofi -dmenu -i -show-icons -format i -p "$1" -theme "$MENU_THEME" -theme-str 'window { width: 640px; }
@@ -58,14 +58,14 @@ pick() { # pick <prompt>: the number (from 0) of the chosen line of stdin, as a 
     element-icon { size: 28px; } element-text { horizontal-align: 0; }' 2>/dev/null
 }
 
-LOG="$HOME/.cache/wsl-desktop/windows.log"   # the dispatches Hyprland refused (larp report shows it)
+LOG="$HOME/.cache/nakaniwa/windows.log"   # the dispatches Hyprland refused (naka report shows it)
 d() { # d <dispatch>: one Hyprland dispatch; a refusal is logged, never shown
   local out
   out=$(hyprctl dispatch "$1" 2>&1)
   case "$out" in
     ok|"") return 0 ;;
     *) mkdir -p "${LOG%/*}"
-       printf '%s larp-windows %s: %s -> %s\n' "$(date '+%F %T')" "$ARGS" "$1" "$(echo "$out" | head -3 | tr '\n' ' ')" >> "$LOG"
+       printf '%s naka-windows %s: %s -> %s\n' "$(date '+%F %T')" "$ARGS" "$1" "$(echo "$out" | head -3 | tr '\n' ' ')" >> "$LOG"
        [ "$(wc -l < "$LOG")" -gt 400 ] && { tail -200 "$LOG" > "$LOG.new"; mv "$LOG.new" "$LOG"; }
        return 1 ;;
   esac
@@ -235,7 +235,7 @@ for c in json.load(sys.stdin):
     print(c["address"])' | while read -r a; do d "hl.dsp.window.close({ window = \"address:$a\" })"; done
     rm -f "$GEOM"/* 2>/dev/null ;;
   desktop)   # like Windows+D: everything out of the way, then back
-    list="$HOME/.cache/wsl-desktop/full/desktop.list"
+    list="$HOME/.cache/nakaniwa/full/desktop.list"
     shown=$(hyprctl clients -j | WS="$(hyprctl activeworkspace -j | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])')" python3 -c '
 import json, os, sys
 ws = int(os.environ["WS"])
@@ -249,7 +249,7 @@ print("\n".join(c["address"] for c in json.load(sys.stdin) if (c.get("workspace"
     fi ;;
   restore)
     mapfile -t rows < <(hidden)
-    [ ${#rows[@]} -gt 0 ] || { notify-send -a LARP "$(t "No hidden window" "Aucune fenêtre masquée")" 2>/dev/null; exit 0; }
+    [ ${#rows[@]} -gt 0 ] || { notify-send -a Nakaniwa "$(t "No hidden window" "Aucune fenêtre masquée")" 2>/dev/null; exit 0; }
     if [ ${#rows[@]} -eq 1 ]; then bring_back "${rows[0]%%$'\t'*}"; exit 0; fi
     n=$(for r in "${rows[@]}"; do IFS=$'\t' read -r a c t i <<< "$r"
           if [ -n "$t" ] && [ "$t" != "$c" ]; then printf '%s   —   %s\0icon\x1f%s\n' "$c" "$t" "$i"
@@ -289,18 +289,18 @@ print(json.dumps({"text": text, "class": state, "tooltip": tip}))' ;;
       printf '{"text": "", "tooltip": "", "class": "none"}\n'
     fi ;;
   hide) a="${2:-}"; is_address "$a" || a="$UNDER"; hide "$a" ;;
-  snap) case "${2:-}" in left|right|top|bottom|max|maxon|restore) snap "$2" ;; *) echo "Usage: larp-windows snap left|right|top|bottom|max|restore"; exit 1 ;; esac ;;
+  snap) case "${2:-}" in left|right|top|bottom|max|maxon|restore) snap "$2" ;; *) echo "Usage: naka-windows snap left|right|top|bottom|max|restore"; exit 1 ;; esac ;;
   arrange) arrange ;;
   mode)
     cur=$(cat "$FULL/windows" 2>/dev/null || echo free)
     case "${2:-toggle}" in
       free) new=free ;; tiled) new=tiled ;;
       toggle) [ "$cur" = tiled ] && new=free || new=tiled ;;
-      *) echo "Usage: larp-windows mode free|tiled|toggle"; exit 1 ;;
+      *) echo "Usage: naka-windows mode free|tiled|toggle"; exit 1 ;;
     esac
     mkdir -p "$FULL"; echo "$new" > "$FULL/windows"
     hyprctl reload >/dev/null
-    if [ "$new" = free ]; then notify-send -a LARP "$(t "Windows: free" "Fenêtres : libres")" "$(t "New windows open floating and centered." "Les nouvelles fenêtres s'ouvrent flottantes et centrées.")" 2>/dev/null
-    else notify-send -a LARP "$(t "Windows: tiled" "Fenêtres : en mosaïque")" "$(t "New windows are tiled side by side." "Les nouvelles fenêtres se rangent côte à côte.")" 2>/dev/null; fi ;;
+    if [ "$new" = free ]; then notify-send -a Nakaniwa "$(t "Windows: free" "Fenêtres : libres")" "$(t "New windows open floating and centered." "Les nouvelles fenêtres s'ouvrent flottantes et centrées.")" 2>/dev/null
+    else notify-send -a Nakaniwa "$(t "Windows: tiled" "Fenêtres : en mosaïque")" "$(t "New windows are tiled side by side." "Les nouvelles fenêtres se rangent côte à côte.")" 2>/dev/null; fi ;;
   *) sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

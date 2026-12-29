@@ -1,4 +1,4 @@
-// The apps pinned to the dock, kept in ~/.config/wsl-desktop/full/dock-pins (one desktop entry id
+// The apps pinned to the dock, kept in ~/.config/nakaniwa/full/dock-pins (one desktop entry id
 // per line, in order). The file is the user's, not the rice's: re-applying a rice keeps it.
 pragma Singleton
 import QtQuick
@@ -16,7 +16,7 @@ Singleton {
     function run(e, discrete) {
         if (!e) return
         const onDgpu = discrete === undefined ? prefersDgpu(e) : (discrete && dgpu)
-        const cmd = e.runInTerminal ? [home + "/.local/bin/larp-run", "terminal", "-e"].concat(e.command) : e.command
+        const cmd = e.runInTerminal ? [home + "/.local/bin/naka-run", "terminal", "-e"].concat(e.command) : e.command
         if (onDgpu) Quickshell.execDetached([home + "/.local/bin/prime-run"].concat(cmd))
         else if (e.runInTerminal) Quickshell.execDetached(cmd)
         else e.execute()
@@ -49,7 +49,7 @@ Singleton {
 
     FileView {
         id: file
-        path: Quickshell.env("HOME") + "/.config/wsl-desktop/full/dock-pins"
+        path: Quickshell.env("HOME") + "/.config/nakaniwa/full/dock-pins"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()

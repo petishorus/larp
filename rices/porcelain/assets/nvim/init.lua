@@ -1,4 +1,4 @@
--- LARP — a small Neovim setup (installed by the base rice only when you have no config of your own)
+-- Nakaniwa — a small Neovim setup (installed by the base rice only when you have no config of your own)
 vim.o.number = true
 vim.o.relativenumber = false
 vim.o.cursorline = true

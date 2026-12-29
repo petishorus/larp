@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Porcelain for GtkSourceView 5 (GNOME Text Editor), written for LARP's base rice (MIT) -->
+<!-- Porcelain for GtkSourceView 5 (GNOME Text Editor), written for Nakaniwa's base rice (MIT) -->
 <style-scheme id="porcelain" name="Porcelain" version="1.0" kind="light">
-  <author>LARP</author>
-  <description>The colors of the LARP rice Porcelain</description>
+  <author>Nakaniwa</author>
+  <description>The colors of the Nakaniwa rice Porcelain</description>
 
   <color name="ink"   value="#f5f6f4"/>
   <color name="deep"   value="#fafaf8"/>

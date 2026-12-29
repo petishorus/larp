@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""larp-start-menu — LARP's Linux apps in Windows' Start menu: hidden (the default) or shown.
+"""naka-start-menu — Nakaniwa's Linux apps in Windows' Start menu: hidden (the default) or shown.
 
-  larp-start-menu hide      only LARP itself is in the Start menu; the apps are all in LARP
-  larp-start-menu show      one entry per app, as WSL does for any distro (kept by updates)
-  larp-start-menu status    which one, and how many apps
-  larp-start-menu sync      what setup-wsl.sh and the pacman hook run: the choice, applied again
+  naka-start-menu hide      only Nakaniwa itself is in the Start menu; the apps are all in Nakaniwa
+  naka-start-menu show      one entry per app, as WSL does for any distro (kept by updates)
+  naka-start-menu status    which one, and how many apps
+  naka-start-menu sync      what setup-wsl.sh and the pacman hook run: the choice, applied again
 
 WSLg copies every app it finds in /usr/share/applications to the Start menu, where it opens in a
-window of its own, outside LARP. It leaves out the entries with NoDisplay=true, so each of them gets
+window of its own, outside Nakaniwa. It leaves out the entries with NoDisplay=true, so each of them gets
 that line, and a copy without it goes to ~/.local/share/applications, which desktops read first and
-WSLg never reads. A file of your own there is left alone (a copy you edit: take its X-LARP-Kept line
+WSLg never reads. A file of your own there is left alone (a copy you edit: take its X-Nakaniwa-Kept line
 out). "show" takes the lines and the copies away.
-Turning WSLg off (.wslconfig) is not an option: it is for all distros, and LARP's sound goes through it.
+Turning WSLg off (.wslconfig) is not an option: it is for all distros, and Nakaniwa's sound goes through it.
 """
 import os
 import pwd
@@ -20,10 +20,10 @@ import sys
 from pathlib import Path
 
 GROUP = "[Desktop Entry]"
-HIDDEN = ["NoDisplay=true", "X-LARP-StartMenu=hidden"]   # added to the package's file
-KEPT = "X-LARP-Kept=true"                                # added to the copy in the user's folder
-TOOL = "/usr/local/lib/larp/start-menu.py"
-HOOK = """# LARP: apps installed or updated later stay out of Windows' Start menu too (larp-start-menu)
+HIDDEN = ["NoDisplay=true", "X-Nakaniwa-StartMenu=hidden"]   # added to the package's file
+KEPT = "X-Nakaniwa-Kept=true"                                # added to the copy in the user's folder
+TOOL = "/usr/local/lib/nakaniwa/start-menu.py"
+HOOK = """# Nakaniwa: apps installed or updated later stay out of Windows' Start menu too (naka-start-menu)
 [Trigger]
 Operation = Install
 Operation = Upgrade
@@ -32,7 +32,7 @@ Type = Path
 Target = usr/share/applications/*.desktop
 
 [Action]
-Description = Keeping the apps out of Windows' Start menu (larp-start-menu)...
+Description = Keeping the apps out of Windows' Start menu (naka-start-menu)...
 When = PostTransaction
 Exec = /usr/bin/python3 {tool} sync --user {user}
 Depends = python
@@ -89,16 +89,16 @@ class Menu:
         info = pwd.getpwnam(user)
         self.ids = info.pw_uid, info.pw_gid
         home = Path(info.pw_dir)
-        self.system = Path(os.environ.get("LARP_APPS", "/usr/share/applications"))
-        self.own = Path(os.environ.get("LARP_OWN_APPS", home / ".local/share/applications"))
-        self.state = Path(os.environ.get("LARP_START_MENU", home / ".config/wsl-desktop/full/start-menu"))
+        self.system = Path(os.environ.get("NAKA_APPS", "/usr/share/applications"))
+        self.own = Path(os.environ.get("NAKA_OWN_APPS", home / ".local/share/applications"))
+        self.state = Path(os.environ.get("NAKA_START_MENU", home / ".config/nakaniwa/full/start-menu"))
 
     def choice(self):
         return "show" if (read(self.state) or "").strip() == "show" else "hide"
 
     def write(self, path, text, like=None):
         """Replace a file at once; like: keep that file's date (pacman -Qkk stays quiet after show)"""
-        tmp = path.with_name(f".{path.name}.larp")
+        tmp = path.with_name(f".{path.name}.nakaniwa")
         tmp.write_text(text, encoding="utf-8", errors="surrogateescape", newline="")
         tmp.chmod(0o644)
         if like:
@@ -164,7 +164,7 @@ class Menu:
         texts = [t for t in map(read, self.system.glob("*.desktop")) if t is not None]
         hidden = sum(original(t) != t for t in texts)
         shown = sum(in_start_menu(keys(t)) for t in texts)
-        print(f"start menu: {self.choice()} ({hidden} apps only in LARP, {shown} in Windows' Start menu)")
+        print(f"start menu: {self.choice()} ({hidden} apps only in Nakaniwa, {shown} in Windows' Start menu)")
 
 
 def main():
@@ -180,12 +180,12 @@ def main():
     what, menu = args[0], Menu(user)
     if what == "status":
         return menu.status()
-    if os.geteuid() != 0 and "LARP_APPS" not in os.environ:   # /usr/share/applications is root's
+    if os.geteuid() != 0 and "NAKA_APPS" not in os.environ:   # /usr/share/applications is root's
         os.execvp("sudo", ["sudo", sys.executable, os.path.abspath(__file__), what, "--user", user])
     if what == "install":   # before the packages: their apps never appear in the Start menu
         Path(TOOL).parent.mkdir(parents=True, exist_ok=True)
         Path(TOOL).write_bytes(Path(__file__).read_bytes())
-        hook = Path("/etc/pacman.d/hooks/zz-larp-start-menu.hook")
+        hook = Path("/etc/pacman.d/hooks/zz-naka-start-menu.hook")
         hook.parent.mkdir(parents=True, exist_ok=True)
         hook.write_text(HOOK.format(tool=TOOL, user=user))
         what = "sync"

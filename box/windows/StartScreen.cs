@@ -1,6 +1,6 @@
-// LARP.exe: what its window shows and says before the desktop is there - the start screen (also the
-// error screen), LARP's words in French or English, and the few Windows calls the window needs.
-// Compiled with LarpView.cs by build-viewer.ps1 (C# 5: no SDK needed).
+// Nakaniwa.exe: what its window shows and says before the desktop is there - the start screen (also the
+// error screen), Nakaniwa's words in French or English, and the few Windows calls the window needs.
+// Compiled with NakaniwaView.cs by build-viewer.ps1 (C# 5: no SDK needed).
 
 using System;
 using System.Diagnostics;
@@ -13,10 +13,10 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace Larp
+namespace Nakaniwa
 {
-    // LARP's words in French or English: the language chosen in LARP Setup (%LOCALAPPDATA%\LARP\language,
-    // "fr" or "en"), else Windows' display language or formats (as LARP Setup does)
+    // Nakaniwa's words in French or English: the language chosen in Nakaniwa Setup (%LOCALAPPDATA%\Nakaniwa\language,
+    // "fr" or "en"), else Windows' display language or formats (as Nakaniwa Setup does)
     static class Words
     {
         public static readonly bool Fr = Pick();
@@ -24,7 +24,7 @@ namespace Larp
         {
             try
             {
-                string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"LARP\language");
+                string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Nakaniwa\language");
                 if (File.Exists(f)) return File.ReadAllText(f).Trim().StartsWith("fr");
             }
             catch { }
@@ -100,7 +100,7 @@ namespace Larp
         Image wallpaper, logo;
         Bitmap background;            // the wallpaper and its veil, for the current size
         public string Status = "Starting";
-        public string Title = "LARP";   // the name drawn under the logo
+        public string Title = "Nakaniwa";   // the name drawn under the logo
         public string Error;          // null: normal mode
         public string Detail = "";    // under the buttons of an error: what Linux said, where the log is
         readonly Stopwatch clock = Stopwatch.StartNew();
@@ -115,8 +115,8 @@ namespace Larp
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             BackColor = Ink;
-            wallpaper = LoadImage("Larp.wallpaper.jpg");
-            logo = LoadImage("Larp.logo.png");
+            wallpaper = LoadImage("Nakaniwa.wallpaper.jpg");
+            logo = LoadImage("Nakaniwa.logo.png");
             foreach (Button b in new[] { Retry, Close })
             {
                 b.Visible = false;

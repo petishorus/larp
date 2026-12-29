@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
 # The WSL side of the viewer: start Hyprland headless on the GPU (patched aquamarine, Mesa d3d12)
-# if it is not running yet, give it an output named LARP-1, then run larp-stream, which connects
-# to the viewer. LarpView.exe starts this through wsl.exe; by hand:
-#   bash box/linux/session.sh [--full] [--port 50600] [other larp-stream options]
+# if it is not running yet, give it an output named NAKA-1, then run naka-stream, which connects
+# to the viewer. NakaniwaView.exe starts this through wsl.exe; by hand:
+#   bash box/linux/session.sh [--full] [--port 50600] [other naka-stream options]
 #   bash box/linux/session.sh --hyprland-only      # start Hyprland and stop there
 #   bash box/linux/session.sh --restart ...        # stop a running Hyprland first
-# --full: LARP on WSL (setup-wsl.sh): Hyprland's own config (~/.config/hypr/hyprland.lua, the
-#   protected base and the rice), log ~/.cache/wsl-desktop/hyprland.log, monitor set in Lua at scale LARP_SCALE
-#   (default 2, as in the VM). Without it: the prototype's config (hyprland.conf, Hyprland 0.53).
-# LARP_NO_SHIM=1: Hyprland without dxg-dmabuf-shim.so (larp-stream then needs --shm).
+# --full: Nakaniwa on WSL (setup-wsl.sh): Hyprland's own config (~/.config/hypr/hyprland.lua, the
+#   protected base and the rice), log ~/.cache/nakaniwa/hyprland.log, monitor set in Lua at scale NAKA_SCALE
+#   (default auto: the window's Windows scaling). Without it: the prototype's config (hyprland.conf, Hyprland 0.53).
+# NAKA_NO_SHIM=1: Hyprland without dxg-dmabuf-shim.so (naka-stream then needs --shm).
 # Needs: build.sh run once, aquamarine with aquamarine-headless-d3d12.patch in $AQ_LIB.
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 AQ_LIB="${AQ_LIB:-/opt/aqp/lib}"
-BUILD="${LARP_BUILD:-$HOME/.cache/larp-stream}"
+BUILD="${NAKA_BUILD:-$HOME/.cache/naka-stream}"
+# A LARP put back by naka restore (a backup from before 3.0.0, record 0024) opens with its own session.sh
+old="$HOME/.local/share/wsl-desktop"
+if [ -f "$old/box/linux/session.sh" ] && [ ! -L "$old" ] && [ ! -d "$HOME/.local/share/nakaniwa" ]; then
+  exec bash "$old/box/linux/session.sh" "$@"
+fi
 full=0 only=0 restart=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -24,16 +29,16 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-if [ "$full" = 1 ]; then LOG="$HOME/.cache/wsl-desktop/hyprland.log"; mkdir -p "${LOG%/*}"; rm -f "$HOME/hyprland.log"; else LOG="${XDG_RUNTIME_DIR:-/tmp}/larp-hyprland.log"; fi
+if [ "$full" = 1 ]; then LOG="$HOME/.cache/nakaniwa/hyprland.log"; mkdir -p "${LOG%/*}"; rm -f "$HOME/hyprland.log"; else LOG="${XDG_RUNTIME_DIR:-/tmp}/naka-hyprland.log"; fi
 # Which GPU Mesa d3d12 uses (part of the adapter's name, e.g. NVIDIA or AMD; default: Windows'
-# choice): LARP_GPU, else ~/.config/wsl-desktop/full/gpu. Hyprland and larp-stream must use the
+# choice): NAKA_GPU, else ~/.config/nakaniwa/full/gpu. Hyprland and naka-stream must use the
 # same one (they share the capture buffers), so it is exported for both.
-gpu="${LARP_GPU:-$(cat "$HOME/.config/wsl-desktop/full/gpu" 2>/dev/null)}"
+gpu="${NAKA_GPU:-$(cat "$HOME/.config/nakaniwa/full/gpu" 2>/dev/null)}"
 [ -n "$gpu" ] && export MESA_D3D12_DEFAULT_ADAPTER_NAME="$gpu"
 if [ "$restart" = 1 ]; then
   pkill -x start-hyprland; pkill -x Hyprland; sleep 1; pkill -9 -x Hyprland
 fi
-[ -x "$BUILD/larp-stream" ] || { echo "session: $BUILD/larp-stream missing, run box/linux/build.sh" >&2; exit 1; }
+[ -x "$BUILD/naka-stream" ] || { echo "session: $BUILD/naka-stream missing, run box/linux/build.sh" >&2; exit 1; }
 [ -e "$AQ_LIB/libaquamarine.so" ] || { echo "session: patched aquamarine not found in $AQ_LIB" >&2; exit 1; }
 
 instance() { hyprctl instances -j 2>/dev/null | python3 -c '
@@ -62,14 +67,14 @@ if [ -z "${SIG:-}" ]; then
   # Hyprland's headless backend needs the vgem render node, which WSL's kernel has since WSL 3.0.5:
   # without it aquamarine fails with "CBackend::create() failed!"
   if [ ! -e /dev/dri/renderD128 ]; then
-    echo "session: no GPU render node (/dev/dri/renderD128): WSL 3.0.5 or later is needed. In Windows: wsl --update, then wsl --shutdown, then open LARP again." >&2
+    echo "session: no GPU render node (/dev/dri/renderD128): WSL 3.0.5 or later is needed. In Windows: wsl --update, then wsl --shutdown, then open Nakaniwa again." >&2
     exit 1
   fi
   echo "session: starting Hyprland (log: $LOG)" >&2
   # Not nested in WSLg: no WAYLAND_DISPLAY / DISPLAY, so aquamarine falls back to headless.
-  # The shim lets Hyprland take larp-stream's d3d12 capture buffers (see dxg-dmabuf-shim.c).
+  # The shim lets Hyprland take naka-stream's d3d12 capture buffers (see dxg-dmabuf-shim.c).
   shim="$BUILD/dxg-dmabuf-shim.so"
-  [ -n "${LARP_NO_SHIM:-}" ] && shim=""
+  [ -n "${NAKA_NO_SHIM:-}" ] && shim=""
   config=(--config "$here/hyprland.conf")
   if [ "$full" = 1 ]; then
     config=()
@@ -92,16 +97,16 @@ fi
 export HYPRLAND_INSTANCE_SIGNATURE="$SIG" WAYLAND_DISPLAY="$SOCK"
 echo "session: Hyprland $SIG on $SOCK" >&2
 
-if ! hyprctl monitors -j | grep -q '"name": "LARP-1"'; then
-  hyprctl output create headless LARP-1 >/dev/null
+if ! hyprctl monitors -j | grep -q '"name": "NAKA-1"'; then
+  hyprctl output create headless NAKA-1 >/dev/null
   sleep 0.3
 fi
 [ "$only" = 1 ] && exit 0
-# larp-stream allocates its capture buffers with GBM: Mesa must use d3d12 for the render node.
+# naka-stream allocates its capture buffers with GBM: Mesa must use d3d12 for the render node.
 export GALLIUM_DRIVER=d3d12
-# Commands larp-stream runs for the window (bench, notices) belong to this Hyprland, not to WSLg's
+# Commands naka-stream runs for the window (bench, notices) belong to this Hyprland, not to WSLg's
 # X server: without this, an X11 program started that way opens in a WSLg window instead.
 unset DISPLAY
 extra=()
-[ "$full" = 1 ] && extra=(--lua --scale "${LARP_SCALE:-auto}")
-exec "$BUILD/larp-stream" --output LARP-1 "${extra[@]}" "$@"
+[ "$full" = 1 ] && extra=(--lua --scale "${NAKA_SCALE:-auto}")
+exec "$BUILD/naka-stream" --output NAKA-1 "${extra[@]}" "$@"

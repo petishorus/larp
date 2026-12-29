@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Vesper for GtkSourceView 5 (GNOME Text Editor), written for LARP's base rice (MIT) -->
+<!-- Vesper for GtkSourceView 5 (GNOME Text Editor), written for Nakaniwa's base rice (MIT) -->
 <style-scheme id="vesper" name="Vesper" version="1.0" kind="dark">
-  <author>LARP</author>
-  <description>The colors of the LARP rice Vesper</description>
+  <author>Nakaniwa</author>
+  <description>The colors of the Nakaniwa rice Vesper</description>
 
   <color name="ink"   value="#1c1226"/>
   <color name="deep"   value="#20152b"/>

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""LARP — draws the icons of the LARP menu (box/desktop/icons/*.svg), one family: a 24-px grid, a
+"""Nakaniwa — draws the icons of the Nakaniwa menu (box/desktop/icons/*.svg), one family: a 24-px grid, a
 round 1.7-px line, a tile whose color says what the entry is about; and the icon of the Settings
-app (larp-settings.svg, the same tile as Make a rice's). Original drawings (MIT, like the rest of
-LARP). Usage: python3 tools/make-menu-icons.py"""
+app (naka-settings.svg, the same tile as Make a rice's). Original drawings (MIT, like the rest of
+Nakaniwa). Usage: python3 tools/make-menu-icons.py"""
 import os
 import subprocess
 
@@ -69,9 +69,9 @@ if __name__ == "__main__":
         gold = family == "look"
         with open(os.path.join(out, name + ".svg"), "w", encoding="utf-8", newline="\n") as f:
             f.write(SVG.format(a=a, b=b, c=c, d=d, edge="#d7b46a" if gold else "#ffffff", o=".75" if gold else ".16"))
-    with open(os.path.join(out, "larp-settings.svg"), "w", encoding="utf-8", newline="\n") as f:
+    with open(os.path.join(out, "naka-settings.svg"), "w", encoding="utf-8", newline="\n") as f:
         f.write(SETTINGS)
-    # LARP Setup's last page: Windows Forms draws no SVG
+    # Nakaniwa Setup's last page: Windows Forms draws no SVG
     png = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(out))), "assets", "setup")
     os.makedirs(png, exist_ok=True)
     for name in ("make", "desktop", "restart"):

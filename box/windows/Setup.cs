@@ -1,23 +1,23 @@
-// LARP Setup: the graphical installer of LARP (decision 0020). One window in the "Jade & Tide"
-// look that installs LARP or updates it, and shows every step, the progress and the errors in
+// Nakaniwa Setup: the graphical installer of Nakaniwa (decision 0020). One window in the "Jade & Tide"
+// look that installs Nakaniwa or updates it, and shows every step, the progress and the errors in
 // plain words (French when Windows is in French, else English).
 //
 // It does not do the work itself: box/windows/install.ps1 does, exactly as in the console, run
-// hidden with LARP_SETUP_GUI=1 so that it prints lines this window reads:
+// hidden with NAKA_SETUP_GUI=1 so that it prints lines this window reads:
 //   @@probe <key> <value> / @@disk <C:>|<label>|<free bytes>|<SSD|HDD|>|<1 = Windows disk>
 //                          install.ps1 -Probe: what the first page shows, nothing changed
 //   @@step <check|copy|instance|window|path>   the step that starts
 //   @@need restart / @@fail <reason>           why it stopped (virtualization, wsl-old, update…)
-//   @@done                                     LARP is ready
-// Every other line goes to the log (%LOCALAPPDATA%\LARP\install.log) and to "Details".
+//   @@done                                     Nakaniwa is ready
+// Every other line goes to the log (%LOCALAPPDATA%\Nakaniwa\install.log) and to "Details".
 // Each "==> …" line among them is a detailed step (class Steps): shown under its main step with
 // its time, a milestone for the percentage, and listed with its time at the end of install.log.
 //
 // Two ways to get it, both built by build-setup.ps1 with the C# compiler of the .NET Framework
 // (C# 5, nothing to install):
-//   LARP-Setup.exe   attached to each release: LARP is inside it (resource Larp.payload.zip),
-//                    unpacked to %LOCALAPPDATA%\LARP\setup\payload before install.ps1 runs;
-//   Install LARP.cmd in a clone or a release zip: builds it without the payload and starts it
+//   Nakaniwa-Setup.exe   attached to each release: Nakaniwa is inside it (resource Nakaniwa.payload.zip),
+//                    unpacked to %LOCALAPPDATA%\Nakaniwa\setup\payload before install.ps1 runs;
+//   Install Nakaniwa.cmd in a clone or a release zip: builds it without the payload and starts it
 //                    with --source <that folder>.
 
 using System;
@@ -36,18 +36,25 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace LarpSetup
+namespace NakaniwaSetup
 {
     // ---- Words, in French or English ----------------------------------------------------------------
     static class T
     {
-        // The language chosen with the EN/FR buttons (%LOCALAPPDATA%\LARP\language: "fr" or "en", also
-        // read by LARP.exe and written by Settings › Region & Language), else French when Windows'
+        // The language chosen with the EN/FR buttons (%LOCALAPPDATA%\Nakaniwa\language: "fr" or "en", also
+        // read by Nakaniwa.exe and written by Settings › Region & Language), else French when Windows'
         // display language or its formats (region) are French, as rice chat does
-        static readonly string File_ = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"LARP\language");
-        // LARP's language when the installer opened ("" when unknown)
+        static readonly string File_ = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Nakaniwa\language");
+        // LARP's, its name until 2.6.0 (declared before Before, which reads it: C# fills these from top to bottom)
+        static readonly string Old = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"LARP\language");
+        // Nakaniwa's language when the installer opened ("" when unknown)
         public static readonly string Before = Read();
-        static string Read() { try { return File.Exists(File_) ? File.ReadAllText(File_).Trim() : ""; } catch { return ""; } }
+        static string Read()
+        {
+            foreach (string f in new[] { File_, Old })
+                try { if (File.Exists(f)) return File.ReadAllText(f).Trim(); } catch { }
+            return "";
+        }
         public static bool Fr = Initial();
         static bool Initial()
         {
@@ -58,7 +65,7 @@ namespace LarpSetup
         public static void Set(bool fr)
         {
             Fr = fr;
-            // LARP has a language already: it keeps it, unless "LARP in English" is on (larp update -Language)
+            // Nakaniwa has a language already: it keeps it, unless "Nakaniwa in English" is on (naka update -Language)
             if (Before != "") return;
             try { Directory.CreateDirectory(Path.GetDirectoryName(File_)); File.WriteAllText(File_, fr ? "fr" : "en"); } catch { }
         }
@@ -69,11 +76,11 @@ namespace LarpSetup
         }
     }
 
-    // ---- The log: %LOCALAPPDATA%\LARP\install.log (the one before: install.prev.log) -----------------
+    // ---- The log: %LOCALAPPDATA%\Nakaniwa\install.log (the one before: install.prev.log) -----------------
     static class Log
     {
         static readonly object gate = new object();
-        public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LARP");
+        public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nakaniwa");
         public static readonly string File_ = Path.Combine(Dir, "install.log");
         public static void Start()
         {
@@ -84,7 +91,7 @@ namespace LarpSetup
                 if (File.Exists(File_)) { if (File.Exists(prev)) File.Delete(prev); File.Move(File_, prev); }
             }
             catch { }
-            Write("LARP Setup started, Windows " + Environment.OSVersion.Version + ", display " + CultureInfo.CurrentUICulture.Name + ", formats " + CultureInfo.CurrentCulture.Name);
+            Write("Nakaniwa Setup started, Windows " + Environment.OSVersion.Version + ", display " + CultureInfo.CurrentUICulture.Name + ", formats " + CultureInfo.CurrentCulture.Name);
         }
         public static void Write(string line)
         {
@@ -102,7 +109,7 @@ namespace LarpSetup
         [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
     }
 
-    // ---- A hidden PowerShell running install.ps1 (or larp.ps1), line by line --------------------------
+    // ---- A hidden PowerShell running install.ps1 (or naka.ps1), line by line --------------------------
     class Runner
     {
         Process p;
@@ -123,9 +130,9 @@ namespace LarpSetup
             psi.RedirectStandardInput = true;      // a question nobody answers gets an empty line, not a hang
             psi.StandardOutputEncoding = Encoding.UTF8;
             psi.StandardErrorEncoding = Encoding.UTF8;
-            psi.EnvironmentVariables["LARP_SETUP_GUI"] = "1";
+            psi.EnvironmentVariables["NAKA_SETUP_GUI"] = "1";
             // Not the script's folder: wslhost.exe keeps the one it was started in for as long as the
-            // instance runs, and the next LARP Setup could not replace it
+            // instance runs, and the next Nakaniwa Setup could not replace it
             psi.WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             Log.Write("run: " + script + " " + args);
             p = new Process();
@@ -197,18 +204,19 @@ namespace LarpSetup
     static class Steps
     {
         // The scripts' "==> " lines, by their start, with what the window shows (French, English) and
-        // where they sit in the long step (the instance: 0 → 1) when LARP is installed, then updated.
+        // where they sit in the long step (the instance: 0 → 1) when Nakaniwa is installed, then updated.
         // Rough guesses (the packages and the aquamarine build are the long ones): tune them with the
         // step times install.log ends with.
         // -1: not a milestone in that kind of run.
         static readonly object[][] Known = {
             new object[] { "Windows and WSL", "Windows et WSL", "Windows and WSL", -1f, -1f },
-            new object[] { "Copying LARP", "Copie des fichiers de LARP", "Copying LARP's files", -1f, -1f },
-            new object[] { "LARP runs from", "LARP tourne depuis ce dossier", "LARP runs from this folder", -1f, -1f },
+            new object[] { "Copying Nakaniwa", "Copie des fichiers de Nakaniwa", "Copying Nakaniwa's files", -1f, -1f },
+            new object[] { "Nakaniwa runs from", "Nakaniwa tourne depuis ce dossier", "Nakaniwa runs from this folder", -1f, -1f },
             new object[] { "Instances of the Box", "Instances de la Box", "The Box's instances", 0f, 0f },
             new object[] { "WSL's swap file", "Fichier d'échange de WSL", "WSL's swap file", 0f, -1f },
             new object[] { "Installing ", "Installation de l'instance", "Installing the instance", 0f, -1f },
-            new object[] { "LARP-", "Instance déjà là : mise à jour", "Instance found: updating it", -1f, 0.03f },
+            new object[] { "Nakaniwa-", "Instance déjà là : mise à jour", "Instance found: updating it", -1f, 0.03f },
+            new object[] { "LARP-", "Instance déjà là : mise à jour", "Instance found: updating it", -1f, 0.03f },   // made before 3.0.0
             new object[] { "Creating the WSL instance", "Création de l'instance (téléchargement d'Arch)", "Creating the instance (Arch download)", 0.01f, -1f },
             new object[] { "System and user", "Système et utilisateur", "System and user", 0.07f, -1f },
             new object[] { "pacman keyring", "Clés de pacman", "pacman keys", 0.08f, -1f },
@@ -221,15 +229,15 @@ namespace LarpSetup
             new object[] { "Moving the packages", "Paquets avancés à la date testée", "Moving the packages to the tested date", 0.22f, 0.37f },
             new object[] { "Packages", "Paquets du bureau", "Desktop packages", 0.22f, 0.40f },
             new object[] { "Patched aquamarine", "aquamarine patché (compilation)", "Patched aquamarine (build)", 0.60f, 0.55f },
-            new object[] { "larp-stream", "larp-stream et dxg-dmabuf-shim (compilation)", "larp-stream and dxg-dmabuf-shim (build)", 0.70f, 0.62f },
-            new object[] { "LARP tools and rices", "Outils LARP et rices", "LARP tools and rices", 0.76f, 0.68f },
+            new object[] { "naka-stream", "naka-stream et dxg-dmabuf-shim (compilation)", "naka-stream and dxg-dmabuf-shim (build)", 0.70f, 0.62f },
+            new object[] { "Nakaniwa tools and rices", "Outils Nakaniwa et rices", "Nakaniwa tools and rices", 0.76f, 0.68f },
             new object[] { "Extensions", "Extensions (Ricing)", "Extensions (Ricing)", 0.84f, 0.78f },
             new object[] { "The look", "Apparence « Jade & Tide »", "The \"Jade & Tide\" look", 0.90f, 0.85f },
             new object[] { "Graphics", "Graphisme (GPU)", "Graphics (GPU)", 0.93f, 0.88f },
             new object[] { "Done", "Bureau prêt", "Desktop ready", 0.95f, 0.90f },
             new object[] { "Health of", "Vérification de l'instance", "Checking the instance", 0.95f, 0.01f },
-            new object[] { "Window", "Fenêtre LARP et raccourcis", "LARP window and shortcuts", 0.99f, -1f },
-            new object[] { "The larp command", "Commande larp", "The larp command", -1f, -1f },
+            new object[] { "Window", "Fenêtre Nakaniwa et raccourcis", "Nakaniwa window and shortcuts", 0.99f, -1f },
+            new object[] { "The naka command", "Commande naka", "The naka command", -1f, -1f },
         };
 
         public static Sub Make(string raw, int main, bool update)
@@ -302,7 +310,7 @@ namespace LarpSetup
         readonly float s;                      // DPI scale
         readonly Image logo, wall;            // the emblem, the panorama of the header
         readonly Dictionary<string, Image> icons = new Dictionary<string, Image>();   // the tiles of the last page
-        string source;                         // the LARP folder install.ps1 runs from
+        string source;                         // the Nakaniwa folder install.ps1 runs from
         readonly string payloadDir = Path.Combine(Log.Dir, @"setup\payload");
         string version = "";
 
@@ -311,7 +319,7 @@ namespace LarpSetup
         readonly List<Disk> disks = new List<Disk>();
         int chosen = -1;
         bool update;
-        string blocker;                        // a reason LARP cannot be installed on this PC
+        string blocker;                        // a reason Nakaniwa cannot be installed on this PC
 
         // the run
         Runner runner;
@@ -330,7 +338,7 @@ namespace LarpSetup
         readonly TextBox userBox;              // Options: the Linux user name
         bool ricing = true, openAtEnd = true;  // Options
         bool backup = true;                    // Options of an update: the backup before it
-        bool setLanguage;                      // Options of an update: LARP in the installer's language too
+        bool setLanguage;                      // Options of an update: Nakaniwa in the installer's language too
         bool showDetails, cancelled;
         string reportState = "";               // "", "running", "done", "failed"
 
@@ -349,7 +357,7 @@ namespace LarpSetup
             // A small screen (1366×768 at 125 %…): the whole page smaller, never its buttons cut off
             var room = Screen.PrimaryScreen.WorkingArea;
             s = Math.Min(s, Math.Min((room.Width - 24) / 860f, (room.Height - 24 - SystemInformation.CaptionHeight) / 660f));
-            Text = T.S("Installer LARP", "Install LARP");
+            Text = T.S("Installer Nakaniwa", "Install Nakaniwa");
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -358,9 +366,9 @@ namespace LarpSetup
             DoubleBuffered = true;
             KeyPreview = true;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
-            logo = Res("Larp.logo.png");
-            wall = Res("Larp.panorama.jpg");
-            foreach (var n in new[] { "make", "desktop", "restart" }) icons[n] = Res("Larp.icon." + n + ".png");
+            logo = Res("Nakaniwa.logo.png");
+            wall = Res("Nakaniwa.panorama.jpg");
+            foreach (var n in new[] { "make", "desktop", "restart" }) icons[n] = Res("Nakaniwa.icon." + n + ".png");
 
             MouseWheel += delegate(object o, MouseEventArgs e)
             {
@@ -424,7 +432,7 @@ namespace LarpSetup
             try { BeginInvoke(a); } catch { }
         }
 
-        // ---- 1. Checking: unpack LARP if it is inside this exe, then install.ps1 -Probe --------------------
+        // ---- 1. Checking: unpack Nakaniwa if it is inside this exe, then install.ps1 -Probe --------------------
         void BeginProbe()
         {
             page = Page.Checking;
@@ -436,11 +444,11 @@ namespace LarpSetup
                 catch (Exception ex)
                 {
                     Log.Write("unpack failed: " + ex);
-                    Ui(delegate { Fail("", T.S("LARP n'a pas pu être décompressé : ", "LARP could not be unpacked: ") + ex.Message); });
+                    Ui(delegate { Fail("", T.S("Nakaniwa n'a pas pu être décompressé : ", "Nakaniwa could not be unpacked: ") + ex.Message); });
                     return;
                 }
                 try { version = File.ReadAllText(Path.Combine(source, "VERSION")).Trim(); } catch { }
-                Log.Write("LARP " + version + " from " + source);
+                Log.Write("Nakaniwa " + version + " from " + source);
                 var r = new Runner();
                 var said = new List<string>();
                 r.Line += delegate(string l) { lock (said) said.Add(l); };
@@ -458,9 +466,9 @@ namespace LarpSetup
 
         void Unpack()
         {
-            var zip = Assembly.GetExecutingAssembly().GetManifestResourceStream("Larp.payload.zip");
-            if (zip == null) throw new Exception(T.S("cet installeur ne contient pas LARP (construis-le avec build-setup.ps1 -Payload)",
-                                                     "this installer holds no LARP (build it with build-setup.ps1 -Payload)"));
+            var zip = Assembly.GetExecutingAssembly().GetManifestResourceStream("Nakaniwa.payload.zip");
+            if (zip == null) throw new Exception(T.S("cet installeur ne contient pas Nakaniwa (construis-le avec build-setup.ps1 -Payload)",
+                                                     "this installer holds no Nakaniwa (build it with build-setup.ps1 -Payload)"));
             // the copy of an earlier run goes away; one still in use (see Runner.Start) stays, and this
             // one goes next to it
             string dir = payloadDir, setup = Path.GetDirectoryName(payloadDir);
@@ -538,24 +546,26 @@ namespace LarpSetup
         void BeginRun()
         {
             if (blocker != null) return;
-            // LARP's window must be closed: the update rebuilds it
+            // Nakaniwa's window must be closed: the update rebuilds it
             foreach (var p in Process.GetProcesses())
             {
                 try
                 {
                     string f = p.MainModule.FileName;
-                    if (f.StartsWith(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\LARP\"), StringComparison.OrdinalIgnoreCase))
+                    string programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs");
+                    if (f.StartsWith(Path.Combine(programs, @"Nakaniwa\"), StringComparison.OrdinalIgnoreCase)
+                        || f.StartsWith(Path.Combine(programs, @"LARP\"), StringComparison.OrdinalIgnoreCase))
                     { Log.Write("closing " + f); p.Kill(); p.WaitForExit(5000); }
                 }
                 catch { }
             }
             string args = "-Yes";
-            // LARP's language: a new LARP gets the installer's; an installed one only when asked
+            // Nakaniwa's language: a new Nakaniwa gets the installer's; an installed one only when asked
             if (!update || setLanguage) args += T.Fr ? " -Language fr" : " -Language en";
             if (update && !backup) args += " -NoBackup";
             if (!update)
             {
-                if (chosen >= 0 && !disks[chosen].System) args += " -Location \"" + disks[chosen].Letter + "\\LARP\"";
+                if (chosen >= 0 && !disks[chosen].System) args += " -Location \"" + disks[chosen].Letter + "\\Nakaniwa\"";
                 if (ValidUser(userBox.Text)) args += " -User " + userBox.Text;
                 if (!ricing) args += " -Extensions none";
             }
@@ -634,21 +644,21 @@ namespace LarpSetup
         {
             if (logLines.Count > 6000) logLines.RemoveRange(0, 1000);
             Color c = l.StartsWith("==> ") ? Hydro : l.StartsWith("!! ") ? Rose : l.TrimStart().StartsWith("! ") || l.StartsWith("[!] ") ? Gold
-                    : l.StartsWith("LARP ") ? Pearl : Color.FromArgb(0xa8, 0xb2, 0xc9);
+                    : l.StartsWith("Nakaniwa ") ? Pearl : Color.FromArgb(0xa8, 0xb2, 0xc9);
             if (l.StartsWith("==> ") && logLines.Count > 0) logLines.Add(new KeyValuePair<string, Color>("", c));
             logLines.Add(new KeyValuePair<string, Color>(l, c));
             if (logScroll > 0) logScroll++;     // reading higher up: stay on the same lines
         }
 
-        // Names a fresh Arch Linux already uses (users and groups): not for a person (the same list in larp.ps1)
+        // Names a fresh Arch Linux already uses (users and groups): not for a person (the same list in naka.ps1)
         static readonly string[] systemUsers = "root bin daemon mail ftp http nobody dbus sys adm log wheel users audio video render input disk storage games network power lp kvm tty git".Split(' ');
         static bool ValidUser(string u) { return Regex.IsMatch(u ?? "", "^[a-z_][a-z0-9_-]{0,31}$") && Array.IndexOf(systemUsers, u) < 0; }
-        // A Linux name from the Windows one: "Jérôme Dupont" -> jeromedupont; nothing usable (Анна) -> larp
+        // A Linux name from the Windows one: "Jérôme Dupont" -> jeromedupont; nothing usable (Анна) -> nakaniwa
         static string LinuxName(string windows)
         {
             string u = Regex.Replace(windows.Normalize(NormalizationForm.FormD).ToLowerInvariant(), "[^a-z0-9_-]", "").TrimStart("-0123456789".ToCharArray());
             if (u.Length > 32) u = u.Substring(0, 32);
-            return ValidUser(u) ? u : "larp";
+            return ValidUser(u) ? u : "nakaniwa";
         }
 
         void EndRun(int code)
@@ -665,7 +675,7 @@ namespace LarpSetup
             if (code == 0)
             {
                 page = Page.Done;
-                if (openAtEnd) Open(LarpExe, "");
+                if (openAtEnd) Open(NakaniwaExe, "");
                 Invalidate();
                 return;
             }
@@ -684,8 +694,8 @@ namespace LarpSetup
             if (runner == null || !runner.Running) return;
             var a = MessageBox.Show(this,
                 T.S("L'installation est en cours. L'arrêter maintenant ?\n\nRien n'est perdu : relance l'installeur plus tard, il reprend.",
-                    "LARP is being installed. Stop now?\n\nNothing is lost: run the installer again later, it goes on."),
-                "LARP", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+                    "Nakaniwa is being installed. Stop now?\n\nNothing is lost: run the installer again later, it goes on."),
+                "Nakaniwa", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
             if (a != DialogResult.Yes) { e.Cancel = true; return; }
             cancelled = true;
             runner.Kill();
@@ -696,25 +706,25 @@ namespace LarpSetup
             if (reportState == "running") return;
             reportState = "running";
             Invalidate();
-            string app = Path.Combine(Log.Dir, @"app\box\windows\larp.ps1");
-            string larp = File.Exists(app) ? app : Script("larp.ps1");
+            string app = Path.Combine(Log.Dir, @"app\box\windows\naka.ps1");
+            string nakaniwa = File.Exists(app) ? app : Script("naka.ps1");
             var r = new Runner();
             r.Exited += delegate(int code)
             {
                 Ui(delegate
                 {
-                    string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "LARP-report.txt");
+                    string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "Nakaniwa-report.txt");
                     reportState = File.Exists(f) ? "done" : "failed";
                     if (File.Exists(f)) Open("explorer.exe", "/select,\"" + f + "\"");
                     Invalidate();
                 });
             };
-            try { r.Start(larp, "report"); } catch { reportState = "failed"; }
+            try { r.Start(nakaniwa, "report"); } catch { reportState = "failed"; }
         }
 
-        static string LarpExe
+        static string NakaniwaExe
         {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\LARP\LARP.exe"); }
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Nakaniwa\Nakaniwa.exe"); }
         }
 
         static void Open(string what, string args)
@@ -833,11 +843,11 @@ namespace LarpSetup
             float lx = Px(44), ly = Px(34), ls = Px(72);
             if (logo != null) g.DrawImage(logo, lx, ly, ls, ls);
             using (var f = new Font("Segoe UI Semibold", 30 * s, FontStyle.Regular, GraphicsUnit.Pixel))
-            using (var b = new SolidBrush(Pearl)) g.DrawString("LARP", f, b, lx + ls + Px(18), ly + Px(3), Tight);
+            using (var b = new SolidBrush(Pearl)) g.DrawString("Nakaniwa", f, b, lx + ls + Px(18), ly + Px(3), Tight);
             using (var f = new Font("Segoe UI", 14 * s, FontStyle.Regular, GraphicsUnit.Pixel))
             using (var b = new SolidBrush(Silver))
-                g.DrawString("Linux Aesthetic Rice Playground" + (version != "" ? "   ·   " + version : ""), f, b, lx + ls + Px(19), ly + Px(45), Tight);
-            // the language: EN | FR, top right (LARP's own language follows it, see Options)
+                g.DrawString(T.S("Un jardin Linux dans Windows", "A Linux garden inside Windows") + (version != "" ? "   ·   " + version : ""), f, b, lx + ls + Px(19), ly + Px(45), Tight);
+            // the language: EN | FR, top right (Nakaniwa's own language follows it, see Options)
             float px = W - Px(44) - Px(2 * 46 + 6), py = Px(30);
             for (int i = 0; i < 2; i++)
             {
@@ -851,7 +861,7 @@ namespace LarpSetup
                 }
                 using (var f = F(13, true)) using (var b = new SolidBrush(sel ? Pearl : Silver))
                     g.DrawString(fr ? "FR" : "EN", f, b, r, Middle);
-                hots.Add(new Hot { R = r, Do = delegate { T.Set(fr); Text = T.S("Installer LARP", "Install LARP"); Invalidate(); } });
+                hots.Add(new Hot { R = r, Do = delegate { T.Set(fr); Text = T.S("Installer Nakaniwa", "Install Nakaniwa"); Invalidate(); } });
             }
             // the gold thread
             using (var lg = new LinearGradientBrush(new RectangleF(0, bh, W, 2), Color.FromArgb(0, Gold), Gold, LinearGradientMode.Horizontal))
@@ -1109,11 +1119,16 @@ namespace LarpSetup
 
         void PaintReady(Graphics g, float x, float y, float w, float H)
         {
-            y = Title(g, blocker != null ? T.S("LARP ne peut pas s'installer ici", "LARP cannot be installed here")
-                       : update ? T.S("Mettre à jour LARP", "Update LARP") : T.S("Bienvenue dans LARP", "Welcome to LARP"), x, y);
+            bool larp = update && Get("larp") == "1";   // its name until 2.6.0: this update changes it
+            string was = larp ? "LARP" : "Nakaniwa";
+            y = Title(g, blocker != null ? T.S("Nakaniwa ne peut pas s'installer ici", "Nakaniwa cannot be installed here")
+                       : larp ? T.S("LARP devient Nakaniwa", "LARP becomes Nakaniwa")
+                       : update ? T.S("Mettre à jour Nakaniwa", "Update Nakaniwa") : T.S("Bienvenue dans Nakaniwa", "Welcome to Nakaniwa"), x, y);
             string intro = blocker != null ? blocker
-                : update ? string.Format(T.S("LARP est déjà installé sur ce PC : cet installeur le passe à la version {0}, sans toucher à tes fichiers ni à tes rices.",
-                                             "LARP is installed on this PC: this installer moves it to version {0}, without touching your files or your rices."), version)
+                : larp ? T.S("LARP est installé sur ce PC. Il s'appelle maintenant Nakaniwa : cet installeur le met à jour et change son nom, sans toucher à tes fichiers, tes réglages ni tes rices.",
+                             "LARP is installed on this PC. Its name is now Nakaniwa: this installer updates it and changes its name, without touching your files, your settings or your rices.")
+                : update ? string.Format(T.S("Nakaniwa est déjà installé sur ce PC : cet installeur le passe à la version {0}, sans toucher à tes fichiers ni à tes rices.",
+                                             "Nakaniwa is installed on this PC: this installer moves it to version {0}, without touching your files or your rices."), version)
                 : T.S("Un bureau Linux à un clic de Windows, fait pour être personnalisé : Arch Linux et Hyprland dans WSL, sur ta carte graphique. Voici ce que l'installeur a trouvé sur ton PC.",
                       "A Linux desktop one click away from Windows, made to be riced: Arch Linux and Hyprland in WSL, on your graphics card. Here is what the installer found on your PC.");
             y = Para(g, intro, x, y, w, blocker != null ? Rose : Silver) + Px(16);
@@ -1140,7 +1155,7 @@ namespace LarpSetup
             long free = chosen >= 0 ? disks[chosen].Free : 0;
             if (update)
             {
-                cy = Row(g, "ok", "LARP", T.S("installé : mise à jour, une sauvegarde d'abord (environ 3 Go)", "installed: update, a backup first (about 3 GB)"), cx, cy, cw);
+                cy = Row(g, "ok", was, T.S("installé : mise à jour, une sauvegarde d'abord (environ 3 Go)", "installed: update, a backup first (about 3 GB)"), cx, cy, cw);
                 Disk d = null;
                 foreach (var k in disks) if (k.Letter == Get("instdisk")) d = k;
                 if (d != null)
@@ -1152,8 +1167,8 @@ namespace LarpSetup
                                            string.Format(T.S("{0} libres sur {1}{2}", "{0} free on {1}{2}"), T.Gb(free), disks[chosen].Letter,
                                                          disks.Count > 1 ? T.S(" (le disque se choisit à l'étape suivante)", " (the disk is chosen next)") : ""), cx, cy, cw);
             if (Get("running") == "1")
-                Row(g, "warn", T.S("Fenêtre LARP", "LARP window"), T.S("ouverte : elle sera fermée (enregistre ton travail dans LARP d'abord).",
-                                                                        "open: it is closed (save your work in LARP first)."), cx, cy, cw);
+                Row(g, "warn", T.S("Fenêtre " + was, was + " window"), string.Format(T.S("ouverte : elle sera fermée (enregistre ton travail dans {0} d'abord).",
+                                                                        "open: it is closed (save your work in {0} first)."), was), cx, cy, cw);
             if (blocker == null)
                 Para(g, update ? T.S("Rien ne change avant que tu cliques sur « Mettre à jour » à l'étape suivante. Ensuite, compte quelques minutes : le journal montre tout ce qui se passe.",
                                      "Nothing changes until you click 'Update' on the next step. Then allow a few minutes: the log shows everything that happens.")
@@ -1194,18 +1209,19 @@ namespace LarpSetup
             y = Title(g, update ? T.S("Avant la mise à jour", "Before the update") : T.S("Tes choix", "Your choices"), x, y);
             if (update)
             {
-                y = Para(g, string.Format(T.S("LARP est arrêté, puis LARP {0} est appliqué (paquets, bureau, extensions) et vérifié. Tes fichiers et tes rices restent.",
-                                              "LARP is stopped, then LARP {0} is applied (packages, desktop, extensions) and checked. Your files and rices stay."), version),
+                string was = Get("larp") == "1" ? "LARP" : "Nakaniwa";   // what it is until this update
+                y = Para(g, string.Format(T.S("{1} est arrêté, puis Nakaniwa {0} est appliqué (paquets, bureau, extensions) et vérifié. Tes fichiers et tes rices restent.",
+                                              "{1} is stopped, then Nakaniwa {0} is applied (packages, desktop, extensions) and checked. Your files and rices stay."), version, was),
                          x, y, w, Silver) + Px(18);
                 userBox.Visible = false;
                 y = Toggle(g, T.S("Sauvegarde avant la mise à jour (conseillé)", "Backup before the update (advised)"),
-                           backup ? T.S("Une copie de ton LARP (environ 3 Go, sans les paquets téléchargés) pour revenir en arrière si la mise à jour casse quelque chose : larp restore. Seule la dernière est gardée.",
-                                        "A copy of your LARP (about 3 GB, without the downloaded packages) to go back if the update breaks something: larp restore. Only the last one is kept.")
+                           backup ? string.Format(T.S("Une copie de ton {0} (environ 3 Go, sans les paquets téléchargés) pour revenir en arrière si la mise à jour casse quelque chose : naka restore. Seule la dernière est gardée.",
+                                        "A copy of your {0} (about 3 GB, without the downloaded packages) to go back if the update breaks something: naka restore. Only the last one is kept."), was)
                                   : T.S("Sans sauvegarde, la mise à jour est plus rapide, mais une panne ne pourra être réparée qu'avec une sauvegarde plus ancienne, s'il y en a une.",
                                         "Without a backup the update is faster, but a failure can only be undone with an older backup, if there is one."),
                            backup, delegate { backup = !backup; }, x, y, w);
-                // (only when LARP speaks another language than the installer)
-                if (T.Before != (T.Fr ? "fr" : "en")) y = Toggle(g, T.S("LARP en français", "LARP in English"),
+                // (only when Nakaniwa speaks another language than the installer)
+                if (T.Before != (T.Fr ? "fr" : "en")) y = Toggle(g, T.S("Nakaniwa en français", "Nakaniwa in English"),
                            T.S("Le bureau, Paramètres et les applis passent en français (Paramètres › Région et langue le change ensuite).",
                                "The desktop, Settings and the apps switch to English (Settings › Region & Language changes it later)."),
                            setLanguage, delegate { setLanguage = !setLanguage; }, x, y, w);
@@ -1216,9 +1232,9 @@ namespace LarpSetup
                 if (disks.Count > 1)
                 {
                     using (var f = F(15, true)) using (var b = new SolidBrush(Silver))
-                        g.DrawString(T.S("Où installer LARP ?", "Where should LARP go?"), f, b, x, y, Tight);
+                        g.DrawString(T.S("Où installer Nakaniwa ?", "Where should Nakaniwa go?"), f, b, x, y, Tight);
                     using (var f = F(13)) using (var b = new SolidBrush(Mist))
-                        g.DrawString(T.S("Environ 10 Go, et 3 Go par sauvegarde. Un SSD est bien plus rapide.", "About 10 GB, and 3 GB per backup. An SSD is much faster."), f, b, x + g.MeasureString(T.S("Où installer LARP ?", "Where should LARP go?"), F(15, true), PointF.Empty, Tight).Width + Px(14), y + Px(2), Tight);
+                        g.DrawString(T.S("Environ 10 Go, et 3 Go par sauvegarde. Un SSD est bien plus rapide.", "About 10 GB, and 3 GB per backup. An SSD is much faster."), f, b, x + g.MeasureString(T.S("Où installer Nakaniwa ?", "Where should Nakaniwa go?"), F(15, true), PointF.Empty, Tight).Width + Px(14), y + Px(2), Tight);
                     y += Px(28);
                     int n = Math.Min(disks.Count, 4);
                     float gap = Px(12), cw = (w - gap * (n - 1)) / n, ch = Px(76);
@@ -1263,14 +1279,14 @@ namespace LarpSetup
                     g.DrawString(ok ? T.S("minuscules, chiffres, - et _", "lowercase, digits, - and _") : T.S("minuscules, chiffres, - et _ seulement", "lowercase, digits, - and _ only"),
                                  f, b, field.Right + Px(12), y + Px(8), Tight);
                 y += Px(52);
-                y = Toggle(g, T.S("Extension Ricing", "Ricing extension"), T.S("« Make a rice », la commande rice et les rices de LARP. Sans elle, la Box seule (ajoutable plus tard : larp ext install ricing).",
-                                                                               "'Make a rice', the rice command and LARP's rices. Without it, the Box alone (add it later: larp ext install ricing)."),
+                y = Toggle(g, T.S("Extension Ricing", "Ricing extension"), T.S("« Make a rice », la commande rice et les rices de Nakaniwa. Sans elle, la Box seule (ajoutable plus tard : naka ext install ricing).",
+                                                                               "'Make a rice', the rice command and Nakaniwa's rices. Without it, the Box alone (add it later: naka ext install ricing)."),
                            ricing, delegate { ricing = !ricing; }, x, y, w);
             }
-            y = Toggle(g, T.S("Ouvrir LARP à la fin", "Open LARP at the end"), "", openAtEnd, delegate { openAtEnd = !openAtEnd; }, x, y, w);
+            y = Toggle(g, T.S("Ouvrir Nakaniwa à la fin", "Open Nakaniwa at the end"), "", openAtEnd, delegate { openAtEnd = !openAtEnd; }, x, y, w);
             if (!update)
-                Para(g, T.S("LARP sera en français, comme cet installeur (bouton EN en haut à droite pour l'anglais ; Paramètres › Région et langue le change ensuite).",
-                            "LARP will be in English, as this installer (FR button at the top right for French; Settings › Region & Language changes it later)."),
+                Para(g, T.S("Nakaniwa sera en français, comme cet installeur (bouton EN en haut à droite pour l'anglais ; Paramètres › Région et langue le change ensuite).",
+                            "Nakaniwa will be in English, as this installer (FR button at the top right for French; Settings › Region & Language changes it later)."),
                      x, y + Px(4), w, Mist, 13);
 
             escape = delegate { userBox.Visible = false; page = Page.Ready; Invalidate(); };
@@ -1281,7 +1297,7 @@ namespace LarpSetup
 
         void PaintRunning(Graphics g, float x, float y, float w, float H)
         {
-            y = Title(g, update ? T.S("Mise à jour de LARP…", "Updating LARP…") : T.S("Installation de LARP…", "Installing LARP…"), x, y);
+            y = Title(g, update ? T.S("Mise à jour de Nakaniwa…", "Updating Nakaniwa…") : T.S("Installation de Nakaniwa…", "Installing Nakaniwa…"), x, y);
             float cw = Px(330);                              // the left column; the log is on the right
             float bottom = H - Px(84) - Px(66);              // the progress, at the foot of the column
             float ly = y + Px(4);
@@ -1305,10 +1321,10 @@ namespace LarpSetup
         {
             string[] names = {
                 T.S("Windows et WSL", "Windows and WSL"),
-                T.S("Copie de LARP sur ton PC", "Copying LARP to your PC"),
+                T.S("Copie de Nakaniwa sur ton PC", "Copying Nakaniwa to your PC"),
                 update ? (backup ? T.S("Sauvegarde et mise à jour", "Backup and update") : T.S("Mise à jour", "Update")) : T.S("Arch Linux, Hyprland, le bureau", "Arch Linux, Hyprland, the desktop"),
-                T.S("Fenêtre LARP et raccourcis", "LARP window and shortcuts"),
-                T.S("Commande larp, applis Windows", "larp command, Windows' apps")
+                T.S("Fenêtre Nakaniwa et raccourcis", "Nakaniwa window and shortcuts"),
+                T.S("Commande naka, applis Windows", "naka command, Windows' apps")
             };
             float rowH = Px(28), subH = Px(20);
             var nowrap = Fmt(StringAlignment.Near, StringAlignment.Near, true);
@@ -1399,18 +1415,21 @@ namespace LarpSetup
 
         void PaintDone(Graphics g, float x, float y, float w, float H)
         {
-            y = Hero(g, "ok", update ? T.S("LARP est à jour", "LARP is up to date") : T.S("LARP est prêt", "LARP is ready"), x, y);
+            bool larp = update && Get("larp") == "1";
+            y = Hero(g, "ok", larp ? T.S("LARP est devenu Nakaniwa", "LARP is now Nakaniwa") : update ? T.S("Nakaniwa est à jour", "Nakaniwa is up to date") : T.S("Nakaniwa est prêt", "Nakaniwa is ready"), x, y);
             if (!showDetails)
             {
-                y = Para(g, openAtEnd ? T.S("LARP s'ouvre dans sa fenêtre. Ensuite, l'icône LARP est sur le Bureau et dans le menu Démarrer.",
-                                            "LARP opens in its window. Later, the LARP icon is on the Desktop and in the Start menu.")
-                                      : T.S("L'icône LARP est sur le Bureau et dans le menu Démarrer.", "The LARP icon is on the Desktop and in the Start menu."),
-                         x, y, w, Silver) + Px(22);
+                y = Para(g, openAtEnd ? T.S("Nakaniwa s'ouvre dans sa fenêtre. Ensuite, l'icône Nakaniwa est sur le Bureau et dans le menu Démarrer.",
+                                            "Nakaniwa opens in its window. Later, the Nakaniwa icon is on the Desktop and in the Start menu.")
+                                      : T.S("L'icône Nakaniwa est sur le Bureau et dans le menu Démarrer.", "The Nakaniwa icon is on the Desktop and in the Start menu."),
+                         x, y, w, Silver) + Px(larp ? 6 : 22);
+                if (larp) y = Para(g, T.S("Si tu avais épinglé LARP à la barre des tâches, épingle Nakaniwa à sa place.",
+                                          "If LARP was pinned to your taskbar, pin Nakaniwa in its place."), x, y, w, Mist, 13) + Px(16);
                 // three tiles: what to do next
                 string[,] tiles = {
                     { T.S("Faire un rice", "Make a rice"), T.S("Le bouton « Make a rice » du dock : change le look avec ton IA, même gratuite.", "The dock's 'Make a rice' button: change the look with your AI, even a free one.") },
-                    { T.S("Revenir à Windows", "Back to Windows"), T.S("Ctrl+Alt+Tab, à tout moment. F11 : LARP en plein écran, ou dans sa fenêtre.", "Ctrl+Alt+Tab, any time. F11: LARP in full screen, or in its window.") },
-                    { T.S("Garder LARP à jour", "Keep LARP up to date"), T.S("Relance un nouveau LARP-Setup.exe, ou tape larp update dans un terminal Windows.", "Run a newer LARP-Setup.exe, or type larp update in a Windows terminal.") }
+                    { T.S("Revenir à Windows", "Back to Windows"), T.S("Ctrl+Alt+Tab, à tout moment. F11 : Nakaniwa en plein écran, ou dans sa fenêtre.", "Ctrl+Alt+Tab, any time. F11: Nakaniwa in full screen, or in its window.") },
+                    { T.S("Garder Nakaniwa à jour", "Keep Nakaniwa up to date"), T.S("Relance un nouveau Nakaniwa-Setup.exe, ou tape naka update dans un terminal Windows.", "Run a newer Nakaniwa-Setup.exe, or type naka update in a Windows terminal.") }
                 };
                 float gap = Px(14), tw = (w - 2 * gap) / 3, th = Px(180);
                 string[] pic = { "make", "desktop", "restart" };
@@ -1429,15 +1448,15 @@ namespace LarpSetup
                 }
                 y += th + Px(20);
                 if (update && !backup) Para(g, T.S("Aucune sauvegarde n'a été faite cette fois.", "No backup was made this time."), x, y, w, Mist, 13);
-                else if (update) Para(g, T.S("La sauvegarde d'avant la mise à jour reste le chemin du retour : larp restore.",
-                                        "The backup from before the update stays as the way back: larp restore."), x, y, w, Mist, 13);
-                else Para(g, T.S("Pour désinstaller : Paramètres Windows > Applications > LARP.", "To uninstall: Windows Settings > Apps > LARP."), x, y, w, Mist, 13);
+                else if (update) Para(g, T.S("La sauvegarde d'avant la mise à jour reste le chemin du retour : naka restore.",
+                                        "The backup from before the update stays as the way back: naka restore."), x, y, w, Mist, 13);
+                else Para(g, T.S("Pour désinstaller : Paramètres Windows > Applications > Nakaniwa.", "To uninstall: Windows Settings > Apps > Nakaniwa."), x, y, w, Mist, 13);
             }
             DetailsLink(g, x, H);
             if (openAtEnd)
                 Buttons(g, H, T.S("Terminer", "Finish"), (Action)Close, true);
             else
-                Buttons(g, H, T.S("Ouvrir LARP", "Open LARP"), (Action)delegate { Open(LarpExe, ""); Close(); }, true,
+                Buttons(g, H, T.S("Ouvrir Nakaniwa", "Open Nakaniwa"), (Action)delegate { Open(NakaniwaExe, ""); Close(); }, true,
                               T.S("Terminer", "Finish"), (Action)Close, false);
             escape = Close;
         }
@@ -1465,13 +1484,16 @@ namespace LarpSetup
                     break;
                 case "wsl-old":
                     title = T.S("WSL est trop ancien", "WSL is too old");
-                    text = T.S("LARP a besoin de WSL 3.0.5 ou plus récent. Dans un terminal : wsl --update, puis redémarre Windows et relance l'installeur.",
-                               "LARP needs WSL 3.0.5 or later. In a terminal: wsl --update, then restart Windows and run the installer again.");
+                    text = T.S("Nakaniwa a besoin de WSL 3.0.5 ou plus récent. Dans un terminal : wsl --update, puis redémarre Windows et relance l'installeur.",
+                               "Nakaniwa needs WSL 3.0.5 or later. In a terminal: wsl --update, then restart Windows and run the installer again.");
                     break;
                 case "update":
                     title = T.S("La mise à jour a échoué", "The update failed");
-                    text = T.S("Ton LARP d'avant est sauvegardé. Pour le remettre, dans un terminal : larp restore. Crée un rapport et envoie-le à qui t'aide.",
-                               "Your LARP from before is saved. To put it back, in a terminal: larp restore. Make a report and send it to whoever helps you.");
+                    text = backup
+                         ? T.S("Ton Nakaniwa d'avant est sauvegardé. Pour le remettre, dans un terminal : naka restore. Crée un rapport et envoie-le à qui t'aide.",
+                               "Your Nakaniwa from before is saved. To put it back, in a terminal: naka restore. Make a report and send it to whoever helps you.")
+                         : T.S("Aucune sauvegarde n'a été faite avant cette mise à jour. Relancer l'installeur suffit souvent. Sinon, crée un rapport et envoie-le à qui t'aide.",
+                               "No backup was made before this update. Running the installer again is often enough. Otherwise make a report and send it to whoever helps you.");
                     break;
                 case "space":
                     title = T.S("Pas assez d'espace disque", "Not enough disk space");
@@ -1496,8 +1518,8 @@ namespace LarpSetup
                 LogLinks(g, x, y);
                 y += Px(30);
                 if (reportState == "running") Para(g, T.S("Rapport en cours (une minute environ)…", "Making the report (about a minute)…"), x, y, w, Hydro, 14);
-                else if (reportState == "done") Para(g, T.S("LARP-report.txt est sur ton Bureau : envoie-le. Il contient ton nom d'utilisateur Windows, le nom du PC et des chemins de dossiers : relis-le avant de le publier.",
-                                                            "LARP-report.txt is on your Desktop: send it. It holds your Windows user name, PC name and folder paths: read it before posting it in public."), x, y, w, Jade, 14);
+                else if (reportState == "done") Para(g, T.S("Nakaniwa-report.txt est sur ton Bureau : envoie-le. Il contient ton nom d'utilisateur Windows, le nom du PC et des chemins de dossiers : relis-le avant de le publier.",
+                                                            "Nakaniwa-report.txt is on your Desktop: send it. It holds your Windows user name, PC name and folder paths: read it before posting it in public."), x, y, w, Jade, 14);
                 else if (reportState == "failed") Para(g, T.S("Le rapport n'a pas pu être créé : envoie plutôt le journal.", "The report could not be made: send the log instead."), x, y, w, Rose, 14);
             }
             DetailsLink(g, x, H);
@@ -1529,7 +1551,7 @@ namespace LarpSetup
             Buttons(g, H, T.S("Redémarrer maintenant", "Restart now"), (Action)delegate
                 {
                     var a = MessageBox.Show(this, T.S("Redémarrer Windows maintenant ? Enregistre ton travail d'abord.", "Restart Windows now? Save your work first."),
-                                            "LARP", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                                            "Nakaniwa", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
                     if (a == DialogResult.Yes) { Open("shutdown.exe", "/r /t 0"); Close(); }
                 }, true,
                 T.S("Plus tard", "Later"), (Action)Close, false);
@@ -1544,7 +1566,7 @@ namespace LarpSetup
         {
             try { N.SetProcessDPIAware(); } catch { }
             bool first;
-            using (var one = new Mutex(true, "Local\\LARP-Setup", out first))
+            using (var one = new Mutex(true, "Local\\Nakaniwa-Setup", out first))
             {
                 if (!first) return;                // already open
                 string source = null;

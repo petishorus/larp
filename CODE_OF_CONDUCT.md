@@ -1,6 +1,6 @@
 # Code of conduct
 
-LARP is a playground: beginners, people who come from Windows and long-time Linux users are all welcome.
+Nakaniwa is a playground: beginners, people who come from Windows and long-time Linux users are all welcome.
 
 - **Be kind and patient.** Nobody is born knowing what a compositor is. Answer the question, not the person.
 - **Criticize the work, not its author.** Say what does not work, why, and what you would try.

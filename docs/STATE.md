@@ -4,6 +4,31 @@ Short notes for the next session (Claude Code or a chat): what was just done, wh
 what to check first. Replace them at the end of each session (`/session-end`); the long-term
 plan is `ROADMAP.md`, the story so far `docs/HISTORY.md`, older notes `git log -p docs/STATE.md`.
 
+## 2026-12-28 — LARP becomes Nakaniwa (branch `rename-nakaniwa`)
+
+**Done** ([decision 0024](decisions/0024-nakaniwa.md)): every name, visible and internal; the conversion of an installed
+LARP (`box/linux/from-larp.sh` in the instance, `box/windows/from-larp.ps1` on Windows); docs.
+The new logo (中庭 on the moon) is in the icons, the menus, the banner and the brand page. The notes of 3.0.0 are written
+in `CHANGELOG.md`, and its merges were rehearsed without a conflict.
+
+**Tested on Windows 11** (29 December, in profiles of their own; the owner's LARP untouched), with a LARP 2.6.0 named
+`LARP-Arch` and a new `Nakaniwa-Arch`:
+- the update (3 min 12), `naka restore` back to LARP (688 files identical), the update again;
+- an update made to fail: LARP opens as before, nothing is lost, and running Nakaniwa Setup again finishes it;
+- a new install (3 min 37), in French; the look, the rices, `naka check`, `naka report`, `naka uninstall`.
+
+The defects found are fixed (`CHANGELOG.md`). The screenshots, both demos, the rices' previews and
+`docs/social-preview.jpg` were taken again; the demo's scripts are now in `tools/demo/`.
+
+**Not tested:** an instance named `LARP-Full-WSL` (the owner's own will be the first), a LARP on another disk, Windows 10,
+a PC without WSL. Seen once: Settings › System still empty 4 s after the very first start. In Vesper, after the rail
+scrolls, an app's name shows only when the pointer moves.
+
+**Left, each with the owner's OK:**
+- merge PR 12 into `next`, rename the GitHub repository `petishorus/nakaniwa` (the links in the docs already use it; never
+  create a new `petishorus/larp`: GitHub's redirect would stop), then publish 3.0.0;
+- update the owner's own LARP; upload `docs/social-preview.jpg` by hand in the repository's Settings.
+
 ## 2026-12-27 — the public repository: history without AI signatures, protections
 
 **Done:** the history of `main`, `next` and the 27 tags was rewritten (same files, dates and messages, only the authors

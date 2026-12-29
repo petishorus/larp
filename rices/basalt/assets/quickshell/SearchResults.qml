@@ -35,7 +35,7 @@ Item {
         } catch (e) { return "" }
     }
 
-    // --- pages of Settings (larp-settings PAGE), with the words people look for ----------------
+    // --- pages of Settings (naka-settings PAGE), with the words people look for ----------------
     readonly property var pages: [
         { id: "network", label: Theme.t("Network", "Réseau"), icon: 0xf0ac, words: "network wifi wi-fi ethernet internet vpn proxy ip réseau wifi internet" },
         { id: "displays", label: Theme.t("Displays", "Écrans"), icon: 0xf108, words: "displays screen monitor resolution scale refresh night light écran écrans affichage résolution échelle éclairage nocturne" },
@@ -77,7 +77,7 @@ Item {
         if (!item) return
         if (item.kind === "app") Pins.run(item.v)
         else if (item.kind === "sum") Quickshell.execDetached(["wl-copy", item.v])
-        else if (item.kind === "setting") Quickshell.execDetached([home + "/.local/bin/larp-settings", item.v.id])
+        else if (item.kind === "setting") Quickshell.execDetached([home + "/.local/bin/naka-settings", item.v.id])
         else Quickshell.execDetached(["xdg-open", item.v])
         res.done()
     }

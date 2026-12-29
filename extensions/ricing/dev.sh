@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  rice dev <name> on LARP — live mode: every saved file of the rice is shown at once
+#  rice dev <name> on Nakaniwa — live mode: every saved file of the rice is shown at once
 #    rice.toml            Hyprland settings, terminal, theme, wallpaper, window colors
 #                         (packages, components, downloads: rice apply)
 #    assets/hypr/*.lua    Hyprland reloads by itself
@@ -8,20 +8,20 @@
 #    assets/eww           eww reloads          assets/mako|swaync|dunst   notifications reload
 #    assets/fonts         installed, the rice's programs restart
 #    assets/wallpapers    wallpaper            apply.sh            not live: rice apply <name>
-#  Ctrl+C to stop. WSLD_DEV_FROM=<folder>: the rice is edited there (a Windows folder, under
+#  Ctrl+C to stop. NAKA_DEV_FROM=<folder>: the rice is edited there (a Windows folder, under
 #  /mnt/c) and copied into the rice folder every second.
 # =============================================================================
 set -uo pipefail
 D="$1"
-WSLD_ROOT="${WSLD_ROOT:-$HOME/.local/share/wsl-desktop}"
+NAKA_ROOT="${NAKA_ROOT:-$HOME/.local/share/nakaniwa}"
 # shellcheck disable=SC1091
-. "$WSLD_ROOT/extensions/ricing/lib.sh"
-hypr_env || { echo "rice dev needs the LARP desktop running (open LARP on Windows)."; exit 1; }
+. "$NAKA_ROOT/extensions/ricing/lib.sh"
+hypr_env || { echo "rice dev needs the Nakaniwa desktop running (open Nakaniwa on Windows)."; exit 1; }
 command -v inotifywait >/dev/null || { echo "Missing inotify-tools: sudo pacman -S inotify-tools"; exit 1; }
 [ -f "$D/rice.toml" ] || { echo "No rice.toml in $D"; exit 1; }
 ID=$(basename "$D")
-FROM="${WSLD_DEV_FROM:-}"
-RICE_LOG="$HOME/.cache/wsl-desktop/rice.log"      # what rice log shows
+FROM="${NAKA_DEV_FROM:-}"
+RICE_LOG="$HOME/.cache/nakaniwa/rice.log"      # what rice log shows
 
 c() { printf '\033[1;36m[dev]\033[0m %s\n' "$*"; }
 
@@ -65,16 +65,16 @@ apply_toml() {
   else
     rm -f "$FULL/wallpaper.conf"
   fi
-  bash "$WSLD_ROOT/box/desktop/session.sh" wallpaper
+  bash "$NAKA_ROOT/box/desktop/session.sh" wallpaper
   if [ -s "$FULL/frame.conf" ]; then
     # shellcheck disable=SC2046
-    "$BIN/larp-bridge" notify frame $(cat "$FULL/frame.conf") >/dev/null 2>&1
+    "$BIN/naka-bridge" notify frame $(cat "$FULL/frame.conf") >/dev/null 2>&1
   fi
   c "rice.toml applied (Hyprland, terminal, theme, wallpaper, window colors)"
 }
 
 restart_one() { # the session program <name> again
-  bash "$WSLD_ROOT/box/desktop/session.sh" restart >/dev/null 2>&1; c "${1}: restarted"
+  bash "$NAKA_ROOT/box/desktop/session.sh" restart >/dev/null 2>&1; c "${1}: restarted"
 }
 
 on_change() {
@@ -89,7 +89,7 @@ on_change() {
     assets/mako/*) makoctl reload 2>/dev/null && c "mako reloaded" ;;
     assets/swaync/*) swaync-client -R -rs >/dev/null 2>&1 && c "swaync reloaded" ;;
     assets/dunst/*) restart_one dunst ;;
-    assets/wallpapers/*) bash "$WSLD_ROOT/box/desktop/session.sh" wallpaper; c "wallpaper" ;;
+    assets/wallpapers/*) bash "$NAKA_ROOT/box/desktop/session.sh" wallpaper; c "wallpaper" ;;
     assets/fonts/*) rice_fonts "$D/assets/fonts" "$STATE/rice-data/$ID/assets/fonts"
       restart_one "fonts installed, the rice's programs" ;;
     apply.sh) c "apply.sh changed: not live — rice apply $ID when you are done" ;;

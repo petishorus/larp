@@ -1,5 +1,5 @@
-/* LARP — theme of the LARP menu (larp-menu, larp-windows): a start menu in a grid of icons.
- * Part of the protected base. A rice can give its own: assets/rofi/larp-menu.rasi.            */
+/* Nakaniwa — theme of the Nakaniwa menu (naka-menu, naka-windows): a start menu in a grid of icons.
+ * Part of the protected base. A rice can give its own: assets/rofi/naka-menu.rasi.            */
 configuration {
     hover-select: true;                 /* one click opens, like a start menu */
     me-select-entry: "MouseSecondary";
@@ -32,9 +32,9 @@ inputbar {
     border-radius: 10px;
     padding: 9px 12px;
     spacing: 10px;
-    children: [ icon-larp, prompt, entry ];
+    children: [ icon-nakaniwa, prompt, entry ];
 }
-icon-larp { expand: false; size: 22px; vertical-align: 0.5; background-color: transparent; }   /* its file: larp-menu */
+icon-nakaniwa { expand: false; size: 22px; vertical-align: 0.5; background-color: transparent; }   /* its file: naka-menu */
 prompt { text-color: @gold; }
 entry { placeholder: "Search…"; placeholder-color: @fg-dim; cursor: text; }
 listview {

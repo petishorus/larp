@@ -1,4 +1,4 @@
--- Basalt — a Neovim color scheme (installed by the LARP base rice). :colorscheme basalt
+-- Basalt — a Neovim color scheme (installed by the Nakaniwa base rice). :colorscheme basalt
 vim.cmd("highlight clear")
 vim.g.colors_name = "basalt"
 vim.o.background = "dark"

@@ -1,13 +1,13 @@
-// vkey: press keys in Hyprland as the LARP window does, to test shortcuts without the window.
+// vkey: press keys in Hyprland as the Nakaniwa window does, to test shortcuts without the window.
 //
-// The window's keys reach Hyprland through larp-stream's virtual keyboard (Linux key codes, keymap
-// = Windows' layout, see $XDG_RUNTIME_DIR/larp-keyboard); vkey makes its own with xkb "fr" (set
-// LARP_VKEY_LAYOUT / LARP_VKEY_VARIANT for another), so Hyprland's binds see the same presses. wtype does not do for this: its keys do not reach the binds (docs/DEVELOPING.md).
+// The window's keys reach Hyprland through naka-stream's virtual keyboard (Linux key codes, keymap
+// = Windows' layout, see $XDG_RUNTIME_DIR/naka-keyboard); vkey makes its own with xkb "fr" (set
+// NAKA_VKEY_LAYOUT / NAKA_VKEY_VARIANT for another), so Hyprland's binds see the same presses. wtype does not do for this: its keys do not reach the binds (docs/DEVELOPING.md).
 //
 // Build, inside the instance, after box/linux/build.sh (it makes the protocol files):
-//   C=~/.cache/larp-stream
+//   C=~/.cache/naka-stream
 //   gcc -O1 -I$C -o /tmp/vkey box/linux/vkey.c $C/virtual-keyboard-unstable-v1-protocol.c -lwayland-client -lxkbcommon
-// Use (WAYLAND_DISPLAY of LARP's Hyprland): Linux key code:1 pressed, :0 released, wMS waits.
+// Use (WAYLAND_DISPLAY of Nakaniwa's Hyprland): Linux key code:1 pressed, :0 released, wMS waits.
 //   /tmp/vkey 56:1 15:1 15:0 w1500 56:0     # Alt held, Tab, 1.5 s, Alt let go (Alt+Tab)
 #define _GNU_SOURCE
 #include <stdio.h>
@@ -47,7 +47,7 @@ int main(int argc, char **argv) {
     if (!seat || !vkm) { fprintf(stderr, "vkey: no seat or virtual keyboard manager\n"); return 1; }
 
     struct xkb_context *ctx = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
-    const char *lay = getenv("LARP_VKEY_LAYOUT"), *var = getenv("LARP_VKEY_VARIANT");
+    const char *lay = getenv("NAKA_VKEY_LAYOUT"), *var = getenv("NAKA_VKEY_VARIANT");
     struct xkb_rule_names names = { .rules = "evdev", .model = "pc105", .layout = lay ? lay : "fr", .variant = var ? var : "" };
     struct xkb_keymap *km = xkb_keymap_new_from_names(ctx, &names, XKB_KEYMAP_COMPILE_NO_FLAGS);
     if (!km) { fprintf(stderr, "vkey: xkb keymap\n"); return 1; }

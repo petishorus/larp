@@ -2,7 +2,7 @@
 // with Do Not Disturb and Clear under them, the date and a month calendar on the right.
 // The notifications are mako's: the past ones (makoctl history), and those on screen, which go
 // there while it is open (GNOME hides its banners then). Read when it opens, then every 2 s.
-// "Clear" and the crosses hide them here (~/.cache/wsl-desktop/notify-cleared: mako's pid, then
+// "Clear" and the crosses hide them here (~/.cache/nakaniwa/notify-cleared: mako's pid, then
 // their ids, which start again with mako): mako keeps no way to empty its history.
 // Escape or a click elsewhere closes it.
 import Quickshell
@@ -24,12 +24,12 @@ PanelWindow {
     implicitHeight: 452
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "larp-datemenu"
+    WlrLayershell.namespace: "naka-datemenu"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     HyprlandFocusGrab { windows: [menu]; active: true; onCleared: menu.closeRequested() }
 
-    readonly property string cleared: Quickshell.env("HOME") + "/.cache/wsl-desktop/notify-cleared"
+    readonly property string cleared: Quickshell.env("HOME") + "/.cache/nakaniwa/notify-cleared"
     property var items: []          // newest first: { id, app, icon, summary, body, urgency, live }
     property var hiddenIds: []
     property string makoPid: ""
@@ -78,7 +78,7 @@ PanelWindow {
         const all = menu.hiddenIds.concat(ids).slice(-200)
         menu.hiddenIds = all
         menu.items = menu.items.filter(n => ids.indexOf(n.id) < 0)
-        sh("mkdir -p ~/.cache/wsl-desktop; printf '%s\\n' pid:" + menu.makoPid + " " + all.join(" ") + " > " + menu.cleared + "; " +
+        sh("mkdir -p ~/.cache/nakaniwa; printf '%s\\n' pid:" + menu.makoPid + " " + all.join(" ") + " > " + menu.cleared + "; " +
            ids.map(i => "makoctl dismiss -n " + i + " 2>/dev/null").join("; "))
     }
     function iconFor(n) {
@@ -180,7 +180,7 @@ PanelWindow {
                         Rectangle { width: 18; height: 18; radius: 12; y: 3; x: menu.dnd ? 21 : 3; color: Theme.bright
                                     Behavior on x { NumberAnimation { duration: 120 } } }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                    onClicked: { menu.dnd = !menu.dnd; menu.sh("~/.local/bin/larp-notify dnd") } }
+                                    onClicked: { menu.dnd = !menu.dnd; menu.sh("~/.local/bin/naka-notify dnd") } }
                     }
                     Item { Layout.fillWidth: true }
                     Rectangle {

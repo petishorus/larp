@@ -18,7 +18,7 @@ PanelWindow {
     implicitHeight: 64
     exclusiveZone: 64
     color: "transparent"
-    WlrLayershell.namespace: "larp-dock"
+    WlrLayershell.namespace: "naka-dock"
     WlrLayershell.layer: WlrLayer.Top
 
     Rectangle {

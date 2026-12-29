@@ -2,7 +2,7 @@ schema      = 2
 id          = "porcelain"
 name        = "Porcelain"
 version     = "1.0.0"
-author      = "LARP"
+author      = "Nakaniwa"
 description = "A bright desktop: white glaze, cobalt ink and a seam of gold, floating islands and a dock"
 license     = "MIT"
 tags        = ["light", "blue", "gold", "dock"]
@@ -67,9 +67,9 @@ palette    = ["#22303f", "#c2413f", "#2c8069", "#a06c14", "#2450a4", "#6c5bb5", 
 
 [[credits]]
 what    = "assets/wallpapers/porcelain.jpg"      # drawn from code: tools/make-rice-wallpapers.py
-author  = "LARP"
+author  = "Nakaniwa"
 license = "MIT"
-source  = "https://github.com/petishorus/larp"
+source  = "https://github.com/petishorus/nakaniwa"
 
 [[credits]]
 what    = "Papirus icon theme"

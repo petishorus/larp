@@ -1,11 +1,11 @@
 # Make a rice with your AI
 
-You do not need to know Hyprland, Lua or CSS to make a rice: an AI writes the files, LARP shows
+You do not need to know Hyprland, Lua or CSS to make a rice: an AI writes the files, Nakaniwa shows
 every change at once, and you say what you like. This page works whatever AI you have: Claude Pro
 or Max, a free Claude account, ChatGPT, Gemini, Le Chat, an agent in VS Code, a local model.
 In French: [AI-RICING.fr.md](AI-RICING.fr.md). The rice format itself: [RICES.md](RICES.md).
 
-In a terminal of the LARP instance, `rice ai <id>` prints the short version of this page, with the
+In a terminal of the Nakaniwa instance, `rice ai <id>` prints the short version of this page, with the
 state of your setup (is Claude Desktop connected? is Claude Code installed?).
 
 - [Which way is yours?](#which-way-is-yours)
@@ -26,47 +26,48 @@ state of your setup (is Claude Desktop connected? is Claude Code installed?).
 | Claude Pro or Max, you like a terminal | **B** with Claude Code | the same, plus any command you allow |
 | VS Code with GitHub Copilot, Cursor, Codex… | **B** | the same, in your editor |
 | LM Studio, Jan or another app that speaks MCP, a local model | **C** | the same as A, with the model you chose |
-| A free Claude account | **A** if Claude Desktop shows `larp`, else **D** with claude.ai | the same as Pro, within the free allowance |
+| A free Claude account | **A** if Claude Desktop shows `nakaniwa`, else **D** with claude.ai | the same as Pro, within the free allowance |
 | ChatGPT, Gemini, Le Chat, DeepSeek… in a browser | **D** with `rice chat` | writes files you only have to copy: `rice chat` does the rest |
 
-**Free Claude account: try A first.** Claude Desktop runs local tools like `larp` on its own,
+**Free Claude account: try A first.** Claude Desktop runs local tools like `nakaniwa` on its own,
 and Anthropic's pages list local tools for the free plan too (not yet tried by one of us on a free
 account: tell us). Then nothing is copied by hand, Claude looks at the desktop itself, and your
-own images are one sentence away. If `larp` does not show in Claude Desktop's connectors, use
+own images are one sentence away. If `nakaniwa` does not show in Claude Desktop's connectors, use
 **D** with claude.ai: the same result, with one copy per answer.
 
 All the ways do the same work and follow the same rules; only the copying differs.
 
 ## Before you start (every way)
 
-**Without typing a command:** in LARP, click **Make a rice** in the dock on the left (the rice bowl
-with a brush; also in the apps grid and the LARP menu). The app lists your rices with their
+**Without typing a command:** in Nakaniwa, click **Make a rice** in the dock on the left (the rice bowl
+with a brush; also in the apps grid and the Nakaniwa menu). The app lists your rices with their
 previews, in English or French (the EN/FR switch at the bottom left). **New rice**: a name, where
 it starts from (a copy of Jade & Tide is the easiest), your idea, **what you use** (Claude Desktop,
 claude.ai, ChatGPT, Gemini, Le Chat, an agent, another chat; free accounts work), then **Create and
 start**. From then on, the rice's page shows **one next step** in a gold card:
 - with a chat in the browser, the chat's page opens on Windows and the app shows the **YOUR TURN**
-  box itself (no terminal): paste the first message, copy each whole answer, LARP writes the files.
-  Buttons do the rest: *Copy the message again*, *Screenshot for the AI*, *Apply*, *Undo the last
-  answer*, *Something is wrong*, *New chat* (when a free chat gets long), *I'm done*;
+  box itself (no terminal): paste the first message, copy each whole answer, Nakaniwa writes the files.
+  Buttons do the rest: *Copy the message again*, *Screenshot for the AI*, *Apply to my desktop*,
+  *Undo the last answer*, *Something is wrong*, *New chat* (when a free chat gets long), *I'm done*;
 - with Claude Desktop: *Connect* (once), quit and reopen it, a new chat, Ctrl+V (the first message
   is in the clipboard), then watch your desktop change;
 - with an agent: buttons for VS Code, a terminal or the folder, and its first sentence in the
   clipboard.
 
-**Your pictures and fonts** are on the same page: *From my pictures* (the newest pictures of your
-Windows Pictures, Downloads and Desktop: click, Add), *Paste a copied picture* (Ctrl+C on a file in
-the Explorer, or *Copy image* in a browser), a link, or *Open the folder*. Click one to make it the
-**wallpaper**, **tell the AI** about it (a note in the clipboard), remove it, or say **who made it**
-(Me, Unsplash, Pexels, CC0, CC BY 4.0, I don't know): its `[[credits]]` are written for you. A
-picture copied while a chat runs is offered at once (*Add to the rice*).
+**Your pictures and fonts** are on the same page: *Choose files…*, *My recent pictures* (the newest
+pictures of your Windows Pictures, Downloads and Desktop: click, Add), *Paste a copied picture*
+(Ctrl+C on a file in the Explorer, or *Copy image* in a browser), a link, or *Open this folder in
+Windows*. Click one to make it the **wallpaper**, **tell the AI** about it (a note in the clipboard),
+remove it, or say **where it comes from** (you made it, a free pictures site, a game or a film, you
+don't remember): its `[[credits]]` are written for you. A picture copied while a chat runs is offered
+at once (*Add to the rice*).
 
 Also there: **Put it on my desktop**, **Live preview**, **Undo the AI's last change**, **versions**
 (one is saved before each AI session; restore any of them), **Share it** (preview, check, export to
 Documents), name and description, duplicate, delete. **Back to Jade & Tide** is always one click
 away. The steps below are the same thing by hand.
 
-1. Open LARP (the LARP icon on your Desktop), then a terminal in it: **Super+Enter**.
+1. Open Nakaniwa (the Nakaniwa icon on your Desktop), then a terminal in it: **Super+Enter**.
 2. Make your rice (an id: lowercase letters, digits and `-`):
 
    ```bash
@@ -87,39 +88,39 @@ live desktop: you run them). `rice reset` always brings Jade & Tide back.
 For Claude Pro or Max, and the first thing to try with a free Claude account. Install Claude
 Desktop from <https://claude.ai/download>, sign in, and open it once.
 
-1. In a terminal of LARP: `rice connect`. It adds the **larp** tools to Claude Desktop's settings
+1. In a terminal of Nakaniwa: `rice connect`. It adds the **nakaniwa** tools to Claude Desktop's settings
    (your other settings are kept, a `.bak` copy is made).
 2. Quit Claude Desktop **completely** (right-click its icon near the clock › Quit), open it again.
-3. In a new chat, **+ › Connectors**: `larp` is listed and on.
-4. Say: *"Use larp: make me a rice called my-rice, dark, with soft green accents and a bar at the
+3. In a new chat, **+ › Connectors**: `nakaniwa` is listed and on.
+4. Say: *"Use nakaniwa: make me a rice called my-rice, dark, with soft green accents and a bar at the
    bottom."* Claude reads the guide, edits the files, checks them, looks at the desktop (its
-   `screenshot` tool, when LARP is open) and asks what you think.
+   `screenshot` tool, when Nakaniwa is open) and asks what you think.
 5. Your own images: give their Windows path, *"use C:\Users\me\Pictures\sky.jpg as the
    wallpaper"* (Shift+right-click on the file › Copy as path). Big images are made smaller.
 
 On a free account the allowance runs out sooner: keep a chat to one part of the rice (the colors,
-then the bar…), and start a new chat for the next part with *"Use larp: go on with my-rice, read
+then the bar…), and start a new chat for the next part with *"Use nakaniwa: go on with my-rice, read
 its files first"*: the rice is the memory, nothing is lost.
 
-`larp` missing? Settings › Desktop app › Extensions › Local MCP servers shows its state and errors.
+`nakaniwa` missing? Settings › Desktop app › Extensions › Local MCP servers shows its state and errors.
 Run `rice connect` again after quitting Claude Desktop (it rewrites its file while it runs).
-`rice ai` tells you whether Claude Desktop is connected to this LARP.
+`rice ai` tells you whether Claude Desktop is connected to this Nakaniwa.
 
 ## B. An AI agent in a terminal or an editor
 
 The agent opens your rice folder, reads its notes (`AGENTS.md`, `CLAUDE.md` for Claude Code, and
 `RECIPES.md`: exact steps for the usual requests) and runs `rice check` itself.
 
-**Claude Code** (Claude Pro, Max or Team; not the free plan), inside LARP:
+**Claude Code** (Claude Pro, Max or Team; not the free plan), inside Nakaniwa:
 
 ```bash
 curl -fsSL https://claude.ai/install.sh | bash     # once (official installer)
-cd ~/.config/wsl-desktop/rices/my-rice && claude
+cd ~/.config/nakaniwa/rices/my-rice && claude
 ```
 
-**Claude Code on Windows** (outside LARP): give it LARP's tools once, with the line
-`rice connect --print` shows (`claude mcp add --scope user larp -- wsl.exe …`), then in any folder:
-*"Use the larp tools: make me a rice …"*. It works like way A.
+**Claude Code on Windows** (outside Nakaniwa): give it Nakaniwa's tools once, with the line
+`rice connect --print` shows (`claude mcp add --scope user nakaniwa -- wsl.exe …`), then in any folder:
+*"Use the nakaniwa tools: make me a rice …"*. It works like way A.
 
 **VS Code** (with GitHub Copilot, Cline, Continue…) or **Cursor** on Windows: `rice edit my-rice`
 opens the folder in VS Code through WSL (install VS Code's *WSL* extension when it asks). Other
@@ -131,13 +132,13 @@ Free plans of these tools change often and have monthly limits: check them on th
 
 ## C. Another MCP app, a local model
 
-LARP's tools speak MCP, the standard way to give tools to an AI. Any app that runs local MCP
+Nakaniwa's tools speak MCP, the standard way to give tools to an AI. Any app that runs local MCP
 servers can use them: LM Studio, Jan, Cursor, Windsurf, Cline, VS Code…
 
-1. In a terminal of LARP: `rice connect --print`. It prints the entry to paste in the app's MCP
+1. In a terminal of Nakaniwa: `rice connect --print`. It prints the entry to paste in the app's MCP
    settings (`mcpServers` for most apps, `servers` for VS Code), with the right instance and user.
 2. Paste it (keep the servers already there), restart the app or its tools.
-3. Say: *"Use the larp tools: start with guide, then make me a rice called my-rice, …"*.
+3. Say: *"Use the nakaniwa tools: start with guide, then make me a rice called my-rice, …"*.
 
 **Local models** (Ollama, LM Studio): small ones (7–14 billion parameters) often break files or
 forget the rules with tools. Use the biggest model your PC runs well, one that is good at tool use,
@@ -149,7 +150,7 @@ its chat with way D.
 
 Works with every chat, free or paid: claude.ai, ChatGPT, Gemini, Le Chat, DeepSeek, Copilot… The
 chat cannot touch your computer, so **`rice chat`** does the carrying for you. In a terminal of
-LARP:
+Nakaniwa:
 
 ```bash
 rice chat my-rice "cosy autumn evening, orange and brown, a thin bar at the top"
@@ -160,7 +161,7 @@ Or, without typing anything: **Make a rice** (the dock) › your rice › *What 
 YOUR TURN box and buttons for the keys below (no terminal).
 
 The `rice chat` window always shows **one thing to do**, in a **YOUR TURN** box. It speaks French
-when Windows (its language or its formats) or LARP is in French (`--fr` / `--en` to choose); the AI is then asked to talk to you
+when Windows (its language or its formats) or Nakaniwa is in French (`--fr` / `--en` to choose); the AI is then asked to talk to you
 in French too. The whole loop:
 
 1. `rice chat` copies the **first message** (rules, a short guide, what is installed, your rice's
@@ -170,16 +171,16 @@ in French too. The whole loop:
    it, writes the files, checks them, and the change is on screen. **Do not paste anything in the
    `rice chat` window**: it reads the clipboard by itself (text typed or pasted there is ignored).
 3. Then its YOUR TURN box says what comes next, one of:
-   - **look at LARP** and tell the AI, in the chat, what you see or want next;
+   - **look at Nakaniwa** and tell the AI, in the chat, what you see or want next;
    - **paste (Ctrl+V) and send**: what the AI asked for (files, the full documentation, a
-     screenshot of LARP) or a **report** when something went wrong (a check error, a change it
+     screenshot of Nakaniwa) or a **report** when something went wrong (a check error, a change it
      could not apply, an answer cut off). It is already in the clipboard.
    You never type a command between two answers.
 4. Keys in the `rice chat` window, **pressed alone** (h shows them):
 
    | Key | What it does |
    |---|---|
-   | **s** | a screenshot of LARP in the clipboard, after 3 seconds (open a menu meanwhile): paste it in the chat |
+   | **s** | a screenshot of Nakaniwa in the clipboard, after 3 seconds (open a menu meanwhile): paste it in the chat |
    | **i** | adds the image you copied to the rice (`assets/wallpapers/`), asks you here what to do with it and who made it, and copies a note for the chat |
    | **n** | a message for a **new** chat, with the current files and a list of what was done (asks you what to do next): when the chat gets slow, forgets the rules or hits its limit |
    | **u** | undo the last answer |
@@ -248,7 +249,7 @@ Gemini Gems) can keep the first message as a project file.
 |---|---|
 | Red text at the top of the screen | a Hyprland settings error: `hyprctl configerrors`, give the AI its output |
 | `rice take` / `rice chat` refuses a file ("damaged", "cut off", "SEARCH not found") | paste the report it copied: the AI resends that file or that change |
-| The bar or a widget does not show | `rice log`, then the logs in `~/.cache/wsl-desktop/full/`: give them to the AI |
+| The bar or a widget does not show | `rice log`, then the logs in `~/.cache/nakaniwa/full/`: give them to the AI |
 | Lost in changes | **u** in `rice chat` (or `rice take my-rice --undo`), or ask the agent to undo; `rice reset` for Jade & Tide |
 | The AI invents packages | `pacman -Si <name>`: only official Arch packages work (no AUR) |
 

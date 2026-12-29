@@ -19,7 +19,7 @@ PanelWindow {
     implicitHeight: body.implicitHeight + 36
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "larp-control"
+    WlrLayershell.namespace: "naka-control"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     HyprlandFocusGrab { windows: [panel]; active: true; onCleared: panel.closeRequested() }
@@ -50,8 +50,8 @@ PanelWindow {
             "pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | grep -o '[0-9]*%' | head -1; " +
             "pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null; " +
             "echo dnd=$(makoctl mode 2>/dev/null | grep -cx do-not-disturb); " +
-            "echo night=$(grep -cx night_light=1 ~/.config/wsl-desktop/full/settings.env 2>/dev/null); " +
-            "echo windows=$(cat ~/.config/wsl-desktop/full/windows 2>/dev/null); " +
+            "echo night=$(grep -cx night_light=1 ~/.config/nakaniwa/full/settings.env 2>/dev/null); " +
+            "echo windows=$(cat ~/.config/nakaniwa/full/windows 2>/dev/null); " +
             "head -1 /proc/stat; grep -E '^(MemTotal|MemAvailable):' /proc/meminfo; " +
             "echo disk $(df -P / | tail -1); cut -d' ' -f1 /proc/uptime; echo host=$(uname -n)"]
         stdout: StdioCollector { onStreamFinished: panel.parse(this.text) }
@@ -136,10 +136,10 @@ PanelWindow {
                 spacing: 8
                 Repeater {
                     model: [
-                        { icon: 0xf120, label: Theme.t("Terminal", "Terminal"), cmd: "~/.local/bin/larp-run terminal" },
-                        { icon: 0xf07b, label: Theme.t("Files", "Fichiers"), cmd: "~/.local/bin/larp-run files" },
-                        { icon: 0xf269, label: Theme.t("Web", "Web"), cmd: "~/.local/bin/larp-run browser" },
-                        { icon: 0xf044, label: Theme.t("Editor", "Éditeur"), cmd: "~/.local/bin/larp-run editor" }
+                        { icon: 0xf120, label: Theme.t("Terminal", "Terminal"), cmd: "~/.local/bin/naka-run terminal" },
+                        { icon: 0xf07b, label: Theme.t("Files", "Fichiers"), cmd: "~/.local/bin/naka-run files" },
+                        { icon: 0xf269, label: Theme.t("Web", "Web"), cmd: "~/.local/bin/naka-run browser" },
+                        { icon: 0xf044, label: Theme.t("Editor", "Éditeur"), cmd: "~/.local/bin/naka-run editor" }
                     ]
                     delegate: Rectangle {
                         required property var modelData
@@ -199,19 +199,19 @@ PanelWindow {
                 Layout.fillWidth: true
                 columns: 3; rowSpacing: 8; columnSpacing: 8
                 Tile { Layout.fillWidth: true; icon: panel.dnd ? 0xf1f6 : 0xf0f3; label: Theme.t("Do not disturb", "Ne pas déranger"); on: panel.dnd
-                       onClicked: { panel.dnd = !panel.dnd; panel.run("~/.local/bin/larp-notify dnd") } }
+                       onClicked: { panel.dnd = !panel.dnd; panel.run("~/.local/bin/naka-notify dnd") } }
                 Tile { Layout.fillWidth: true; icon: 0xf186; label: Theme.t("Night light", "Éclairage nocturne"); on: panel.nightLight
                        onClicked: { panel.nightLight = !panel.nightLight
-                                    panel.run("~/.local/bin/larp-settings set night_light " + (panel.nightLight ? 1 : 0)) } }
+                                    panel.run("~/.local/bin/naka-settings set night_light " + (panel.nightLight ? 1 : 0)) } }
                 Tile { Layout.fillWidth: true; icon: 0xf0570; label: Theme.t("Tiled windows", "Mosaïque"); on: panel.tiled
-                       onClicked: { panel.tiled = !panel.tiled; panel.run("~/.local/bin/larp-windows mode toggle") } }
+                       onClicked: { panel.tiled = !panel.tiled; panel.run("~/.local/bin/naka-windows mode toggle") } }
                 Tile { Layout.fillWidth: true; icon: 0xf030; label: Theme.t("Screenshot", "Capture d'écran"); onClicked: panel.runAndClose("hyprshot -m region -o ~/Pictures/Screenshots") }
-                Tile { Layout.fillWidth: true; icon: 0xf0ea; label: Theme.t("Clipboard", "Presse-papiers"); onClicked: panel.runAndClose("~/.local/bin/larp-menu clipboard") }
+                Tile { Layout.fillWidth: true; icon: 0xf0ea; label: Theme.t("Clipboard", "Presse-papiers"); onClicked: panel.runAndClose("~/.local/bin/naka-menu clipboard") }
                 Tile { Layout.fillWidth: true; icon: 0xf1fb; label: Theme.t("Pick a color", "Pipette")
-                       onClicked: panel.runAndClose("c=$(hyprpicker -a) && notify-send -a LARP '" + Theme.t("Color copied", "Couleur copiée") + "' \"$c\"") }
-                Tile { Layout.fillWidth: true; icon: 0xf065; label: Theme.t("Full screen", "Plein écran"); onClicked: panel.runAndClose("~/.local/bin/larp-bridge notify fullscreen") }
-                Tile { Layout.fillWidth: true; icon: 0xf0379; label: Theme.t("Show desktop", "Afficher le bureau"); onClicked: panel.runAndClose("~/.local/bin/larp-windows desktop") }
-                Tile { Layout.fillWidth: true; icon: 0xf1fc; label: Theme.t("Change the look", "Changer de look"); onClicked: panel.runAndClose("~/.local/bin/larp-menu rices") }
+                       onClicked: panel.runAndClose("c=$(hyprpicker -a) && notify-send -a Nakaniwa '" + Theme.t("Color copied", "Couleur copiée") + "' \"$c\"") }
+                Tile { Layout.fillWidth: true; icon: 0xf065; label: Theme.t("Full screen", "Plein écran"); onClicked: panel.runAndClose("~/.local/bin/naka-bridge notify fullscreen") }
+                Tile { Layout.fillWidth: true; icon: 0xf0379; label: Theme.t("Show desktop", "Afficher le bureau"); onClicked: panel.runAndClose("~/.local/bin/naka-windows desktop") }
+                Tile { Layout.fillWidth: true; icon: 0xf1fc; label: Theme.t("Change the look", "Changer de look"); onClicked: panel.runAndClose("~/.local/bin/naka-menu rices") }
             }
 
             // what is playing (only when a player is there)
@@ -252,22 +252,23 @@ PanelWindow {
                 Meter { Layout.fillWidth: true; label: Theme.t("Disk", "Disque"); value: panel.disk; detail: panel.diskText; tint: Theme.accent }
             }
 
-            // footer: the LARP menu, power
+            // footer: the Nakaniwa menu, power
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
                 Repeater {
                     model: [
-                        { icon: 0xf013, label: Theme.t("Settings", "Paramètres"), cmd: "~/.local/bin/larp-settings", tint: "accent" },
-                        { icon: 0xf303, label: Theme.t("LARP menu", "Menu LARP"), cmd: "~/.local/bin/larp-menu", tint: "accent" },
-                        { icon: 0xf011, label: Theme.t("Power", "Alimentation"), cmd: "~/.local/bin/larp-menu power", tint: "red" }
+                        { icon: 0xf013, label: Theme.t("Settings", "Paramètres"), cmd: "~/.local/bin/naka-settings", tint: "accent" },
+                        { icon: 0xf303, label: Theme.t("Nakaniwa menu", "Menu Nakaniwa"), cmd: "~/.local/bin/naka-menu", tint: "accent" },
+                        { icon: 0xf011, label: Theme.t("Power", "Alimentation"), cmd: "~/.local/bin/naka-menu power", tint: "red" }
                     ]
                     delegate: Rectangle {
                         required property var modelData
-                        Layout.fillWidth: true; implicitHeight: 36; radius: 16
+                        Layout.fillWidth: true; implicitWidth: what.implicitWidth + 20; implicitHeight: 36; radius: 16
                         color: fa.containsMouse ? Theme.surface2 : "transparent"
                         border.width: 1; border.color: Qt.rgba(0.36, 0.27, 0.41, 0.6)
                         Row {
+                            id: what
                             anchors.centerIn: parent; spacing: 8
                             Text { text: Theme.ic(modelData.icon); font.family: Theme.icons; font.pixelSize: 13
                                    color: modelData.tint === "red" ? Theme.red : Theme.accent; anchors.verticalCenter: parent.verticalCenter }

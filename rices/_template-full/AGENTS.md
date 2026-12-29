@@ -1,15 +1,15 @@
-# This folder is a LARP rice — notes for AI assistants
+# This folder is a Nakaniwa rice — notes for AI assistants
 
 For any AI agent opened in this folder (Claude Code, Gemini CLI, Codex, GitHub Copilot, Cursor,
-Cline…). You help the user make a **rice** (a complete look) for LARP: **Hyprland 0.57** (Lua
+Cline…). You help the user make a **rice** (a complete look) for Nakaniwa: **Hyprland 0.57** (Lua
 config, Wayland) on Arch Linux in WSL, shown as a Windows app. Edit only this folder. Work in small
 steps and follow **`RECIPES.md`** (exact steps for the usual requests). Full reference:
-`~/.local/share/wsl-desktop/docs/RICES.md`. The rice's id is the `id` of `rice.toml`.
+`~/.local/share/nakaniwa/docs/RICES.md`. The rice's id is the `id` of `rice.toml`.
 
 ## The loop
 
 1. The user runs `rice apply <id>` once, then keeps `rice dev <id>` running (in a terminal of the
-   desktop, Super+Enter, or any terminal of the LARP instance): every file you save is shown at once — Hyprland, waybar,
+   desktop, Super+Enter, or any terminal of the Nakaniwa instance): every file you save is shown at once — Hyprland, waybar,
    quickshell, eww, wallpaper, terminal colors.
 2. You change one thing, then run `rice check <id>` (if you cannot run commands, ask the user to) and fix every `x` line (it also checks the Lua
    syntax of `assets/hypr/rice.lua`; before the first `rice shot`, the missing preview is normal).
@@ -18,7 +18,7 @@ steps and follow **`RECIPES.md`** (exact steps for the usual requests). Full ref
 
 **You cannot see the desktop and must never drive it:** never run `rice apply`, `rice dev`,
 `rice shot` or `rice reset` yourself. You may run `rice check`, `rice info`, `rice log`,
-`hyprctl configerrors`, read the logs in `~/.cache/wsl-desktop/full/` and read files.
+`hyprctl configerrors`, read the logs in `~/.cache/nakaniwa/full/` and read files.
 
 ## Files
 
@@ -40,16 +40,16 @@ steps and follow **`RECIPES.md`** (exact steps for the usual requests). Full ref
 - `apply.sh` (optional): bash run on every apply: `autostart <name> <command>` (a program started
   with the desktop), `set_wallpaper`, `shell_rc` (prompt), `link_config`, `pacman_install`.
 
-## LARP's protected base (never fight it)
+## Nakaniwa's protected base (never fight it)
 
-LARP owns the screen size (`hl.monitor`), the keyboard layout (`kb_layout`), its helpers
-(larp-autofit, larp-bridge, larp-clipboard) and these shortcuts: Super alone (Activities),
-Super+Enter (terminal), Alt+F2 / Super+R / Alt+D (launcher), Super+Escape (LARP menu), Super+ A, S,
+Nakaniwa owns the screen size (`hl.monitor`), the keyboard layout (`kb_layout`), its helpers
+(naka-autofit, naka-bridge, naka-clipboard) and these shortcuts: Super alone (Activities),
+Super+Enter (terminal), Alt+F2 / Super+R / Alt+D (launcher), Super+Escape (Nakaniwa menu), Super+ A, S,
 D, E, G, H, M, Q, T, V, C, Tab, F11, arrows, Page Up / Page Down, 1…9 (some also with Shift or
 Ctrl), Alt+Tab, Alt+F4, Ctrl+Alt+T, Ctrl+Alt+Left / Right, Print; Enter, Escape and F11 also with
-Alt. The full table: docs/RICES.md, "The protected base". Keep the bar's buttons for `larp-menu`, full screen
-(`larp-bridge notify fullscreen`) and `larp-menu power`: people rely on them, and
-`larp-windows bar` (hidden windows) if the bar has room. Windows are free (floating) or tiled by
+Alt. The full table: docs/RICES.md, "The protected base". Keep the bar's buttons for `naka-menu`, full screen
+(`naka-bridge notify fullscreen`) and `naka-menu power`: people rely on them, and
+`naka-windows bar` (hidden windows) if the bar has room. Windows are free (floating) or tiled by
 the user's choice: a rice styles them, it does not force one mode. The rice adds its own shortcuts on other keys and chooses the terminal and launcher
 with `[hyprland] terminal` / `launcher`.
 

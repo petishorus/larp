@@ -1,18 +1,18 @@
-# Ricing tools for LARP (Arch on WSL)
+# Ricing tools for Nakaniwa (Arch on WSL)
 
-Everything you can use to change the look of LARP, the Hyprland desktop that runs in the Arch WSL
-instance `LARP-Full-WSL`: what is already installed, what one line of a rice can add, and what does
-not work on WSL.
+Everything you can use to change the look of Nakaniwa, the Hyprland desktop that runs in its Arch WSL
+instance (`Nakaniwa-Arch` for a new install; `naka list` shows its name): what is already installed,
+what one line of a rice can add, and what does not work on WSL.
 
-## Why LARP
+## Why Nakaniwa
 
 "Ricing" is the Linux habit of dressing a desktop until it looks like no one else's: the window
 manager, the bar, the menus, the colors, the fonts, the terminal, the wallpaper. It is fun and it is
 how many people learn Linux, but it usually starts with a weekend of installing Arch on a spare
 disk, and a broken config means a black screen.
 
-LARP (Linux Aesthetic Rice Playground) removes that first step. On Windows, one click on the
-**LARP** icon opens a real Arch Linux with Hyprland in a window, in about five seconds, with
+Nakaniwa (a Linux garden inside Windows) removes that first step. On Windows, one click on the
+**Nakaniwa** icon opens a real Arch Linux with Hyprland in a window, in about five seconds, with
 nothing to install but WSL. It already looks finished (the base look, "Jade & Tide"), so you can
 use it every day, and every part of it can be changed:
 
@@ -29,9 +29,9 @@ This page is the toolbox: what each tool does and whether you can use it here.
 
 | State | Meaning |
 |---|---|
-| **Installed** | present in `LARP-Full-WSL` today, put there by the setup (`distros/arch/setup-wsl.sh`) or by the base rice. A rice can count on the setup's tools; the base rice's are there only while it (or a rice copied from it) is applied |
-| **Component** | LARP has a component for it (`box/desktop/look/components/`): `requires = ["<name>"]` in `rice.toml` installs it, links `assets/<name>/` as its config and starts it with the desktop |
-| **Available** | in the official Arch repositories at LARP's pinned date: add it to `[packages] pacman = [...]` of your rice; start a program that keeps running with `autostart` in the rice's `apply.sh` |
+| **Installed** | present in the instance today, put there by the setup (`distros/arch/setup-wsl.sh`) or by the base rice. A rice can count on the setup's tools; the base rice's are there only while it (or a rice copied from it) is applied |
+| **Component** | Nakaniwa has a component for it (`box/desktop/look/components/`): `requires = ["<name>"]` in `rice.toml` installs it, links `assets/<name>/` as its config and starts it with the desktop |
+| **Available** | in the official Arch repositories at Nakaniwa's pinned date: add it to `[packages] pacman = [...]` of your rice; start a program that keeps running with `autostart` in the rice's `apply.sh` |
 | **AUR / source** | not in the official repositories. A rice cannot install it today (`[packages]` takes no AUR); you can build it yourself in the instance (`sudo pacman -S base-devel git`, then `makepkg`), but your rice will then not work for others |
 | **Not on WSL** | needs something WSL does not give (a real screen, a backlight, a boot, Bluetooth…) or costs too much here |
 
@@ -43,9 +43,9 @@ Checked in `LARP-Full-WSL` on 2026-12-05 (Hyprland 0.57.2, packages of the Arch 
 | Tool | Role | State | Why it matters |
 |---|---|---|---|
 | Hyprland 0.57.2 | the compositor: windows, workspaces, borders, rounding, blur, shadows, animations | Installed | The heart of every rice: `[hyprland]` in `rice.toml` and `assets/hypr/*.lua` change it live, blur and animations included |
-| hyprbars (plugin) | title bars on windows (hide, maximize, close) | Installed (built by `larp-plugins`) | Gives LARP its Windows-like windows; colors come from the rice's `[window]` |
-| Other official plugins (hyprexpo, hyprtrails, hyprwinwrap, borders-plus-plus, hyprfocus…) | overview of workspaces, window trails, a window as wallpaper, double borders | AUR / source | Same source as hyprbars, but `larp-plugins` builds only hyprbars today: wiring one in is a change to LARP, not to a rice |
-| hyprpaper | wallpaper daemon | Available (out of the base since 2026-12-05) | LARP sets wallpapers with swaybg (`set_wallpaper`, `[wallpaper]`); a rice that wants hyprpaper lists it in `[packages]` |
+| hyprbars (plugin) | title bars on windows (hide, maximize, close) | Installed (built by `naka-plugins`) | Gives Nakaniwa its Windows-like windows; colors come from the rice's `[window]` |
+| Other official plugins (hyprexpo, hyprtrails, hyprwinwrap, borders-plus-plus, hyprfocus…) | overview of workspaces, window trails, a window as wallpaper, double borders | AUR / source | Same source as hyprbars, but `naka-plugins` builds only hyprbars today: wiring one in is a change to Nakaniwa, not to a rice |
+| hyprpaper | wallpaper daemon | Available (out of the base since 2026-12-05) | Nakaniwa sets wallpapers with swaybg (`set_wallpaper`, `[wallpaper]`); a rice that wants hyprpaper lists it in `[packages]` |
 | hyprpicker | color picker on screen | Installed | Pick a color from any window for your palette (control center, or `hyprpicker -a`) |
 | hyprshot | screenshots of a window, zone or screen | Installed | Print / Shift+Print use grim + slurp; hyprshot is a friendlier alternative |
 | hyprcursor | cursor theme format of Hyprland | Installed | Sharp cursors at any scale, if the cursor theme ships in that format |
@@ -53,7 +53,7 @@ Checked in `LARP-Full-WSL` on 2026-12-05 (Hyprland 0.57.2, packages of the Arch 
 | hyprland-guiutils | Hyprland's small dialogs | Installed | Used by Hyprland itself |
 | hyprlock | lock screen | Installed, little use | Works, but Windows already locks your session; only worth it as a show-off screen |
 | hypridle | runs commands when idle | Available | Could dim or lock after a delay; same remark as hyprlock |
-| hyprsunset | night light (warmer colors) | Available, **no visible effect on WSL** (out of the base since 2026-12-05) | Its color change happens at the monitor's output, which the LARP window never sees. LARP's night light (quick settings, Settings › Displays) is a warm veil on the overlay layer instead (a screen shader is not seen either) |
+| hyprsunset | night light (warmer colors) | Available, **no visible effect on WSL** (out of the base since 2026-12-05) | Its color change happens at the monitor's output, which the Nakaniwa window never sees. Nakaniwa's night light (quick settings, Settings › Displays) is a warm veil on the overlay layer instead (a screen shader is not seen either) |
 | xdg-desktop-portal-hyprland | file pickers, screen sharing for apps | Installed | Needed by apps that ask "share your screen" or open file dialogs |
 
 ## Bars, shells and widgets
@@ -73,20 +73,20 @@ Checked in `LARP-Full-WSL` on 2026-12-05 (Hyprland 0.57.2, packages of the Arch 
 
 | Tool | Role | State | Why it matters |
 |---|---|---|---|
-| rofi 2.1 (Wayland built in) | launcher, window switcher, menus | Installed, Component `rofi` | Alt+F2 / Super+R and the LARP menu; themed with `.rasi` files. The old `rofi-wayland` is now plain `rofi` |
+| rofi 2.1 (Wayland built in) | launcher, window switcher, menus | Installed, Component `rofi` | Alt+F2 / Super+R and the Nakaniwa menu; themed with `.rasi` files. The old `rofi-wayland` is now plain `rofi` |
 | rofi-calc, rofi-emoji | calculator and emoji modes for rofi | Installed (base rice) | Ctrl+Tab in the launcher (Alt+F2) |
 | wofi | GTK launcher | Component `wofi` (out of the base since 2026-12-05) | Simple, CSS styled; `requires = ["wofi"]` installs it |
 | fuzzel | fast launcher | Available, Component `fuzzel` | Minimal and quick, an ini file to style it |
 | bemenu | dmenu-like menu | Available | For script menus in the dmenu style |
 | tofi, walker, anyrun | launchers | AUR / source | Seen in many rices; not installable by a rice today |
-| wlogout / wleave | power menu | AUR / source | The base already has `larp-menu power`, which a rice can restyle |
+| wlogout / wleave | power menu | AUR / source | The base already has `naka-menu power`, which a rice can restyle |
 | nwg-bar | power menu with icons | Available | An installable alternative to wlogout |
 
 ## Notifications and on-screen displays
 
 | Tool | Role | State | Why it matters |
 |---|---|---|---|
-| mako | notification popups | Installed, Component `mako` | Light; Jade & Tide's do-not-disturb uses it (`larp-notify`). Use one daemon only |
+| mako | notification popups | Installed, Component `mako` | Light; Jade & Tide's do-not-disturb uses it (`naka-notify`). Use one daemon only |
 | SwayNotificationCenter (swaync) | popups + a notification center panel | Available, Component `swaync` | Notification history and quick toggles in one panel |
 | dunst | notification popups | Available, Component `dunst` | The classic one |
 | fnott | notification popups | Available | Another light daemon |
@@ -97,7 +97,7 @@ Checked in `LARP-Full-WSL` on 2026-12-05 (Hyprland 0.57.2, packages of the Arch 
 
 | Tool | Role | State | Why it matters |
 |---|---|---|---|
-| swaybg | still wallpaper | Installed | What LARP uses: `[wallpaper]` in `rice.toml`, a folder rotates |
+| swaybg | still wallpaper | Installed | What Nakaniwa uses: `[wallpaper]` in `rice.toml`, a folder rotates |
 | awww (formerly swww) | wallpaper with animated transitions, GIFs | Available | Pretty transitions; each animated frame costs a copy on WSL, so keep them short |
 | wpaperd | wallpaper per workspace with transitions | Available | Rotation with fades |
 | mpvpaper, waypaper | video wallpaper / wallpaper picker GUI | AUR / source | A video wallpaper redraws the whole screen all the time: heavy on WSL |
@@ -161,7 +161,7 @@ Checked in `LARP-Full-WSL` on 2026-12-05 (Hyprland 0.57.2, packages of the Arch 
 
 | Tool | Role | State | Why it matters |
 |---|---|---|---|
-| grim + slurp | screenshot, zone selection | Installed | Print / Shift+Print; what `rice shot` and LARP's own tools use |
+| grim + slurp | screenshot, zone selection | Installed | Print / Shift+Print; what `rice shot` and Nakaniwa's own tools use |
 | swappy, satty | annotate a screenshot | Available | Arrows and blur before sharing your rice |
 | wf-recorder | screen recording | Available | Record a video of your rice (uses the same capture as grim, which works) |
 | OBS Studio | recording / streaming | Available, to test | Screen capture goes through PipeWire; WirePlumber is not installed in the instance, so this may need work |
@@ -188,15 +188,15 @@ possible for rices and other instances (lines above), not installed by default.
 | Package(s) | Kept for |
 |---|---|
 | hyprland, xdg-desktop-portal-hyprland, hyprland-guiutils, hyprpolkitagent | the desktop, its portals, its dialogs, password prompts |
-| gcc, make, pkgconf, cmake, patch, git, hyprwayland-scanner, wayland-protocols, lz4, curl | building the patched aquamarine, larp-stream and the title bars (again at each Hyprland version) |
+| gcc, make, pkgconf, cmake, patch, git, hyprwayland-scanner, wayland-protocols, lz4, curl | building the patched aquamarine, naka-stream and the title bars (again at each Hyprland version) |
 | mesa, mesa-utils | the GPU (d3d12); `eglinfo` checks it at the end of the setup |
-| glmark2 | `LARP.exe --bench-full` |
-| python, lua, jq, inotify-tools, dconf, libnotify | the LARP tools, `rice dev`, notifications from scripts |
+| glmark2 | `Nakaniwa.exe --bench-full` |
+| python, lua, jq, inotify-tools, dconf, libnotify | the Nakaniwa tools, `rice dev`, notifications from scripts |
 | waybar, mako, rofi, swaybg, quickshell (base rice) | the bar, notifications, launcher, wallpaper, dock / Activities / quick settings |
 | ghostty, foot | the terminal (Ghostty) and the fast one (foot, ~15 ms key → screen) |
 | firefox, thunar, gvfs, tumbler, gnome-text-editor, xdg-user-dirs | browser, files (trash, thumbnails), Text Editor (Ubuntu's), the folders of an Ubuntu home |
 | wl-clipboard, cliphist, grim, slurp, hyprshot, hyprpicker, yad | clipboard and its history, screenshots, color picker, the clock's calendar |
-| fonts, papirus-icon-theme, adw-gtk-theme, capitaine-cursors, qt6ct, nwg-look, xdg-desktop-portal-gtk | the look of GTK and Qt apps; nwg-look is the LARP menu's "App theme" |
+| fonts, papirus-icon-theme, adw-gtk-theme, capitaine-cursors, qt6ct, nwg-look, xdg-desktop-portal-gtk | the look of GTK and Qt apps; nwg-look is the Nakaniwa menu's "App theme" |
 | fastfetch, starship | the terminal's banner and prompt |
 
 Out of the base on 2026-12-05 (the setup removes them once, unless the current rice names them):
@@ -211,11 +211,11 @@ shellcheck, wtype, hyprlock.
 
 | Tool | Why |
 |---|---|
-| Display managers and boot splash (SDDM, greetd, Plymouth) | WSL has no boot screen and no login screen: `LARP.exe` starts the desktop |
+| Display managers and boot splash (SDDM, greetd, Plymouth) | WSL has no boot screen and no login screen: `Nakaniwa.exe` starts the desktop |
 | brightnessctl, light | no backlight to drive; the window's brightness is Windows' |
-| Night light tools (hyprsunset, gammastep, wlsunset) | they change the monitor's colors, which the LARP window does not see; LARP's own night light is a warm overlay veil (Settings › Displays) |
+| Night light tools (hyprsunset, gammastep, wlsunset) | they change the monitor's colors, which the Nakaniwa window does not see; Nakaniwa's own night light is a warm overlay veil (Settings › Displays) |
 | network-manager-applet, blueman | network and Bluetooth belong to Windows |
-| Several monitors, VRR, mode switching | LARP shows one virtual screen in one window |
+| Several monitors, VRR, mode switching | Nakaniwa shows one virtual screen in one window |
 | Animated Ghostty shaders (cursor trail…), video wallpapers | they redraw all the time; each frame is copied on WSL (~100 % of a core for Ghostty's loop) |
 
 ## Keeping this page true
@@ -224,8 +224,8 @@ This list was made by asking pacman inside the instance, one package at a time: 
 (installed) and `pacman -Si <name>` (available, and from which repository). To refresh a line:
 
 ```bash
-wsl -d LARP-Full-WSL -- pacman -Q waybar        # installed?
-wsl -d LARP-Full-WSL -- pacman -Si fuzzel       # in the official repositories?
+wsl -d Nakaniwa-Arch -- pacman -Q waybar        # installed?
+wsl -d Nakaniwa-Arch -- pacman -Si fuzzel       # in the official repositories?
 ```
 
 When a component is added to `box/desktop/look/components/`, or the setup or the base rice installs a

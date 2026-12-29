@@ -15,7 +15,7 @@ Item {
     x: homeX; y: homeY
     z: ma.drag.active ? 10 : 0
     Drag.active: ma.drag.active
-    Drag.keys: ["larp-window"]
+    Drag.keys: ["naka-window"]
     Drag.hotSpot.x: width / 2; Drag.hotSpot.y: height / 2
 
     readonly property var entry: toplevel && toplevel.wayland ? DesktopEntries.heuristicLookup(toplevel.wayland.appId) : null

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Nakaniwa</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1440"/><stop offset=".34" stop-color="#1d4296"/>
+      <stop offset=".6" stop-color="#3b8fb5"/><stop offset=".76" stop-color="#8ed6c8"/>
+    </linearGradient>
+    <radialGradient id="halo" gradientUnits="userSpaceOnUse" cx="512" cy="430" r="580">
+      <stop offset=".6" stop-color="#a5d8ff" stop-opacity=".6"/><stop offset="1" stop-color="#5a9fe8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#135a6b"/><stop offset=".55" stop-color="#36a08d"/><stop offset="1" stop-color="#97dcb7"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d7a94f"/><stop offset=".5" stop-color="#ffeab4"/><stop offset="1" stop-color="#d7a94f"/>
+    </linearGradient>
+    <radialGradient id="moon" cx=".38" cy=".3" r=".85">
+      <stop offset="0" stop-color="#fffef8"/><stop offset=".55" stop-color="#fbf3da"/><stop offset="1" stop-color="#ecd7a2"/>
+    </radialGradient>
+    <linearGradient id="far" gradientUnits="userSpaceOnUse" x1="0" y1="500" x2="0" y2="800">
+      <stop offset="0" stop-color="#3d86a6"/><stop offset="1" stop-color="#93d8cc"/>
+    </linearGradient>
+    <linearGradient id="near" gradientUnits="userSpaceOnUse" x1="0" y1="360" x2="0" y2="800">
+      <stop offset="0" stop-color="#0c3347"/><stop offset=".6" stop-color="#1c6a70"/><stop offset="1" stop-color="#5fb8a8"/>
+    </linearGradient>
+    <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a8f0e4" stop-opacity="0"/><stop offset=".5" stop-color="#b9f2e2" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#a8f0e4" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="water" gradientUnits="userSpaceOnUse" x1="0" y1="780" x2="0" y2="960">
+      <stop offset="0" stop-color="#7fd0c8"/><stop offset=".5" stop-color="#2d86b0"/><stop offset="1" stop-color="#1a4a96"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1b3f98"/><stop offset=".55" stop-color="#2467b4"/><stop offset="1" stop-color="#43a6cc"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".4" stop-color="#fff" stop-opacity=".07"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".16"/>
+    </linearGradient>
+    <clipPath id="tile"><path d="M669.3 0.0C771.5 0.0 822.5 0.0 868.6 15.2L877.5 17.4C937.5 39.2 984.8 86.5 1006.6 146.5C1024.0 201.5 1024.0 252.5 1024.0 354.7L1024.0 669.3C1024.0 771.5 1024.0 822.5 1008.8 868.6L1006.6 877.5C984.8 937.5 937.5 984.8 877.5 1006.6C822.5 1024.0 771.5 1024.0 669.3 1024.0L354.7 1024.0C252.5 1024.0 201.5 1024.0 155.4 1008.8L146.5 1006.6C86.5 984.8 39.2 937.5 17.4 877.5C0.0 822.5 0.0 771.5 0.0 669.3L0.0 354.7C0.0 252.5 0.0 201.5 15.2 155.4L17.4 146.5C39.2 86.5 86.5 39.2 146.5 17.4C201.5 0.0 252.5 0.0 354.7 0.0Z"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#sky)"/>
+    <rect width="1024" height="1024" fill="url(#halo)"/>
+    <circle cx="512" cy="430" r="404" fill="url(#moon)"/>
+    <path d="M85 800C93 720 113 618 157 610C188 614 198 686 203 728C206 762 212 781 218 800Z" fill="url(#near)"/>
+    <path d="M-12 800C-2 682 8 531 58 520C94 526 117 632 122 694C125 744 132 772 139 800Z" fill="url(#near)"/>
+    <path d="M809 800C817 712 832 598 877 590C908 594 922 674 927 720C930 758 936 779 942 800Z" fill="url(#near)"/>
+    <path d="M880 800C890 661 896 483 949 470C986 477 1016 602 1022 675C1025 734 1032 767 1039 800Z" fill="url(#near)"/>
+    <rect y="640" width="1024" height="190" fill="url(#mist)"/>
+    <rect y="792" width="1024" height="232" fill="url(#water)"/>
+    <path d="M492.6 99.0L531.4 99.0L531.4 160.2L648.4 160.2L648.4 288.9L531.4 288.9L531.4 393.0L492.6 393.0L492.6 288.9L375.6 288.9L375.6 160.2L492.6 160.2ZM415.0 194.8H492.6V254.2H415.0ZM531.4 194.8H609.0V254.2H531.4Z" fill="#0f1a45" fill-rule="evenodd"/>
+    <path transform="translate(512 588) scale(0.294)" d="M-265 500Q-271 486 -285 467Q-300 447 -315 429Q-331 411 -343 403Q-305 387 -271 366Q-237 346 -210 320Q-255 256 -283 156L-180 121Q-171 153 -161 180Q-151 208 -136 231Q-121 202 -110 170Q-99 137 -95 101H-223L-240 76Q-228 51 -214 12Q-199 -27 -185 -66Q-171 -105 -164 -129H-267V-232H-41L-15 -204Q-26 -170 -40 -131Q-54 -91 -67 -57Q-81 -22 -89 -2H-8V-39H188V-125Q145 -120 106 -117Q66 -114 33 -113Q33 -128 29 -148Q25 -169 20 -189Q15 -209 9 -217Q59 -217 115 -221Q171 -225 229 -233Q286 -242 337 -253Q387 -265 423 -280L491 -188Q458 -175 411 -164Q364 -153 313 -143V-39H505V70H313V200H473V305H33V200H188V70H36Q27 140 5 203Q-16 266 -51 319Q-9 346 49 358Q108 370 185 370Q278 370 338 368Q398 366 441 363Q484 359 522 353Q518 365 512 389Q505 412 502 437Q498 462 497 479Q455 479 400 479Q344 479 288 480Q231 480 185 480Q-16 480 -124 407Q-186 463 -265 500ZM-413 497Q-435 484 -468 468Q-501 452 -522 446Q-466 362 -440 235Q-415 109 -415 -63V-401H-25V-500H118V-401H502V-294H-294V-70Q-294 101 -318 244Q-342 387 -413 497Z" fill="#0f1a45"/>
+    <path d="M0 868C190 800 350 812 536 872S862 934 1024 860V1024H0Z" fill="url(#wave)"/>
+    <path d="M0 958C200 990 370 968 552 920S850 868 1024 914V1024H0Z" fill="url(#hill)"/>
+    <path d="M0 958C200 990 370 968 552 920S850 868 1024 914" fill="none" stroke="url(#gold)" stroke-width="14"/>
+  </g>
+  <path d="M669.4 3.0C770.6 3.0 821.3 3.0 866.9 18.1L875.8 20.2C935.3 41.9 982.1 88.7 1003.8 148.2C1021.0 202.7 1021.0 253.4 1021.0 354.6L1021.0 669.4C1021.0 770.6 1021.0 821.3 1005.9 866.9L1003.8 875.8C982.1 935.3 935.3 982.1 875.8 1003.8C821.3 1021.0 770.6 1021.0 669.4 1021.0L354.6 1021.0C253.4 1021.0 202.7 1021.0 157.1 1005.9L148.2 1003.8C88.7 982.1 41.9 935.3 20.2 875.8C3.0 821.3 3.0 770.6 3.0 669.4L3.0 354.6C3.0 253.4 3.0 202.7 18.1 157.1L20.2 148.2C41.9 88.7 88.7 41.9 148.2 20.2C202.7 3.0 253.4 3.0 354.6 3.0Z" fill="none" stroke="url(#rim)" stroke-width="6"/>
+</svg>

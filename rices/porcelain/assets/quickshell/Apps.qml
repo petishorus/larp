@@ -8,9 +8,9 @@ import QtQuick
 
 Singleton {
     id: apps
-    readonly property var ignored: ["larp-calendar", "LARP Calendar"]
+    readonly property var ignored: ["naka-calendar", "Nakaniwa Calendar"]
 
-    // the windows hidden by LARP (minimize button, Super+H, a click on the active app)
+    // the windows hidden by Nakaniwa (minimize button, Super+H, a click on the active app)
     readonly property var hidden: Hyprland.toplevels.values
         .filter(t => t.workspace && t.workspace.name === "special:hidden" && t.wayland).map(t => t.wayland)
 

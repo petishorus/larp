@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Jade & Tide for GtkSourceView 5 (GNOME Text Editor), written for LARP's base rice (MIT) -->
+<!-- Jade & Tide for GtkSourceView 5 (GNOME Text Editor), written for Nakaniwa's base rice (MIT) -->
 <style-scheme id="jade-tide" name="Jade &amp; Tide" version="1.0" kind="dark">
-  <author>LARP</author>
-  <description>Navy, jade and gold: the colors of LARP's base look</description>
+  <author>Nakaniwa</author>
+  <description>Navy, jade and gold: the colors of Nakaniwa's base look</description>
 
   <color name="navy"   value="#0b1230"/>
   <color name="deep"   value="#0d1330"/>

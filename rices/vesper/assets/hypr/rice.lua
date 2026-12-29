@@ -1,5 +1,5 @@
 -- Vesper: what [hyprland] in rice.toml does not cover.
--- Loaded after LARP's protected base: no hl.monitor, no kb_layout, no base shortcut here.
+-- Loaded after Nakaniwa's protected base: no hl.monitor, no kb_layout, no base shortcut here.
 hl.config({
     decoration = { rounding_power = 2.4, blur = { vibrancy = 0.35, vibrancy_darkness = 0.2 }, shadow = { range = 46, render_power = 3, offset = { 0, 12 } } },
     dwindle = { preserve_split = true },
@@ -7,7 +7,7 @@ hl.config({
 })
 
 -- the glass of the rail and of the panels
-hl.layer_rule({ name = "vesper-glass", match = { namespace = "^larp-(dock|control|datemenu)$" }, blur = true, ignore_alpha = 0.3 })
+hl.layer_rule({ name = "vesper-glass", match = { namespace = "^naka-(dock|control|datemenu)$" }, blur = true, ignore_alpha = 0.3 })
 
 -- slow, long movements, like the light at that hour
 hl.curve("dusk", { type = "bezier", points = { {0.22, 1}, {0.24, 1} } })
@@ -19,4 +19,4 @@ hl.animation({ leaf = "fade",       enabled = true, speed = 5, bezier = "dusk" }
 hl.animation({ leaf = "workspaces", enabled = true, speed = 6, bezier = "dusk", style = "slidefadevert 25%" })
 
 -- The window switcher of the shell (Switcher.qml) takes Alt+Tab (hyprland.lua)
-_G.larp_switcher = true
+_G.naka_switcher = true

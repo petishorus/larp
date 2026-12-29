@@ -19,13 +19,13 @@ PanelWindow {
     // flush with the left edge, from the bar to the bottom, as on Ubuntu
     implicitWidth: 52
     color: "transparent"
-    WlrLayershell.namespace: "larp-dock"
+    WlrLayershell.namespace: "naka-dock"
     WlrLayershell.layer: WlrLayer.Top
 
     readonly property int cell: 46
-    readonly property var ignored: ["larp-calendar", "LARP Calendar"]
+    readonly property var ignored: ["naka-calendar", "Nakaniwa Calendar"]
 
-    // the windows hidden by LARP (minimize button, Super+H, a click on the active app): dim dots
+    // the windows hidden by Nakaniwa (minimize button, Super+H, a click on the active app): dim dots
     readonly property var hidden: Hyprland.toplevels.values
         .filter(t => t.workspace && t.workspace.name === "special:hidden" && t.wayland).map(t => t.wayland)
 
@@ -75,21 +75,38 @@ PanelWindow {
         // a thin line on its right edge, like the gold line under the bar
         Rectangle { anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: 1; color: Qt.rgba(0.84, 0.71, 0.42, 0.28) }
 
-        Column {
-            id: column
+        // in a window too low for all the apps, the wheel scrolls them and the active one is in sight
+        Flickable {
+            id: list
             anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: 8 }
-            spacing: 4
-            Repeater {
-                model: dock.apps
-                delegate: DockItem {
-                    required property var modelData
-                    app: modelData
-                    hidden: dock.hidden
-                    size: dock.cell
-                    onActivated: dock.click(modelData)
-                    onLaunchRequested: dock.launch(modelData)
-                    onMenuRequested: (item) => menu.openFor(modelData, item)
-                    onHovered: (item, on) => on ? tip.show(modelData, item) : tip.hide()
+            width: dock.width; height: Math.min(contentHeight, Math.max(dock.cell, gridButton.y - y - 8))
+            contentWidth: width; contentHeight: column.implicitHeight
+            interactive: contentHeight > height; clip: interactive
+            boundsBehavior: Flickable.StopAtBounds
+            readonly property int current: dock.apps.findIndex(a => a.windows.some(t => t.activated))
+            function reveal() {
+                const top = current < 0 ? contentY : current * (dock.cell + column.spacing)
+                contentY = Math.max(0, Math.min(contentHeight - height, Math.max(top + dock.cell - height, Math.min(contentY, top))))
+            }
+            onCurrentChanged: reveal()
+            onHeightChanged: reveal()
+            onContentHeightChanged: reveal()
+            Column {
+                id: column
+                x: (list.width - width) / 2
+                spacing: 4
+                Repeater {
+                    model: dock.apps
+                    delegate: DockItem {
+                        required property var modelData
+                        app: modelData
+                        hidden: dock.hidden
+                        size: dock.cell
+                        onActivated: dock.click(modelData)
+                        onLaunchRequested: dock.launch(modelData)
+                        onMenuRequested: (item) => menu.openFor(modelData, item)
+                        onHovered: (item, on) => on ? tip.show(modelData, item) : tip.hide()
+                    }
                 }
             }
         }

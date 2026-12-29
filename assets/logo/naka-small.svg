@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Nakaniwa</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1440"/><stop offset=".34" stop-color="#1d4296"/>
+      <stop offset=".6" stop-color="#3b8fb5"/><stop offset=".76" stop-color="#8ed6c8"/>
+    </linearGradient>
+    <radialGradient id="halo" gradientUnits="userSpaceOnUse" cx="512" cy="430" r="580">
+      <stop offset=".6" stop-color="#a5d8ff" stop-opacity=".6"/><stop offset="1" stop-color="#5a9fe8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#135a6b"/><stop offset=".55" stop-color="#36a08d"/><stop offset="1" stop-color="#97dcb7"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d7a94f"/><stop offset=".5" stop-color="#ffeab4"/><stop offset="1" stop-color="#d7a94f"/>
+    </linearGradient>
+    <radialGradient id="moon" cx=".38" cy=".3" r=".85">
+      <stop offset="0" stop-color="#fffef8"/><stop offset=".55" stop-color="#fbf3da"/><stop offset="1" stop-color="#ecd7a2"/>
+    </radialGradient>
+    <clipPath id="tile"><path d="M687.7 0.0C784.5 0.0 833.0 0.0 876.6 14.4L885.1 16.5C942.0 37.2 986.8 82.0 1007.5 138.9C1024.0 191.0 1024.0 239.5 1024.0 336.3L1024.0 687.7C1024.0 784.5 1024.0 833.0 1009.6 876.6L1007.5 885.1C986.8 942.0 942.0 986.8 885.1 1007.5C833.0 1024.0 784.5 1024.0 687.7 1024.0L336.3 1024.0C239.5 1024.0 191.0 1024.0 147.4 1009.6L138.9 1007.5C82.0 986.8 37.2 942.0 16.5 885.1C0.0 833.0 0.0 784.5 0.0 687.7L0.0 336.3C0.0 239.5 0.0 191.0 14.4 147.4L16.5 138.9C37.2 82.0 82.0 37.2 138.9 16.5C191.0 0.0 239.5 0.0 336.3 0.0Z"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#sky)"/>
+    <circle cx="512" cy="482" r="434" fill="url(#moon)"/>
+    <path d="M464.1 162.0L559.9 162.0L559.9 284.7L794.8 284.7L794.8 561.1L559.9 561.1L559.9 770.0L464.1 770.0L464.1 561.1L229.2 561.1L229.2 284.7L464.1 284.7ZM326.3 372.3H464.1V473.5H326.3ZM559.9 372.3H697.7V473.5H559.9Z" fill="#0f1a45" fill-rule="evenodd"/>
+    <path d="M0 880C190 820 370 830 552 884S860 930 1024 860V1024H0Z" fill="url(#hill)"/>
+    <path d="M0 880C190 820 370 830 552 884S860 930 1024 860" fill="none" stroke="url(#gold)" stroke-width="16"/>
+  </g>
+</svg>

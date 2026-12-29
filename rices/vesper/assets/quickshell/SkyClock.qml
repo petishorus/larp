@@ -12,7 +12,7 @@ PanelWindow {
     implicitHeight: col.implicitHeight + 8
     color: "transparent"
     mask: Region {}
-    WlrLayershell.namespace: "larp-skyclock"
+    WlrLayershell.namespace: "naka-skyclock"
     WlrLayershell.layer: WlrLayer.Bottom
 
     SystemClock { id: clock; precision: SystemClock.Minutes }

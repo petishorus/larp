@@ -1,4 +1,4 @@
-# LARP visual identity — "Jade & Tide"
+# Nakaniwa visual identity — "Jade & Tide"
 
 <p align="center"><img src="brand-board.jpg" alt="The Jade & Tide identity on one page: the key visual, the logo at every size, the wallpapers, the palette, the icons, the fonts and the terminal colors" width="100%"></p>
 
@@ -6,8 +6,8 @@
 other the **jade mist**: stone peaks rising from the fog. A **thread of gold** runs along the shore
 between them. Calm, elegant, a little magical: a playground for looks, not a hacker terminal.
 
-One picture tells it, and everything comes from that picture: the wallpaper, LARP's start screen, the
-installer, the banner, and in the logo the same tide, hill and gold thread.
+One picture tells it, and everything comes from that picture: the wallpaper, Nakaniwa's start screen, the
+installer, the banner, and the logo.
 
 Why this direction: [decision 0012](decisions/0012-visual-identity.md). Why it was drawn again as one
 scene: [decision 0022](decisions/0022-one-scene-one-icon-family.md).
@@ -35,7 +35,7 @@ scene: [decision 0022](decisions/0022-one-scene-one-icon-family.md).
 | Shared | Gold deep | `#9C7638` | shaded gold |
 | | Gold | `#D7B46A` | **accent**: the thread, frames, the cursor |
 | | Gold light | `#F2DCA0` | gold highlights |
-| | Pearl | `#EEF3F8` | titles, the logo's "L" |
+| | Pearl | `#EEF3F8` | titles |
 | | Mist | `#8A97B3` | secondary text |
 
 Rules of thumb:
@@ -49,24 +49,28 @@ Rules of thumb:
 
 ## Logo
 
-A **pearl "L"**, a **prompt `>`** in Spray and a **gold cursor**, on the tide, above a jade hill edged
-with gold. Read it as `L>` and a cursor: a Linux prompt waiting for you.
+The name itself, **中庭** (*nakaniwa*, the garden inside a house), on the moon of the scene: jade peaks in the mist, the
+tide, a jade hill edged with gold. 中 (*naka*, "inside") stands alone where 庭 would be too small to read.
 
 | File | Use |
 |---|---|
-| `assets/logo/larp.svg` | the emblem, from 48 px up |
-| `assets/logo/larp-small.svg` | the same at 40 px and less: bigger shapes, no hill |
-| `assets/logo/larp-mark.svg` | the shapes alone, on a dark background: bars, buttons |
-| `assets/logo/larp-symbolic.svg` | one color (`currentColor`): print, a light background |
-| `assets/larp.png` | the emblem, 1024 px |
-| `assets/wsl-desktop.ico`, `assets/wsl-desktop.png` | the Windows icon, 16 to 256 px (internal names kept, [0010](decisions/0010-visible-and-internal-names.md)) |
+| `assets/logo/nakaniwa.svg` | the emblem, above 64 px |
+| `assets/logo/naka-medium.svg` | 48 and 64 px: bigger characters, no far peaks, no reflection |
+| `assets/logo/naka-small.svg` | 40 px and less: 中 on the moon, over the hill |
+| `assets/logo/naka-mark.svg` | the moon with 中 cut out, on a dark background: bars, buttons |
+| `assets/logo/naka-symbolic.svg` | the mark in one color (`currentColor`): print, a light background |
+| `assets/nakaniwa.png` | the emblem, 1024 px |
+| `assets/nakaniwa-icon.ico`, `assets/nakaniwa-icon.png` | the Windows icon, 16 to 256 px |
 
-Leave a quarter of its width free around it. Do not recolor the shapes, stretch it, or put the shapes
+The characters are drawn in the shapes of [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic) Bold (SIL Open Font
+License 1.1); 庭 is its outline. No brush lettering: straight, plain strokes that go with Inter.
+
+Leave a quarter of its width free around it. Do not recolor it, stretch it, or put the mark
 alone on a busy picture: that is what the emblem's tile is for.
 
 ## Icons
 
-LARP's own entries (the LARP menu, Settings, Make a rice, the installer) share one family: a 24 px
+Nakaniwa's own entries (the Nakaniwa menu, Settings, Make a rice, the installer) share one family: a 24 px
 grid, a round 1.7 px line, a tile. The tile's color says what the entry is about:
 
 | Tile | About |
@@ -82,15 +86,15 @@ Applications keep their own icons.
 
 ## Wallpapers
 
-`assets/wallpapers/larp-jade-tide.jpg` is the default; `larp-tide.jpg` is the same night all water, and
-`larp-jade.jpg` all forest. `assets/larp-panorama.jpg` is the scene in 10:3, with open sea on the left for a
+`assets/wallpapers/naka-jade-tide.jpg` is the default; `naka-tide.jpg` is the same night all water, and
+`naka-jade.jpg` all forest. `assets/naka-panorama.jpg` is the scene in 10:3, with open sea on the left for a
 title. Peaks stay on the right and the left third stays quiet: windows and icons sit there.
 
 ## Type
 
 - **Inter Display** for big titles, **Inter** for everything else: interface, documents, pictures.
 - **JetBrains Mono** in terminals and for code.
-- LARP Setup and the start screen use Windows' own **Segoe UI**: they run before anything is installed.
+- Nakaniwa Setup and the start screen use Windows' own **Segoe UI**: they run before anything is installed.
 
 ## The base look's colors
 
@@ -107,24 +111,24 @@ Vesper do.
 
 | File | What it is |
 |---|---|
-| `docs/banner.webp` | the top of both READMEs: the emblem and the name, no other words, so it needs no translation |
+| `docs/banner.webp` | the top of both READMEs: the emblem, the name and its line in English (the French README shows the same picture) |
 | `docs/screenshots/*.webp`, `fr/` | the desktop, same size and frame; the French ones are taken in French |
-| `docs/screenshots/demo.webp`, `fr/` | the demo: the LARP window is recorded, the Windows desktop around it is drawn |
+| `docs/screenshots/demo.webp`, `fr/` | the demo: the Nakaniwa window is recorded, the Windows desktop around it is drawn |
 | `docs/social-preview.jpg` | what a shared link shows; uploaded by hand in the repository's Settings, *Social preview* |
 | `docs/brand-board.jpg` | the picture at the top of this page |
 
-A screenshot shows the user `larp` on the machine `larp`: no name, no path, no message of a real person.
+A screenshot shows the user `nakaniwa` on the machine `nakaniwa`: no name, no path, no message of a real person.
 
 ## Draw everything again
 
-In LARP or any Linux with Python 3, Pillow, NumPy, SciPy, `rsvg-convert` (librsvg), Inter and JetBrains
+In Nakaniwa or any Linux with Python 3, Pillow, NumPy, SciPy, `rsvg-convert` (librsvg), Inter and JetBrains
 Mono, in this order:
 
 ```bash
-python3 tools/make-icon.py                 # assets/logo/, assets/larp.png, the Windows icon
+python3 tools/make-icon.py                 # assets/logo/, assets/nakaniwa.png, the Windows icon
 python3 tools/make-menu-icons.py           # box/desktop/icons/, assets/setup/
 python3 tools/make-wallpaper.py            # assets/wallpapers/
-python3 tools/make-wallpaper.py panorama   # assets/larp-panorama.jpg
+python3 tools/make-wallpaper.py panorama   # assets/naka-panorama.jpg
 python3 tools/make-shots.py <folder> en    # docs/screenshots/, from pictures taken with grim
 python3 tools/make-banner.py               # docs/banner.webp, docs/social-preview.jpg
 python3 tools/make-board.py                # docs/brand-board.jpg
@@ -137,5 +141,5 @@ from `tools/make-rice-wallpapers.py`.
 ## Rights
 
 Every picture here is original, drawn by these scripts, and published under the project's license
-(MIT). The palette was first studied on official art of the game *Genshin Impact* (HoYoverse);
-**no image, character, emblem, logo or name from the game is used** in LARP.
+(MIT); the outline of 庭 in the logo comes from an open font (*Logo*, above). The palette was first studied on official art of the game *Genshin Impact* (HoYoverse);
+**no image, character, emblem, logo or name from the game is used** in Nakaniwa.

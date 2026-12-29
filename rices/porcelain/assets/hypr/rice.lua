@@ -1,5 +1,5 @@
 -- Porcelain: what [hyprland] in rice.toml does not cover.
--- Loaded after LARP's protected base: no hl.monitor, no kb_layout, no base shortcut here.
+-- Loaded after Nakaniwa's protected base: no hl.monitor, no kb_layout, no base shortcut here.
 hl.config({
     decoration = { rounding_power = 2.4, blur = { vibrancy = 0.1, brightness = 1.05 }, shadow = { range = 40, render_power = 3, offset = { 0, 10 } } },
     dwindle = { preserve_split = true },
@@ -15,4 +15,4 @@ hl.animation({ leaf = "fade",       enabled = true, speed = 4, bezier = "settle"
 hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "settle", style = "slidefade 20%" })
 
 -- The window switcher of the shell (Switcher.qml) takes Alt+Tab (hyprland.lua)
-_G.larp_switcher = true
+_G.naka_switcher = true

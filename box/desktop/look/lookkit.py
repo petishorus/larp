@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LARP — lookkit: turns a look folder (rice.toml + assets/) into the files the protected base loads.
+"""Nakaniwa — lookkit: turns a look folder (rice.toml + assets/) into the files the protected base loads.
 
 Part of the Box (decision 0017, step 4): the Box applies the default look "Jade & Tide"
 (box/desktop/base) with this file alone; the Ricing extension (its ricekit.py)
@@ -76,7 +76,7 @@ def _argb(c):
 
 
 def hypr_lua(rdir, d):
-    """The rice's part of the Hyprland config (LARP): [hyprland] settings, then assets/hypr/rice.lua."""
+    """The rice's part of the Hyprland config (Nakaniwa): [hyprland] settings, then assets/hypr/rice.lua."""
     h = d.get("hyprland", {})
     general, deco, cols = {}, {}, {}
     for k in ("gaps_in", "gaps_out", "border_size", "layout"):
@@ -120,7 +120,7 @@ def hypr_lua(rdir, d):
     if os.path.isfile(lua):
         # Loaded from the rice folder itself: Hyprland reloads it on every save (rice dev).
         out += ["", f"local ok, err = pcall(require, {_lua(lua)})",
-                'if not ok then print("LARP: assets/hypr/rice.lua: " .. tostring(err)) end']
+                'if not ok then print("Nakaniwa: assets/hypr/rice.lua: " .. tostring(err)) end']
     return "\n".join(out) + "\n"
 
 
@@ -191,7 +191,7 @@ def foot_conf(d, rdir=None):
 
 
 def full_write(rdir, outdir):
-    """LARP: the files the protected base loads (printed, one per line)."""
+    """Nakaniwa: the files the protected base loads (printed, one per line)."""
     d = load(rdir)
     os.makedirs(outdir, exist_ok=True)
     files = {"rice.lua": hypr_lua(rdir, d), "kitty.conf": kitty_conf(d), "ghostty.conf": ghostty_conf(d, rdir),
