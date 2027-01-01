@@ -49,13 +49,13 @@ jobs:
       matrix:
         mode: [pinned, latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build and check on Arch (${{ matrix.mode }})
         run: OUT="$PWD/out" bash tools/arch-build.sh ${{ matrix.mode }}
       - name: Summary
         if: always()
         run: cat out/arch-${{ matrix.mode }}.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: arch-${{ matrix.mode }}
@@ -73,10 +73,10 @@ jobs:
       issues: write
       pull-requests: read      # is a pull request from upstream/pin open?
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: out
           merge-multiple: true
